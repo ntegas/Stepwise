@@ -3,6 +3,8 @@ package com.stepwise.core.common
 import kotlinx.datetime.LocalDate
 
 private const val DAYS_IN_WEEK = 7
+private const val DECEMBER = 12
+private const val DAYS_IN_DECEMBER = 31
 
 // A date's own days-since-Monday is ((epochDay - 4) mod 7), normalized into [0, 6] since Kotlin's
 // `%` keeps the dividend's sign. Deliberately not `date.dayOfWeek.ordinal`, to avoid trusting an
@@ -28,7 +30,7 @@ fun LocalDate.startOfMonth(): LocalDate = LocalDate(year, monthNumber, 1)
 /** The last day of this date's calendar month (28-31, leap years included). */
 fun LocalDate.endOfMonth(): LocalDate {
     val firstOfNextMonth =
-        if (monthNumber == 12) LocalDate(year + 1, 1, 1) else LocalDate(year, monthNumber + 1, 1)
+        if (monthNumber == DECEMBER) LocalDate(year + 1, 1, 1) else LocalDate(year, monthNumber + 1, 1)
     return firstOfNextMonth.minusDays(1)
 }
 
@@ -36,4 +38,4 @@ fun LocalDate.endOfMonth(): LocalDate {
 fun LocalDate.startOfYear(): LocalDate = LocalDate(year, 1, 1)
 
 /** The last day of this date's calendar year. */
-fun LocalDate.endOfYear(): LocalDate = LocalDate(year, 12, 31)
+fun LocalDate.endOfYear(): LocalDate = LocalDate(year, DECEMBER, DAYS_IN_DECEMBER)
