@@ -29,6 +29,7 @@ private val USER = UserId("user-1")
 private val SYNC = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null)
 private val ACTIVITY_ID = ActivityId("activity-1")
 private val DURATION_METRIC = MetricId("duration_minutes")
+
 // A Tuesday, so this week is 2026-11-16..2026-11-22 and last week is 2026-11-09..2026-11-15.
 private val THIS_WEEK_DATE = LocalDate(2026, 11, 17)
 private val LAST_WEEK_DATE = LocalDate(2026, 11, 10)

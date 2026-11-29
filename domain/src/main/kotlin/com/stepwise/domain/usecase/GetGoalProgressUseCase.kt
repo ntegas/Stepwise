@@ -119,9 +119,14 @@ class GetGoalProgressUseCase(
      * in this exact function, before it was pulled out).
      */
     private suspend fun sessionsForGoal(goalId: GoalId): List<Pair<MetricId, Session>> =
-        goalActivityLinkRepository.observeForGoal(goalId).first().filterNot { it.sync.isDeleted }
+        goalActivityLinkRepository
+            .observeForGoal(goalId)
+            .first()
+            .filterNot { it.sync.isDeleted }
             .flatMap { link ->
-                sessionRepository.observeForSource(link.sourceType.toExecutableKind(), link.sourceId).first()
+                sessionRepository
+                    .observeForSource(link.sourceType.toExecutableKind(), link.sourceId)
+                    .first()
                     .map { session -> link.metricId to session }
             }
 
@@ -146,9 +151,10 @@ class GetGoalProgressUseCase(
                 readings += metricValues.value.filter { it.metricId == metricId }.map { session to it.actualValue }
             }
         }
-        val mostRecent = readings.fold(null as Pair<Session, Double>?) { latest, candidate ->
-            if (latest == null || candidate.first.isMoreRecentThan(latest.first)) candidate else latest
-        }
+        val mostRecent =
+            readings.fold(null as Pair<Session, Double>?) { latest, candidate ->
+                if (latest == null || candidate.first.isMoreRecentThan(latest.first)) candidate else latest
+            }
         return AppResult.Success(mostRecent?.second)
     }
 
