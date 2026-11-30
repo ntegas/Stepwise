@@ -73,54 +73,83 @@ fun LifeAreaFormScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(StepwiseSpacing.medium)
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            StepwiseTextField(
-                value = state.name,
-                onValueChange = onNameChanged,
-                label = stringResource(R.string.life_area_form_name_label),
-                isError = state.nameError,
-                supportingText = if (state.nameError) stringResource(R.string.life_area_form_name_required) else null,
-            )
-            StepwiseTextField(
-                value = state.icon,
-                onValueChange = onIconChanged,
-                label = stringResource(R.string.life_area_form_icon_label),
-                modifier = Modifier.padding(top = StepwiseSpacing.small),
-            )
-            StepwiseTextField(
-                value = state.category,
-                onValueChange = onCategoryChanged,
-                label = stringResource(R.string.life_area_form_category_label),
-                modifier = Modifier.padding(top = StepwiseSpacing.small),
-            )
-            if (state.mode is LifeAreaFormMode.Edit) {
-                StepwiseFilterChip(
-                    label = stringResource(R.string.life_area_form_archived_label),
-                    selected = state.archived,
-                    onSelectedChange = onArchivedChanged,
-                    modifier = Modifier.padding(top = StepwiseSpacing.small),
-                )
-            }
-            if (state.hasError) {
-                Text(
-                    text = stringResource(R.string.life_area_form_error_generic),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = StepwiseSpacing.small),
-                )
-            }
-            StepwiseButton(
-                text = stringResource(R.string.life_area_form_save),
-                onClick = onSave,
-                enabled = !state.isSubmitting,
-                modifier = Modifier.padding(top = StepwiseSpacing.medium),
-            )
-        }
+        LifeAreaFormFields(
+            state = state,
+            onNameChanged = onNameChanged,
+            onIconChanged = onIconChanged,
+            onCategoryChanged = onCategoryChanged,
+            onArchivedChanged = onArchivedChanged,
+            onSave = onSave,
+            modifier = Modifier.padding(padding),
+        )
     }
+}
+
+@Composable
+private fun LifeAreaFormFields(
+    state: LifeAreaFormUiState,
+    onNameChanged: (String) -> Unit,
+    onIconChanged: (String) -> Unit,
+    onCategoryChanged: (String) -> Unit,
+    onArchivedChanged: (Boolean) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(StepwiseSpacing.medium)
+                .verticalScroll(rememberScrollState()),
+    ) {
+        StepwiseTextField(
+            value = state.name,
+            onValueChange = onNameChanged,
+            label = stringResource(R.string.life_area_form_name_label),
+            isError = state.nameError,
+            supportingText = if (state.nameError) stringResource(R.string.life_area_form_name_required) else null,
+        )
+        StepwiseTextField(
+            value = state.icon,
+            onValueChange = onIconChanged,
+            label = stringResource(R.string.life_area_form_icon_label),
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+        StepwiseTextField(
+            value = state.category,
+            onValueChange = onCategoryChanged,
+            label = stringResource(R.string.life_area_form_category_label),
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+        LifeAreaFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
+    }
+}
+
+@Composable
+private fun LifeAreaFormActions(
+    state: LifeAreaFormUiState,
+    onArchivedChanged: (Boolean) -> Unit,
+    onSave: () -> Unit,
+) {
+    if (state.mode is LifeAreaFormMode.Edit) {
+        StepwiseFilterChip(
+            label = stringResource(R.string.life_area_form_archived_label),
+            selected = state.archived,
+            onSelectedChange = onArchivedChanged,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
+    if (state.hasError) {
+        Text(
+            text = stringResource(R.string.life_area_form_error_generic),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
+    StepwiseButton(
+        text = stringResource(R.string.life_area_form_save),
+        onClick = onSave,
+        enabled = !state.isSubmitting,
+        modifier = Modifier.padding(top = StepwiseSpacing.medium),
+    )
 }
