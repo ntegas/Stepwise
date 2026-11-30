@@ -23,7 +23,18 @@ description of intended behavior, actually-executed tests:
   and caught by re-running after seeding, before trusting the result). Run after applying 0002,
   0003, 0004, and 0005 to the same database.
 
-All four need a Postgres 13+ server (any local install works; last run against Postgres 16) and
+- `life_balance_views_manual_check.sql` — against `/supabase/migrations/0006_life_balance_views.sql`
+  (DEV-022, checkpoint): seeds one scenario covering source_life_area's three branches (Activity,
+  Habit resolved via its own linked Activity, Unmapped with no `life_area_id` at all), a session
+  with no `duration_minutes` reading (attention_minutes null, not a false zero, while still
+  counted in session_count), and a Goal per status (active/paused/archived) to check
+  `life_balance_goal_counts` against `GoalCountsByStatus`. Deliberately never joins through
+  `goal_activity_links` — every source's own direct `life_area_id` (or, for a Habit, its linked
+  Activity's) is attribution enough, by construction the same way DEV-019's own fan-out bug
+  taught this project to avoid. Run after applying 0002, 0003, 0004, 0005, and 0006 to the same
+  database.
+
+All five need a Postgres 13+ server (any local install works; last run against Postgres 16) and
 `auth_shim.sql`, a small checked-in shim reproducing just enough of Supabase's `auth` schema for
 RLS to evaluate the same way it will against a real project:
 
@@ -65,6 +76,10 @@ psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f calculation_views_manual_check.s
 # Pace & Forecast views (DEV-020) — same database, apply 0005 on top too:
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0005_pace_forecast_views.sql
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f pace_forecast_views_manual_check.sql
+
+# Life Balance views (DEV-022) — same database, apply 0006 on top too:
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0006_life_balance_views.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f life_balance_views_manual_check.sql
 ```
 
 `app_user` must be a plain login role with **no** superuser/BYPASSRLS attribute and must not own
