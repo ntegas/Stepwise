@@ -1,0 +1,34 @@
+package com.stepwise.app.di
+
+import com.stepwise.core.database.MetricDao
+import com.stepwise.core.database.MilestoneDao
+import com.stepwise.core.database.ProjectDao
+import com.stepwise.core.database.StepwiseDatabase
+import com.stepwise.core.database.VisionDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+/**
+ * The rest of [StepwiseDatabase]'s DAO providers — split out of [DatabaseModule] once that
+ * object crossed detekt's TooManyFunctions threshold (DEV-021, adding [provideVisionDao]), the
+ * same split [GoalReadUseCaseModule]/[GoalWriteUseCaseModule] already went through. The actual
+ * `Room.databaseBuilder` call stays solely in [DatabaseModule] — this module only reads DAOs off
+ * the one `@Singleton` [StepwiseDatabase] instance it provides.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseDaoModule {
+    @Provides
+    fun provideMilestoneDao(database: StepwiseDatabase): MilestoneDao = database.milestoneDao()
+
+    @Provides
+    fun provideProjectDao(database: StepwiseDatabase): ProjectDao = database.projectDao()
+
+    @Provides
+    fun provideMetricDao(database: StepwiseDatabase): MetricDao = database.metricDao()
+
+    @Provides
+    fun provideVisionDao(database: StepwiseDatabase): VisionDao = database.visionDao()
+}

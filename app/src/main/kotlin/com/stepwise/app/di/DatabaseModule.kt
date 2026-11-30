@@ -6,14 +6,10 @@ import com.stepwise.core.database.ActivityDao
 import com.stepwise.core.database.GoalDao
 import com.stepwise.core.database.HabitDao
 import com.stepwise.core.database.LifeAreaDao
-import com.stepwise.core.database.MetricDao
-import com.stepwise.core.database.MilestoneDao
-import com.stepwise.core.database.ProjectDao
 import com.stepwise.core.database.RecurrenceRuleDao
 import com.stepwise.core.database.STEPWISE_DATABASE_MIGRATIONS
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.TaskDao
-import com.stepwise.core.database.VisionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -62,16 +58,4 @@ object DatabaseModule {
 
     @Provides
     fun provideGoalDao(database: StepwiseDatabase): GoalDao = database.goalDao()
-
-    @Provides
-    fun provideMilestoneDao(database: StepwiseDatabase): MilestoneDao = database.milestoneDao()
-
-    @Provides
-    fun provideProjectDao(database: StepwiseDatabase): ProjectDao = database.projectDao()
-
-    @Provides
-    fun provideMetricDao(database: StepwiseDatabase): MetricDao = database.metricDao()
-
-    @Provides
-    fun provideVisionDao(database: StepwiseDatabase): VisionDao = database.visionDao()
 }
