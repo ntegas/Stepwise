@@ -49,11 +49,10 @@ private fun goal(
     deadline: LocalDate? = TODAY.plusDays(98),
     createdOn: LocalDate = TODAY.minusWeeks(24),
     status: LifecycleStatus = LifecycleStatus.ACTIVE,
-    owner: UserId = USER,
 ): Goal =
     Goal(
         id = GOAL_ID,
-        userId = owner,
+        userId = USER,
         lifeAreaId = null,
         projectId = null,
         title = "100 Hours Boxing",
@@ -131,7 +130,7 @@ class GetGoalPaceForecastUseCaseTest {
     @Test
     fun `a Goal owned by a different user is rejected`() =
         runTest {
-            goalRepository.seed(goal(owner = OTHER_USER))
+            goalRepository.seed(goal().copy(userId = OTHER_USER))
 
             val result = useCase.execute(USER, GOAL_ID, TimeZone.UTC)
 
