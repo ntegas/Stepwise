@@ -9,6 +9,7 @@
     <string name="life_plan_areas_empty">No life areas yet — tap Manage to create your first one.</string>
     <string name="life_plan_manage_areas">Manage</string>
     <string name="life_plan_area_goal_counts">%1$d active · %2$d completed</string>
+    <string name="life_plan_area_goal_counts_paused_suffix"> · %1$d paused</string>
 
     <string name="life_area_form_title_create">New Life Area</string>
     <string name="life_area_form_title_edit">Edit Life Area</string>

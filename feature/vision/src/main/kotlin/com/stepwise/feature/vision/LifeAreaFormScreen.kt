@@ -58,7 +58,11 @@ fun LifeAreaFormScreen(
     onSave: () -> Unit,
 ) {
     val titleRes =
-        if (state.mode is LifeAreaFormMode.Edit) R.string.life_area_form_title_edit else R.string.life_area_form_title_create
+        if (state.mode is LifeAreaFormMode.Edit) {
+            R.string.life_area_form_title_edit
+        } else {
+            R.string.life_area_form_title_create
+        }
     Scaffold(
         topBar = {
             StepwiseTopBar(

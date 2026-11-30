@@ -287,16 +287,22 @@ private fun MoreOptions(
     onLifeAreaSelected: (LifeAreaId?) -> Unit,
     onProjectSelected: (ProjectId?) -> Unit,
 ) {
+    // Resolved once here (stringResource is @Composable; itemLabel below is a plain, non-
+    // composable (T) -> String lambda, so it can only use a value already captured in closure).
+    val archivedSuffix = stringResource(R.string.goal_form_archived_suffix)
     Column {
         Text(text = stringResource(R.string.goal_form_life_area_label), style = MaterialTheme.typography.labelLarge)
         // Archived Life Areas are left out of new selection (/DATA_MODEL.md's Inbox/Overdue/
         // Archive section) but the current selection still shows even if it was archived after
-        // being attached — archiving never detaches an existing Goal from its Life Area.
+        // being attached — archiving never detaches an existing Goal from its Life Area. That
+        // surviving entry is marked, not pixel-identical to an active one (DEV-021 design/
+        // user-flow review, MEDIUM — otherwise a user has no cue it's a special case, and no
+        // explanation when it later vanishes from the row).
         StepwiseSingleSelectChipRow(
             items = state.lifeAreas.filter { !it.archived || it.id == state.lifeAreaId },
             selectedId = state.lifeAreaId?.value,
             itemId = { it.id.value },
-            itemLabel = { it.name },
+            itemLabel = { if (it.archived) "${it.name}$archivedSuffix" else it.name },
             onSelectedChange = { id -> onLifeAreaSelected(id?.let(::LifeAreaId)) },
             noneLabel = stringResource(R.string.goal_form_life_area_none),
         )
@@ -305,11 +311,15 @@ private fun MoreOptions(
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
+        // Same archived-hides-from-new-selection rule, and the same archived marker, as the
+        // Life Area picker above (/DATA_MODEL.md's Archive section covers Projects too) —
+        // flagged by the DEV-021 architecture review as a pre-existing gap this picker hadn't
+        // applied yet.
         StepwiseSingleSelectChipRow(
-            items = state.projects,
+            items = state.projects.filter { !it.archived || it.id == state.projectId },
             selectedId = state.projectId?.value,
             itemId = { it.id.value },
-            itemLabel = { it.title },
+            itemLabel = { if (it.archived) "${it.title}$archivedSuffix" else it.title },
             onSelectedChange = { id -> onProjectSelected(id?.let(::ProjectId)) },
             noneLabel = stringResource(R.string.goal_form_project_none),
         )

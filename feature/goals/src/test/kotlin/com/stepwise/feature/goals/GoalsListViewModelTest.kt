@@ -1,14 +1,21 @@
 package com.stepwise.feature.goals
 
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
+import com.stepwise.core.model.LifeArea
+import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeLifeAreaRepository
+import com.stepwise.domain.usecase.EditLifeAreaCommand
+import com.stepwise.domain.usecase.EditLifeAreaUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -103,5 +110,37 @@ class GoalsListViewModelTest {
             val state = viewModel().state.value
 
             assertEquals(GoalsListUiState.SignedOut, state)
+        }
+
+    @Test
+    fun `archiving a Goal's Life Area never removes the Goal from this list (DEV-021)`() =
+        runTest {
+            val lifeAreaRepository = FakeLifeAreaRepository()
+            lifeAreaRepository.seed(
+                LifeArea(
+                    id = LifeAreaId("area-1"),
+                    userId = OWNER,
+                    name = "Health",
+                    icon = null,
+                    category = null,
+                    sortOrder = 0,
+                    archived = false,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                ),
+            )
+            val marathonGoal =
+                goal("g1", "Run a marathon", LifecycleStatus.ACTIVE).copy(lifeAreaId = LifeAreaId("area-1"))
+            goalRepository.seed(marathonGoal)
+
+            val archiveResult =
+                EditLifeAreaUseCase(lifeAreaRepository, FakeClock(NOW)).execute(
+                    EditLifeAreaCommand(userId = OWNER, lifeAreaId = LifeAreaId("area-1"), archived = true),
+                )
+            check(archiveResult is AppResult.Success)
+
+            val state = viewModel().state.value
+
+            check(state is GoalsListUiState.Content)
+            assertEquals(listOf("Run a marathon"), state.active.map { it.title })
         }
 }

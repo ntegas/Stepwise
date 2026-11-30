@@ -99,7 +99,12 @@ private fun LifeAreaListContent(
     val isEmpty = state.active.isEmpty() && state.archived.isEmpty()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         if (isEmpty) {
-            item { Text(text = stringResource(R.string.life_area_list_empty), style = MaterialTheme.typography.bodyMedium) }
+            item {
+                Text(
+                    text = stringResource(R.string.life_area_list_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         } else {
             lifeAreaSection(state.active, activeHeader, onLifeAreaClick)
             lifeAreaSection(state.archived, archivedHeader, onLifeAreaClick)

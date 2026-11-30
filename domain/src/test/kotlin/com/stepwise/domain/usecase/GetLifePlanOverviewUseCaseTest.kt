@@ -15,10 +15,14 @@ import com.stepwise.core.model.VisionId
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeVisionRepository
+import com.stepwise.domain.repository.VisionRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
 
@@ -152,5 +156,32 @@ class GetLifePlanOverviewUseCaseTest {
             assertNull(result.value.areas.single().vision)
         }
 
+    @Test
+    fun `an exception thrown by one source flow surfaces as a Failure, not a partial result`() =
+        runTest {
+            lifeAreaRepository.seed(lifeArea("area-1", sortOrder = 0))
+            val useCaseWithThrowingVisions =
+                GetLifePlanOverviewUseCase(
+                    GetVisionsUseCase(ThrowingVisionRepository()),
+                    GetLifeAreasUseCase(lifeAreaRepository),
+                    GetGoalsUseCase(goalRepository),
+                )
+
+            val result = useCaseWithThrowingVisions.execute(USER).first()
+
+            assertTrue(result is AppResult.Failure)
+        }
+
     private fun sync(): SyncMetadata = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null)
+}
+
+/** A [VisionRepository] whose [observeAll] always throws — exercises [GetVisionsUseCase]'s own
+ * `.catch` and, in turn, [GetLifePlanOverviewUseCase]'s `combine`/`andThen` failure propagation,
+ * neither of which [FakeVisionRepository] can trigger (it never fails). */
+private class ThrowingVisionRepository : VisionRepository {
+    override fun observeAll(userId: UserId): Flow<List<Vision>> = flow { throw RuntimeException("boom") }
+
+    override suspend fun getById(id: VisionId): AppResult<Vision?> = AppResult.Success(null)
+
+    override suspend fun upsert(vision: Vision): AppResult<Unit> = AppResult.Success(Unit)
 }

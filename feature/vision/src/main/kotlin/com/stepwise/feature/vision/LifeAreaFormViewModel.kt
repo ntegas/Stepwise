@@ -41,7 +41,8 @@ class LifeAreaFormViewModel
         private val createLifeAreaUseCase: CreateLifeAreaUseCase,
         private val editLifeAreaUseCase: EditLifeAreaUseCase,
     ) : ViewModel() {
-        private val editingLifeAreaId: LifeAreaId? = savedStateHandle.get<String>(KEY_LIFE_AREA_ID)?.let { LifeAreaId(it) }
+        private val editingLifeAreaId: LifeAreaId? =
+            savedStateHandle.get<String>(KEY_LIFE_AREA_ID)?.let { LifeAreaId(it) }
 
         private val _state =
             MutableStateFlow(

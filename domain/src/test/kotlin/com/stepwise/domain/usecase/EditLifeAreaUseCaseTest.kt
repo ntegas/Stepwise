@@ -82,8 +82,8 @@ class EditLifeAreaUseCaseTest {
         runTest {
             lifeAreaRepository.seed(lifeArea(userId = OTHER_USER))
 
-            val result =
-                useCase.execute(EditLifeAreaCommand(userId = USER, lifeAreaId = LifeAreaId("area-1"), name = "Hijacked"))
+            val command = EditLifeAreaCommand(userId = USER, lifeAreaId = LifeAreaId("area-1"), name = "Hijacked")
+            val result = useCase.execute(command)
 
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Auth)

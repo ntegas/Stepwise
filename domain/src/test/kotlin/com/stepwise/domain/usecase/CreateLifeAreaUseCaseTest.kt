@@ -4,6 +4,9 @@ import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.LifeArea
+import com.stepwise.core.model.LifeAreaId
+import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import kotlinx.coroutines.test.runTest
@@ -42,6 +45,28 @@ class CreateLifeAreaUseCaseTest {
 
             check(second is AppResult.Success)
             assertEquals(1, second.value.sortOrder)
+        }
+
+    @Test
+    fun `a new Life Area continues past an archived one's sortOrder rather than reusing its slot`() =
+        runTest {
+            lifeAreaRepository.seed(
+                LifeArea(
+                    id = LifeAreaId("old-area"),
+                    userId = USER,
+                    name = "Retired hobby",
+                    icon = null,
+                    category = null,
+                    sortOrder = 5,
+                    archived = true,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                ),
+            )
+
+            val result = useCase.execute(CreateLifeAreaCommand(userId = USER, name = "Health"))
+
+            check(result is AppResult.Success)
+            assertEquals(6, result.value.sortOrder)
         }
 
     @Test

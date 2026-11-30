@@ -30,7 +30,9 @@ class GetVisionsUseCaseTest {
     fun `returns every Vision the caller owns, whole-life and per-area alike`() =
         runTest {
             visionRepository.seed(Vision(VisionId("v1"), USER, lifeAreaId = null, content = "A", sync = SYNC))
-            visionRepository.seed(Vision(VisionId("v2"), USER, lifeAreaId = LifeAreaId("area-1"), content = "B", sync = SYNC))
+            visionRepository.seed(
+                Vision(VisionId("v2"), USER, lifeAreaId = LifeAreaId("area-1"), content = "B", sync = SYNC),
+            )
             visionRepository.seed(Vision(VisionId("v3"), OTHER_USER, lifeAreaId = null, content = "C", sync = SYNC))
 
             val result = useCase.execute(USER).first()

@@ -9,6 +9,7 @@
     <string name="life_plan_areas_empty">Пока нет сфер жизни — нажмите «Управление», чтобы создать первую.</string>
     <string name="life_plan_manage_areas">Управление</string>
     <string name="life_plan_area_goal_counts">%1$d активных · %2$d завершённых</string>
+    <string name="life_plan_area_goal_counts_paused_suffix"> · %1$d на паузе</string>
 
     <string name="life_area_form_title_create">Новая сфера жизни</string>
     <string name="life_area_form_title_edit">Редактировать сферу жизни</string>

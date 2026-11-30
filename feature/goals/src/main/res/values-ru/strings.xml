@@ -28,6 +28,7 @@
     <string name="goal_form_life_area_none">Не выбрано</string>
     <string name="goal_form_project_label">Проект</string>
     <string name="goal_form_project_none">Не выбрано</string>
+    <string name="goal_form_archived_suffix"> (в архиве)</string>
     <string name="goal_form_category_label">Категория</string>
     <string name="goal_form_description_label">Описание</string>
     <string name="goal_form_priority_label">Приоритет</string>

@@ -93,7 +93,8 @@ private fun LifePlanOverviewContent(
         item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
+                modifier =
+                    Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -102,7 +103,12 @@ private fun LifePlanOverviewContent(
             }
         }
         if (overview.areas.isEmpty()) {
-            item { Text(text = stringResource(R.string.life_plan_areas_empty), style = MaterialTheme.typography.bodyMedium) }
+            item {
+                Text(
+                    text = stringResource(R.string.life_plan_areas_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         } else {
             items(overview.areas, key = { it.lifeArea.id.value }) { area ->
                 LifeAreaOverviewCard(area = area, onClick = { onEditAreaVision(area.lifeArea.id) })
@@ -152,6 +158,17 @@ private fun LifeAreaOverviewCard(
     }
 }
 
+// Paused is surfaced too, not folded silently into "active" or dropped — PRODUCT_CANON.md §13
+// treats Paused as a meaningfully distinct state, not a lesser form of Active/Done (the same
+// reasoning GoalsListScreen's own Paused chip already follows). Only appended when non-zero so
+// the common "no paused goals" case stays a plain two-number summary (DEV-021 design review,
+// MEDIUM — the first draft computed this count and silently dropped it on this one screen).
 @Composable
-private fun formatGoalCounts(counts: GoalCountsByStatus): String =
-    stringResource(R.string.life_plan_area_goal_counts, counts.active, counts.completed)
+private fun formatGoalCounts(counts: GoalCountsByStatus): String {
+    val base = stringResource(R.string.life_plan_area_goal_counts, counts.active, counts.completed)
+    return if (counts.paused > 0) {
+        base + stringResource(R.string.life_plan_area_goal_counts_paused_suffix, counts.paused)
+    } else {
+        base
+    }
+}

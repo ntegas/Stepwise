@@ -28,6 +28,7 @@
     <string name="goal_form_life_area_none">None</string>
     <string name="goal_form_project_label">Project</string>
     <string name="goal_form_project_none">None</string>
+    <string name="goal_form_archived_suffix"> (Archived)</string>
     <string name="goal_form_category_label">Category</string>
     <string name="goal_form_description_label">Description</string>
     <string name="goal_form_priority_label">Priority</string>
