@@ -2,13 +2,19 @@ package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.domain.repository.ActivityRepository
+import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.LifeAreaRepository
+import com.stepwise.domain.repository.MetricRepository
+import com.stepwise.domain.repository.SessionRepository
+import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.repository.VisionRepository
 import com.stepwise.domain.usecase.CreateLifeAreaUseCase
 import com.stepwise.domain.usecase.EditLifeAreaUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetLifeAreaByIdUseCase
 import com.stepwise.domain.usecase.GetLifeAreasUseCase
+import com.stepwise.domain.usecase.GetLifeBalanceUseCase
 import com.stepwise.domain.usecase.GetLifePlanOverviewUseCase
 import com.stepwise.domain.usecase.GetVisionsUseCase
 import com.stepwise.domain.usecase.SaveVisionUseCase
@@ -60,4 +66,25 @@ object VisionUseCaseModule {
         getLifeAreasUseCase: GetLifeAreasUseCase,
         getGoalsUseCase: GetGoalsUseCase,
     ): GetLifePlanOverviewUseCase = GetLifePlanOverviewUseCase(getVisionsUseCase, getLifeAreasUseCase, getGoalsUseCase)
+
+    @Suppress("LongParameterList") // One repository per entity GetLifeBalanceUseCase reads - see its own KDoc.
+    @Provides
+    fun provideGetLifeBalanceUseCase(
+        sessionRepository: SessionRepository,
+        activityRepository: ActivityRepository,
+        habitRepository: HabitRepository,
+        taskRepository: TaskRepository,
+        lifeAreaRepository: LifeAreaRepository,
+        metricRepository: MetricRepository,
+        getLifePlanOverviewUseCase: GetLifePlanOverviewUseCase,
+    ): GetLifeBalanceUseCase =
+        GetLifeBalanceUseCase(
+            sessionRepository,
+            activityRepository,
+            habitRepository,
+            taskRepository,
+            lifeAreaRepository,
+            metricRepository,
+            getLifePlanOverviewUseCase,
+        )
 }

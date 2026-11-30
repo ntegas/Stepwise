@@ -62,7 +62,10 @@ class GetActivityStatsUseCase(
     }
 }
 
-private fun Session.toStatsInput(metricValues: List<SessionMetricValue>): ActivityStatsSessionInput =
+// internal, not private: GetLifeBalanceUseCase (DEV-022) reuses this exact Session+metric-values
+// -> ActivityStatsSessionInput mapping rather than duplicating it, per
+// /ANTI_ERROR_STANDARD.md's anti-duplication rule.
+internal fun Session.toStatsInput(metricValues: List<SessionMetricValue>): ActivityStatsSessionInput =
     ActivityStatsSessionInput(
         status = status,
         plannedValue = if (metricValues.isEmpty()) null else metricValues.sumOf { it.plannedValue ?: 0.0 },
