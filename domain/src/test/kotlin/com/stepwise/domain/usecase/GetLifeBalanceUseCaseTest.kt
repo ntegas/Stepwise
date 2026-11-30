@@ -107,13 +107,13 @@ class GetLifeBalanceUseCaseTest {
     private var nextSessionSuffix = 0
 
     private suspend fun seedSession(
-        sourceType: ExecutableKind,
-        sourceId: String,
+        source: Pair<ExecutableKind, String>,
         date: LocalDate,
         metricId: MetricId? = DURATION_METRIC_ID,
         actualValue: Double = 30.0,
         status: ExecutionStatus = ExecutionStatus.DONE,
     ) {
+        val (sourceType, sourceId) = source
         val sessionId = SessionId("session-${nextSessionSuffix++}")
         val metricValues =
             if (metricId == null) {
@@ -157,8 +157,8 @@ class GetLifeBalanceUseCaseTest {
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("boxing", LifeAreaId("health")))
             activityRepository.seed(activity("running", LifeAreaId("health")))
-            seedSession(ExecutableKind.ACTIVITY, "boxing", THIS_WEEK_DATE, actualValue = 60.0)
-            seedSession(ExecutableKind.ACTIVITY, "running", THIS_WEEK_DATE, actualValue = 30.0)
+            seedSession(ExecutableKind.ACTIVITY to "boxing", THIS_WEEK_DATE, actualValue = 60.0)
+            seedSession(ExecutableKind.ACTIVITY to "running", THIS_WEEK_DATE, actualValue = 30.0)
 
             val result = useCase.execute(USER, PERIOD)
 
@@ -174,7 +174,7 @@ class GetLifeBalanceUseCaseTest {
             seedDurationMetric()
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("running", LifeAreaId("health")))
-            seedSession(ExecutableKind.ACTIVITY, "running", THIS_WEEK_DATE, metricId = DISTANCE_METRIC_ID)
+            seedSession(ExecutableKind.ACTIVITY to "running", THIS_WEEK_DATE, metricId = DISTANCE_METRIC_ID)
 
             val result = useCase.execute(USER, PERIOD)
 
@@ -189,7 +189,7 @@ class GetLifeBalanceUseCaseTest {
         runTest {
             seedDurationMetric()
             activityRepository.seed(activity("reading", lifeAreaId = null))
-            seedSession(ExecutableKind.ACTIVITY, "reading", THIS_WEEK_DATE, actualValue = 15.0)
+            seedSession(ExecutableKind.ACTIVITY to "reading", THIS_WEEK_DATE, actualValue = 15.0)
 
             val result = useCase.execute(USER, PERIOD)
 
@@ -204,7 +204,7 @@ class GetLifeBalanceUseCaseTest {
             seedDurationMetric()
             lifeAreaRepository.seed(lifeArea("old-hobby", archived = true))
             activityRepository.seed(activity("painting", LifeAreaId("old-hobby")))
-            seedSession(ExecutableKind.ACTIVITY, "painting", THIS_WEEK_DATE)
+            seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE)
 
             val result = useCase.execute(USER, PERIOD)
 
@@ -230,7 +230,7 @@ class GetLifeBalanceUseCaseTest {
                     sync = SYNC,
                 ),
             )
-            seedSession(ExecutableKind.HABIT, "gym-habit", THIS_WEEK_DATE, actualValue = 45.0)
+            seedSession(ExecutableKind.HABIT to "gym-habit", THIS_WEEK_DATE, actualValue = 45.0)
 
             val result = useCase.execute(USER, PERIOD)
 
@@ -278,8 +278,8 @@ class GetLifeBalanceUseCaseTest {
             seedDurationMetric()
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("boxing", LifeAreaId("health")))
-            seedSession(ExecutableKind.ACTIVITY, "boxing", THIS_WEEK_DATE, actualValue = 120.0)
-            seedSession(ExecutableKind.ACTIVITY, "boxing", LAST_WEEK_DATE, actualValue = 100.0)
+            seedSession(ExecutableKind.ACTIVITY to "boxing", THIS_WEEK_DATE, actualValue = 120.0)
+            seedSession(ExecutableKind.ACTIVITY to "boxing", LAST_WEEK_DATE, actualValue = 100.0)
 
             val result = useCase.execute(USER, PERIOD)
 
