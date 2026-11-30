@@ -101,12 +101,12 @@ class LifePlanOverviewViewModel
             }
             val period = PeriodRange.week(clock.todayIn(TimeZone.currentSystemDefault()))
             val result = getLifeBalanceUseCase.execute(userId, period)
-            if (result !is AppResult.Success) return
             // Cancellation from collectLatest is the primary guard against the cross-user race
-            // (see this class's own KDoc); this re-check is defense-in-depth for the narrow
+            // (see this class's own KDoc); isStillCurrentUser is defense-in-depth for the narrow
             // window between the suspend call above returning and this write landing, since
             // cancellation is only checked at suspension points, not at an arbitrary line.
-            if (authRepository.observeUserId().first() != userId) return
+            val isStillCurrentUser = authRepository.observeUserId().first() == userId
+            if (result !is AppResult.Success || !isStillCurrentUser) return
             lastLifeBalance = result.value
             val current = _state.value
             if (current is LifePlanOverviewUiState.Content) {
