@@ -30,8 +30,11 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.GoalCountsByStatus
+import com.stepwise.domain.usecase.LifeAreaBalance
 import com.stepwise.domain.usecase.LifeAreaOverview
+import com.stepwise.domain.usecase.LifeBalanceOverview
 import com.stepwise.domain.usecase.LifePlanOverview
+import kotlin.math.roundToInt
 
 @Composable
 fun LifePlanRoute(
@@ -72,6 +75,7 @@ fun LifePlanOverviewScreen(
             LifePlanOverviewContent(
                 modifier = modifier,
                 overview = state.overview,
+                lifeBalance = state.lifeBalance,
                 onEditWholeLifeVision = onEditWholeLifeVision,
                 onEditAreaVision = onEditAreaVision,
                 onManageLifeAreas = onManageLifeAreas,
@@ -83,12 +87,19 @@ fun LifePlanOverviewScreen(
 @Composable
 private fun LifePlanOverviewContent(
     overview: LifePlanOverview,
+    lifeBalance: LifeBalanceOverview?,
     onEditWholeLifeVision: () -> Unit,
     onEditAreaVision: (LifeAreaId) -> Unit,
     onManageLifeAreas: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val areasHeader = stringResource(R.string.life_plan_areas_header)
+    // Keyed by LifeAreaId, not iterated in lockstep with overview.areas - lifeBalance.areas also
+    // carries the Unmapped bucket (lifeArea == null), which has no Vision-overview card to attach
+    // to here, and the two lists can briefly disagree anyway while lifeBalance's own one-shot
+    // fetch is still in flight (null until then, per LifePlanOverviewUiState's own KDoc).
+    val balanceByAreaId =
+        lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }?.toMap()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
         item {
@@ -111,7 +122,11 @@ private fun LifePlanOverviewContent(
             }
         } else {
             items(overview.areas, key = { it.lifeArea.id.value }) { area ->
-                LifeAreaOverviewCard(area = area, onClick = { onEditAreaVision(area.lifeArea.id) })
+                LifeAreaOverviewCard(
+                    area = area,
+                    balance = balanceByAreaId?.get(area.lifeArea.id),
+                    onClick = { onEditAreaVision(area.lifeArea.id) },
+                )
             }
         }
     }
@@ -135,6 +150,7 @@ private fun VisionCard(
 @Composable
 private fun LifeAreaOverviewCard(
     area: LifeAreaOverview,
+    balance: LifeAreaBalance?,
     onClick: () -> Unit,
 ) {
     StepwiseCard(
@@ -154,9 +170,38 @@ private fun LifeAreaOverviewCard(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
             )
+            balance?.let { formatLifeBalanceSummary(it) }?.let { summary ->
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
+                )
+            }
         }
     }
 }
+
+// null when this Life Area has no Life Balance signal at all this period (CALCULATION_ENGINE.md's
+// own "clean no-data state", the same distinction GetLifeBalanceUseCaseTest's own "no qualifying
+// sessions this period" test asserts) - never rendered as a false "0 min · 0% execution" row.
+@Composable
+private fun formatLifeBalanceSummary(balance: LifeAreaBalance): String? {
+    if (balance.attentionMinutes == null && balance.executionRate == null) return null
+    val parts = mutableListOf<String>()
+    balance.attentionMinutes?.let { minutes ->
+        val trend = balance.attentionTrendPercent
+        parts +=
+            if (trend != null) {
+                stringResource(R.string.life_plan_area_attention_with_trend, minutes.roundToInt(), trend.roundToInt())
+            } else {
+                stringResource(R.string.life_plan_area_attention, minutes.roundToInt())
+            }
+    }
+    balance.executionRate?.let { rate -> parts += stringResource(R.string.life_plan_area_execution, rate.roundToInt()) }
+    return parts.joinToString(SEPARATOR)
+}
+
+private const val SEPARATOR = " · "
 
 // Paused is surfaced too, not folded silently into "active" or dropped — PRODUCT_CANON.md §13
 // treats Paused as a meaningfully distinct state, not a lesser form of Active/Done (the same
