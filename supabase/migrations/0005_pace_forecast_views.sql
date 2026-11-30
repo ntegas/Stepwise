@@ -17,7 +17,9 @@
 -- can-drift risk DEV-019's own logic reviewer caught in the activity-stats views.
 --
 -- No SECURITY DEFINER - same reasoning as 0004_calculation_views.sql: plain RLS on `goals` (and
--- `goal_progress`'s own already-RLS'd join beneath it) is sufficient.
+-- `goal_progress`'s own already-RLS'd join beneath it) is sufficient, now that every view below
+-- also declares `WITH (security_invoker = true)` - see 0004's own header for why that part of
+-- the claim was false without it (retroactive fix, DEV-022's checkpoint security review).
 --
 -- One disclosed parity gap: the Kotlin side (`:core:calculation`'s `paceForecast`) takes an
 -- explicit `today`/`createdOn` computed in the *caller's* chosen `TimeZone` (the user's own
@@ -29,7 +31,7 @@
 -- this view - tracked as VERIFICATION DEBT, the same class of disclosed gap as DEV-019's own
 -- FREQUENCY-mode SQL exclusion, not silently assumed identical.
 
-create or replace view goal_pace_forecast_state as
+create or replace view goal_pace_forecast_state with (security_invoker = true) as
 with base as (
   select
     g.id as goal_id,
@@ -135,7 +137,7 @@ from forecast_figures;
 -- NULL for a `not_applicable`/`already_reached`/`no_history_yet` Goal - the same "an explicit
 -- state, never a bare null a caller could misread as a zero" rule the Kotlin sealed result follows.
 -- ---------------------------------------------------------------------------
-create or replace view goal_pace as
+create or replace view goal_pace with (security_invoker = true) as
 select
   goal_id,
   user_id,
@@ -151,7 +153,7 @@ from goal_pace_forecast_state;
 -- goal_forecast - the "when will I finish" half. estimated_completion/days_ahead_of_deadline are
 -- only ever non-null in the `on_track` state - every other state has nothing to forecast.
 -- ---------------------------------------------------------------------------
-create or replace view goal_forecast as
+create or replace view goal_forecast with (security_invoker = true) as
 select
   goal_id,
   user_id,

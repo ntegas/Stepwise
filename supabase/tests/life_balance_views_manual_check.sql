@@ -78,16 +78,58 @@ insert into goals (id, user_id, life_area_id, title, type, progress_mode, status
   ('00000000-0000-0000-0000-00000000c103', '33333333-3333-3333-3333-333333333333',
    '00000000-0000-0000-0000-00000000a101', 'Archived goal', 'cumulative', 'milestones', 'archived');
 
-\echo '--- life_balance_weekly (expect: Health attention_minutes=135 session_count=3, Sport attention_minutes=NULL session_count=1, Unmapped attention_minutes=15 session_count=1) ---'
+-- An ARCHIVED Life Area with its own Activity + Session (60min) - must be excluded entirely from
+-- life_balance_weekly and life_balance_goal_counts, matching GetLifeBalanceUseCase's own
+-- `filterNot { it.archived }` (GetLifeBalanceUseCaseTest's "an archived Life Area is excluded"
+-- case, which this script's own first draft had no SQL-side equivalent for).
+insert into life_areas (id, user_id, name, archived) values
+  ('00000000-0000-0000-0000-00000000a103', '33333333-3333-3333-3333-333333333333', 'Old Hobby', true);
+insert into activities (id, user_id, life_area_id, title) values
+  ('00000000-0000-0000-0000-00000000b107', '33333333-3333-3333-3333-333333333333',
+   '00000000-0000-0000-0000-00000000a103', 'Painting');
+insert into sessions (id, user_id, source_type, source_id, date, status, client_event_id) values
+  ('00000000-0000-0000-0000-00000000e106', '33333333-3333-3333-3333-333333333333', 'activity',
+   '00000000-0000-0000-0000-00000000b107', current_date, 'done', 'evt-lb-6');
+insert into session_metric_values (id, session_id, metric_id, actual_value)
+select '00000000-0000-0000-0000-00000000f106'::uuid, '00000000-0000-0000-0000-00000000e106'::uuid, id, 60
+from metrics where key = 'duration_minutes';
+insert into goals (id, user_id, life_area_id, title, type, progress_mode, status) values
+  ('00000000-0000-0000-0000-00000000c104', '33333333-3333-3333-3333-333333333333',
+   '00000000-0000-0000-0000-00000000a103', 'Old hobby goal', 'cumulative', 'milestones', 'active');
+
+-- An active Life Area with zero Sessions AND zero Goals - life_balance_goal_counts is
+-- entity-driven (FROM life_areas), so this must still produce an explicit 0/0 row, never a
+-- missing one a caller could mistake for "this Life Area doesn't exist" (the logic reviewer's
+-- own finding: life_balance_weekly is session-driven like activity_stats_weekly and does NOT
+-- get a row here for a zero-Session period - that is this file's own disclosed limitation, not
+-- re-asserted below).
+insert into life_areas (id, user_id, name) values
+  ('00000000-0000-0000-0000-00000000a104', '33333333-3333-3333-3333-333333333333', 'Untouched');
+
+-- A soft-deleted Activity with a Session still logged against it (30min) - must fall into
+-- Unmapped (life_area_id null), the same "map lookup on an absent key returns null" fallback
+-- `buildLifeAreaIndex` gives a deleted/unknown source, never its last-known Life Area forever.
+insert into activities (id, user_id, life_area_id, title, deleted_at) values
+  ('00000000-0000-0000-0000-00000000b108', '33333333-3333-3333-3333-333333333333',
+   '00000000-0000-0000-0000-00000000a101', 'Deleted hobby', now());
+insert into sessions (id, user_id, source_type, source_id, date, status, client_event_id) values
+  ('00000000-0000-0000-0000-00000000e107', '33333333-3333-3333-3333-333333333333', 'activity',
+   '00000000-0000-0000-0000-00000000b108', current_date, 'done', 'evt-lb-7');
+insert into session_metric_values (id, session_id, metric_id, actual_value)
+select '00000000-0000-0000-0000-00000000f107'::uuid, '00000000-0000-0000-0000-00000000e107'::uuid, id, 30
+from metrics where key = 'duration_minutes';
+
+\echo '--- life_balance_weekly (expect: Health attn=135 count=3, Sport attn=NULL count=1, Unmapped attn=45 count=2, Old Hobby ABSENT) ---'
 select life_area_id, attention_minutes, session_count, execution_rate
 from life_balance_weekly
 where user_id = '33333333-3333-3333-3333-333333333333'
 order by life_area_id nulls last;
 
-\echo '--- life_balance_goal_counts (expect: Health goals_progressing=1 goals_total=2) ---'
+\echo '--- life_balance_goal_counts (expect: Health 1/2, Untouched 0/0, Old Hobby ABSENT (archived)) ---'
 select life_area_id, goals_progressing, goals_total
 from life_balance_goal_counts
-where user_id = '33333333-3333-3333-3333-333333333333';
+where user_id = '33333333-3333-3333-3333-333333333333'
+order by life_area_id;
 
 do $$
 declare
@@ -122,10 +164,18 @@ begin
     raise exception 'Sport session_count mismatch: got %, expected 1', v_int;
   end if;
 
+  -- Unmapped = Reading's 15min + the deleted Activity's 30min falling back to Unmapped, not
+  -- vanishing and not staying pinned to Health forever.
   select attention_minutes into v_num from life_balance_weekly
     where user_id = '33333333-3333-3333-3333-333333333333' and life_area_id is null;
-  if v_num is distinct from 15.0 then
-    raise exception 'Unmapped attention_minutes mismatch: got %, expected 15.0', v_num;
+  if v_num is distinct from 45.0 then
+    raise exception 'Unmapped attention_minutes mismatch: got %, expected 45.0', v_num;
+  end if;
+
+  select session_count into v_int from life_balance_weekly
+    where user_id = '33333333-3333-3333-3333-333333333333' and life_area_id is null;
+  if v_int is distinct from 2 then
+    raise exception 'Unmapped session_count mismatch: got %, expected 2', v_int;
   end if;
 
   select goals_progressing into v_int from life_balance_goal_counts
@@ -140,6 +190,40 @@ begin
       and life_area_id = '00000000-0000-0000-0000-00000000a101';
   if v_int is distinct from 2 then
     raise exception 'Health goals_total mismatch: got %, expected 2 (archived excluded)', v_int;
+  end if;
+
+  -- Archived Life Area ("Old Hobby") must be entirely absent from both views, not present with
+  -- zero/null values - GetLifeBalanceUseCase drops it from the result list, not from its numbers.
+  if exists (
+    select 1 from life_balance_weekly
+    where user_id = '33333333-3333-3333-3333-333333333333'
+      and life_area_id = '00000000-0000-0000-0000-00000000a103'
+  ) then
+    raise exception 'Archived Life Area (Old Hobby) should be absent from life_balance_weekly';
+  end if;
+
+  if exists (
+    select 1 from life_balance_goal_counts
+    where user_id = '33333333-3333-3333-3333-333333333333'
+      and life_area_id = '00000000-0000-0000-0000-00000000a103'
+  ) then
+    raise exception 'Archived Life Area (Old Hobby) should be absent from life_balance_goal_counts';
+  end if;
+
+  -- An active Life Area with zero Goals still gets an explicit 0/0 row (entity-driven, not
+  -- session/goal-driven) - a missing row would be indistinguishable from "doesn't exist."
+  select goals_progressing into v_int from life_balance_goal_counts
+    where user_id = '33333333-3333-3333-3333-333333333333'
+      and life_area_id = '00000000-0000-0000-0000-00000000a104';
+  if v_int is distinct from 0 then
+    raise exception 'Untouched Life Area goals_progressing mismatch: got %, expected 0', v_int;
+  end if;
+
+  select goals_total into v_int from life_balance_goal_counts
+    where user_id = '33333333-3333-3333-3333-333333333333'
+      and life_area_id = '00000000-0000-0000-0000-00000000a104';
+  if v_int is distinct from 0 then
+    raise exception 'Untouched Life Area goals_total mismatch: got %, expected 0', v_int;
   end if;
 
   raise notice 'All assertions passed';

@@ -14,8 +14,20 @@
 -- underlying table (goals, milestones, tasks, sessions, session_metric_values,
 -- goal_activity_links) is sufficient for every join below to only ever touch the querying
 -- user's own rows - precisely the risk 0002's own header flagged and closed "while cheap,
--- rather than left as a latent assumption later work builds on." This file is that later work,
--- confirming the assumption held.
+-- rather than left as a latent assumption later work builds on."
+--
+-- **Retroactive fix (DEV-022's checkpoint security review, applied here and in
+-- 0005_pace_forecast_views.sql/0006_life_balance_views.sql): every view below now declares
+-- `WITH (security_invoker = true)`.** Without it, the previous paragraph's claim was false - a
+-- plain Postgres view (pre-15 default, and still the default on 15+ unless stated) runs its
+-- query as the VIEW'S OWNER, not the querying client, so RLS on the underlying tables is
+-- bypassed entirely regardless of how correct those policies are (this is a Postgres-wide trap,
+-- not specific to this schema - Supabase's own Database Linter has a named rule for it,
+-- "Security Definer View"). `security_invoker = true` is what actually makes "plain RLS on each
+-- underlying table is sufficient" true. No test had exercised this until the DEV-022 review,
+-- because every manual-check script in `/supabase/tests/` runs as the migration role (which
+-- owns these views and tables), not `app_user` - see that directory's own README for why that
+-- was never an RLS test to begin with for 0004/0005.
 --
 -- **GoalProgressMode.FREQUENCY is intentionally absent from `goal_progress` below** - unlike
 -- METRIC/TARGET_VALUE/MILESTONES/TASKS, it is inherently period-scoped (CALCULATION_ENGINE.md:
@@ -36,7 +48,7 @@
 -- same rule the Kotlin ExecutionRateCalculator follows. A caller averages rate_percent over
 -- whatever period/source it's asking about (this view is deliberately not pre-aggregated).
 -- ---------------------------------------------------------------------------
-create or replace view execution_rate as
+create or replace view execution_rate with (security_invoker = true) as
 select
   s.id as session_id,
   s.user_id,
@@ -69,7 +81,7 @@ where s.deleted_at is null;
 -- (a Goal with zero contributions so far genuinely has zero progress, the same distinction
 -- GetGoalProgressUseCaseTest's own "METRIC mode with no linked values yet" test asserts).
 -- ---------------------------------------------------------------------------
-create or replace view goal_progress as
+create or replace view goal_progress with (security_invoker = true) as
 select
   g.id as goal_id,
   g.user_id,
@@ -143,7 +155,7 @@ where g.deleted_at is null;
 -- multi-metric sessions. Caught by the DEV-019 logic reviewer; planned_total/actual_total were
 -- unaffected (sum() over the fanned-out rows still summed each metric row exactly once either way).
 -- ---------------------------------------------------------------------------
-create or replace view session_metric_sums as
+create or replace view session_metric_sums with (security_invoker = true) as
 select
   session_id,
   sum(planned_value) as planned_total,
@@ -152,7 +164,7 @@ from session_metric_values
 where deleted_at is null
 group by session_id;
 
-create or replace view activity_stats_weekly as
+create or replace view activity_stats_weekly with (security_invoker = true) as
 select
   s.user_id,
   s.source_type,
@@ -168,7 +180,7 @@ left join execution_rate er on er.session_id = s.id
 where s.deleted_at is null
 group by s.user_id, s.source_type, s.source_id, date_trunc('week', s.date);
 
-create or replace view activity_stats_monthly as
+create or replace view activity_stats_monthly with (security_invoker = true) as
 select
   s.user_id,
   s.source_type,
@@ -184,7 +196,7 @@ left join execution_rate er on er.session_id = s.id
 where s.deleted_at is null
 group by s.user_id, s.source_type, s.source_id, date_trunc('month', s.date);
 
-create or replace view activity_stats_yearly as
+create or replace view activity_stats_yearly with (security_invoker = true) as
 select
   s.user_id,
   s.source_type,
@@ -200,7 +212,7 @@ left join execution_rate er on er.session_id = s.id
 where s.deleted_at is null
 group by s.user_id, s.source_type, s.source_id, date_trunc('year', s.date);
 
-create or replace view activity_stats_lifetime as
+create or replace view activity_stats_lifetime with (security_invoker = true) as
 select
   s.user_id,
   s.source_type,
