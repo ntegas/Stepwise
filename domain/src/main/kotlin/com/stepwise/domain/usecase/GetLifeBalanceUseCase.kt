@@ -103,10 +103,12 @@ class GetLifeBalanceUseCase(
                 habitRepository.observeAll(userId).first(),
                 taskRepository.observeAll(userId).first(),
             )
-        val durationMetricId =
-            metricRepository.observeAll().first().firstOrNull { it.key == DURATION_MINUTES_METRIC_KEY }?.id
+        val allMetrics = metricRepository.observeAll().first()
+        val durationMetric = allMetrics.firstOrNull { it.key == DURATION_MINUTES_METRIC_KEY }
+        val durationMetricId = durationMetric?.id
         val allSessions = sessionRepository.observeAll(userId).first()
-        val previousSessions = period.previous()?.let { prev -> allSessions.filter { it.date in prev } }.orEmpty()
+        val previousPeriod = period.previous()
+        val previousSessions = previousPeriod?.let { prev -> allSessions.filter { it.date in prev } } ?: emptyList()
 
         return enrich(allSessions.filter { it.date in period }).andThen { current ->
             enrich(previousSessions).andThen { previous ->

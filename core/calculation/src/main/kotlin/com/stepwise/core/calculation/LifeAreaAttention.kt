@@ -24,8 +24,8 @@ fun lifeAreaAttention(
     currentSessionCount: Int,
     previousDurationMinutes: List<Double>,
 ): LifeAreaAttention {
-    val currentTotal = currentDurationMinutes.takeIf { it.isNotEmpty() }?.sum()
-    val previousTotal = previousDurationMinutes.takeIf { it.isNotEmpty() }?.sum()
+    val currentTotal = if (currentDurationMinutes.isEmpty()) null else currentDurationMinutes.sum()
+    val previousTotal = if (previousDurationMinutes.isEmpty()) null else previousDurationMinutes.sum()
     val trendPercent =
         if (currentTotal == null || previousTotal == null || previousTotal == 0.0) {
             null

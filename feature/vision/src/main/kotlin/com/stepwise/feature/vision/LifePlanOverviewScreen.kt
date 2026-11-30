@@ -98,8 +98,8 @@ private fun LifePlanOverviewContent(
     // carries the Unmapped bucket (lifeArea == null), which has no Vision-overview card to attach
     // to here, and the two lists can briefly disagree anyway while lifeBalance's own one-shot
     // fetch is still in flight (null until then, per LifePlanOverviewUiState's own KDoc).
-    val balanceByAreaId =
-        lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }?.toMap()
+    val balanceEntries = lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }
+    val balanceByAreaId = balanceEntries?.toMap()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
         item {
