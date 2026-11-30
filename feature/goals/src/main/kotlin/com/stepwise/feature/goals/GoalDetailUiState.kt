@@ -3,6 +3,7 @@ package com.stepwise.feature.goals
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.Project
 
 /**
  * `:feature:goals`'s own Goal Detail state. [NotFound] and [Error] are both parameterless —
@@ -20,6 +21,12 @@ import com.stepwise.core.model.MilestoneId
  * clears a message that belongs to the other. [Content.milestonePendingDeleteId] drives a
  * confirm-before-deleting dialog (DEV-023) - the same "single tap on a destructive action needs a
  * confirmation step" rule DEV-018 already established for unlinking an Activity from a Goal.
+ * [Content.project] surfaces the Goal's attached Project, if any (DEV-023 user-flow review, HIGH -
+ * the first draft let a user attach a Goal to a Project from the Project's own edit form with no
+ * way to see that link from the Goal's side at all, reading as "nothing happened" even though the
+ * write succeeded). `null` covers both "no Project attached" and "failed to load" identically,
+ * the same non-disclosure [NotFound]/[Error] already use elsewhere on this screen - a missing
+ * Project link is never treated as a Goal-detail-level error.
  */
 sealed interface GoalDetailUiState {
     data object Loading : GoalDetailUiState
@@ -42,5 +49,6 @@ sealed interface GoalDetailUiState {
         val milestoneHasError: Boolean = false,
         val milestonePendingDeleteId: MilestoneId? = null,
         val milestoneDeleteError: Boolean = false,
+        val project: Project? = null,
     ) : GoalDetailUiState
 }

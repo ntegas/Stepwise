@@ -43,6 +43,7 @@
     <string name="goal_form_error_generic">Не удалось сохранить цель — попробуйте снова.</string>
     <string name="goal_form_back_content_description">Назад</string>
 
+    <string name="goal_detail_project_label">Проект: %1$s</string>
     <string name="goal_detail_milestones_header">Этапы</string>
     <string name="goal_detail_no_milestones">Пока нет этапов.</string>
     <string name="goal_detail_add_milestone">Добавить этап</string>

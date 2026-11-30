@@ -19,7 +19,7 @@ class FakeProjectRepository : ProjectRepository {
     fun get(id: ProjectId): Project? = projects.value[id.value]
 
     override fun observeAll(userId: UserId): Flow<List<Project>> =
-        projects.map { all -> all.values.filter { it.userId == userId } }
+        projects.map { all -> all.values.filter { it.userId == userId && !it.sync.isDeleted } }
 
     override suspend fun getById(id: ProjectId): AppResult<Project?> = AppResult.Success(projects.value[id.value])
 

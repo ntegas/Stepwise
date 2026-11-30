@@ -27,6 +27,7 @@ private fun project(
     id: String,
     title: String,
     archived: Boolean,
+    deleted: Boolean = false,
 ): Project =
     Project(
         id = ProjectId(id),
@@ -35,7 +36,7 @@ private fun project(
         lifeAreaId = null,
         title = title,
         archived = archived,
-        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = if (deleted) NOW else null),
     )
 
 class ProjectListViewModelTest {
@@ -66,6 +67,19 @@ class ProjectListViewModelTest {
             check(state is ProjectListUiState.Content)
             assertEquals(listOf("first", "second"), state.active.map { it.id.value })
             assertEquals(listOf("old"), state.archived.map { it.id.value })
+        }
+
+    @Test
+    fun `a tombstoned Project is excluded from both sections`() =
+        runTest {
+            projectRepository.seed(project("kept", title = "Launch", archived = false))
+            projectRepository.seed(project("removed", title = "Gone", archived = false, deleted = true))
+
+            val state = viewModel().state.value
+
+            check(state is ProjectListUiState.Content)
+            assertEquals(listOf("kept"), state.active.map { it.id.value })
+            assertEquals(emptyList<String>(), state.archived.map { it.id.value })
         }
 
     @Test

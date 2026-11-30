@@ -1,11 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -169,17 +169,16 @@ private fun ManageRow(
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.padding(bottom = StepwiseSpacing.extraSmall),
     )
-    // DEV-023 review: a 4th chip (Projects) made this Row's un-scrollable fillMaxWidth risk
-    // clipping on narrow screens - horizontalScroll keeps every chip reachable instead of
-    // switching to LazyRow (StepwiseSingleSelectChipRow's own choice elsewhere), since this Row
-    // isn't key-based/selectable like that one.
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(bottom = StepwiseSpacing.medium),
+    // DEV-023 review (design reviewer, MEDIUM): a 4th chip (Projects) made this Row's
+    // un-scrollable fillMaxWidth risk clipping on narrow screens. A first fix tried
+    // horizontalScroll, but that hides the overflowing chip behind a scroll gesture with no
+    // visual cue it exists - exactly wrong for the one chip this task exists to add. FlowRow
+    // wraps onto a second line instead, so every chip stays visible with no discoverability
+    // problem and no new scroll affordance to learn.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
     ) {
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_activities), onClick = onActivitiesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)

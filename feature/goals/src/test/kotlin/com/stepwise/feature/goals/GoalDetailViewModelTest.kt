@@ -10,15 +10,19 @@ import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.Project
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
+import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
+import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import kotlinx.coroutines.Dispatchers
@@ -40,12 +44,15 @@ private val NOW = LocalDateTime(2026, 11, 15, 12, 0).toInstant(TimeZone.UTC)
 private val OWNER = UserId("owner-1")
 private val GOAL_ID = GoalId("goal-1")
 
-private fun goal(status: LifecycleStatus = LifecycleStatus.ACTIVE): Goal =
+private fun goal(
+    status: LifecycleStatus = LifecycleStatus.ACTIVE,
+    projectId: ProjectId? = null,
+): Goal =
     Goal(
         id = GOAL_ID,
         userId = OWNER,
         lifeAreaId = null,
-        projectId = null,
+        projectId = projectId,
         title = "100 Hours Boxing",
         type = GoalType.CUMULATIVE,
         progressMode = GoalProgressMode.MILESTONES,
@@ -63,11 +70,13 @@ private fun goal(status: LifecycleStatus = LifecycleStatus.ACTIVE): Goal =
 class GoalDetailViewModelTest {
     private val goalRepository = FakeGoalRepository()
     private val milestoneRepository = FakeMilestoneRepository()
+    private val projectRepository = FakeProjectRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val idGenerator = FakeIdGenerator()
     private val clock = FakeClock(NOW)
     private val observeGoalUseCase = ObserveGoalUseCase(goalRepository)
     private val getMilestonesUseCase = GetMilestonesUseCase(goalRepository, milestoneRepository)
+    private val getProjectByIdUseCase = GetProjectByIdUseCase(projectRepository)
     private val updateGoalStatusUseCase = UpdateGoalStatusUseCase(goalRepository, clock)
     private val addMilestoneUseCase = AddMilestoneUseCase(goalRepository, milestoneRepository, idGenerator, clock)
     private val editMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
@@ -89,6 +98,7 @@ class GoalDetailViewModelTest {
             authRepository,
             observeGoalUseCase,
             getMilestonesUseCase,
+            getProjectByIdUseCase,
             updateGoalStatusUseCase,
             addMilestoneUseCase,
             editMilestoneUseCase,
@@ -173,6 +183,39 @@ class GoalDetailViewModelTest {
             val state = vm.state.value
             check(state is GoalDetailUiState.Content)
             assertTrue(state.milestones.single().completed)
+        }
+
+    @Test
+    fun `a Goal's attached Project is surfaced in state`() =
+        runTest {
+            projectRepository.seed(
+                Project(
+                    id = ProjectId("project-1"),
+                    userId = OWNER,
+                    goalId = null,
+                    lifeAreaId = null,
+                    title = "Launch Stepwise",
+                    archived = false,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                ),
+            )
+            goalRepository.seed(goal(projectId = ProjectId("project-1")))
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals("Launch Stepwise", state.project?.title)
+        }
+
+    @Test
+    fun `a Goal with no attached Project surfaces a null project`() =
+        runTest {
+            goalRepository.seed(goal())
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals(null, state.project)
         }
 
     @Test

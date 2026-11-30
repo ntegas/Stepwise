@@ -186,4 +186,16 @@ class EditProjectUseCaseTest {
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Auth)
         }
+
+    @Test
+    fun `editing an already-deleted Project is rejected`() =
+        runTest {
+            projectRepository.seed(project().copy(sync = SYNC.copy(deletedAt = NOW)))
+
+            val result =
+                useCase.execute(EditProjectCommand(userId = USER, projectId = ProjectId("project-1"), title = "X"))
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Domain)
+        }
 }

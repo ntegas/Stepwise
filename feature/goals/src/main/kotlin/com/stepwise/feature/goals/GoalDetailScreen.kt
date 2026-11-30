@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
@@ -46,6 +47,7 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.Project
 
 @Composable
 fun GoalDetailRoute(
@@ -181,7 +183,7 @@ private fun GoalDetailContent(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        GoalMetadata(goal = state.goal)
+        GoalMetadata(goal = state.goal, project = state.project)
         LifecycleActions(
             goal = state.goal,
             onEditClick = onEditClick,
@@ -299,7 +301,10 @@ private fun MilestonesSection(
 }
 
 @Composable
-private fun GoalMetadata(goal: Goal) {
+private fun GoalMetadata(
+    goal: Goal,
+    project: Project?,
+) {
     val targetValue = goal.targetValue
     val unit = goal.unit
     // Goal is defined in :core:model, a different module - Kotlin won't smart-cast its
@@ -328,6 +333,13 @@ private fun GoalMetadata(goal: Goal) {
         StepwiseAssistChip(
             label = stringResource(R.string.goals_status_paused),
             onClick = {},
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
+    project?.let { attachedProject ->
+        Text(
+            text = stringResource(R.string.goal_detail_project_label, attachedProject.title),
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     }
@@ -387,11 +399,16 @@ private fun MilestoneRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 if (milestone.isBinary) {
                     Checkbox(checked = milestone.completed, onCheckedChange = { onToggle() })
                 }
-                Text(text = milestone.title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = milestone.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             StepwiseTextButton(text = stringResource(R.string.milestone_delete), onClick = onDeleteClick)
         }

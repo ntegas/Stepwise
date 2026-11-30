@@ -9,6 +9,8 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.AddMilestoneCommand
 import com.stepwise.domain.usecase.AddMilestoneUseCase
@@ -17,6 +19,7 @@ import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneCommand
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
+import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,6 +58,7 @@ class GoalDetailViewModel
         private val authRepository: AuthRepository,
         private val observeGoalUseCase: ObserveGoalUseCase,
         private val getMilestonesUseCase: GetMilestonesUseCase,
+        private val getProjectByIdUseCase: GetProjectByIdUseCase,
         private val updateGoalStatusUseCase: UpdateGoalStatusUseCase,
         private val addMilestoneUseCase: AddMilestoneUseCase,
         private val editMilestoneUseCase: EditMilestoneUseCase,
@@ -71,23 +75,49 @@ class GoalDetailViewModel
                     .observeUserId()
                     .flatMapLatest { userId ->
                         if (userId == null) {
-                            flowOf(AppResult.Success<Goal?>(null) to AppResult.Success<List<Milestone>>(emptyList()))
+                            val noGoal = AppResult.Success<Goal?>(null)
+                            val noMilestones = AppResult.Success<List<Milestone>>(emptyList())
+                            flowOf(Triple(userId, noGoal, noMilestones))
                         } else {
                             observeGoalUseCase
                                 .execute(userId, goalId)
                                 .combine(getMilestonesUseCase.execute(userId, goalId)) { goalResult, milestonesResult ->
-                                    goalResult to milestonesResult
+                                    Triple(userId, goalResult, milestonesResult)
                                 }
                         }
-                    }.collect { (goalResult, milestonesResult) -> applyLoaded(goalResult, milestonesResult) }
+                    }.collect { (userId, goalResult, milestonesResult) ->
+                        applyLoaded(userId, goalResult, milestonesResult)
+                    }
             }
         }
 
         private fun applyLoaded(
+            userId: UserId?,
             goalResult: AppResult<Goal?>,
             milestonesResult: AppResult<List<Milestone>>,
         ) {
             _state.value = goalDetailStateFrom(_state.value, goalResult, milestonesResult)
+            loadAttachedProject(userId, (goalResult as? AppResult.Success)?.value?.projectId)
+        }
+
+        // DEV-023 user-flow review, HIGH: the Goal's own attached Project (set from the Project's
+        // own edit form, an independent pointer from Goal.projectId - see ProjectAccess's own
+        // KDoc) was previously invisible from this screen, reading as "nothing happened" to a
+        // user even though the write succeeded. A missing/failed-to-load Project collapses to
+        // null here the same way NotFound/Error already do elsewhere on this screen - never
+        // surfaced as a Goal-detail-level error.
+        private fun loadAttachedProject(
+            userId: UserId?,
+            projectId: ProjectId?,
+        ) {
+            if (userId == null || projectId == null) {
+                updateContent { it.copy(project = null) }
+                return
+            }
+            viewModelScope.launch {
+                val result = getProjectByIdUseCase.execute(userId, projectId)
+                updateContent { it.copy(project = (result as? AppResult.Success)?.value) }
+            }
         }
 
         fun pause() = updateStatus(LifecycleStatus.PAUSED)
