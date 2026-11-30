@@ -107,7 +107,9 @@ Editing or deleting a `session_metric_values` row changes what that live join pr
 
 ## Inbox, Overdue, Archive (§17–18, §57)
 
-No separate tables — these are *views over `tasks`*, not distinct entities: Inbox = tasks where `date IS NULL AND NOT archived`; Overdue = tasks where `date < today AND status NOT IN (done, cancelled)`; Archive = `archived = true` on Goals/Projects/Activities/Habits. Keeping these as filters rather than separate tables avoids a second place a task's state could drift out of sync with its row in `tasks`.
+No separate tables — these are *views over `tasks`*, not distinct entities: Inbox = tasks where `date IS NULL AND NOT archived`; Overdue = tasks where `date < today AND status NOT IN (done, cancelled)`; Archive = `archived = true` on Goals/Projects/Activities/Habits/Life Areas (extended to Life Areas at DEV-021 — `life_areas.archived` already existed since the original schema, §6, but had no reader filtering on it until DEV-021's Life Plan overview needed to tell "actively planning around" apart from "kept for history"). Keeping these as filters rather than separate tables avoids a second place a task's state could drift out of sync with its row in `tasks`.
+
+A **Goal that already references an archived Life Area keeps that reference** — archiving a Life Area never touches `goals.life_area_id` on any Goal already attached to it (DEV-021's "archiving doesn't delete history" criterion). Only new attachment is affected: the Goal form's Life Area picker (UI layer) excludes archived Life Areas from the list offered for a *new* selection. `CrossEntityOwnership.verifyLifeArea` (domain layer) deliberately does **not** reject attaching to an archived Life Area — it only rejects a *deleted* one — because that check also re-runs on every edit of a Goal that already has the attachment, and rejecting "archived" there would break editing an unrelated field of a Goal whose Life Area was archived after the fact.
 
 ## Sync metadata columns (applies to every synced table)
 

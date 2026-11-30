@@ -14,6 +14,7 @@
     <string name="goals_manage_label">Manage</string>
     <string name="goals_manage_activities">Activities</string>
     <string name="goals_manage_habits">Habits</string>
+    <string name="goals_manage_life_plan">Life Plan</string>
 
     <string name="goal_form_title_create">New Goal</string>
     <string name="goal_form_title_edit">Edit Goal</string>

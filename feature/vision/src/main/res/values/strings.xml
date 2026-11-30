@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="life_plan_title">Life Plan</string>
+    <string name="life_plan_loading">Loading your life plan…</string>
+    <string name="life_plan_error_generic">Couldn\'t load your life plan — please try again.</string>
+    <string name="life_plan_vision_header">My Vision</string>
+    <string name="life_plan_vision_empty">No vision yet — tap to add one.</string>
+    <string name="life_plan_areas_header">Life Areas</string>
+    <string name="life_plan_areas_empty">No life areas yet — tap Manage to create your first one.</string>
+    <string name="life_plan_manage_areas">Manage</string>
+    <string name="life_plan_area_goal_counts">%1$d active · %2$d completed</string>
+
+    <string name="life_area_form_title_create">New Life Area</string>
+    <string name="life_area_form_title_edit">Edit Life Area</string>
+    <string name="life_area_form_name_label">Name</string>
+    <string name="life_area_form_name_required">Name is required</string>
+    <string name="life_area_form_icon_label">Icon</string>
+    <string name="life_area_form_category_label">Category</string>
+    <string name="life_area_form_archived_label">Archived</string>
+    <string name="life_area_form_save">Save</string>
+    <string name="life_area_form_error_generic">Couldn\'t save this life area — please try again.</string>
+    <string name="life_area_form_back_content_description">Back</string>
+
+    <string name="life_area_list_title">Life Areas</string>
+    <string name="life_area_list_loading">Loading life areas…</string>
+    <string name="life_area_list_empty">No life areas yet — tap + to create your first one.</string>
+    <string name="life_area_list_section_active">Active</string>
+    <string name="life_area_list_section_archived">Archived</string>
+    <string name="life_area_list_add_content_description">New life area</string>
+    <string name="life_area_list_error_generic">Couldn\'t load your life areas — please try again.</string>
+
+    <string name="vision_form_title_whole_life">My Vision</string>
+    <string name="vision_form_title_area">%1$s — Vision</string>
+    <string name="vision_form_content_label">What does success look like?</string>
+    <string name="vision_form_save">Save</string>
+    <string name="vision_form_error_generic">Couldn\'t save this vision — please try again.</string>
+    <string name="vision_form_back_content_description">Back</string>
+</resources>

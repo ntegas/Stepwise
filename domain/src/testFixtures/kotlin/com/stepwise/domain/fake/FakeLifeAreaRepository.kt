@@ -16,8 +16,14 @@ class FakeLifeAreaRepository : LifeAreaRepository {
         lifeAreas.value = lifeAreas.value + (lifeArea.id.value to lifeArea)
     }
 
+    fun get(id: LifeAreaId): LifeArea? = lifeAreas.value[id.value]
+
     override fun observeAll(userId: UserId): Flow<List<LifeArea>> =
-        lifeAreas.map { all -> all.values.filter { it.userId == userId } }
+        lifeAreas.map { all ->
+            all.values
+                .filter { it.userId == userId && !it.sync.isDeleted }
+                .sortedBy { it.sortOrder }
+        }
 
     override suspend fun getById(id: LifeAreaId): AppResult<LifeArea?> = AppResult.Success(lifeAreas.value[id.value])
 

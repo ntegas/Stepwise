@@ -38,6 +38,10 @@ import com.stepwise.feature.goals.GoalsRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.today.TodayRoute
+import com.stepwise.feature.vision.LifeAreaFormRoute
+import com.stepwise.feature.vision.LifeAreaListRoute
+import com.stepwise.feature.vision.LifePlanRoute
+import com.stepwise.feature.vision.VisionFormRoute
 
 private const val ROUTE_SIGN_IN = "signIn"
 private const val ROUTE_TODAY = "today"
@@ -60,6 +64,17 @@ private const val ROUTE_HABIT_CREATE = "habitCreate"
 private const val ARG_HABIT_ID = "habitId"
 private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}"
 private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
+
+// DEV-021: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
+// Activities/Habits above (/PRODUCT_CANON.md's "no separate main tab per internal entity", and
+// the Life Plan's own "reviewed occasionally, not daily" framing).
+private const val ROUTE_LIFE_PLAN = "lifePlan"
+private const val ROUTE_LIFE_AREAS = "lifeAreas"
+private const val ROUTE_LIFE_AREA_CREATE = "lifeAreaCreate"
+private const val ARG_LIFE_AREA_ID = "lifeAreaId"
+private const val ROUTE_LIFE_AREA_EDIT = "lifeAreaEdit/{$ARG_LIFE_AREA_ID}"
+private const val ROUTE_VISION_WHOLE_LIFE = "visionWholeLife"
+private const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN)
 
@@ -160,6 +175,7 @@ private fun StepwiseNavGraph(
                 onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
                 onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
                 onHabitsClick = { navController.navigate(ROUTE_HABITS) },
+                onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
             )
         }
         composable(ROUTE_GOAL_CREATE) {
@@ -181,6 +197,43 @@ private fun StepwiseNavGraph(
             )
         }
         activitiesNavGraph(navController)
+        visionNavGraph(navController)
+    }
+}
+
+// Split out of StepwiseNavGraph the same way activitiesNavGraph was (detekt LongMethod).
+private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
+    composable(ROUTE_LIFE_PLAN) {
+        LifePlanRoute(
+            onEditWholeLifeVision = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
+            onEditAreaVision = { lifeAreaId -> navController.navigate("visionArea/${lifeAreaId.value}") },
+            onManageLifeAreas = { navController.navigate(ROUTE_LIFE_AREAS) },
+        )
+    }
+    composable(ROUTE_LIFE_AREAS) {
+        LifeAreaListRoute(
+            onLifeAreaClick = { lifeAreaId -> navController.navigate("lifeAreaEdit/${lifeAreaId.value}") },
+            onAddLifeAreaClick = { navController.navigate(ROUTE_LIFE_AREA_CREATE) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(ROUTE_LIFE_AREA_CREATE) {
+        LifeAreaFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_LIFE_AREA_EDIT,
+        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
+    ) {
+        LifeAreaFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(ROUTE_VISION_WHOLE_LIFE) {
+        VisionFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_VISION_AREA,
+        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
+    ) {
+        VisionFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
     }
 }
 

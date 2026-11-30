@@ -2,15 +2,12 @@
 
 package com.stepwise.feature.goals
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,14 +35,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
-import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
-import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import java.time.Instant
 import java.time.ZoneOffset
@@ -294,20 +289,29 @@ private fun MoreOptions(
 ) {
     Column {
         Text(text = stringResource(R.string.goal_form_life_area_label), style = MaterialTheme.typography.labelLarge)
-        LifeAreaPicker(
-            lifeAreas = state.lifeAreas,
-            selectedId = state.lifeAreaId,
-            onLifeAreaSelected = onLifeAreaSelected,
+        // Archived Life Areas are left out of new selection (/DATA_MODEL.md's Inbox/Overdue/
+        // Archive section) but the current selection still shows even if it was archived after
+        // being attached — archiving never detaches an existing Goal from its Life Area.
+        StepwiseSingleSelectChipRow(
+            items = state.lifeAreas.filter { !it.archived || it.id == state.lifeAreaId },
+            selectedId = state.lifeAreaId?.value,
+            itemId = { it.id.value },
+            itemLabel = { it.name },
+            onSelectedChange = { id -> onLifeAreaSelected(id?.let(::LifeAreaId)) },
+            noneLabel = stringResource(R.string.goal_form_life_area_none),
         )
         Text(
             text = stringResource(R.string.goal_form_project_label),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        ProjectPicker(
-            projects = state.projects,
-            selectedId = state.projectId,
-            onProjectSelected = onProjectSelected,
+        StepwiseSingleSelectChipRow(
+            items = state.projects,
+            selectedId = state.projectId?.value,
+            itemId = { it.id.value },
+            itemLabel = { it.title },
+            onSelectedChange = { id -> onProjectSelected(id?.let(::ProjectId)) },
+            noneLabel = stringResource(R.string.goal_form_project_none),
         )
         StepwiseTextField(
             value = state.category,
@@ -336,53 +340,5 @@ private fun MoreOptions(
             keyboardType = KeyboardType.Number,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-    }
-}
-
-@Composable
-private fun LifeAreaPicker(
-    lifeAreas: List<LifeArea>,
-    selectedId: LifeAreaId?,
-    onLifeAreaSelected: (LifeAreaId?) -> Unit,
-) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-        item {
-            StepwiseFilterChip(
-                label = stringResource(R.string.goal_form_life_area_none),
-                selected = selectedId == null,
-                onSelectedChange = { onLifeAreaSelected(null) },
-            )
-        }
-        items(lifeAreas, key = { it.id.value }) { lifeArea ->
-            StepwiseFilterChip(
-                label = lifeArea.name,
-                selected = selectedId == lifeArea.id,
-                onSelectedChange = { onLifeAreaSelected(if (selectedId == lifeArea.id) null else lifeArea.id) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProjectPicker(
-    projects: List<Project>,
-    selectedId: ProjectId?,
-    onProjectSelected: (ProjectId?) -> Unit,
-) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-        item {
-            StepwiseFilterChip(
-                label = stringResource(R.string.goal_form_project_none),
-                selected = selectedId == null,
-                onSelectedChange = { onProjectSelected(null) },
-            )
-        }
-        items(projects, key = { it.id.value }) { project ->
-            StepwiseFilterChip(
-                label = project.title,
-                selected = selectedId == project.id,
-                onSelectedChange = { onProjectSelected(if (selectedId == project.id) null else project.id) },
-            )
-        }
     }
 }

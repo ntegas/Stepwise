@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="life_plan_title">Жизненный план</string>
+    <string name="life_plan_loading">Загрузка жизненного плана…</string>
+    <string name="life_plan_error_generic">Не удалось загрузить жизненный план — попробуйте снова.</string>
+    <string name="life_plan_vision_header">Моё видение</string>
+    <string name="life_plan_vision_empty">Пока нет видения — нажмите, чтобы добавить.</string>
+    <string name="life_plan_areas_header">Сферы жизни</string>
+    <string name="life_plan_areas_empty">Пока нет сфер жизни — нажмите «Управление», чтобы создать первую.</string>
+    <string name="life_plan_manage_areas">Управление</string>
+    <string name="life_plan_area_goal_counts">%1$d активных · %2$d завершённых</string>
+
+    <string name="life_area_form_title_create">Новая сфера жизни</string>
+    <string name="life_area_form_title_edit">Редактировать сферу жизни</string>
+    <string name="life_area_form_name_label">Название</string>
+    <string name="life_area_form_name_required">Укажите название</string>
+    <string name="life_area_form_icon_label">Иконка</string>
+    <string name="life_area_form_category_label">Категория</string>
+    <string name="life_area_form_archived_label">В архиве</string>
+    <string name="life_area_form_save">Сохранить</string>
+    <string name="life_area_form_error_generic">Не удалось сохранить сферу жизни — попробуйте снова.</string>
+    <string name="life_area_form_back_content_description">Назад</string>
+
+    <string name="life_area_list_title">Сферы жизни</string>
+    <string name="life_area_list_loading">Загрузка сфер жизни…</string>
+    <string name="life_area_list_empty">Пока нет сфер жизни — нажмите +, чтобы создать первую.</string>
+    <string name="life_area_list_section_active">Активные</string>
+    <string name="life_area_list_section_archived">В архиве</string>
+    <string name="life_area_list_add_content_description">Новая сфера жизни</string>
+    <string name="life_area_list_error_generic">Не удалось загрузить сферы жизни — попробуйте снова.</string>
+
+    <string name="vision_form_title_whole_life">Моё видение</string>
+    <string name="vision_form_title_area">%1$s — видение</string>
+    <string name="vision_form_content_label">Как выглядит успех?</string>
+    <string name="vision_form_save">Сохранить</string>
+    <string name="vision_form_error_generic">Не удалось сохранить видение — попробуйте снова.</string>
+    <string name="vision_form_back_content_description">Назад</string>
+</resources>

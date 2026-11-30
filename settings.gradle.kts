@@ -51,6 +51,9 @@ include(":feature:goals")
 include(":feature:plan")
 // DEV-018: the fourth real :feature:* module (Activities/Habits) - same module-boundary rule.
 include(":feature:activities")
+// DEV-021: the fifth real :feature:* module (Vision/Life Areas/Life Plan — ARCHITECTURE.md's
+// module table already named it, shared with DEV-022's Life Balance) - same boundary rule.
+include(":feature:vision")
 // DEV-019: the Calculation Engine (Goal Progress/Execution Rate/Activity stats) - pure Kotlin,
 // depends only on :core:model/:core:common, per ARCHITECTURE.md §5's own module table.
 include(":core:calculation")

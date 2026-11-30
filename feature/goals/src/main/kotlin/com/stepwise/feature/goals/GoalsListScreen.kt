@@ -44,6 +44,7 @@ fun GoalsRoute(
     onAddGoalClick: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
+    onLifePlanClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,6 +69,7 @@ fun GoalsRoute(
             onGoalClick = onGoalClick,
             onActivitiesClick = onActivitiesClick,
             onHabitsClick = onHabitsClick,
+            onLifePlanClick = onLifePlanClick,
             modifier = Modifier.padding(padding),
         )
     }
@@ -79,6 +81,7 @@ fun GoalsListScreen(
     onGoalClick: (GoalId) -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
+    onLifePlanClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -96,6 +99,7 @@ fun GoalsListScreen(
                 onGoalClick = onGoalClick,
                 onActivitiesClick = onActivitiesClick,
                 onHabitsClick = onHabitsClick,
+                onLifePlanClick = onLifePlanClick,
             )
         }
     }
@@ -107,6 +111,7 @@ private fun GoalsListContent(
     onGoalClick: (GoalId) -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
+    onLifePlanClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // stringResource() is @Composable; LazyColumn's own content block is a plain
@@ -121,7 +126,15 @@ private fun GoalsListContent(
         // (/PRODUCT_CANON.md: no separate main tab per internal entity - they open from the
         // main screens instead). Surfaced here rather than Today/Plan, since GoalActivityLink
         // is specifically the Activity/Habit-to-Goal fan-out this screen already cares about.
-        item { ManageRow(onActivitiesClick = onActivitiesClick, onHabitsClick = onHabitsClick) }
+        // DEV-021 adds Life Plan to this same row for the same reason - no bottom-nav tab of
+        // its own either (/PRODUCT_CANON.md's "reviewed occasionally, not daily" framing).
+        item {
+            ManageRow(
+                onActivitiesClick = onActivitiesClick,
+                onHabitsClick = onHabitsClick,
+                onLifePlanClick = onLifePlanClick,
+            )
+        }
         if (isEmpty) {
             item { Text(text = stringResource(R.string.goals_empty), style = MaterialTheme.typography.bodyMedium) }
         } else {
@@ -136,6 +149,7 @@ private fun GoalsListContent(
 private fun ManageRow(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
+    onLifePlanClick: () -> Unit,
 ) {
     // DEV-018 review, design reviewer, MEDIUM: two bare chips directly above the Goal-status
     // sections risked reading as "filter Goals by Activities/Habits" (StepwiseFilterChip's own
@@ -152,6 +166,7 @@ private fun ManageRow(
     ) {
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_activities), onClick = onActivitiesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
     }
 }
 
