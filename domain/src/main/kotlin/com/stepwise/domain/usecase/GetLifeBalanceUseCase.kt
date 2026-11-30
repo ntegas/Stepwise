@@ -89,6 +89,10 @@ class GetLifeBalanceUseCase(
         return AppResult.Success(LifeBalanceOverview(period, balances + buildUnmappedBalance(context)))
     }
 
+    // One AppResult-chaining expression, not a block of early-return failure checks - detekt's
+    // ReturnCount already caught a case of exactly this shape once (AppResult.andThen's own KDoc
+    // cites DEV-008's SyncEngine.pushProgressAffecting), and three sequential fallible steps here
+    // (enrich current, enrich previous, read the overview) would have repeated it.
     private suspend fun loadContext(
         userId: UserId,
         period: PeriodRange,
@@ -101,29 +105,22 @@ class GetLifeBalanceUseCase(
             )
         val durationMetricId =
             metricRepository.observeAll().first().firstOrNull { it.key == DURATION_MINUTES_METRIC_KEY }?.id
-
         val allSessions = sessionRepository.observeAll(userId).first()
-        val currentResult = enrich(allSessions.filter { it.date in period })
-        if (currentResult is AppResult.Failure) return currentResult
-        check(currentResult is AppResult.Success)
         val previousSessions = period.previous()?.let { prev -> allSessions.filter { it.date in prev } }.orEmpty()
-        val previousResult = enrich(previousSessions)
-        if (previousResult is AppResult.Failure) return previousResult
-        check(previousResult is AppResult.Success)
 
-        val overviewResult = getLifePlanOverviewUseCase.execute(userId).first()
-        if (overviewResult is AppResult.Failure) return overviewResult
-        check(overviewResult is AppResult.Success)
-
-        return AppResult.Success(
-            LifeBalanceContext(
-                durationMetricId = durationMetricId,
-                currentGrouped = currentResult.value.groupBy { it.lifeAreaId(lifeAreaIndex) },
-                previousGrouped = previousResult.value.groupBy { it.lifeAreaId(lifeAreaIndex) },
-                goalCountsByArea = overviewResult.value.areas.associate { it.lifeArea.id to it.goalCounts },
-                lifeAreas = lifeAreaRepository.observeAll(userId).first().filterNot { it.archived },
-            ),
-        )
+        return enrich(allSessions.filter { it.date in period }).andThen { current ->
+            enrich(previousSessions).andThen { previous ->
+                getLifePlanOverviewUseCase.execute(userId).first().map { overview ->
+                    LifeBalanceContext(
+                        durationMetricId = durationMetricId,
+                        currentGrouped = current.groupBy { it.lifeAreaId(lifeAreaIndex) },
+                        previousGrouped = previous.groupBy { it.lifeAreaId(lifeAreaIndex) },
+                        goalCountsByArea = overview.areas.associate { it.lifeArea.id to it.goalCounts },
+                        lifeAreas = lifeAreaRepository.observeAll(userId).first().filterNot { it.archived },
+                    )
+                }
+            }
+        }
     }
 
     private suspend fun enrich(sessions: List<Session>): AppResult<List<EnrichedSession>> {
@@ -140,17 +137,14 @@ class GetLifeBalanceUseCase(
     private fun buildAreaBalance(
         area: LifeArea,
         context: LifeBalanceContext,
-    ): LifeAreaBalance {
-        val counts = context.goalCountsByArea[area.id]
-        return balanceFrom(
+    ): LifeAreaBalance =
+        balanceFrom(
             lifeArea = area,
             current = context.currentGrouped[area.id].orEmpty(),
             previous = context.previousGrouped[area.id].orEmpty(),
             durationMetricId = context.durationMetricId,
-            goalsProgressing = counts?.active ?: 0,
-            goalsTotal = (counts?.active ?: 0) + (counts?.paused ?: 0) + (counts?.completed ?: 0),
+            goalCounts = context.goalCountsByArea[area.id],
         )
-    }
 
     private fun buildUnmappedBalance(context: LifeBalanceContext): List<LifeAreaBalance> {
         val current = context.currentGrouped[null].orEmpty()
@@ -162,20 +156,21 @@ class GetLifeBalanceUseCase(
                 current = current,
                 previous = previous,
                 durationMetricId = context.durationMetricId,
-                goalsProgressing = 0,
-                goalsTotal = 0,
+                goalCounts = null,
             )
         return listOf(unmapped)
     }
 }
 
+// goalsProgressing/goalsTotal collapsed into one GoalCountsByStatus? parameter rather than two
+// Int ones - detekt's LongParameterList flagged this function at 6 params; see
+// GetLifeBalanceUseCaseTest's own seedSession fix in the same vein (DEV-022 CI iteration).
 private fun balanceFrom(
     lifeArea: LifeArea?,
     current: List<EnrichedSession>,
     previous: List<EnrichedSession>,
     durationMetricId: MetricId?,
-    goalsProgressing: Int,
-    goalsTotal: Int,
+    goalCounts: GoalCountsByStatus?,
 ): LifeAreaBalance {
     val stats = activityStats(current.map { it.toStatsInput() }, previous.map { it.toStatsInput() })
     val attention =
@@ -190,8 +185,8 @@ private fun balanceFrom(
         sessionCount = attention.sessionCount,
         executionRate = stats.executionRate,
         attentionTrendPercent = attention.attentionTrendPercent,
-        goalsProgressing = goalsProgressing,
-        goalsTotal = goalsTotal,
+        goalsProgressing = goalCounts?.active ?: 0,
+        goalsTotal = (goalCounts?.active ?: 0) + (goalCounts?.paused ?: 0) + (goalCounts?.completed ?: 0),
     )
 }
 
