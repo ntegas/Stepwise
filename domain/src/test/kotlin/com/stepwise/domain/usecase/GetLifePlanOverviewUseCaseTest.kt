@@ -179,7 +179,7 @@ class GetLifePlanOverviewUseCaseTest {
  * `.catch` and, in turn, [GetLifePlanOverviewUseCase]'s `combine`/`andThen` failure propagation,
  * neither of which [FakeVisionRepository] can trigger (it never fails). */
 private class ThrowingVisionRepository : VisionRepository {
-    override fun observeAll(userId: UserId): Flow<List<Vision>> = flow { throw RuntimeException("boom") }
+    override fun observeAll(userId: UserId): Flow<List<Vision>> = flow { throw IllegalStateException("boom") }
 
     override suspend fun getById(id: VisionId): AppResult<Vision?> = AppResult.Success(null)
 
