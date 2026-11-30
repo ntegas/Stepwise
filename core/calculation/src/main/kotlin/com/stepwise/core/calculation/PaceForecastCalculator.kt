@@ -144,4 +144,4 @@ private fun onTrack(
 private fun daysBetween(
     from: LocalDate,
     to: LocalDate,
-): Int = to.toEpochDays() - from.toEpochDays()
+): Int = (to.toEpochDays() - from.toEpochDays()).toInt()
