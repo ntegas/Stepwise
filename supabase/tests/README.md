@@ -1,6 +1,6 @@
 # RLS test harness (local Postgres, no Supabase project required)
 
-Three test scripts live here, each exercising real Postgres behavior against this schema — not a
+Four test scripts live here, each exercising real Postgres behavior against this schema — not a
 description of intended behavior, actually-executed tests:
 
 - `rls_adversarial_test.sql` — against `/supabase/migrations/0002_canonical_schema.sql` (DEV-007).
@@ -14,8 +14,16 @@ description of intended behavior, actually-executed tests:
   same database. Not an adversarial/RLS test (no cross-user attempt here) — a correctness check
   for the calculation formulas themselves, the Kotlin/SQL parity half of DEV-019's own
   completion criteria.
+- `pace_forecast_views_manual_check.sql` — against `/supabase/migrations/0005_pace_forecast_views.sql`
+  (DEV-020): seeds one Goal per `PaceForecastResult` state (`on_track`/ahead, `on_track`/behind,
+  `already_reached`, `no_history_yet`, `deadline_passed`, `not_applicable` × 2) and asserts
+  `goal_pace`/`goal_forecast`'s output against `/CALCULATION_ENGINE.md`'s "Pace & Forecast"
+  formulas by hand, each test Goal on its own Activity (sharing one would sum every test Goal's
+  Sessions into each one's `currentValue` — the exact mistake this script's own first draft made
+  and caught by re-running after seeding, before trusting the result). Run after applying 0002,
+  0003, 0004, and 0005 to the same database.
 
-Both need a Postgres 13+ server (any local install works; last run against Postgres 16) and
+All four need a Postgres 13+ server (any local install works; last run against Postgres 16) and
 `auth_shim.sql`, a small checked-in shim reproducing just enough of Supabase's `auth` schema for
 RLS to evaluate the same way it will against a real project:
 
@@ -53,6 +61,10 @@ psql -d stepwise_rls_test -f sync_engine_adversarial_test.sql
 # role, not app_user - this script checks formula correctness, not RLS, and seeds its own user.
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0004_calculation_views.sql
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f calculation_views_manual_check.sql
+
+# Pace & Forecast views (DEV-020) — same database, apply 0005 on top too:
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0005_pace_forecast_views.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f pace_forecast_views_manual_check.sql
 ```
 
 `app_user` must be a plain login role with **no** superuser/BYPASSRLS attribute and must not own

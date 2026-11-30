@@ -1,0 +1,214 @@
+package com.stepwise.core.calculation
+
+import com.stepwise.core.common.minusDays
+import com.stepwise.core.common.plusDays
+import com.stepwise.core.model.GoalProgressMode
+import com.stepwise.core.model.LifecycleStatus
+import kotlinx.datetime.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private val TODAY = LocalDate(2026, 11, 30)
+
+private fun input(
+    progressMode: GoalProgressMode = GoalProgressMode.METRIC,
+    status: LifecycleStatus = LifecycleStatus.ACTIVE,
+    targetValue: Double? = 100.0,
+    currentValue: Double? = 72.0,
+    deadline: LocalDate? = TODAY.plusDays(98),
+    createdOn: LocalDate = TODAY.minusDays(168),
+) = PaceForecastInput(
+    progressMode = progressMode,
+    status = status,
+    targetValue = targetValue,
+    currentValue = currentValue,
+    deadline = deadline,
+    createdOn = createdOn,
+)
+
+class PaceForecastCalculatorTest {
+    @Test
+    fun `reproduces PRODUCT_CANON §48's worked example - 100h target, 72h done, ahead of a required pace`() {
+        // targetValue=100, currentValue=72 -> remaining=28 (matches §48's "Remaining 28h").
+        // createdOn 168 days (24 weeks) ago -> currentPace = 72/24 = 3.0/week (matches §48 exactly).
+        // deadline 98 days (14 weeks) away -> requiredPace = 28/14 = 2.0/week (§48's own ~2.1 is a
+        // rounded illustration; 2.0 is the nearest clean number this test's day-count arithmetic
+        // can hit exactly). currentPace(3.0) > requiredPace(2.0) -> Ahead, matching §48's own result.
+        val result = paceForecast(input(), TODAY)
+
+        check(result is PaceForecastResult.OnTrack)
+        assertEquals(28.0, result.remaining)
+        assertEquals(2.0, result.requiredPacePerWeek)
+        assertEquals(3.0, result.currentPacePerWeek)
+        assertEquals(PaceStatus.AHEAD, result.status)
+        assertEquals(1.0, result.paceDeltaPerWeek)
+    }
+
+    @Test
+    fun `reproduces PRODUCT_CANON §49's worked example - 14 days ahead of deadline`() {
+        // targetValue=21, currentValue=7 -> remaining=14. 7 weeks of history at 7 total ->
+        // currentPace=1.0/week -> weeksNeeded=14 weeks=98 days exactly. deadline is 112 days away
+        // (98 + 14) -> estimated completion lands 14 days before it.
+        val result =
+            paceForecast(
+                input(
+                    targetValue = 21.0,
+                    currentValue = 7.0,
+                    createdOn = TODAY.minusDays(49),
+                    deadline = TODAY.plusDays(112),
+                ),
+                TODAY,
+            )
+
+        check(result is PaceForecastResult.OnTrack)
+        assertEquals(TODAY.plusDays(98), result.estimatedCompletion)
+        assertEquals(14, result.daysAheadOfDeadline)
+    }
+
+    @Test
+    fun `behind a required pace is reported as BEHIND with a negative delta`() {
+        // remaining=50 (10-week deadline -> requiredPace=5.0/week), currentPace=2.5/week (20
+        // weeks of history at 50 total) -> behind by 2.5/week.
+        val result =
+            paceForecast(
+                input(currentValue = 50.0, createdOn = TODAY.minusDays(140), deadline = TODAY.plusDays(70)),
+                TODAY,
+            )
+
+        check(result is PaceForecastResult.OnTrack)
+        assertEquals(5.0, result.requiredPacePerWeek)
+        assertEquals(2.5, result.currentPacePerWeek)
+        assertEquals(PaceStatus.BEHIND, result.status)
+        assertEquals(-2.5, result.paceDeltaPerWeek, 0.0001)
+    }
+
+    @Test
+    fun `AlreadyReached when currentValue has met or passed targetValue`() {
+        val result = paceForecast(input(currentValue = 100.0), TODAY)
+
+        assertTrue(result is PaceForecastResult.AlreadyReached)
+    }
+
+    @Test
+    fun `AlreadyReached when currentValue has overshot targetValue`() {
+        val result = paceForecast(input(currentValue = 140.0), TODAY)
+
+        assertTrue(result is PaceForecastResult.AlreadyReached)
+    }
+
+    @Test
+    fun `NoHistoryYet when zero progress has been logged - no false precision from a 0 over elapsed-time pace`() {
+        val result = paceForecast(input(currentValue = 0.0), TODAY)
+
+        assertEquals(PaceForecastResult.NoHistoryYet, result)
+    }
+
+    @Test
+    fun `NoHistoryYet when the Goal was created today - no elapsed time to derive a pace from`() {
+        val result = paceForecast(input(createdOn = TODAY), TODAY)
+
+        assertEquals(PaceForecastResult.NoHistoryYet, result)
+    }
+
+    @Test
+    fun `NoHistoryYet when currentValue is null (TARGET_VALUE mode with no reading yet)`() {
+        val result = paceForecast(input(progressMode = GoalProgressMode.TARGET_VALUE, currentValue = null), TODAY)
+
+        assertEquals(PaceForecastResult.NoHistoryYet, result)
+    }
+
+    @Test
+    fun `DeadlinePassed when the deadline is today, with remaining and a computable pace carried for context`() {
+        val result = paceForecast(input(deadline = TODAY), TODAY)
+
+        check(result is PaceForecastResult.DeadlinePassed)
+        assertEquals(28.0, result.remaining)
+        assertEquals(3.0, result.currentPacePerWeek)
+    }
+
+    @Test
+    fun `DeadlinePassed when the deadline is in the past`() {
+        val result = paceForecast(input(deadline = TODAY.minusDays(10)), TODAY)
+
+        assertTrue(result is PaceForecastResult.DeadlinePassed)
+    }
+
+    @Test
+    fun `DeadlinePassed takes precedence over NoHistoryYet - an overdue Goal with no history is still overdue first`() {
+        val result = paceForecast(input(deadline = TODAY.minusDays(10), currentValue = 0.0), TODAY)
+
+        check(result is PaceForecastResult.DeadlinePassed)
+        assertEquals(null, result.currentPacePerWeek)
+    }
+
+    @Test
+    fun `AlreadyReached takes precedence over DeadlinePassed - a completed overdue Goal is reported as reached`() {
+        val result = paceForecast(input(deadline = TODAY.minusDays(10), currentValue = 100.0), TODAY)
+
+        assertTrue(result is PaceForecastResult.AlreadyReached)
+    }
+
+    @Test
+    fun `NotApplicable for FREQUENCY mode - inherently period-scoped, no single distance to a target`() {
+        val result = paceForecast(input(progressMode = GoalProgressMode.FREQUENCY), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable for MILESTONES mode - a completion percentage, not a physical unit remaining`() {
+        val result = paceForecast(input(progressMode = GoalProgressMode.MILESTONES), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable for TASKS mode`() {
+        val result = paceForecast(input(progressMode = GoalProgressMode.TASKS), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable for MANUAL mode - no stored value to pace at all`() {
+        val result = paceForecast(input(progressMode = GoalProgressMode.MANUAL), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable when targetValue is null`() {
+        val result = paceForecast(input(targetValue = null), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable when deadline is null`() {
+        val result = paceForecast(input(deadline = null), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable when the Goal is PAUSED`() {
+        val result = paceForecast(input(status = LifecycleStatus.PAUSED), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable when the Goal is COMPLETED`() {
+        val result = paceForecast(input(status = LifecycleStatus.COMPLETED), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+
+    @Test
+    fun `NotApplicable when the Goal is ARCHIVED`() {
+        val result = paceForecast(input(status = LifecycleStatus.ARCHIVED), TODAY)
+
+        assertEquals(PaceForecastResult.NotApplicable, result)
+    }
+}
