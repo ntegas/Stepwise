@@ -41,6 +41,13 @@ class PaceForecastCalculatorTest {
         assertEquals(28.0, result.remaining)
         assertEquals(2.0, result.requiredPacePerWeek)
         assertEquals(3.0, result.currentPacePerWeek)
+        // weeksNeeded = 28/3 = 9.3333... weeks = 65.333... days -> ceil, not floor/round, is what
+        // CALCULATION_ENGINE.md specifies - a mutation to floor/round would still pass every other
+        // test in this file (the §49 test below lands on a whole number by construction), so this
+        // non-integer case is the one place that distinction is actually load-bearing. Reproduces
+        // the same figures pace_forecast_views_manual_check.sql's "Ahead goal" asserts in SQL.
+        assertEquals(TODAY.plusDays(66), result.estimatedCompletion)
+        assertEquals(32, result.daysAheadOfDeadline)
         assertEquals(PaceStatus.AHEAD, result.status)
         assertEquals(1.0, result.paceDeltaPerWeek)
     }

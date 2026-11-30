@@ -179,10 +179,13 @@ class GetGoalPaceForecastUseCaseTest {
     fun `MANUAL mode is NotApplicable - never reaches GetGoalProgressUseCase's own MANUAL failure`() =
         runTest {
             // GetGoalProgressUseCase.execute would return AppResult.Failure for MANUAL; this
-            // confirms PaceForecast's own NotApplicable short-circuit never calls it for MANUAL
-            // by seeding no targetValue/link at all - if it did call through, this would fail
-            // with an AppError.Domain failure instead of a clean NotApplicable success.
-            goalRepository.seed(goal(progressMode = GoalProgressMode.MANUAL, targetValue = null))
+            // confirms PaceForecast's own NotApplicable short-circuit never calls it for MANUAL.
+            // targetValue/deadline are both left at their (non-null) defaults deliberately - a
+            // Goal that would otherwise be fully eligible - so this isolates the progressMode
+            // check itself, rather than also failing on a missing targetValue for the same result.
+            // If it did call through, this would fail with an AppError.Domain failure instead of
+            // a clean NotApplicable success.
+            goalRepository.seed(goal(progressMode = GoalProgressMode.MANUAL))
 
             val result = useCase.execute(USER, GOAL_ID, TimeZone.UTC)
 
