@@ -16,3 +16,22 @@ fun LocalDate.toDisplayString(): String {
     val formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault())
     return toJavaLocalDate().format(formatter)
 }
+
+/**
+ * `/PRODUCT_CANON.md`'s own duration shape ("3h20m", "32h", "30m", "1h05m" - lines 54/120/274/283)
+ * — raw minutes shown unformatted ("480 min this week") was a DEV-022 checkpoint review finding
+ * (user-flow reviewer) on `LifePlanOverviewScreen`'s own Attention line, the first UI surface to
+ * display a duration total; this centralizes the fix so a later screen reuses it rather than
+ * re-deriving its own hour/minute math per screen.
+ */
+fun formatDurationMinutes(totalMinutes: Int): String {
+    val hours = totalMinutes / MINUTES_PER_HOUR
+    val minutes = totalMinutes % MINUTES_PER_HOUR
+    return when {
+        hours == 0 -> "${minutes}m"
+        minutes == 0 -> "${hours}h"
+        else -> "%dh%02dm".format(hours, minutes)
+    }
+}
+
+private const val MINUTES_PER_HOUR = 60

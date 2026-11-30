@@ -27,6 +27,7 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.GoalCountsByStatus
@@ -189,12 +190,13 @@ private fun formatLifeBalanceSummary(balance: LifeAreaBalance): String? {
     if (balance.attentionMinutes == null && balance.executionRate == null) return null
     val parts = mutableListOf<String>()
     balance.attentionMinutes?.let { minutes ->
+        val formattedMinutes = formatDurationMinutes(minutes.roundToInt())
         val trend = balance.attentionTrendPercent
         parts +=
             if (trend != null) {
-                stringResource(R.string.life_plan_area_attention_with_trend, minutes.roundToInt(), trend.roundToInt())
+                stringResource(R.string.life_plan_area_attention_with_trend, formattedMinutes, trend.roundToInt())
             } else {
-                stringResource(R.string.life_plan_area_attention, minutes.roundToInt())
+                stringResource(R.string.life_plan_area_attention, formattedMinutes)
             }
     }
     balance.executionRate?.let { rate -> parts += stringResource(R.string.life_plan_area_execution, rate.roundToInt()) }

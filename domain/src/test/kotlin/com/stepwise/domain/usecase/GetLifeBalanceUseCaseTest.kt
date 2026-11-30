@@ -6,15 +6,10 @@ import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
-import com.stepwise.core.model.Goal
-import com.stepwise.core.model.GoalId
-import com.stepwise.core.model.GoalProgressMode
-import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
-import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Session
@@ -24,13 +19,11 @@ import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
-import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
-import com.stepwise.domain.fake.FakeVisionRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -78,6 +71,10 @@ private fun activity(
         sync = SYNC,
     )
 
+private fun seedDurationMetric(metricRepository: FakeMetricRepository) {
+    metricRepository.seed(Metric(id = DURATION_METRIC_ID, key = "duration_minutes", canonicalUnit = "min"))
+}
+
 class GetLifeBalanceUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
     private val activityRepository = FakeActivityRepository()
@@ -85,14 +82,6 @@ class GetLifeBalanceUseCaseTest {
     private val taskRepository = FakeTaskRepository()
     private val lifeAreaRepository = FakeLifeAreaRepository()
     private val metricRepository = FakeMetricRepository()
-    private val goalRepository = FakeGoalRepository()
-    private val visionRepository = FakeVisionRepository()
-    private val getLifePlanOverviewUseCase =
-        GetLifePlanOverviewUseCase(
-            GetVisionsUseCase(visionRepository),
-            GetLifeAreasUseCase(lifeAreaRepository),
-            GetGoalsUseCase(goalRepository),
-        )
     private val useCase =
         GetLifeBalanceUseCase(
             sessionRepository,
@@ -101,7 +90,6 @@ class GetLifeBalanceUseCaseTest {
             taskRepository,
             lifeAreaRepository,
             metricRepository,
-            getLifePlanOverviewUseCase,
         )
 
     private var nextSessionSuffix = 0
@@ -146,14 +134,10 @@ class GetLifeBalanceUseCaseTest {
         )
     }
 
-    private fun seedDurationMetric() {
-        metricRepository.seed(Metric(id = DURATION_METRIC_ID, key = "duration_minutes", canonicalUnit = "min"))
-    }
-
     @Test
     fun `attentionMinutes sums duration readings across every source mapped to the same area`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("boxing", LifeAreaId("health")))
             activityRepository.seed(activity("running", LifeAreaId("health")))
@@ -171,7 +155,7 @@ class GetLifeBalanceUseCaseTest {
     @Test
     fun `a session with no duration reading counts toward sessionCount but not attentionMinutes`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("running", LifeAreaId("health")))
             seedSession(ExecutableKind.ACTIVITY to "running", THIS_WEEK_DATE, metricId = DISTANCE_METRIC_ID)
@@ -187,7 +171,7 @@ class GetLifeBalanceUseCaseTest {
     @Test
     fun `a source with no lifeAreaId is grouped into the Unmapped bucket`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             activityRepository.seed(activity("reading", lifeAreaId = null))
             seedSession(ExecutableKind.ACTIVITY to "reading", THIS_WEEK_DATE, actualValue = 15.0)
 
@@ -201,7 +185,7 @@ class GetLifeBalanceUseCaseTest {
     @Test
     fun `an archived Life Area is excluded from the result`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("old-hobby", archived = true))
             activityRepository.seed(activity("painting", LifeAreaId("old-hobby")))
             seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE)
@@ -215,7 +199,7 @@ class GetLifeBalanceUseCaseTest {
     @Test
     fun `a Habit's Life Area is resolved via its linked Activity`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("gym", LifeAreaId("health")))
             habitRepository.seed(
@@ -240,26 +224,9 @@ class GetLifeBalanceUseCaseTest {
         }
 
     @Test
-    fun `goalsProgressing and goalsTotal reuse GetLifePlanOverviewUseCase's own goal counts`() =
-        runTest {
-            seedDurationMetric()
-            lifeAreaRepository.seed(lifeArea("health"))
-            goalRepository.seed(goal("g1", LifecycleStatus.ACTIVE))
-            goalRepository.seed(goal("g2", LifecycleStatus.PAUSED))
-            goalRepository.seed(goal("g3", LifecycleStatus.ARCHIVED))
-
-            val result = useCase.execute(USER, PERIOD)
-
-            check(result is AppResult.Success)
-            val health = result.value.areas.single { it.lifeArea?.id == LifeAreaId("health") }
-            assertEquals(1, health.goalsProgressing)
-            assertEquals(2, health.goalsTotal)
-        }
-
-    @Test
     fun `a Life Area with no qualifying sessions this period is a clean no-data state`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("untouched"))
 
             val result = useCase.execute(USER, PERIOD)
@@ -275,7 +242,7 @@ class GetLifeBalanceUseCaseTest {
     @Test
     fun `attentionTrendPercent compares this period's attention to the immediately preceding period`() =
         runTest {
-            seedDurationMetric()
+            seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("health"))
             activityRepository.seed(activity("boxing", LifeAreaId("health")))
             seedSession(ExecutableKind.ACTIVITY to "boxing", THIS_WEEK_DATE, actualValue = 120.0)
@@ -288,26 +255,35 @@ class GetLifeBalanceUseCaseTest {
             assertEquals(20.0, health.attentionTrendPercent)
         }
 
-    private fun goal(
-        id: String,
-        status: LifecycleStatus,
-    ): Goal =
-        Goal(
-            id = GoalId(id),
-            userId = USER,
-            lifeAreaId = LifeAreaId("health"),
-            projectId = null,
-            title = id,
-            type = GoalType.CUMULATIVE,
-            progressMode = GoalProgressMode.MILESTONES,
-            targetValue = null,
-            unit = null,
-            deadline = null,
-            priority = null,
-            category = null,
-            description = null,
-            status = status,
-            createdAt = NOW,
-            sync = SYNC,
-        )
+    @Test
+    fun `attentionTrendPercent is null, not a false -100pct, when last period's attention was explicitly zero`() =
+        runTest {
+            seedDurationMetric(metricRepository)
+            lifeAreaRepository.seed(lifeArea("health"))
+            activityRepository.seed(activity("boxing", LifeAreaId("health")))
+            seedSession(ExecutableKind.ACTIVITY to "boxing", THIS_WEEK_DATE, actualValue = 60.0)
+            seedSession(ExecutableKind.ACTIVITY to "boxing", LAST_WEEK_DATE, actualValue = 0.0)
+
+            val result = useCase.execute(USER, PERIOD)
+
+            check(result is AppResult.Success)
+            val health = result.value.areas.single { it.lifeArea?.id == LifeAreaId("health") }
+            assertNull(health.attentionTrendPercent)
+        }
+
+    @Test
+    fun `attentionTrendPercent is null when last period's sessions never recorded a duration reading`() =
+        runTest {
+            seedDurationMetric(metricRepository)
+            lifeAreaRepository.seed(lifeArea("health"))
+            activityRepository.seed(activity("boxing", LifeAreaId("health")))
+            seedSession(ExecutableKind.ACTIVITY to "boxing", THIS_WEEK_DATE, actualValue = 60.0)
+            seedSession(ExecutableKind.ACTIVITY to "boxing", LAST_WEEK_DATE, metricId = DISTANCE_METRIC_ID)
+
+            val result = useCase.execute(USER, PERIOD)
+
+            check(result is AppResult.Success)
+            val health = result.value.areas.single { it.lifeArea?.id == LifeAreaId("health") }
+            assertNull(health.attentionTrendPercent)
+        }
 }

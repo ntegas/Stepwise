@@ -16,6 +16,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -34,9 +36,19 @@ import javax.inject.Inject
  * [lifeBalance][LifePlanOverviewUiState.Content.lifeBalance] is deliberately NOT part of that
  * same reactivity - [GetLifeBalanceUseCase] is a one-shot `suspend fun`, not a `Flow`
  * (`CALCULATION_ENGINE.md`'s own disclosed scope limitation), so it is re-fetched once per
- * sign-in rather than on every Session write. Returning to this screen after logging a Session
- * elsewhere recreates this ViewModel and so re-fetches it - the same "refreshes when you come
- * back to it, not while you stare at it" scope DEV-022 settled for.
+ * sign-in, not on every Session write or screen visit. It is NOT guaranteed to be re-fetched on
+ * every return to this screen - this app's nav graph does not recreate this ViewModel on every
+ * back-navigation here, so a Session logged elsewhere (e.g. via the Home Screen Widget) while
+ * this screen's instance stays alive will not retroactively update Attention/Execution/Trend
+ * until the next sign-in - tracked as VERIFICATION DEBT (`CALCULATION_ENGINE.md`'s "Life
+ * Balance" section), found at this task's own checkpoint review, not silently assumed fixed.
+ *
+ * [loadLifeBalance] is driven through [collectLatest], not a plain `collect` - found at this same
+ * review (adversarial reviewer) to be a real cross-user data leak otherwise: a slow in-flight
+ * fetch for User A, still running when a fast sign-out/sign-in to User B completes, could
+ * overwrite User B's freshly-loaded [LifePlanOverviewUiState.Content] with User A's private
+ * Life Balance numbers. `collectLatest` cancels a still-running load the moment a new `userId`
+ * arrives, rather than letting two loads race to decide which one wins the final write.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -66,7 +78,7 @@ class LifePlanOverviewViewModel
                     }.collect { result -> applyOverview(result) }
             }
             viewModelScope.launch {
-                authRepository.observeUserId().collect { userId -> loadLifeBalance(userId) }
+                authRepository.observeUserId().collectLatest { userId -> loadLifeBalance(userId) }
             }
         }
 
@@ -90,6 +102,11 @@ class LifePlanOverviewViewModel
             val period = PeriodRange.week(clock.todayIn(TimeZone.currentSystemDefault()))
             val result = getLifeBalanceUseCase.execute(userId, period)
             if (result !is AppResult.Success) return
+            // Cancellation from collectLatest is the primary guard against the cross-user race
+            // (see this class's own KDoc); this re-check is defense-in-depth for the narrow
+            // window between the suspend call above returning and this write landing, since
+            // cancellation is only checked at suspension points, not at an arbitrary line.
+            if (authRepository.observeUserId().first() != userId) return
             lastLifeBalance = result.value
             val current = _state.value
             if (current is LifePlanOverviewUiState.Content) {

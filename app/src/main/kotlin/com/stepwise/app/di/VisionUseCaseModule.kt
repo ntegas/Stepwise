@@ -76,7 +76,6 @@ object VisionUseCaseModule {
         taskRepository: TaskRepository,
         lifeAreaRepository: LifeAreaRepository,
         metricRepository: MetricRepository,
-        getLifePlanOverviewUseCase: GetLifePlanOverviewUseCase,
     ): GetLifeBalanceUseCase =
         GetLifeBalanceUseCase(
             sessionRepository,
@@ -85,6 +84,5 @@ object VisionUseCaseModule {
             taskRepository,
             lifeAreaRepository,
             metricRepository,
-            getLifePlanOverviewUseCase,
         )
 }

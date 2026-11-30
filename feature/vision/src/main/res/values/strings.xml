@@ -10,9 +10,9 @@
     <string name="life_plan_manage_areas">Manage</string>
     <string name="life_plan_area_goal_counts">%1$d active · %2$d completed</string>
     <string name="life_plan_area_goal_counts_paused_suffix"> · %1$d paused</string>
-    <string name="life_plan_area_attention">%1$d min this week</string>
-    <string name="life_plan_area_attention_with_trend">%1$d min this week (%2$+d%%)</string>
-    <string name="life_plan_area_execution">%1$d%% execution</string>
+    <string name="life_plan_area_attention">Attention: %1$s this week</string>
+    <string name="life_plan_area_attention_with_trend">Attention: %1$s this week (%2$+d%%)</string>
+    <string name="life_plan_area_execution">Execution: %1$d%%</string>
 
     <string name="life_area_form_title_create">New Life Area</string>
     <string name="life_area_form_title_edit">Edit Life Area</string>

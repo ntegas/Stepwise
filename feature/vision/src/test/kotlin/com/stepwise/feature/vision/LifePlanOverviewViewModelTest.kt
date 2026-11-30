@@ -90,11 +90,6 @@ class LifePlanOverviewViewModelTest {
                 taskRepository,
                 lifeAreaRepository,
                 metricRepository,
-                GetLifePlanOverviewUseCase(
-                    GetVisionsUseCase(visionRepository),
-                    GetLifeAreasUseCase(lifeAreaRepository),
-                    GetGoalsUseCase(goalRepository),
-                ),
             ),
             clock,
         )
