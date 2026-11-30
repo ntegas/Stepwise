@@ -90,7 +90,8 @@ class GetLifePlanOverviewUseCaseTest {
 
             check(result is AppResult.Success)
             assertEquals(1, result.value.areas.size)
-            assertEquals("active-area", result.value.areas.single().lifeArea.id.value)
+            val activeArea = result.value.areas.single()
+            assertEquals("active-area", activeArea.lifeArea.id.value)
         }
 
     @Test
@@ -141,7 +142,8 @@ class GetLifePlanOverviewUseCaseTest {
 
             check(result is AppResult.Success)
             assertEquals("Whole life", result.value.wholeLifeVision?.content)
-            assertEquals("Area vision", result.value.areas.single().vision?.content)
+            val singleArea = result.value.areas.single()
+            assertEquals("Area vision", singleArea.vision?.content)
         }
 
     @Test
@@ -153,7 +155,8 @@ class GetLifePlanOverviewUseCaseTest {
 
             check(result is AppResult.Success)
             assertNull(result.value.wholeLifeVision)
-            assertNull(result.value.areas.single().vision)
+            val onlyArea = result.value.areas.single()
+            assertNull(onlyArea.vision)
         }
 
     @Test
