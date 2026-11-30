@@ -3,11 +3,9 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.IdGenerator
-import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
-import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
@@ -41,20 +39,10 @@ class CreateTaskUseCase(
         }
 
     private suspend fun verifyAttachments(command: CreateTaskCommand): AppResult<Unit> =
-        verifyGoal(command.userId, command.goalId).andThen {
+        CrossEntityOwnership.verifyGoal(goalRepository, command.userId, command.goalId).andThen {
             CrossEntityOwnership.verifyProject(projectRepository, command.userId, command.projectId).andThen {
                 CrossEntityOwnership.verifyLifeArea(lifeAreaRepository, command.userId, command.lifeAreaId)
             }
-        }
-
-    private suspend fun verifyGoal(
-        userId: UserId,
-        goalId: GoalId?,
-    ): AppResult<Unit> =
-        if (goalId == null) {
-            AppResult.Success(Unit)
-        } else {
-            GoalAccess.verifyOwnedGoal(goalRepository, userId, goalId).map { }
         }
 
     private fun buildTask(command: CreateTaskCommand): Task =

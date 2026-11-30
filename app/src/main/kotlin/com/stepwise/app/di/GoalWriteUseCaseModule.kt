@@ -8,8 +8,11 @@ import com.stepwise.domain.repository.MilestoneRepository
 import com.stepwise.domain.repository.ProjectRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.CreateGoalUseCase
+import com.stepwise.domain.usecase.CreateProjectUseCase
+import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditGoalUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.EditProjectUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import dagger.Module
 import dagger.Provides
@@ -60,4 +63,29 @@ object GoalWriteUseCaseModule {
         milestoneRepository: MilestoneRepository,
         clock: Clock,
     ): EditMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
+
+    @Provides
+    fun provideDeleteMilestoneUseCase(
+        goalRepository: GoalRepository,
+        milestoneRepository: MilestoneRepository,
+        clock: Clock,
+    ): DeleteMilestoneUseCase = DeleteMilestoneUseCase(goalRepository, milestoneRepository, clock)
+
+    @Provides
+    fun provideCreateProjectUseCase(
+        projectRepository: ProjectRepository,
+        goalRepository: GoalRepository,
+        lifeAreaRepository: LifeAreaRepository,
+        idGenerator: IdGenerator,
+        clock: Clock,
+    ): CreateProjectUseCase =
+        CreateProjectUseCase(projectRepository, goalRepository, lifeAreaRepository, idGenerator, clock)
+
+    @Provides
+    fun provideEditProjectUseCase(
+        projectRepository: ProjectRepository,
+        goalRepository: GoalRepository,
+        lifeAreaRepository: LifeAreaRepository,
+        clock: Clock,
+    ): EditProjectUseCase = EditProjectUseCase(projectRepository, goalRepository, lifeAreaRepository, clock)
 }

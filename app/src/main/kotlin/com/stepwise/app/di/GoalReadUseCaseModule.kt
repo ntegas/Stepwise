@@ -8,6 +8,7 @@ import com.stepwise.domain.usecase.GetGoalByIdUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetLifeAreasUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
+import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import dagger.Module
@@ -46,4 +47,8 @@ object GoalReadUseCaseModule {
     @Provides
     fun provideGetProjectsUseCase(projectRepository: ProjectRepository): GetProjectsUseCase =
         GetProjectsUseCase(projectRepository)
+
+    @Provides
+    fun provideGetProjectByIdUseCase(projectRepository: ProjectRepository): GetProjectByIdUseCase =
+        GetProjectByIdUseCase(projectRepository)
 }

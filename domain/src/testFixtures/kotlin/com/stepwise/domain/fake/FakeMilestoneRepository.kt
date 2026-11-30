@@ -19,7 +19,11 @@ class FakeMilestoneRepository : MilestoneRepository {
     fun get(id: MilestoneId): Milestone? = milestones.value[id.value]
 
     override fun observeForGoal(goalId: GoalId): Flow<List<Milestone>> =
-        milestones.map { all -> all.values.filter { it.goalId == goalId } }
+        milestones.map { all ->
+            all.values
+                .filter { it.goalId == goalId && !it.sync.isDeleted }
+                .sortedBy { it.sortOrder }
+        }
 
     override suspend fun getById(id: MilestoneId): AppResult<Milestone?> = AppResult.Success(milestones.value[id.value])
 

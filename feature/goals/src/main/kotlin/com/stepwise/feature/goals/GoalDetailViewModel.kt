@@ -8,9 +8,12 @@ import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Milestone
+import com.stepwise.core.model.MilestoneId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.AddMilestoneCommand
 import com.stepwise.domain.usecase.AddMilestoneUseCase
+import com.stepwise.domain.usecase.DeleteMilestoneCommand
+import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneCommand
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
@@ -55,6 +58,7 @@ class GoalDetailViewModel
         private val updateGoalStatusUseCase: UpdateGoalStatusUseCase,
         private val addMilestoneUseCase: AddMilestoneUseCase,
         private val editMilestoneUseCase: EditMilestoneUseCase,
+        private val deleteMilestoneUseCase: DeleteMilestoneUseCase,
     ) : ViewModel() {
         private val goalId: GoalId = GoalId(checkNotNull(savedStateHandle.get<String>(KEY_GOAL_ID)))
 
@@ -218,6 +222,33 @@ class GoalDetailViewModel
                         progressPercent = progressPercent,
                     )
                 reportActionFailure(editMilestoneUseCase.execute(command))
+            }
+        }
+
+        fun onDeleteMilestoneClicked(milestoneId: MilestoneId) {
+            updateContent { it.copy(milestonePendingDeleteId = milestoneId, milestoneDeleteError = false) }
+        }
+
+        fun onDeleteMilestoneDismissed() {
+            updateContent { it.copy(milestonePendingDeleteId = null) }
+        }
+
+        fun onDeleteMilestoneConfirmed() {
+            val content = _state.value as? GoalDetailUiState.Content ?: return
+            val milestoneId = content.milestonePendingDeleteId ?: return
+            viewModelScope.launch {
+                val userId = authRepository.observeUserId().first()
+                if (userId == null) {
+                    updateContent { it.copy(milestonePendingDeleteId = null, milestoneDeleteError = true) }
+                    return@launch
+                }
+                val command = DeleteMilestoneCommand(userId = userId, goalId = goalId, milestoneId = milestoneId)
+                when (deleteMilestoneUseCase.execute(command)) {
+                    is AppResult.Success -> updateContent { it.copy(milestonePendingDeleteId = null) }
+                    is AppResult.Failure -> {
+                        updateContent { it.copy(milestonePendingDeleteId = null, milestoneDeleteError = true) }
+                    }
+                }
             }
         }
 

@@ -16,6 +16,7 @@ import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
+import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
@@ -70,6 +71,7 @@ class GoalDetailViewModelTest {
     private val updateGoalStatusUseCase = UpdateGoalStatusUseCase(goalRepository, clock)
     private val addMilestoneUseCase = AddMilestoneUseCase(goalRepository, milestoneRepository, idGenerator, clock)
     private val editMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
+    private val deleteMilestoneUseCase = DeleteMilestoneUseCase(goalRepository, milestoneRepository, clock)
 
     @BeforeEach
     fun setUp() {
@@ -90,6 +92,7 @@ class GoalDetailViewModelTest {
             updateGoalStatusUseCase,
             addMilestoneUseCase,
             editMilestoneUseCase,
+            deleteMilestoneUseCase,
         )
 
     @Test
@@ -161,18 +164,7 @@ class GoalDetailViewModelTest {
     fun `toggling a binary milestone flips its completed flag`() =
         runTest {
             goalRepository.seed(goal())
-            val milestone =
-                Milestone(
-                    id = MilestoneId("m1"),
-                    goalId = GOAL_ID,
-                    title = "Specification",
-                    sortOrder = 0,
-                    weight = 1.0,
-                    isBinary = true,
-                    completed = false,
-                    progressPercent = null,
-                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
-                )
+            val milestone = milestone()
             milestoneRepository.seed(milestone)
             val vm = viewModel()
 
@@ -182,4 +174,51 @@ class GoalDetailViewModelTest {
             check(state is GoalDetailUiState.Content)
             assertTrue(state.milestones.single().completed)
         }
+
+    @Test
+    fun `confirming a milestone delete removes it from the list`() =
+        runTest {
+            goalRepository.seed(goal())
+            val milestone = milestone()
+            milestoneRepository.seed(milestone)
+            val vm = viewModel()
+
+            vm.onDeleteMilestoneClicked(milestone.id)
+            vm.onDeleteMilestoneConfirmed()
+
+            val state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertEquals(0, state.milestones.size)
+            assertEquals(null, state.milestonePendingDeleteId)
+        }
+
+    @Test
+    fun `dismissing a pending delete leaves the milestone untouched`() =
+        runTest {
+            goalRepository.seed(goal())
+            val milestone = milestone()
+            milestoneRepository.seed(milestone)
+            val vm = viewModel()
+
+            vm.onDeleteMilestoneClicked(milestone.id)
+            vm.onDeleteMilestoneDismissed()
+
+            val state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertEquals(1, state.milestones.size)
+            assertEquals(null, state.milestonePendingDeleteId)
+        }
 }
+
+private fun milestone(id: String = "m1"): Milestone =
+    Milestone(
+        id = MilestoneId(id),
+        goalId = GOAL_ID,
+        title = "Specification",
+        sortOrder = 0,
+        weight = 1.0,
+        isBinary = true,
+        completed = false,
+        progressPercent = null,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )

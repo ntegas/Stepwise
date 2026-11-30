@@ -3,6 +3,7 @@
 package com.stepwise.feature.goals
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +47,7 @@ fun GoalsRoute(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
+    onProjectsClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -70,6 +73,7 @@ fun GoalsRoute(
             onActivitiesClick = onActivitiesClick,
             onHabitsClick = onHabitsClick,
             onLifePlanClick = onLifePlanClick,
+            onProjectsClick = onProjectsClick,
             modifier = Modifier.padding(padding),
         )
     }
@@ -82,6 +86,7 @@ fun GoalsListScreen(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
+    onProjectsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -100,6 +105,7 @@ fun GoalsListScreen(
                 onActivitiesClick = onActivitiesClick,
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
+                onProjectsClick = onProjectsClick,
             )
         }
     }
@@ -112,6 +118,7 @@ private fun GoalsListContent(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
+    onProjectsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // stringResource() is @Composable; LazyColumn's own content block is a plain
@@ -133,6 +140,7 @@ private fun GoalsListContent(
                 onActivitiesClick = onActivitiesClick,
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
+                onProjectsClick = onProjectsClick,
             )
         }
         if (isEmpty) {
@@ -150,6 +158,7 @@ private fun ManageRow(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
+    onProjectsClick: () -> Unit,
 ) {
     // DEV-018 review, design reviewer, MEDIUM: two bare chips directly above the Goal-status
     // sections risked reading as "filter Goals by Activities/Habits" (StepwiseFilterChip's own
@@ -160,13 +169,22 @@ private fun ManageRow(
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.padding(bottom = StepwiseSpacing.extraSmall),
     )
+    // DEV-023 review: a 4th chip (Projects) made this Row's un-scrollable fillMaxWidth risk
+    // clipping on narrow screens - horizontalScroll keeps every chip reachable instead of
+    // switching to LazyRow (StepwiseSingleSelectChipRow's own choice elsewhere), since this Row
+    // isn't key-based/selectable like that one.
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(bottom = StepwiseSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_activities), onClick = onActivitiesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_projects), onClick = onProjectsClick)
     }
 }
 

@@ -35,6 +35,8 @@ import com.stepwise.feature.activities.HabitsRoute
 import com.stepwise.feature.goals.GoalDetailRoute
 import com.stepwise.feature.goals.GoalFormRoute
 import com.stepwise.feature.goals.GoalsRoute
+import com.stepwise.feature.goals.ProjectFormRoute
+import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.today.TodayRoute
@@ -75,6 +77,13 @@ private const val ARG_LIFE_AREA_ID = "lifeAreaId"
 private const val ROUTE_LIFE_AREA_EDIT = "lifeAreaEdit/{$ARG_LIFE_AREA_ID}"
 private const val ROUTE_VISION_WHOLE_LIFE = "visionWholeLife"
 private const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
+
+// DEV-023: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
+// Activities/Habits/Life Plan above.
+private const val ROUTE_PROJECTS = "projects"
+private const val ROUTE_PROJECT_CREATE = "projectCreate"
+private const val ARG_PROJECT_ID = "projectId"
+private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN)
 
@@ -176,6 +185,7 @@ private fun StepwiseNavGraph(
                 onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
                 onHabitsClick = { navController.navigate(ROUTE_HABITS) },
                 onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
+                onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
             )
         }
         composable(ROUTE_GOAL_CREATE) {
@@ -198,6 +208,28 @@ private fun StepwiseNavGraph(
         }
         activitiesNavGraph(navController)
         visionNavGraph(navController)
+        projectsNavGraph(navController)
+    }
+}
+
+// DEV-023: Project management routes, split out the same way activitiesNavGraph/visionNavGraph
+// were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod threshold).
+private fun NavGraphBuilder.projectsNavGraph(navController: NavHostController) {
+    composable(ROUTE_PROJECTS) {
+        ProjectListRoute(
+            onProjectClick = { projectId -> navController.navigate("projectEdit/${projectId.value}") },
+            onAddProjectClick = { navController.navigate(ROUTE_PROJECT_CREATE) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(ROUTE_PROJECT_CREATE) {
+        ProjectFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_PROJECT_EDIT,
+        arguments = listOf(navArgument(ARG_PROJECT_ID) { type = NavType.StringType }),
+    ) {
+        ProjectFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
     }
 }
 

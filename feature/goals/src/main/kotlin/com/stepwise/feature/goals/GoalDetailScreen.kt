@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
@@ -44,6 +45,7 @@ import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Milestone
+import com.stepwise.core.model.MilestoneId
 
 @Composable
 fun GoalDetailRoute(
@@ -69,6 +71,9 @@ fun GoalDetailRoute(
         onSaveMilestone = viewModel::saveMilestone,
         onToggleMilestone = viewModel::toggleMilestone,
         onMilestoneProgressChanged = viewModel::updateMilestoneProgress,
+        onDeleteMilestoneClick = viewModel::onDeleteMilestoneClicked,
+        onDeleteMilestoneDismiss = viewModel::onDeleteMilestoneDismissed,
+        onDeleteMilestoneConfirm = viewModel::onDeleteMilestoneConfirmed,
     )
 }
 
@@ -90,6 +95,9 @@ fun GoalDetailScreen(
     onSaveMilestone: () -> Unit,
     onToggleMilestone: (Milestone) -> Unit,
     onMilestoneProgressChanged: (Milestone, Double) -> Unit,
+    onDeleteMilestoneClick: (MilestoneId) -> Unit,
+    onDeleteMilestoneDismiss: () -> Unit,
+    onDeleteMilestoneConfirm: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -135,6 +143,9 @@ fun GoalDetailScreen(
                     onSaveMilestone = onSaveMilestone,
                     onToggleMilestone = onToggleMilestone,
                     onMilestoneProgressChanged = onMilestoneProgressChanged,
+                    onDeleteMilestoneClick = onDeleteMilestoneClick,
+                    onDeleteMilestoneDismiss = onDeleteMilestoneDismiss,
+                    onDeleteMilestoneConfirm = onDeleteMilestoneConfirm,
                 )
             }
         }
@@ -158,6 +169,9 @@ private fun GoalDetailContent(
     onSaveMilestone: () -> Unit,
     onToggleMilestone: (Milestone) -> Unit,
     onMilestoneProgressChanged: (Milestone, Double) -> Unit,
+    onDeleteMilestoneClick: (MilestoneId) -> Unit,
+    onDeleteMilestoneDismiss: () -> Unit,
+    onDeleteMilestoneConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -189,8 +203,43 @@ private fun GoalDetailContent(
             onAddMilestoneClick = onAddMilestoneClick,
             onToggleMilestone = onToggleMilestone,
             onMilestoneProgressChanged = onMilestoneProgressChanged,
+            onDeleteMilestoneClick = onDeleteMilestoneClick,
         )
+        if (state.milestoneDeleteError) {
+            Text(
+                text = stringResource(R.string.milestone_delete_error),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = StepwiseSpacing.small),
+            )
+        }
     }
+    MilestoneDialogs(
+        state = state,
+        onMilestoneDialogDismiss = onMilestoneDialogDismiss,
+        onMilestoneTitleChanged = onMilestoneTitleChanged,
+        onMilestoneWeightChanged = onMilestoneWeightChanged,
+        onMilestoneIsBinaryChanged = onMilestoneIsBinaryChanged,
+        onSaveMilestone = onSaveMilestone,
+        onDeleteMilestoneDismiss = onDeleteMilestoneDismiss,
+        onDeleteMilestoneConfirm = onDeleteMilestoneConfirm,
+    )
+}
+
+// Split out of GoalDetailContent (detekt LongMethod - DEV-023's delete-confirmation dialog
+// pushed it over, the same "recount every function a review-fix touches" discipline
+// ANTI_ERROR_STANDARD.md §15 already names) - purely the two milestone-related dialogs' own
+// visibility checks, not a behavior change.
+@Composable
+private fun MilestoneDialogs(
+    state: GoalDetailUiState.Content,
+    onMilestoneDialogDismiss: () -> Unit,
+    onMilestoneTitleChanged: (String) -> Unit,
+    onMilestoneWeightChanged: (String) -> Unit,
+    onMilestoneIsBinaryChanged: (Boolean) -> Unit,
+    onSaveMilestone: () -> Unit,
+    onDeleteMilestoneDismiss: () -> Unit,
+    onDeleteMilestoneConfirm: () -> Unit,
+) {
     if (state.milestoneDialogVisible) {
         MilestoneDialog(
             state = state,
@@ -201,6 +250,16 @@ private fun GoalDetailContent(
             onSave = onSaveMilestone,
         )
     }
+    if (state.milestonePendingDeleteId != null) {
+        StepwiseDialog(
+            title = stringResource(R.string.milestone_delete_confirm_title),
+            text = stringResource(R.string.milestone_delete_confirm_message),
+            confirmLabel = stringResource(R.string.milestone_delete),
+            onConfirm = onDeleteMilestoneConfirm,
+            onDismiss = onDeleteMilestoneDismiss,
+            dismissLabel = stringResource(R.string.milestone_cancel),
+        )
+    }
 }
 
 @Composable
@@ -209,6 +268,7 @@ private fun MilestonesSection(
     onAddMilestoneClick: () -> Unit,
     onToggleMilestone: (Milestone) -> Unit,
     onMilestoneProgressChanged: (Milestone, Double) -> Unit,
+    onDeleteMilestoneClick: (MilestoneId) -> Unit,
 ) {
     Text(
         text = stringResource(R.string.goal_detail_milestones_header),
@@ -227,6 +287,7 @@ private fun MilestonesSection(
                 milestone = milestone,
                 onToggle = { onToggleMilestone(milestone) },
                 onProgressChanged = { progress -> onMilestoneProgressChanged(milestone, progress) },
+                onDeleteClick = { onDeleteMilestoneClick(milestone.id) },
             )
         }
     }
@@ -318,13 +379,21 @@ private fun MilestoneRow(
     milestone: Milestone,
     onToggle: () -> Unit,
     onProgressChanged: (Double) -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (milestone.isBinary) {
-                Checkbox(checked = milestone.completed, onCheckedChange = { onToggle() })
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (milestone.isBinary) {
+                    Checkbox(checked = milestone.completed, onCheckedChange = { onToggle() })
+                }
+                Text(text = milestone.title, style = MaterialTheme.typography.bodyLarge)
             }
-            Text(text = milestone.title, style = MaterialTheme.typography.bodyLarge)
+            StepwiseTextButton(text = stringResource(R.string.milestone_delete), onClick = onDeleteClick)
         }
         if (!milestone.isBinary) {
             var sliderPosition by remember(milestone.id) {

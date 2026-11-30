@@ -3,10 +3,12 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ActivityId
+import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.ActivityRepository
+import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
 
@@ -25,6 +27,22 @@ import com.stepwise.domain.repository.ProjectRepository
  * own Goal/Project consumers inherited silently until DEV-012's Activity consumer surfaced it).
  */
 object CrossEntityOwnership {
+    // Delegates to GoalAccess rather than re-implementing the same not-found/wrong-owner/
+    // tombstoned check a third way - this exact null-means-optional wrapper was independently
+    // duplicated as a private helper in both CreateTaskUseCase and EditTaskUseCase (DEV-013);
+    // centralized here once a third caller (CreateProjectUseCase, DEV-023) needed the identical
+    // check, the same anti-duplication move verifyActivity's own KDoc already describes.
+    suspend fun verifyGoal(
+        repository: GoalRepository,
+        userId: UserId,
+        goalId: GoalId?,
+    ): AppResult<Unit> =
+        if (goalId == null) {
+            AppResult.Success(Unit)
+        } else {
+            GoalAccess.verifyOwnedGoal(repository, userId, goalId).map { }
+        }
+
     suspend fun verifyLifeArea(
         repository: LifeAreaRepository,
         userId: UserId,
@@ -45,6 +63,11 @@ object CrossEntityOwnership {
             }
         }
 
+    // Delegates to ProjectAccess rather than re-implementing the same not-found/wrong-owner/
+    // tombstoned check a third way - DEV-023 added ProjectAccess.verifyOwnedProject for
+    // EditProjectUseCase with this exact check; this wrapper just adds the null-means-optional
+    // convention every CrossEntityOwnership consumer already expects, the same move verifyGoal/
+    // verifyActivity already make for GoalAccess/ActivityAccess.
     suspend fun verifyProject(
         repository: ProjectRepository,
         userId: UserId,
@@ -53,14 +76,7 @@ object CrossEntityOwnership {
         if (projectId == null) {
             AppResult.Success(Unit)
         } else {
-            repository.getById(projectId).andThen { project ->
-                when {
-                    project == null -> AppResult.Failure(AppError.Validation("Project not found", field = "projectId"))
-                    project.userId != userId -> AppResult.Failure(AppError.Auth("Not authorized for this Project"))
-                    project.sync.isDeleted -> AppResult.Failure(AppError.Domain("Cannot attach to a deleted Project"))
-                    else -> AppResult.Success(Unit)
-                }
-            }
+            ProjectAccess.verifyOwnedProject(repository, userId, projectId).map { }
         }
 
     // Delegates to ActivityAccess rather than re-implementing the same not-found/wrong-owner/

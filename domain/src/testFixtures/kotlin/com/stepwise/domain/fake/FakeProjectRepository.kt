@@ -16,6 +16,8 @@ class FakeProjectRepository : ProjectRepository {
         projects.value = projects.value + (project.id.value to project)
     }
 
+    fun get(id: ProjectId): Project? = projects.value[id.value]
+
     override fun observeAll(userId: UserId): Flow<List<Project>> =
         projects.map { all -> all.values.filter { it.userId == userId } }
 

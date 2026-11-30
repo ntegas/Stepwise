@@ -49,20 +49,10 @@ class EditTaskUseCase(
         projectId: ProjectId?,
         lifeAreaId: LifeAreaId?,
     ): AppResult<Unit> =
-        verifyGoal(userId, goalId).andThen {
+        CrossEntityOwnership.verifyGoal(goalRepository, userId, goalId).andThen {
             CrossEntityOwnership.verifyProject(projectRepository, userId, projectId).andThen {
                 CrossEntityOwnership.verifyLifeArea(lifeAreaRepository, userId, lifeAreaId)
             }
-        }
-
-    private suspend fun verifyGoal(
-        userId: UserId,
-        goalId: GoalId?,
-    ): AppResult<Unit> =
-        if (goalId == null) {
-            AppResult.Success(Unit)
-        } else {
-            GoalAccess.verifyOwnedGoal(goalRepository, userId, goalId).map { }
         }
 
     private fun applyEdits(

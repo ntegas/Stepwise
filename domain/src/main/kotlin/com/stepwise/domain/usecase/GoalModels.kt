@@ -83,3 +83,38 @@ data class EditMilestoneCommand(
     val completed: Boolean? = null,
     val progressPercent: Double? = null,
 )
+
+data class DeleteMilestoneCommand(
+    val userId: UserId,
+    val goalId: GoalId,
+    val milestoneId: MilestoneId,
+)
+
+/**
+ * [goalId]/[lifeAreaId] are both optional — `/ROADMAP.md` DEV-023's own "a simple Goal doesn't
+ * require a Project" criterion reads the same way for the Project side: nothing requires a
+ * Project to belong to either.
+ */
+data class CreateProjectCommand(
+    val userId: UserId,
+    val title: String,
+    val goalId: GoalId? = null,
+    val lifeAreaId: LifeAreaId? = null,
+)
+
+/**
+ * Every field null except [userId]/[projectId] means "leave unchanged" — the same convention
+ * [EditLifeAreaCommand]/[EditGoalCommand] already use.
+ *
+ * **Disclosed limitation**: [goalId]/[lifeAreaId] can be set but never explicitly cleared back
+ * to `null` through this command once attached — the same limitation [EditGoalCommand]'s own
+ * KDoc discloses for its own nullable attachment fields.
+ */
+data class EditProjectCommand(
+    val userId: UserId,
+    val projectId: ProjectId,
+    val title: String? = null,
+    val goalId: GoalId? = null,
+    val lifeAreaId: LifeAreaId? = null,
+    val archived: Boolean? = null,
+)

@@ -7,6 +7,7 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.Project
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
@@ -144,4 +145,14 @@ class GetProjectsUseCase(
             .catch { cause ->
                 emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load projects", cause)))
             }
+}
+
+/** Same delegate-to-`*Access` shape [GetLifeAreaByIdUseCase] already established for Life Area. */
+class GetProjectByIdUseCase(
+    private val projectRepository: ProjectRepository,
+) {
+    suspend fun execute(
+        userId: UserId,
+        projectId: ProjectId,
+    ): AppResult<Project> = ProjectAccess.verifyOwnedProject(projectRepository, userId, projectId)
 }
