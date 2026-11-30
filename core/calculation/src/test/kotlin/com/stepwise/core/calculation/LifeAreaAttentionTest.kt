@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-class LifeBalanceCalculatorTest {
+class LifeAreaAttentionTest {
     @Test
     fun `attentionMinutes sums every qualifying duration reading`() {
         val result =
