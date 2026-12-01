@@ -3,6 +3,8 @@ package com.stepwise.feature.progress
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.stepwise.core.model.ExecutableKind
@@ -46,7 +48,7 @@ class HistoryViewModel
         private val pagedSessions: Flow<PagingData<Session>> =
             authRepository.observeUserId().flatMapLatest { userId ->
                 if (userId == null) {
-                    flowOf(PagingData.empty())
+                    flowOf(PagingData.empty(sourceLoadStates = COMPLETE_LOAD_STATES))
                 } else {
                     getSessionHistoryPageUseCase.execute(userId, filter)
                 }
@@ -54,3 +56,13 @@ class HistoryViewModel
 
         val sessions: Flow<PagingData<Session>> = pagedSessions.cachedIn(viewModelScope)
     }
+
+// Without explicit LoadStates, a signed-out PagingData.empty() carries no "loading is finished"
+// signal once wrapped in .cachedIn(viewModelScope) - the same gap FakeSessionRepository's own
+// getHistoryPage fake had to close for DEV-024's own HistoryViewModelTest to stop hanging.
+private val COMPLETE_LOAD_STATES =
+    LoadStates(
+        refresh = LoadState.NotLoading(endOfPaginationReached = true),
+        prepend = LoadState.NotLoading(endOfPaginationReached = true),
+        append = LoadState.NotLoading(endOfPaginationReached = true),
+    )
