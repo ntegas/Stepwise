@@ -187,6 +187,8 @@ Added when continuous autonomous operation across DEV-006...DEV-037 was confirme
 - `stepwise-user-flow-reviewer` — walks concrete end-user scenarios against `PRODUCT_CANON.md`'s promise, looking for friction or broken cascades.
 - `stepwise-review-administrator` — decides which of the above a given DEV task actually needs (by security level and what it touches; the full panel runs at every checkpoint regardless), and synthesizes their findings into one BLOCKER/CRITICAL/HIGH/MEDIUM/LOW/IMPROVEMENT-sorted verdict (the same scale DEV-037's final audit uses).
 
+A seventh agent, `stepwise-process-auditor`, checks a different concern entirely — not code correctness but whether recent work matched its own stated scope (tests that don't trace to any acceptance criterion or finding, commits that should have been batched, overpriced subagent/fork delegation), per `/ANTI_ERROR_STANDARD.md` §16. Unlike the six above, it does not run per DEV task — run it at checkpoints alongside the full panel, or whenever asked, never speculatively mid-task.
+
 Each reviewer file documents its own exact trigger conditions and what it checks — this list is the index, not the authority; read the agent file itself before assuming what it covers.
 
 **This panel does not satisfy `/docs/security/AI_CODE_SECURITY.md`'s independent-review requirement for S3 work.** Every reviewer here is the same AI family as the implementer, so a clean panel result is additional internal quality assurance, never the independent-author verification S3 work requires (a genuinely separate reviewer — e.g. Codex per "Other AI Agents" below, or the product owner). Never report S3 work as "reviewed and cleared" on the panel's authority alone.
