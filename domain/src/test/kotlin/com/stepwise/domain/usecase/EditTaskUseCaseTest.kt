@@ -177,6 +177,32 @@ class EditTaskUseCaseTest {
         }
 
     @Test
+    fun `clearGoal detaches an attached Goal`() =
+        runTest {
+            goalRepository.seed(manualGoal(userId = OWNER))
+            taskRepository.seed(task().copy(goalId = GoalId("goal-1")))
+            val command = EditTaskCommand(userId = OWNER, taskId = TaskId("task-1"), clearGoal = true)
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            assertNull(result.value.goalId)
+        }
+
+    @Test
+    fun `clearProject detaches an attached Project`() =
+        runTest {
+            projectRepository.seed(project(userId = OWNER))
+            taskRepository.seed(task().copy(projectId = ProjectId("project-1")))
+            val command = EditTaskCommand(userId = OWNER, taskId = TaskId("task-1"), clearProject = true)
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            assertNull(result.value.projectId)
+        }
+
+    @Test
     fun `attaching a goalId owned by a different user is rejected via edit`() =
         runTest {
             taskRepository.seed(task())

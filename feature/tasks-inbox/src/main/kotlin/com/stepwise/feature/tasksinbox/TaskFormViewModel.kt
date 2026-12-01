@@ -34,6 +34,16 @@ private const val KEY_TASK_ID = "taskId"
  * Organize later.") and Inbox's own full edit affordance ("позже можно добавить дату, связать
  * с Goal/Project, задать priority") — one form, not two, since Quick Add's own entry point never
  * bypasses this screen's validation (it navigates straight into it with every field blank).
+ *
+ * **Goal/Project "None" actually clears the attachment on save** (`EditTaskCommand.clearGoal`/
+ * `clearProject`, DEV-025 review panel, HIGH) — unlike
+ * [GoalFormViewModel][com.stepwise.feature.goals.GoalFormViewModel]'s own Life Area/Project
+ * picker, which shares the identical "None" chip over the identical null-means-unchanged
+ * `EditGoalCommand` convention and does **not** yet clear on save (tracked, disclosed, not
+ * fixed here - out of this task's scope; see `PROJECT_STATE.md`'s VERIFICATION DEBT).
+ * [priority] has no such escape hatch - it's a free-text number field with no "None" chip, so a
+ * blank priority on save means "leave unchanged," not "clear," the same convention
+ * `GoalFormViewModel`'s own priority field already carries.
  */
 @Suppress("TooManyFunctions") // One on*Changed handler per form field, plus load/save - the form's genuine surface.
 @HiltViewModel
@@ -163,7 +173,9 @@ class TaskFormViewModel
                             taskId = mode.taskId,
                             title = validated.title,
                             goalId = current.goalId,
+                            clearGoal = current.goalId == null,
                             projectId = current.projectId,
+                            clearProject = current.projectId == null,
                             date = validated.date,
                             clearDate = validated.date == null,
                             priority = validated.priority,

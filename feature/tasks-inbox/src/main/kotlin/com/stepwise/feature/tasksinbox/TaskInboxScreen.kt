@@ -146,6 +146,16 @@ private fun TaskInboxContent(
             dismissLabel = stringResource(R.string.inbox_cancel_action),
         )
     }
+    // DEV-025 design review (HIGH): actionError was already tracked by the ViewModel but never
+    // rendered here, so an Archive/Delete failure was a silent dead end - the same shape
+    // GoalDetailScreen's own milestoneDeleteError already renders.
+    if (state.actionError) {
+        Text(
+            text = stringResource(R.string.inbox_action_error),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
 }
 
 @Composable

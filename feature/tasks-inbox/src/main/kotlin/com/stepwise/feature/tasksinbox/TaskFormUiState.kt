@@ -21,9 +21,13 @@ sealed interface TaskFormMode {
  * [ProjectFormUiState][com.stepwise.feature.goals.ProjectFormUiState] already established:
  * field-level `*Error` flags drive inline validation, [hasError] is a save-time failure resolved
  * to a fixed localized string by the screen, [goals]/[projects] back the optional attachment
- * pickers. [date] is a plain ISO-text field, parsed on [save] - the same "no date-picker
- * component exists yet" disclosed gap [GoalFormUiState]'s own `deadline` field already carries,
- * not a new one. Deliberately narrower than [Task]'s full field set (`/PRODUCT_CANON.md` §38
+ * pickers. [date] is a plain ISO-text field, parsed on [save] - **unlike**
+ * [GoalFormUiState][com.stepwise.feature.goals.GoalFormUiState]'s own `deadline` field, which
+ * already pairs its text fallback with a real `DatePickerDialog` (DEV-016 HIGH user-flow fix),
+ * this field has no picker yet - a real, disclosed gap for this task specifically, not inherited
+ * from Goal's (already-closed) one; a future pass should copy `GoalFormScreen`'s own
+ * `DeadlineField` shape here. Deliberately narrower than [Task]'s full field set
+ * (`/PRODUCT_CANON.md` §38
  * Progressive Disclosure) - no `lifeAreaId`/`deadline`/`durationMinutes`/`reminderId`/
  * `metricId`/`plannedResult`/`goalImpactScore` picker exists yet, the same "basic fields now,
  * advanced fields once a real consumer needs them" disclosed gap `GoalFormScreen`'s own metric

@@ -1,5 +1,6 @@
 package com.stepwise.feature.search
 
+import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.Goal
@@ -22,12 +23,16 @@ import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTasksUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -202,4 +207,51 @@ class SearchViewModelTest {
 
             assertEquals(SearchUiState.SignedOut, state)
         }
+
+    @Test
+    fun `switching users mid-session shows only the new user's results, never a mix`() =
+        runTest {
+            val otherUser = UserId("owner-2")
+            goalRepository.seed(goal("Marathon A"))
+            goalRepository.seed(goal("Marathon B").copy(userId = otherUser))
+            val vm = viewModel()
+            vm.onQueryChanged("marathon")
+            val beforeSwitch = vm.state.value as SearchUiState.Content
+            assertEquals(listOf("Marathon A"), beforeSwitch.results.map { it.title })
+
+            authRepository.setUserId(otherUser)
+
+            val state = vm.state.value
+            check(state is SearchUiState.Content)
+            assertEquals(listOf("Marathon B"), state.results.map { it.title })
+        }
+
+    @Test
+    fun `a failing source surfaces as Error, not a partial result list`() =
+        runTest {
+            goalRepository.seed(goal("Run a marathon"))
+            val vm =
+                SearchViewModel(
+                    authRepository,
+                    GetGoalsUseCase(goalRepository),
+                    GetActivitiesUseCase(activityRepository),
+                    GetHabitsUseCase(habitRepository),
+                    GetProjectsUseCase(projectRepository),
+                    GetTasksUseCase(ThrowingTaskRepository()),
+                )
+
+            val state = vm.state.value
+
+            assertEquals(SearchUiState.Error, state)
+        }
+}
+
+private class ThrowingTaskRepository : TaskRepository {
+    override fun observeAll(userId: UserId): Flow<List<Task>> = flow { throw IllegalStateException("boom") }
+
+    override fun observeInbox(userId: UserId): Flow<List<Task>> = flowOf(emptyList())
+
+    override suspend fun getById(id: TaskId): AppResult<Task?> = AppResult.Success(null)
+
+    override suspend fun upsert(task: Task): AppResult<Unit> = AppResult.Success(Unit)
 }

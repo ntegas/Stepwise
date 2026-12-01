@@ -121,6 +121,13 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
+// DEV-025 user-flow review (CRITICAL): the global FAB must NOT also render on ROUTE_GOALS -
+// GoalsRoute (feature/goals/GoalsListScreen.kt) already renders its own "Add Goal" FAB in its
+// own Scaffold, and a first pass gated the global one on the same TAB_ROUTES set, stacking two
+// unlabeled "+" circles in the same corner. This set is TAB_ROUTES minus Goals specifically,
+// not "every drilled-down destination" - Goals is a primary tab, not a drill-down.
+private val QUICK_ADD_FAB_ROUTES = TAB_ROUTES - ROUTE_GOALS
+
 /**
  * `/ROADMAP.md` DEV-017 grows this graph from DEV-016's Today/Goals shape into Today/Goals/Plan
  * as sibling tabs under one [StepwiseBottomNavigation]; DEV-024 completes the set with Progress,
@@ -159,10 +166,10 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
             }
         },
         floatingActionButton = {
-            // DEV-025: the global "+" (/PRODUCT_CANON.md §36) - only on the primary tabs, the
-            // same surface StepwiseTabBar itself is limited to, not on Sign In or a drilled-down
-            // destination that already has its own, more specific FAB (Goals' own "+", for one).
-            if (currentRoute in TAB_ROUTES) {
+            // DEV-025: the global "+" (/PRODUCT_CANON.md §36) - on the primary tabs except
+            // Goals, which already has its own "Add Goal" FAB (see QUICK_ADD_FAB_ROUTES's own
+            // comment for why Goals is excluded, not just "any drilled-down destination").
+            if (currentRoute in QUICK_ADD_FAB_ROUTES) {
                 FloatingActionButton(onClick = { showQuickAdd = true }) {
                     Icon(
                         imageVector = Icons.Filled.Add,

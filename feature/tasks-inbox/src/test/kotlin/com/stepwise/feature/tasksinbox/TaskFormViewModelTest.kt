@@ -4,6 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.Goal
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.GoalProgressMode
+import com.stepwise.core.model.GoalType
+import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.Project
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -38,12 +45,16 @@ import org.junit.jupiter.api.Test
 private val NOW = LocalDateTime(2026, 11, 15, 12, 0).toInstant(TimeZone.UTC)
 private val OWNER = UserId("owner-1")
 
-private fun existingTask(date: LocalDate? = LocalDate(2026, 12, 1)): Task =
+private fun existingTask(
+    date: LocalDate? = LocalDate(2026, 12, 1),
+    goalId: GoalId? = null,
+    projectId: ProjectId? = null,
+): Task =
     Task(
         id = TaskId("task-1"),
         userId = OWNER,
-        goalId = null,
-        projectId = null,
+        goalId = goalId,
+        projectId = projectId,
         lifeAreaId = null,
         title = "Buy insurance",
         date = date,
@@ -57,6 +68,37 @@ private fun existingTask(date: LocalDate? = LocalDate(2026, 12, 1)): Task =
         goalImpactScore = null,
         archived = false,
         createdAt = NOW,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )
+
+private fun existingGoal(id: GoalId): Goal =
+    Goal(
+        id = id,
+        userId = OWNER,
+        lifeAreaId = null,
+        projectId = null,
+        title = "Launch Stepwise",
+        type = GoalType.CUMULATIVE,
+        progressMode = GoalProgressMode.MILESTONES,
+        targetValue = null,
+        unit = null,
+        deadline = null,
+        priority = null,
+        category = null,
+        description = null,
+        status = LifecycleStatus.ACTIVE,
+        createdAt = NOW,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )
+
+private fun existingProject(id: ProjectId): Project =
+    Project(
+        id = id,
+        userId = OWNER,
+        goalId = null,
+        lifeAreaId = null,
+        title = "Launch Stepwise",
+        archived = false,
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )
 
@@ -171,6 +213,26 @@ class TaskFormViewModelTest {
             vm.save()
 
             assertNull(storedTask("task-1")?.date)
+        }
+
+    @Test
+    fun `selecting None for an attached Goal and Project in edit mode actually detaches them`() =
+        runTest {
+            val goalId = GoalId("goal-1")
+            val projectId = ProjectId("project-1")
+            goalRepository.seed(existingGoal(goalId))
+            projectRepository.seed(existingProject(projectId))
+            taskRepository.seed(existingTask(goalId = goalId, projectId = projectId))
+            val savedStateHandle = SavedStateHandle(mapOf("taskId" to "task-1"))
+            val vm = viewModel(savedStateHandle)
+
+            vm.onGoalSelected(null)
+            vm.onProjectSelected(null)
+            vm.save()
+
+            val updated = storedTask("task-1")
+            assertNull(updated?.goalId)
+            assertNull(updated?.projectId)
         }
 
     @Test

@@ -311,6 +311,8 @@ Attention/Execution/Goal Progress/Trend (§8, §63) are computed and surfaced as
 
 Global Search (§56) needs to query across Goal/Activity/Task/Project/Habit/History titles and, later, notes/descriptions. Room supports FTS4/FTS5 virtual tables; a `search_index` FTS table populated by triggers (or a lightweight sync-time indexer) on the underlying entities keeps search local-first and instant, consistent with the rest of the offline-first design — no server round trip needed for search.
 
+**v1 (DEV-025) deliberately ships without this index** — `:feature:search`'s `SearchViewModel` fans out each entity's own already-userId-scoped Use Case and filters by title substring client-side instead, deferring the FTS table until real data volume justifies it, per §56's own "needed as data grows" framing. See `ADR-017` for the full decision record; this section's FTS design remains the intended eventual architecture, not superseded.
+
 ## 18. Notifications
 
 **Domain abstraction (per explicit instruction — domain must not know about AlarmManager/WorkManager/FCM):** `:domain` declares a `ReminderScheduler` interface —

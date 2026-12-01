@@ -61,8 +61,8 @@ class EditTaskUseCase(
     ): Task =
         existing.copy(
             title = command.title ?: existing.title,
-            goalId = command.goalId ?: existing.goalId,
-            projectId = command.projectId ?: existing.projectId,
+            goalId = resolveGoalId(existing, command),
+            projectId = resolveProjectId(existing, command),
             lifeAreaId = command.lifeAreaId ?: existing.lifeAreaId,
             date = resolveDate(existing, command),
             time = command.time ?: existing.time,
@@ -81,4 +81,14 @@ class EditTaskUseCase(
         existing: Task,
         command: EditTaskCommand,
     ): LocalDate? = if (command.clearDate) null else (command.date ?: existing.date)
+
+    private fun resolveGoalId(
+        existing: Task,
+        command: EditTaskCommand,
+    ): GoalId? = if (command.clearGoal) null else (command.goalId ?: existing.goalId)
+
+    private fun resolveProjectId(
+        existing: Task,
+        command: EditTaskCommand,
+    ): ProjectId? = if (command.clearProject) null else (command.projectId ?: existing.projectId)
 }

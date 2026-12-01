@@ -39,6 +39,10 @@ import javax.inject.Inject
  * lists plus a substring filter is correct, simpler, and requires no new schema. Revisit with an
  * FTS-backed index once a real user's data volume makes this measurably slow, not speculatively.
  * Session/History is left out of this pass - see [SearchResult]'s own KDoc for why.
+ *
+ * `/ADR/ADR-017-search-v1-defers-fts-indexing.md` records this decision formally, per the
+ * DEV-025 architecture reviewer's own question of whether this inline disclosure alone was
+ * enough for a divergence from an already-written `/ARCHITECTURE.md` section.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

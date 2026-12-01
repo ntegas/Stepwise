@@ -28,4 +28,5 @@
     <string name="inbox_cancel_action">Отмена</string>
     <string name="inbox_delete_confirm_title">Удалить эту задачу?</string>
     <string name="inbox_delete_confirm_message">Это действие нельзя отменить.</string>
+    <string name="inbox_action_error">Что-то пошло не так — попробуйте снова.</string>
 </resources>
