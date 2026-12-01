@@ -60,9 +60,7 @@ private const val ROUTE_SIGN_IN = "signIn"
 private const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
 private const val ROUTE_PLAN = "plan"
-// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
-// into this Create destination.
-internal const val ROUTE_GOAL_CREATE = "goalCreate"
+internal const val ROUTE_GOAL_CREATE = "goalCreate" // internal: TasksSearchNavGraph.kt's routeForQuickAddType too
 private const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
 private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
@@ -70,16 +68,12 @@ private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 // DEV-018: reached from the Goals tab, not tabs themselves - see GoalsListScreen's own
 // "Manage" row KDoc for why Activities/Habits have no bottom-nav tab of their own.
 private const val ROUTE_ACTIVITIES = "activities"
-// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
-// into this Create destination.
-internal const val ROUTE_ACTIVITY_CREATE = "activityCreate"
+internal const val ROUTE_ACTIVITY_CREATE = "activityCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_ACTIVITY_ID = "activityId"
 private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_ACTIVITY_EDIT = "activityEdit/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_HABITS = "habits"
-// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
-// into this Create destination.
-internal const val ROUTE_HABIT_CREATE = "habitCreate"
+internal const val ROUTE_HABIT_CREATE = "habitCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_HABIT_ID = "habitId"
 private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}"
 private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
@@ -98,9 +92,7 @@ private const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 // DEV-023: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
 // Activities/Habits/Life Plan above.
 private const val ROUTE_PROJECTS = "projects"
-// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
-// into this Create destination.
-internal const val ROUTE_PROJECT_CREATE = "projectCreate"
+internal const val ROUTE_PROJECT_CREATE = "projectCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_PROJECT_ID = "projectId"
 private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
