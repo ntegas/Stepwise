@@ -11,7 +11,6 @@ import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -22,6 +21,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import kotlin.time.Instant
 
 private val NOW = Instant.fromEpochMilliseconds(1_000_000)
 private val USER = UserId("user-1")

@@ -16,7 +16,6 @@ import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetLifeBalanceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -27,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import javax.inject.Inject
 
 /**
  * The Progress tab (`/ROADMAP.md` DEV-024, `/PRODUCT_CANON.md` §72) - every number here comes

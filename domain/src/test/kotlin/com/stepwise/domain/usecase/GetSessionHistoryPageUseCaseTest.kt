@@ -9,11 +9,11 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.repository.SessionHistoryFilter
-import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import kotlin.time.Instant
 
 private val NOW = Instant.fromEpochMilliseconds(1_000_000)
 private val USER = UserId("user-1")

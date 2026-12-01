@@ -11,11 +11,11 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.SessionHistoryFilter
 import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import javax.inject.Inject
 
 private const val KEY_SOURCE_TYPE = "sourceType"
 private const val KEY_SOURCE_ID = "sourceId"
