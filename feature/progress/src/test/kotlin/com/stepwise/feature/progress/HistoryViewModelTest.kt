@@ -1,6 +1,7 @@
 package com.stepwise.feature.progress
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -12,6 +13,7 @@ import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -61,6 +63,17 @@ class HistoryViewModelTest {
     private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         HistoryViewModel(savedStateHandle, authRepository, GetSessionHistoryPageUseCase(sessionRepository))
 
+    // .cachedIn(viewModelScope) shares the Pager for as long as the ViewModel lives - a real
+    // Activity/Fragment cancels that scope in onCleared(), but nothing does that for a ViewModel
+    // built directly in a test, so the sharing coroutine runTest launched never finishes and
+    // UncompletedCoroutinesError fails the test. Cancelling viewModelScope once the snapshot is
+    // in hand reproduces that same teardown.
+    private suspend fun snapshotOf(viewModel: HistoryViewModel): List<Session> {
+        val page = viewModel.sessions.asSnapshot()
+        viewModel.viewModelScope.cancel()
+        return page
+    }
+
     @Test
     fun `with no source filter, every Session for the signed-in user is shown`() =
         runTest {
@@ -73,7 +86,7 @@ class HistoryViewModelTest {
                 emptyList(),
             )
 
-            val page = viewModel().sessions.asSnapshot()
+            val page = snapshotOf(viewModel())
 
             assertEquals(setOf("boxing-1", "running-1"), page.map { it.id.value }.toSet())
         }
@@ -92,7 +105,7 @@ class HistoryViewModelTest {
             val savedStateHandle =
                 SavedStateHandle(mapOf("sourceType" to ExecutableKind.ACTIVITY.name, "sourceId" to "boxing"))
 
-            val page = viewModel(savedStateHandle).sessions.asSnapshot()
+            val page = snapshotOf(viewModel(savedStateHandle))
 
             assertEquals(listOf("boxing-1"), page.map { it.id.value })
         }
@@ -103,7 +116,7 @@ class HistoryViewModelTest {
             authRepository.setUserId(null)
             sessionRepository.upsertSessionWithMetricValues(session("boxing-1", LocalDate(2026, 11, 1)), emptyList())
 
-            val page = viewModel().sessions.asSnapshot()
+            val page = snapshotOf(viewModel())
 
             assertEquals(emptyList<String>(), page.map { it.id.value })
         }
