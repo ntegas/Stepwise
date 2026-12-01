@@ -97,16 +97,22 @@ private fun ProgressContent(
     }
 }
 
+// itemLabel is a plain (T) -> String, not a @Composable lambda (StepwiseSingleSelectChipRow's
+// own signature) - calling a @Composable string lookup from inside it fails to compile
+// (COMPOSABLE_INVOCATION), caught by DEV-024's own CI run. Every label is resolved up front, in
+// this @Composable's own body, into a plain Map the non-composable itemLabel lambda just reads -
+// the same shape GoalFormScreen's own chip rows already use for their archived-item suffix.
 @Composable
 private fun PeriodSelector(
     selected: PeriodKind,
     onPeriodChanged: (PeriodKind) -> Unit,
 ) {
+    val labels = periodLabels()
     StepwiseSingleSelectChipRow(
         items = PeriodKind.entries,
         selectedId = selected.name,
         itemId = { it.name },
-        itemLabel = { periodLabel(it) },
+        itemLabel = { labels.getValue(it) },
         onSelectedChange = { id -> id?.let { onPeriodChanged(PeriodKind.valueOf(it)) } },
     )
 }
@@ -117,11 +123,12 @@ private fun CategorySelector(
     onCategoryChanged: (ProgressCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labels = categoryLabels()
     StepwiseSingleSelectChipRow(
         items = ProgressCategory.entries,
         selectedId = selected.name,
         itemId = { it.name },
-        itemLabel = { categoryLabel(it) },
+        itemLabel = { labels.getValue(it) },
         onSelectedChange = { id -> id?.let { onCategoryChanged(ProgressCategory.valueOf(it)) } },
         modifier = modifier,
     )
@@ -224,19 +231,19 @@ private fun lifeAreaSummary(row: LifeAreaBalanceRow): String {
 }
 
 @Composable
-private fun periodLabel(period: PeriodKind): String =
-    when (period) {
-        PeriodKind.WEEK -> stringResource(R.string.progress_period_week)
-        PeriodKind.MONTH -> stringResource(R.string.progress_period_month)
-        PeriodKind.YEAR -> stringResource(R.string.progress_period_year)
-        PeriodKind.ALL_TIME -> stringResource(R.string.progress_period_all_time)
-    }
+private fun periodLabels(): Map<PeriodKind, String> =
+    mapOf(
+        PeriodKind.WEEK to stringResource(R.string.progress_period_week),
+        PeriodKind.MONTH to stringResource(R.string.progress_period_month),
+        PeriodKind.YEAR to stringResource(R.string.progress_period_year),
+        PeriodKind.ALL_TIME to stringResource(R.string.progress_period_all_time),
+    )
 
 @Composable
-private fun categoryLabel(category: ProgressCategory): String =
-    when (category) {
-        ProgressCategory.GOALS -> stringResource(R.string.progress_category_goals)
-        ProgressCategory.ACTIVITIES -> stringResource(R.string.progress_category_activities)
-        ProgressCategory.HABITS -> stringResource(R.string.progress_category_habits)
-        ProgressCategory.LIFE_AREAS -> stringResource(R.string.progress_category_life_areas)
-    }
+private fun categoryLabels(): Map<ProgressCategory, String> =
+    mapOf(
+        ProgressCategory.GOALS to stringResource(R.string.progress_category_goals),
+        ProgressCategory.ACTIVITIES to stringResource(R.string.progress_category_activities),
+        ProgressCategory.HABITS to stringResource(R.string.progress_category_habits),
+        ProgressCategory.LIFE_AREAS to stringResource(R.string.progress_category_life_areas),
+    )
