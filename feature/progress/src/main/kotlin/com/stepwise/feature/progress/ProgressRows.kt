@@ -1,28 +1,41 @@
 package com.stepwise.feature.progress
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
 import kotlin.math.roundToInt
 
 // Split out of ProgressScreen.kt (detekt TooManyFunctions - row rendering for all four
 // Progress categories pushed that file past the 11-function-per-file threshold), purely a
 // file-boundary extraction, not a behavior change.
 
-internal fun LazyListScope.goalRows(goals: List<GoalProgressRow>) {
+internal fun LazyListScope.goalRows(
+    goals: List<GoalProgressRow>,
+    onGoalClick: (GoalId) -> Unit,
+) {
     items(goals, key = { it.goalId.value }) { row ->
-        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
+        StepwiseCard(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = StepwiseSpacing.small)
+                    .clickable(onClick = { onGoalClick(row.goalId) }),
+        ) {
             Text(text = row.title, style = MaterialTheme.typography.titleMedium)
             Text(
                 text =
@@ -36,10 +49,20 @@ internal fun LazyListScope.goalRows(goals: List<GoalProgressRow>) {
 
 internal fun LazyListScope.sourceStatsRows(
     rows: List<SourceStatsRow>,
-    onSourceClick: (ExecutableKind, String) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
     items(rows, key = { "${it.sourceType}-${it.sourceId}" }) { row ->
-        SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId) })
+        SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId, row.title) })
+    }
+}
+
+@Composable
+internal fun ProgressListLoadingRow() {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator()
     }
 }
 
@@ -75,6 +98,12 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
     }
 }
 
+// Not clickable, unlike goalRows/sourceStatsRows above - no screen exists yet to drill a Life
+// Area into (ROUTE_VISION_AREA is the Life Area's own vision-statement editor, not an
+// Activities/Goals-under-this-area view), so there is nowhere for a tap here to go. Disclosed
+// rather than left as a silent gap (DEV-024 design/user-flow review, MEDIUM) - PRODUCT_CANON.md
+// §72's own worked example starts its drill-down at the Life Area level ("Progress → Health →
+// Boxing → Session History"), which this pass doesn't yet reach.
 internal fun LazyListScope.lifeAreaRows(rows: List<LifeAreaBalanceRow>) {
     items(rows, key = { it.lifeAreaId.value }) { row ->
         StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {

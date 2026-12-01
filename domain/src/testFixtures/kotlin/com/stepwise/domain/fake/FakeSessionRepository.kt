@@ -68,7 +68,7 @@ class FakeSessionRepository : SessionRepository {
                         (filter.sourceId == null || session.sourceId == filter.sourceId) &&
                         (filter.from == null || session.date >= filter.from) &&
                         (filter.to == null || session.date <= filter.to)
-                }.sortedByDescending { it.date }
+                }.sortedWith(compareByDescending<Session> { it.date }.thenByDescending { it.id.value })
         val loadStates =
             LoadStates(
                 refresh = LoadState.NotLoading(endOfPaginationReached = true),

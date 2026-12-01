@@ -16,6 +16,7 @@ import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetLifeBalanceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -58,6 +59,12 @@ class ProgressViewModel
         private val _state = MutableStateFlow<ProgressUiState>(ProgressUiState.Loading)
         val state: StateFlow<ProgressUiState> = _state.asStateFlow()
 
+        // Cancelling the previous reload before starting the next one - a Week->Month->Year or
+        // Goals->Activities rapid-tap sequence launched one independent coroutine per tap before
+        // this fix, with no guarantee a slower earlier load wouldn't finish after a newer one and
+        // overwrite it with stale rows (DEV-024 logic review, MEDIUM).
+        private var reloadJob: Job? = null
+
         init {
             viewModelScope.launch {
                 val userId = authRepository.observeUserId().first()
@@ -86,10 +93,12 @@ class ProgressViewModel
             category: ProgressCategory,
             period: PeriodKind,
         ) {
-            viewModelScope.launch {
-                val userId = authRepository.observeUserId().first() ?: return@launch
-                loadCategory(userId, period, category)
-            }
+            reloadJob?.cancel()
+            reloadJob =
+                viewModelScope.launch {
+                    val userId = authRepository.observeUserId().first() ?: return@launch
+                    loadCategory(userId, period, category)
+                }
         }
 
         private suspend fun loadCategory(

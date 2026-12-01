@@ -92,6 +92,17 @@ class GetSessionHistoryPageUseCaseTest {
         }
 
     @Test
+    fun `Sessions sharing a date are tiebroken by id, descending`() =
+        runTest {
+            sessionRepository.upsertSessionWithMetricValues(session("a", LocalDate(2026, 11, 1)), emptyList())
+            sessionRepository.upsertSessionWithMetricValues(session("b", LocalDate(2026, 11, 1)), emptyList())
+
+            val page = useCase.execute(USER).asSnapshot()
+
+            assertEquals(listOf("b", "a"), page.map { it.id.value })
+        }
+
+    @Test
     fun `filtering by a date range excludes Sessions outside it`() =
         runTest {
             sessionRepository.upsertSessionWithMetricValues(session("before", LocalDate(2026, 10, 25)), emptyList())

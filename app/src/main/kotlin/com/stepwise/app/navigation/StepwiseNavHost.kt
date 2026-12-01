@@ -1,5 +1,6 @@
 package com.stepwise.app.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -89,12 +90,16 @@ private const val ARG_PROJECT_ID = "projectId"
 private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
 // DEV-024: Progress is the 4th primary tab (PRODUCT_CANON.md #70/#72); History is reached only
-// by drilling down from a Progress row, never from a tab of its own.
+// by drilling down from a Progress row, never from a tab of its own - no unfiltered "every
+// Session" route is registered because nothing in this pass calls one (DEV-024 architecture
+// review, LOW: a route with zero callers is the same "no speculative infrastructure ahead of a
+// real consumer" concern this project already watches for elsewhere).
 private const val ROUTE_PROGRESS = "progress"
 private const val ARG_HISTORY_SOURCE_TYPE = "sourceType"
 private const val ARG_HISTORY_SOURCE_ID = "sourceId"
-private const val ROUTE_HISTORY = "history"
-private const val ROUTE_HISTORY_FOR_SOURCE = "history/{$ARG_HISTORY_SOURCE_TYPE}/{$ARG_HISTORY_SOURCE_ID}"
+private const val ARG_HISTORY_SOURCE_TITLE = "title"
+private const val ROUTE_HISTORY_FOR_SOURCE =
+    "history/{$ARG_HISTORY_SOURCE_TYPE}/{$ARG_HISTORY_SOURCE_ID}?$ARG_HISTORY_SOURCE_TITLE={$ARG_HISTORY_SOURCE_TITLE}"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
@@ -224,8 +229,9 @@ private fun StepwiseNavGraph(
         }
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
-                onSourceClick = { sourceType, sourceId ->
-                    navController.navigate("history/${sourceType.name}/$sourceId")
+                onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
+                onSourceClick = { sourceType, sourceId, title ->
+                    navController.navigate("history/${sourceType.name}/$sourceId?title=${Uri.encode(title)}")
                 },
             )
         }
@@ -236,19 +242,20 @@ private fun StepwiseNavGraph(
     }
 }
 
-// DEV-024: History routes, split out the same way activitiesNavGraph/visionNavGraph/
+// DEV-024: History's one route, split out the same way activitiesNavGraph/visionNavGraph/
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
 // threshold). ROUTE_PROGRESS itself stays inline above, alongside the other tab routes.
 private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
-    composable(ROUTE_HISTORY) {
-        HistoryRoute(onBack = { navController.popBackStack() })
-    }
     composable(
         route = ROUTE_HISTORY_FOR_SOURCE,
         arguments =
             listOf(
                 navArgument(ARG_HISTORY_SOURCE_TYPE) { type = NavType.StringType },
                 navArgument(ARG_HISTORY_SOURCE_ID) { type = NavType.StringType },
+                navArgument(ARG_HISTORY_SOURCE_TITLE) {
+                    type = NavType.StringType
+                    nullable = true
+                },
             ),
     ) {
         HistoryRoute(onBack = { navController.popBackStack() })
@@ -367,9 +374,17 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
     }
 }
 
+// DEV-024 user-flow review (HIGH): saveState/restoreState keep each tab's own backstack entry -
+// and ViewModel - alive across a tab switch, the same way Compose Navigation's own bottom-nav
+// recipe works. Without them Progress's category/period selection reset to defaults every time a
+// user tapped away and back, the first tab where a per-tab UI selection made that loss visible.
 private fun NavController.navigateToTab(route: String) {
     navigate(route) {
-        popUpTo(ROUTE_TODAY) { inclusive = false }
+        popUpTo(ROUTE_TODAY) {
+            inclusive = false
+            saveState = true
+        }
         launchSingleTop = true
+        restoreState = true
     }
 }

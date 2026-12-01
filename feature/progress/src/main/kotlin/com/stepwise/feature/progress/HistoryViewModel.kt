@@ -21,12 +21,17 @@ import javax.inject.Inject
 
 private const val KEY_SOURCE_TYPE = "sourceType"
 private const val KEY_SOURCE_ID = "sourceId"
+private const val KEY_SOURCE_TITLE = "title"
 
 /**
  * DEV-024's History list (`/PRODUCT_CANON.md` §70/§72) - a drill-down with no filter shows every
  * Session; one reached from a Progress row ([ProgressScreen]'s `onSourceClick`) carries that row's
  * [ExecutableKind]/source id as nav args, narrowing to that one source's own history
- * (`/PRODUCT_CANON.md` §72's "drill down Progress → Health → Boxing → Session History").
+ * (`/PRODUCT_CANON.md` §72's "drill down Progress → Health → Boxing → Session History"). The
+ * row's own title rides along as a plain query arg too - [sourceTitle] - purely for
+ * [HistoryScreen]'s top bar to show which source this is (DEV-024 user-flow review, HIGH: without
+ * it, every drill-down landed on a generically-titled "History" with no way to tell which source
+ * it was filtered to).
  * [androidx.paging.cachedIn] keeps one [Pager][androidx.paging.Pager] alive across a
  * configuration change rather than restarting the whole page sequence from scratch.
  */
@@ -39,6 +44,8 @@ class HistoryViewModel
         authRepository: AuthRepository,
         getSessionHistoryPageUseCase: GetSessionHistoryPageUseCase,
     ) : ViewModel() {
+        val sourceTitle: String? = savedStateHandle.get<String>(KEY_SOURCE_TITLE)
+
         private val filter =
             SessionHistoryFilter(
                 sourceType = savedStateHandle.get<String>(KEY_SOURCE_TYPE)?.let { ExecutableKind.valueOf(it) },

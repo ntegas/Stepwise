@@ -23,10 +23,12 @@ import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
 
 @Composable
 fun ProgressRoute(
-    onSourceClick: (ExecutableKind, String) -> Unit,
+    onGoalClick: (GoalId) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -37,6 +39,7 @@ fun ProgressRoute(
             state = state,
             onPeriodChanged = viewModel::onPeriodChanged,
             onCategoryChanged = viewModel::onCategoryChanged,
+            onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
             modifier = Modifier.padding(padding),
         )
@@ -48,7 +51,8 @@ fun ProgressScreen(
     state: ProgressUiState,
     onPeriodChanged: (PeriodKind) -> Unit,
     onCategoryChanged: (ProgressCategory) -> Unit,
-    onSourceClick: (ExecutableKind, String) -> Unit,
+    onGoalClick: (GoalId) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -64,6 +68,7 @@ fun ProgressScreen(
                 state = state,
                 onPeriodChanged = onPeriodChanged,
                 onCategoryChanged = onCategoryChanged,
+                onGoalClick = onGoalClick,
                 onSourceClick = onSourceClick,
                 modifier = modifier,
             )
@@ -76,7 +81,8 @@ private fun ProgressContent(
     state: ProgressUiState.Content,
     onPeriodChanged: (PeriodKind) -> Unit,
     onCategoryChanged: (ProgressCategory) -> Unit,
-    onSourceClick: (ExecutableKind, String) -> Unit,
+    onGoalClick: (GoalId) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
@@ -86,7 +92,7 @@ private fun ProgressContent(
             onCategoryChanged = onCategoryChanged,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        ProgressList(state = state, onSourceClick = onSourceClick)
+        ProgressList(state = state, onGoalClick = onGoalClick, onSourceClick = onSourceClick)
     }
 }
 
@@ -130,7 +136,8 @@ private fun CategorySelector(
 @Composable
 private fun ProgressList(
     state: ProgressUiState.Content,
-    onSourceClick: (ExecutableKind, String) -> Unit,
+    onGoalClick: (GoalId) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
     val isEmpty =
         when (state.category) {
@@ -140,14 +147,25 @@ private fun ProgressList(
             ProgressCategory.LIFE_AREAS -> state.lifeAreas.isEmpty()
         }
     LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.medium)) {
-        if (isEmpty && !state.isLoadingCategory) {
-            item { Text(text = stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyMedium) }
-        } else {
-            when (state.category) {
-                ProgressCategory.GOALS -> goalRows(state.goals)
-                ProgressCategory.ACTIVITIES -> sourceStatsRows(state.activities, onSourceClick)
-                ProgressCategory.HABITS -> sourceStatsRows(state.habits, onSourceClick)
-                ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas)
+        when {
+            // DEV-024 design/user-flow review (MEDIUM): switching to a category/period not yet
+            // loaded this session left the list area blank with no feedback at all between the
+            // tap and the fanned-out per-row stat calls finishing - this small inline indicator
+            // fills that gap without a second full-screen StepwiseLoadingState (reserved for the
+            // very first load).
+            isEmpty && state.isLoadingCategory -> item { ProgressListLoadingRow() }
+            isEmpty -> {
+                item {
+                    Text(text = stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            else -> {
+                when (state.category) {
+                    ProgressCategory.GOALS -> goalRows(state.goals, onGoalClick)
+                    ProgressCategory.ACTIVITIES -> sourceStatsRows(state.activities, onSourceClick)
+                    ProgressCategory.HABITS -> sourceStatsRows(state.habits, onSourceClick)
+                    ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas)
+                }
             }
         }
     }

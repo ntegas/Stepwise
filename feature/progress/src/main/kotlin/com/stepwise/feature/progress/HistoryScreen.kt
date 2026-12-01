@@ -27,6 +27,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
@@ -40,10 +41,13 @@ fun HistoryRoute(
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val pagingItems = viewModel.sessions.collectAsLazyPagingItems()
+    val title =
+        viewModel.sourceTitle?.let { stringResource(R.string.history_title_for_source, it) }
+            ?: stringResource(R.string.history_title)
     Scaffold(
         topBar = {
             StepwiseTopBar(
-                title = stringResource(R.string.history_title),
+                title = title,
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 navigationIconContentDescription = stringResource(R.string.history_back_content_description),
                 onNavigationClick = onBack,
@@ -68,11 +72,7 @@ fun HistoryScreen(
             StepwiseErrorState(modifier = modifier, message = stringResource(R.string.history_error_generic))
         }
         pagingItems.itemCount == 0 -> {
-            Text(
-                text = stringResource(R.string.history_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = modifier.padding(StepwiseSpacing.medium),
-            )
+            StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.history_empty))
         }
         else -> HistoryList(pagingItems = pagingItems, modifier = modifier)
     }
