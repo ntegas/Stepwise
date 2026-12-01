@@ -49,7 +49,10 @@ private val NOW = LocalDateTime(2026, 11, 20, 12, 0).toInstant(TimeZone.UTC)
 private val OWNER = UserId("owner-1")
 private val SYNC = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null)
 
-private fun goal(id: String, title: String): Goal =
+private fun goal(
+    id: String,
+    title: String,
+): Goal =
     Goal(
         id = GoalId(id),
         userId = OWNER,
@@ -69,7 +72,10 @@ private fun goal(id: String, title: String): Goal =
         sync = SYNC,
     )
 
-private fun milestone(goalId: GoalId, completed: Boolean): Milestone =
+private fun milestone(
+    goalId: GoalId,
+    completed: Boolean,
+): Milestone =
     Milestone(
         id = MilestoneId("${goalId.value}-milestone"),
         goalId = goalId,
@@ -82,7 +88,10 @@ private fun milestone(goalId: GoalId, completed: Boolean): Milestone =
         sync = SYNC,
     )
 
-private fun activity(id: String, title: String): Activity =
+private fun activity(
+    id: String,
+    title: String,
+): Activity =
     Activity(
         id = ActivityId(id),
         userId = OWNER,
@@ -93,7 +102,10 @@ private fun activity(id: String, title: String): Activity =
         sync = SYNC,
     )
 
-private fun lifeArea(id: String, name: String): LifeArea =
+private fun lifeArea(
+    id: String,
+    name: String,
+): LifeArea =
     LifeArea(
         id = LifeAreaId(id),
         userId = OWNER,
