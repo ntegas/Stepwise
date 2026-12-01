@@ -1,0 +1,70 @@
+package com.stepwise.app.navigation
+
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.stepwise.feature.quickadd.QuickAddType
+import com.stepwise.feature.search.SearchResult
+import com.stepwise.feature.search.SearchRoute
+import com.stepwise.feature.tasksinbox.TaskFormRoute
+import com.stepwise.feature.tasksinbox.TaskInboxRoute
+
+/**
+ * DEV-025's Inbox/Task Create-Edit/Search routes, plus the global "+" FAB's own routing table -
+ * split out of `StepwiseNavHost.kt` into this sibling file (the same fix
+ * `GoalReadUseCaseModule`/`GoalWriteUseCaseModule` already established for an `object` crossing
+ * detekt's function-count threshold, applied here to a file instead of a class) once adding
+ * these pushed that file's top-level function count from 8 to 12 against its 11-function
+ * `TooManyFunctions` limit. The route constants these functions need
+ * ([ROUTE_INBOX]/[ROUTE_SEARCH]/[ROUTE_TASK_CREATE]/[ARG_TASK_ID]/[ROUTE_TASK_EDIT]/
+ * [ROUTE_GOAL_CREATE]/[ROUTE_ACTIVITY_CREATE]/[ROUTE_HABIT_CREATE]/[ROUTE_PROJECT_CREATE]) stay
+ * declared in `StepwiseNavHost.kt` as `internal`, not `private`, so this file can see them -
+ * Kotlin's top-level `private` is file-scoped, not package-scoped.
+ */
+internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
+    composable(ROUTE_INBOX) {
+        TaskInboxRoute(
+            onTaskClick = { taskId -> navController.navigate("taskEdit/${taskId.value}") },
+            onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(ROUTE_TASK_CREATE) {
+        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_TASK_EDIT,
+        arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
+    ) {
+        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+}
+
+internal fun NavGraphBuilder.searchNavGraph(navController: NavHostController) {
+    composable(ROUTE_SEARCH) {
+        SearchRoute(
+            onResultClick = { result -> navController.navigate(routeForSearchResult(result)) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+private fun routeForSearchResult(result: SearchResult): String =
+    when (result) {
+        is SearchResult.GoalResult -> "goalDetail/${result.id.value}"
+        is SearchResult.ActivityResult -> "activityDetail/${result.id.value}"
+        is SearchResult.HabitResult -> "habitDetail/${result.id.value}"
+        is SearchResult.ProjectResult -> "projectEdit/${result.id.value}"
+        is SearchResult.TaskResult -> "taskEdit/${result.id.value}"
+    }
+
+internal fun routeForQuickAddType(type: QuickAddType): String =
+    when (type) {
+        QuickAddType.TASK -> ROUTE_TASK_CREATE
+        QuickAddType.GOAL -> ROUTE_GOAL_CREATE
+        QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
+        QuickAddType.HABIT -> ROUTE_HABIT_CREATE
+        QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
+    }

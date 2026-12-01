@@ -50,11 +50,6 @@ import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
-import com.stepwise.feature.quickadd.QuickAddType
-import com.stepwise.feature.search.SearchResult
-import com.stepwise.feature.search.SearchRoute
-import com.stepwise.feature.tasksinbox.TaskFormRoute
-import com.stepwise.feature.tasksinbox.TaskInboxRoute
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
@@ -65,7 +60,9 @@ private const val ROUTE_SIGN_IN = "signIn"
 private const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
 private const val ROUTE_PLAN = "plan"
-private const val ROUTE_GOAL_CREATE = "goalCreate"
+// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
+// into this Create destination.
+internal const val ROUTE_GOAL_CREATE = "goalCreate"
 private const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
 private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
@@ -73,12 +70,16 @@ private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 // DEV-018: reached from the Goals tab, not tabs themselves - see GoalsListScreen's own
 // "Manage" row KDoc for why Activities/Habits have no bottom-nav tab of their own.
 private const val ROUTE_ACTIVITIES = "activities"
-private const val ROUTE_ACTIVITY_CREATE = "activityCreate"
+// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
+// into this Create destination.
+internal const val ROUTE_ACTIVITY_CREATE = "activityCreate"
 private const val ARG_ACTIVITY_ID = "activityId"
 private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_ACTIVITY_EDIT = "activityEdit/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_HABITS = "habits"
-private const val ROUTE_HABIT_CREATE = "habitCreate"
+// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
+// into this Create destination.
+internal const val ROUTE_HABIT_CREATE = "habitCreate"
 private const val ARG_HABIT_ID = "habitId"
 private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}"
 private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
@@ -97,7 +98,9 @@ private const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 // DEV-023: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
 // Activities/Habits/Life Plan above.
 private const val ROUTE_PROJECTS = "projects"
-private const val ROUTE_PROJECT_CREATE = "projectCreate"
+// internal, not private: DEV-025's routeForQuickAddType (TasksSearchNavGraph.kt) also routes
+// into this Create destination.
+internal const val ROUTE_PROJECT_CREATE = "projectCreate"
 private const val ARG_PROJECT_ID = "projectId"
 private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
@@ -115,12 +118,14 @@ private const val ROUTE_HISTORY_FOR_SOURCE =
 
 // DEV-025: reached from the Goals tab's own ManageRow (Inbox/Search) and from the global "+"
 // FAB below (Task Create/Edit) - none of these four are tabs themselves, same reasoning as
-// Activities/Habits/Life Plan/Projects above.
-private const val ROUTE_INBOX = "inbox"
-private const val ROUTE_SEARCH = "search"
-private const val ROUTE_TASK_CREATE = "taskCreate"
-private const val ARG_TASK_ID = "taskId"
-private const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
+// Activities/Habits/Life Plan/Projects above. internal, not private: TasksSearchNavGraph.kt
+// (split out below once this file crossed detekt's per-file TooManyFunctions threshold) needs
+// these too.
+internal const val ROUTE_INBOX = "inbox"
+internal const val ROUTE_SEARCH = "search"
+internal const val ROUTE_TASK_CREATE = "taskCreate"
+internal const val ARG_TASK_ID = "taskId"
+internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
@@ -191,15 +196,6 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
         )
     }
 }
-
-private fun routeForQuickAddType(type: QuickAddType): String =
-    when (type) {
-        QuickAddType.TASK -> ROUTE_TASK_CREATE
-        QuickAddType.GOAL -> ROUTE_GOAL_CREATE
-        QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
-        QuickAddType.HABIT -> ROUTE_HABIT_CREATE
-        QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
-    }
 
 @Composable
 private fun StepwiseTabBar(
@@ -296,50 +292,12 @@ private fun StepwiseNavGraph(
         visionNavGraph(navController)
         projectsNavGraph(navController)
         progressNavGraph(navController)
+        // Defined in TasksSearchNavGraph.kt, not this file - DEV-025's own additions pushed this
+        // file's top-level function count past detekt's per-file TooManyFunctions threshold.
         tasksInboxNavGraph(navController)
         searchNavGraph(navController)
     }
 }
-
-// DEV-025: Inbox + Task Create/Edit routes, split out the same way projectsNavGraph/
-// progressNavGraph were (detekt LongMethod on StepwiseNavGraph itself).
-private fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
-    composable(ROUTE_INBOX) {
-        TaskInboxRoute(
-            onTaskClick = { taskId -> navController.navigate("taskEdit/${taskId.value}") },
-            onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
-            onBack = { navController.popBackStack() },
-        )
-    }
-    composable(ROUTE_TASK_CREATE) {
-        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
-    composable(
-        route = ROUTE_TASK_EDIT,
-        arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
-    ) {
-        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
-}
-
-// DEV-025: Global Search's one route, split out the same way tasksInboxNavGraph was.
-private fun NavGraphBuilder.searchNavGraph(navController: NavHostController) {
-    composable(ROUTE_SEARCH) {
-        SearchRoute(
-            onResultClick = { result -> navController.navigate(routeForSearchResult(result)) },
-            onBack = { navController.popBackStack() },
-        )
-    }
-}
-
-private fun routeForSearchResult(result: SearchResult): String =
-    when (result) {
-        is SearchResult.GoalResult -> "goalDetail/${result.id.value}"
-        is SearchResult.ActivityResult -> "activityDetail/${result.id.value}"
-        is SearchResult.HabitResult -> "habitDetail/${result.id.value}"
-        is SearchResult.ProjectResult -> "projectEdit/${result.id.value}"
-        is SearchResult.TaskResult -> "taskEdit/${result.id.value}"
-    }
 
 // DEV-024: History's one route, split out the same way activitiesNavGraph/visionNavGraph/
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
