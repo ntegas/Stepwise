@@ -1,5 +1,7 @@
 package com.stepwise.domain.fake
 
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
@@ -48,7 +50,11 @@ class FakeSessionRepository : SessionRepository {
     // PagingData.from(list) - the official, documented way to fake a Flow<PagingData<T>> for a
     // test double (androidx.paging itself ships this exact factory for non-pagination-mechanics
     // tests) - this fake asserts filtering, not Paging 3's own loading/windowing behavior, which
-    // the real Room-backed PagingSource already gets that scrutiny from elsewhere.
+    // the real Room-backed PagingSource already gets that scrutiny from elsewhere. The explicit
+    // LoadStates matter once a caller wraps this in .cachedIn(scope): without them, asSnapshot()
+    // has no "loading is finished" signal on a flow this non-completing (DEV-024's own
+    // HistoryViewModelTest hit the exact UncompletedCoroutinesError hang this fixes, confirmed
+    // against Paging 3.2.1's asSnapshot()/PagingData.from() release note).
     override fun getHistoryPage(
         userId: UserId,
         filter: SessionHistoryFilter,
@@ -63,7 +69,13 @@ class FakeSessionRepository : SessionRepository {
                         (filter.from == null || session.date >= filter.from) &&
                         (filter.to == null || session.date <= filter.to)
                 }.sortedByDescending { it.date }
-        return flowOf(PagingData.from(matching))
+        val loadStates =
+            LoadStates(
+                refresh = LoadState.NotLoading(endOfPaginationReached = true),
+                prepend = LoadState.NotLoading(endOfPaginationReached = true),
+                append = LoadState.NotLoading(endOfPaginationReached = true),
+            )
+        return flowOf(PagingData.from(matching, sourceLoadStates = loadStates))
     }
 
     override suspend fun getByClientEventId(clientEventId: String): AppResult<Session?> =
