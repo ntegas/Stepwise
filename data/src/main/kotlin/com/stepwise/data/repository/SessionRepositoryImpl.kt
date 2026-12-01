@@ -1,5 +1,9 @@
 package com.stepwise.data.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import androidx.room.withTransaction
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
@@ -16,9 +20,12 @@ import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.UserId
 import com.stepwise.data.runCatchingDatabaseCall
 import com.stepwise.data.sync.toSyncPayloadJson
+import com.stepwise.domain.repository.SessionHistoryFilter
 import com.stepwise.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+private const val HISTORY_PAGE_SIZE = 20
 
 /**
  * The first (and so far only — DEV-008, `/PROJECT_STATE.md`'s findings) repository that enqueues
@@ -62,6 +69,26 @@ class SessionRepositoryImpl(
         sourceId: String,
     ): Flow<List<Session>> =
         dao.observeForSource(sourceType, sourceId).map { entities -> entities.map { it.toDomain() } }
+
+    // DEV-024: Pager's own pagingSourceFactory, not a cached PagingSource instance - Paging 3
+    // invalidates and re-creates the PagingSource itself on every new collector (e.g. a filter
+    // change), so the factory must build a fresh one each time, never close over one built earlier.
+    override fun getHistoryPage(
+        userId: UserId,
+        filter: SessionHistoryFilter,
+    ): Flow<PagingData<Session>> =
+        Pager(
+            config = PagingConfig(pageSize = HISTORY_PAGE_SIZE, enablePlaceholders = false),
+            pagingSourceFactory = {
+                dao.pagedHistory(
+                    userId = userId.value,
+                    sourceType = filter.sourceType,
+                    sourceId = filter.sourceId,
+                    fromDate = filter.from,
+                    toDate = filter.to,
+                )
+            },
+        ).flow.map { pagingData -> pagingData.map { it.toDomain() } }
 
     override suspend fun getByClientEventId(clientEventId: String): AppResult<Session?> =
         runCatchingDatabaseCall { dao.getByClientEventId(clientEventId)?.toDomain() }

@@ -61,6 +61,11 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    // DEV-024: SessionDao.pagedHistory returns PagingSource<Int, SessionEntity> - room-paging is
+    // the separate optional artifact that generates that implementation (ARCHITECTURE.md §22's
+    // "Paging 3 via Room" rule), pinned to the same `room` version as every other Room artifact
+    // here, not independently.
+    implementation(libs.room.paging)
     ksp(libs.room.compiler)
 
     implementation(libs.kotlinx.coroutines.core)

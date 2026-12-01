@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":feature:plan"))
     implementation(project(":feature:activities"))
     implementation(project(":feature:vision"))
+    implementation(project(":feature:progress"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

@@ -1,5 +1,6 @@
 package com.stepwise.domain.repository
 
+import androidx.paging.PagingData
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Session
@@ -7,6 +8,21 @@ import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+
+/**
+ * [SessionRepository.getHistoryPage]'s query shape - every field independently optional (a plain
+ * History view passes all four null; a drill-down into one Activity/Habit/Task passes
+ * [sourceType]/[sourceId]; a Progress-tab period passes [from]/[to]). Lives alongside the
+ * Repository interface it parameterizes, not in the `usecase` package, so this file doesn't
+ * reverse the usual usecase-depends-on-repository direction.
+ */
+data class SessionHistoryFilter(
+    val sourceType: ExecutableKind? = null,
+    val sourceId: String? = null,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
+)
 
 interface SessionRepository {
     fun observeAll(userId: UserId): Flow<List<Session>>
@@ -15,6 +31,20 @@ interface SessionRepository {
         sourceType: ExecutableKind,
         sourceId: String,
     ): Flow<List<Session>>
+
+    /**
+     * DEV-024's History list — `/ARCHITECTURE.md` §22's "Paging 3 (via Room)" rule, not loading
+     * full history into memory. Always scoped to [userId] (the query this backs filters on it
+     * directly), so this can never leak another user's Sessions regardless of what [filter]'s
+     * optional [SessionHistoryFilter.sourceId] names - the same non-disclosure
+     * [GetMilestonesUseCase][com.stepwise.domain.usecase.GetMilestonesUseCase]'s own KDoc already
+     * states for a differently-shaped case (a source that doesn't exist and one that isn't the
+     * caller's own both read back as "empty," not distinguished).
+     */
+    fun getHistoryPage(
+        userId: UserId,
+        filter: SessionHistoryFilter,
+    ): Flow<PagingData<Session>>
 
     suspend fun getByClientEventId(clientEventId: String): AppResult<Session?>
 

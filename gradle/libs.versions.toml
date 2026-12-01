@@ -93,6 +93,18 @@ androidx-hilt-navigation-compose = "1.4.0"
 # (a September 2026 release-table snapshot; 1.14.0-alpha03 was the newest
 # pre-release at the same snapshot).
 androidx-activity-compose = "1.13.0"
+# DEV-024 (`:feature:progress`'s History list) - ARCHITECTURE.md §22 already names
+# "Paging 3 (via Room) for History/Session lists" as the decided approach, not a new
+# choice made here. 3.5.3 confirmed live as the current stable `androidx.paging` line
+# (3.6.0-alpha01 is the newest pre-release). `paging-common` has shipped a genuine
+# `jvm` target (not just `androidJvm`) since 3.3.0's Kotlin Multiplatform rewrite,
+# confirmed live against AndroidX's own release notes - checked specifically because
+# :domain is a plain `kotlin.jvm` module with no Android plugin at all (its own
+# build.gradle.kts: "keep a future Kotlin Multiplatform path to iOS open"), so this
+# needed confirming before relying on it there, not assumed from the artifact's name.
+paging = "3.5.3"
+# `room-paging` is a separate optional artifact from the same Room release train -
+# pinned to the same `room` version above (2.8.5), not independently.
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -129,6 +141,14 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle-viewmodel-compose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle-viewmodel-compose" }
 androidx-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "androidx-hilt-navigation-compose" }
+paging-common = { module = "androidx.paging:paging-common", version.ref = "paging" }
+paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
+paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
+# Official AndroidX testing artifact (asSnapshot()) - also a genuine jvm KMP target (confirmed
+# live, same release train as paging-common itself), so :domain's plain JUnit 5 tests can use it
+# with no Robolectric/Android instrumentation.
+paging-testing = { module = "androidx.paging:paging-testing", version.ref = "paging" }
+room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

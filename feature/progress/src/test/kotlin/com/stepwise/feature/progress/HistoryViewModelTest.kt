@@ -1,0 +1,110 @@
+package com.stepwise.feature.progress
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.paging.testing.asSnapshot
+import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SyncMetadata
+import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeSessionRepository
+import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+private val NOW = Instant.fromEpochMilliseconds(1_000_000)
+private val USER = UserId("user-1")
+
+private fun session(
+    id: String,
+    date: LocalDate,
+    sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
+    sourceId: String = "boxing",
+): Session =
+    Session(
+        id = SessionId(id),
+        userId = USER,
+        sourceType = sourceType,
+        sourceId = sourceId,
+        date = date,
+        status = ExecutionStatus.DONE,
+        clientEventId = "event-$id",
+        notes = null,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )
+
+class HistoryViewModelTest {
+    private val authRepository = FakeAuthRepository(initialUserId = USER)
+    private val sessionRepository = FakeSessionRepository()
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
+        HistoryViewModel(savedStateHandle, authRepository, GetSessionHistoryPageUseCase(sessionRepository))
+
+    @Test
+    fun `with no source filter, every Session for the signed-in user is shown`() =
+        runTest {
+            sessionRepository.upsertSessionWithMetricValues(
+                session("boxing-1", LocalDate(2026, 11, 1), sourceId = "boxing"),
+                emptyList(),
+            )
+            sessionRepository.upsertSessionWithMetricValues(
+                session("running-1", LocalDate(2026, 11, 2), sourceId = "running"),
+                emptyList(),
+            )
+
+            val page = viewModel().sessions.asSnapshot()
+
+            assertEquals(setOf("boxing-1", "running-1"), page.map { it.id.value }.toSet())
+        }
+
+    @Test
+    fun `a sourceType and sourceId nav arg narrows to that source`() =
+        runTest {
+            sessionRepository.upsertSessionWithMetricValues(
+                session("boxing-1", LocalDate(2026, 11, 1), sourceId = "boxing"),
+                emptyList(),
+            )
+            sessionRepository.upsertSessionWithMetricValues(
+                session("running-1", LocalDate(2026, 11, 2), sourceId = "running"),
+                emptyList(),
+            )
+            val savedStateHandle =
+                SavedStateHandle(mapOf("sourceType" to ExecutableKind.ACTIVITY.name, "sourceId" to "boxing"))
+
+            val page = viewModel(savedStateHandle).sessions.asSnapshot()
+
+            assertEquals(listOf("boxing-1"), page.map { it.id.value })
+        }
+
+    @Test
+    fun `a signed-out user sees no Sessions`() =
+        runTest {
+            authRepository.setUserId(null)
+            sessionRepository.upsertSessionWithMetricValues(session("boxing-1", LocalDate(2026, 11, 1)), emptyList())
+
+            val page = viewModel().sessions.asSnapshot()
+
+            assertEquals(emptyList<String>(), page.map { it.id.value })
+        }
+}

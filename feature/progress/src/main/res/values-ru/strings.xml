@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_title">Прогресс</string>
+    <string name="progress_loading">Загрузка прогресса…</string>
+    <string name="progress_error_generic">Не удалось загрузить прогресс — попробуйте снова.</string>
+    <string name="progress_empty">Пока нет данных за этот период.</string>
+
+    <string name="progress_period_week">Неделя</string>
+    <string name="progress_period_month">Месяц</string>
+    <string name="progress_period_year">Год</string>
+    <string name="progress_period_all_time">Всё время</string>
+
+    <string name="progress_category_goals">Цели</string>
+    <string name="progress_category_activities">Активности</string>
+    <string name="progress_category_habits">Привычки</string>
+    <string name="progress_category_life_areas">Сферы жизни</string>
+
+    <string name="progress_goal_percent">Выполнено %1$d%%</string>
+    <string name="progress_goal_no_data">Пока нет данных о прогрессе</string>
+    <string name="progress_execution_rate">Выполнение: %1$d%%</string>
+    <string name="progress_execution_trend">%1$+d%% к прошлому периоду</string>
+    <string name="progress_no_sessions">Нет сессий за этот период</string>
+    <string name="progress_attention">%1$s за этот период</string>
+
+    <string name="history_title">История</string>
+    <string name="history_loading">Загрузка истории…</string>
+    <string name="history_error_generic">Не удалось загрузить историю — попробуйте снова.</string>
+    <string name="history_empty">Пока нет сессий.</string>
+    <string name="history_load_more_error">Не удалось загрузить ещё — попробуйте снова.</string>
+    <string name="history_back_content_description">Назад</string>
+
+    <string name="execution_status_done">Выполнено</string>
+    <string name="execution_status_partial">Частично</string>
+    <string name="execution_status_missed">Пропущено</string>
+    <string name="execution_status_rescheduled">Перенесено</string>
+    <string name="execution_status_in_progress">В процессе</string>
+    <string name="execution_status_cancelled">Отменено</string>
+</resources>

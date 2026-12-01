@@ -1,5 +1,6 @@
 package com.stepwise.core.database
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -21,7 +22,16 @@ import kotlinx.datetime.LocalDate
 
 @Entity(
     tableName = "sessions",
-    indices = [Index("userId"), Index(value = ["sourceType", "sourceId"]), Index("clientEventId", unique = true)],
+    indices = [
+        Index("userId"),
+        Index(value = ["sourceType", "sourceId"]),
+        Index("clientEventId", unique = true),
+        // DEV-024: ARCHITECTURE.md §22 names this exact composite index ("DB indexes on
+        // (user_id, date) for sessions/tasks") for the History list's own date-range/pagination
+        // query below - added now because this is the first query that actually filters and
+        // sorts by (userId, date) together, not speculatively ahead of a real consumer.
+        Index(value = ["userId", "date"]),
+    ],
 )
 data class SessionEntity(
     @PrimaryKey val id: String,
@@ -130,6 +140,37 @@ interface SessionDao {
 
     @Query("SELECT * FROM sessions WHERE clientEventId = :clientEventId LIMIT 1")
     suspend fun getByClientEventId(clientEventId: String): SessionEntity?
+
+    /**
+     * DEV-024's History list — the one query this task adds, per `/ARCHITECTURE.md` §22's own
+     * "Paging 3 (via Room) for History/Session lists" rule rather than loading full history into
+     * memory. One static query with the standard Room "(:param IS NULL OR col = :param)" idiom
+     * for each optional filter, rather than four near-duplicate queries or a `RawQuery` - every
+     * filter here is independently optional (a plain History view passes all four null; a
+     * drill-down into one Activity/Habit/Task passes [sourceType]/[sourceId]; a Progress-tab
+     * period passes [fromDate]/[toDate]), and Room applies the same registered [Converters] to a
+     * bind parameter as to a column, so passing `null` through `executableKindToString`/
+     * `localDateToEpochDay` round-trips correctly. Reverse-chronological - the one order a History
+     * list is ever read in.
+     */
+    @Query(
+        """
+        SELECT * FROM sessions
+        WHERE userId = :userId AND deletedAt IS NULL
+        AND (:sourceType IS NULL OR sourceType = :sourceType)
+        AND (:sourceId IS NULL OR sourceId = :sourceId)
+        AND (:fromDate IS NULL OR date >= :fromDate)
+        AND (:toDate IS NULL OR date <= :toDate)
+        ORDER BY date DESC, id DESC
+        """,
+    )
+    fun pagedHistory(
+        userId: String,
+        sourceType: ExecutableKind?,
+        sourceId: String?,
+        fromDate: LocalDate?,
+        toDate: LocalDate?,
+    ): PagingSource<Int, SessionEntity>
 
     @Query("SELECT * FROM session_metric_values WHERE sessionId = :sessionId AND deletedAt IS NULL")
     suspend fun getMetricValuesForSession(sessionId: String): List<SessionMetricValueEntity>

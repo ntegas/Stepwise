@@ -64,10 +64,26 @@ val MIGRATION_2_3 =
     }
 
 /**
+ * Adds a composite index on `sessions(userId, date)` (DEV-024, [SessionEntity]'s own `indices`
+ * list) — `/ARCHITECTURE.md` §22 names this exact index for the new paginated History query
+ * ([SessionDao.pagedHistory]), which filters by `userId` and sorts/filters by `date` together for
+ * the first time. Additive only (an index, not a column), no data-loss risk; `IF NOT EXISTS`
+ * matches Room's own generated-index idiom, same as [MIGRATION_2_3] above.
+ */
+val MIGRATION_3_4 =
+    object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_sessions_userId_date` ON `sessions` (`userId`, `date`)",
+            )
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
  * (that would silently drop a user's local data on upgrade, forbidden by this project's
  * offline-first/no-data-loss posture, `/ARCHITECTURE.md` §8).
  */
-val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_title">Progress</string>
+    <string name="progress_loading">Loading progress…</string>
+    <string name="progress_error_generic">Couldn\'t load your progress — please try again.</string>
+    <string name="progress_empty">Nothing here yet for this period.</string>
+
+    <string name="progress_period_week">Week</string>
+    <string name="progress_period_month">Month</string>
+    <string name="progress_period_year">Year</string>
+    <string name="progress_period_all_time">All Time</string>
+
+    <string name="progress_category_goals">Goals</string>
+    <string name="progress_category_activities">Activities</string>
+    <string name="progress_category_habits">Habits</string>
+    <string name="progress_category_life_areas">Life Areas</string>
+
+    <string name="progress_goal_percent">%1$d%% complete</string>
+    <string name="progress_goal_no_data">No progress data yet</string>
+    <string name="progress_execution_rate">Execution: %1$d%%</string>
+    <string name="progress_execution_trend">%1$+d%% vs. last period</string>
+    <string name="progress_no_sessions">No Sessions this period</string>
+    <string name="progress_attention">%1$s this period</string>
+
+    <string name="history_title">History</string>
+    <string name="history_loading">Loading history…</string>
+    <string name="history_error_generic">Couldn\'t load your history — please try again.</string>
+    <string name="history_empty">No Sessions yet.</string>
+    <string name="history_load_more_error">Couldn\'t load more — please try again.</string>
+    <string name="history_back_content_description">Back</string>
+
+    <string name="execution_status_done">Done</string>
+    <string name="execution_status_partial">Partial</string>
+    <string name="execution_status_missed">Missed</string>
+    <string name="execution_status_rescheduled">Rescheduled</string>
+    <string name="execution_status_in_progress">In Progress</string>
+    <string name="execution_status_cancelled">Cancelled</string>
+</resources>

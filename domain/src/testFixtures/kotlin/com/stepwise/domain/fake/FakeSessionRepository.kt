@@ -1,14 +1,17 @@
 package com.stepwise.domain.fake
 
+import androidx.paging.PagingData
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.SessionHistoryFilter
 import com.stepwise.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -41,6 +44,27 @@ class FakeSessionRepository : SessionRepository {
                 it.sourceType == sourceType && it.sourceId == sourceId && it.sync.deletedAt == null
             }
         }
+
+    // PagingData.from(list) - the official, documented way to fake a Flow<PagingData<T>> for a
+    // test double (androidx.paging itself ships this exact factory for non-pagination-mechanics
+    // tests) - this fake asserts filtering, not Paging 3's own loading/windowing behavior, which
+    // the real Room-backed PagingSource already gets that scrutiny from elsewhere.
+    override fun getHistoryPage(
+        userId: UserId,
+        filter: SessionHistoryFilter,
+    ): Flow<PagingData<Session>> {
+        val matching =
+            sessions.value.values
+                .filter { session ->
+                    session.userId == userId &&
+                        !session.sync.isDeleted &&
+                        (filter.sourceType == null || session.sourceType == filter.sourceType) &&
+                        (filter.sourceId == null || session.sourceId == filter.sourceId) &&
+                        (filter.from == null || session.date >= filter.from) &&
+                        (filter.to == null || session.date <= filter.to)
+                }.sortedByDescending { it.date }
+        return flowOf(PagingData.from(matching))
+    }
 
     override suspend fun getByClientEventId(clientEventId: String): AppResult<Session?> =
         AppResult.Success(sessions.value.values.firstOrNull { it.clientEventId == clientEventId })

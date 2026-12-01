@@ -55,6 +55,10 @@ dependencies {
     // entity write it describes (ARCHITECTURE.md §9.1), spanning two different DAOs
     // (SessionDao + OutboxDao), which a single @Transaction-annotated DAO method can't do.
     implementation(libs.room.ktx)
+    // DEV-024: SessionRepositoryImpl.getHistoryPage builds a Pager directly - already reachable
+    // transitively via :domain's own `api` dependency, declared explicitly anyway since this
+    // module uses it directly, not just passes it through.
+    implementation(libs.paging.common)
 
     // Only for io.github.jan.supabase.exceptions.RestException (NetworkErrorMapping.kt) — this
     // module otherwise reaches supabase-kt exclusively through :core:network's own wrapper types,

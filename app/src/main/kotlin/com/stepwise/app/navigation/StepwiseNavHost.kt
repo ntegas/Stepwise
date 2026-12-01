@@ -2,6 +2,7 @@ package com.stepwise.app.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
@@ -39,6 +40,8 @@ import com.stepwise.feature.goals.ProjectFormRoute
 import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.plan.PlanRoute
+import com.stepwise.feature.progress.HistoryRoute
+import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
@@ -85,14 +88,20 @@ private const val ROUTE_PROJECT_CREATE = "projectCreate"
 private const val ARG_PROJECT_ID = "projectId"
 private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
-private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN)
+// DEV-024: Progress is the 4th primary tab (PRODUCT_CANON.md #70/#72); History is reached only
+// by drilling down from a Progress row, never from a tab of its own.
+private const val ROUTE_PROGRESS = "progress"
+private const val ARG_HISTORY_SOURCE_TYPE = "sourceType"
+private const val ARG_HISTORY_SOURCE_ID = "sourceId"
+private const val ROUTE_HISTORY = "history"
+private const val ROUTE_HISTORY_FOR_SOURCE = "history/{$ARG_HISTORY_SOURCE_TYPE}/{$ARG_HISTORY_SOURCE_ID}"
+
+private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
 /**
  * `/ROADMAP.md` DEV-017 grows this graph from DEV-016's Today/Goals shape into Today/Goals/Plan
- * as sibling tabs under one [StepwiseBottomNavigation] (`/PRODUCT_CANON.md` §70 names
- * Today/Goals/Plan/Progress — only these three exist before DEV-019+, so only these three tabs
- * are shown, the same "don't build chrome for destinations that don't exist yet" reasoning
- * DEV-015's own graph KDoc already states). The bottom bar is hidden below [TAB_ROUTES] — Goal/
+ * as sibling tabs under one [StepwiseBottomNavigation]; DEV-024 completes the set with Progress,
+ * the 4th tab `/PRODUCT_CANON.md` §70 names. The bottom bar is hidden below [TAB_ROUTES] — Goal/
  * Activity/Habit Detail/Create/Edit (DEV-018 adds the latter two, reached from the Goals tab per
  * `/PRODUCT_CANON.md`'s "no separate main tab per internal entity") are destinations reached
  * *from* a tab, not tabs themselves. [SessionViewModel] remains the single source of truth for
@@ -161,6 +170,13 @@ private fun StepwiseTabBar(
                     selected = currentRoute == ROUTE_PLAN,
                     onClick = { navController.navigateToTab(ROUTE_PLAN) },
                 ),
+                StepwiseNavigationItem(
+                    label = stringResource(R.string.nav_tab_progress),
+                    icon = Icons.Filled.CheckCircle,
+                    iconContentDescription = stringResource(R.string.nav_tab_progress_content_description),
+                    selected = currentRoute == ROUTE_PROGRESS,
+                    onClick = { navController.navigateToTab(ROUTE_PROGRESS) },
+                ),
             ),
     )
 }
@@ -206,9 +222,36 @@ private fun StepwiseNavGraph(
                 onBack = { navController.popBackStack() },
             )
         }
+        composable(ROUTE_PROGRESS) {
+            ProgressRoute(
+                onSourceClick = { sourceType, sourceId ->
+                    navController.navigate("history/${sourceType.name}/$sourceId")
+                },
+            )
+        }
         activitiesNavGraph(navController)
         visionNavGraph(navController)
         projectsNavGraph(navController)
+        progressNavGraph(navController)
+    }
+}
+
+// DEV-024: History routes, split out the same way activitiesNavGraph/visionNavGraph/
+// projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
+// threshold). ROUTE_PROGRESS itself stays inline above, alongside the other tab routes.
+private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
+    composable(ROUTE_HISTORY) {
+        HistoryRoute(onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_HISTORY_FOR_SOURCE,
+        arguments =
+            listOf(
+                navArgument(ARG_HISTORY_SOURCE_TYPE) { type = NavType.StringType },
+                navArgument(ARG_HISTORY_SOURCE_ID) { type = NavType.StringType },
+            ),
+    ) {
+        HistoryRoute(onBack = { navController.popBackStack() })
     }
 }
 

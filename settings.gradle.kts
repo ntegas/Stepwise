@@ -54,6 +54,9 @@ include(":feature:activities")
 // DEV-021: the fifth real :feature:* module (Vision/Life Areas/Life Plan — ARCHITECTURE.md's
 // module table already named it, shared with DEV-022's Life Balance) - same boundary rule.
 include(":feature:vision")
+// DEV-024: the sixth real :feature:* module (Progress tab, History, Session History drill-down —
+// ARCHITECTURE.md's module table already named `:feature:progress`) - same boundary rule.
+include(":feature:progress")
 // DEV-019: the Calculation Engine (Goal Progress/Execution Rate/Activity stats) - pure Kotlin,
 // depends only on :core:model/:core:common, per ARCHITECTURE.md §5's own module table.
 include(":core:calculation")
