@@ -62,6 +62,9 @@ dependencies {
     implementation(project(":feature:activities"))
     implementation(project(":feature:vision"))
     implementation(project(":feature:progress"))
+    implementation(project(":feature:tasks-inbox"))
+    implementation(project(":feature:search"))
+    implementation(project(":feature:quickadd"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

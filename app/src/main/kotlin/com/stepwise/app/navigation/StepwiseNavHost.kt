@@ -3,14 +3,20 @@ package com.stepwise.app.navigation
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,6 +49,12 @@ import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
+import com.stepwise.feature.quickadd.QuickAddSheet
+import com.stepwise.feature.quickadd.QuickAddType
+import com.stepwise.feature.search.SearchResult
+import com.stepwise.feature.search.SearchRoute
+import com.stepwise.feature.tasksinbox.TaskFormRoute
+import com.stepwise.feature.tasksinbox.TaskInboxRoute
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
@@ -101,6 +113,15 @@ private const val ARG_HISTORY_SOURCE_TITLE = "title"
 private const val ROUTE_HISTORY_FOR_SOURCE =
     "history/{$ARG_HISTORY_SOURCE_TYPE}/{$ARG_HISTORY_SOURCE_ID}?$ARG_HISTORY_SOURCE_TITLE={$ARG_HISTORY_SOURCE_TITLE}"
 
+// DEV-025: reached from the Goals tab's own ManageRow (Inbox/Search) and from the global "+"
+// FAB below (Task Create/Edit) - none of these four are tabs themselves, same reasoning as
+// Activities/Habits/Life Plan/Projects above.
+private const val ROUTE_INBOX = "inbox"
+private const val ROUTE_SEARCH = "search"
+private const val ROUTE_TASK_CREATE = "taskCreate"
+private const val ARG_TASK_ID = "taskId"
+private const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
+
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
 /**
@@ -132,10 +153,25 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
             ?.destination
             ?.route
 
+    var showQuickAdd by remember { mutableStateOf(false) }
+
     Scaffold(
         bottomBar = {
             if (currentRoute in TAB_ROUTES) {
                 StepwiseTabBar(navController = navController, currentRoute = currentRoute)
+            }
+        },
+        floatingActionButton = {
+            // DEV-025: the global "+" (/PRODUCT_CANON.md §36) - only on the primary tabs, the
+            // same surface StepwiseTabBar itself is limited to, not on Sign In or a drilled-down
+            // destination that already has its own, more specific FAB (Goals' own "+", for one).
+            if (currentRoute in TAB_ROUTES) {
+                FloatingActionButton(onClick = { showQuickAdd = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.quick_add_content_description),
+                    )
+                }
             }
         },
     ) { padding ->
@@ -144,7 +180,26 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
             modifier = if (currentRoute in TAB_ROUTES) Modifier.padding(padding) else Modifier,
         )
     }
+
+    if (showQuickAdd) {
+        QuickAddSheet(
+            onTypeSelected = { type ->
+                showQuickAdd = false
+                navController.navigate(routeForQuickAddType(type))
+            },
+            onDismiss = { showQuickAdd = false },
+        )
+    }
 }
+
+private fun routeForQuickAddType(type: QuickAddType): String =
+    when (type) {
+        QuickAddType.TASK -> ROUTE_TASK_CREATE
+        QuickAddType.GOAL -> ROUTE_GOAL_CREATE
+        QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
+        QuickAddType.HABIT -> ROUTE_HABIT_CREATE
+        QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
+    }
 
 @Composable
 private fun StepwiseTabBar(
@@ -207,6 +262,8 @@ private fun StepwiseNavGraph(
                 onHabitsClick = { navController.navigate(ROUTE_HABITS) },
                 onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
                 onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
+                onInboxClick = { navController.navigate(ROUTE_INBOX) },
+                onSearchClick = { navController.navigate(ROUTE_SEARCH) },
             )
         }
         composable(ROUTE_GOAL_CREATE) {
@@ -239,8 +296,50 @@ private fun StepwiseNavGraph(
         visionNavGraph(navController)
         projectsNavGraph(navController)
         progressNavGraph(navController)
+        tasksInboxNavGraph(navController)
+        searchNavGraph(navController)
     }
 }
+
+// DEV-025: Inbox + Task Create/Edit routes, split out the same way projectsNavGraph/
+// progressNavGraph were (detekt LongMethod on StepwiseNavGraph itself).
+private fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
+    composable(ROUTE_INBOX) {
+        TaskInboxRoute(
+            onTaskClick = { taskId -> navController.navigate("taskEdit/${taskId.value}") },
+            onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(ROUTE_TASK_CREATE) {
+        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_TASK_EDIT,
+        arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
+    ) {
+        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+}
+
+// DEV-025: Global Search's one route, split out the same way tasksInboxNavGraph was.
+private fun NavGraphBuilder.searchNavGraph(navController: NavHostController) {
+    composable(ROUTE_SEARCH) {
+        SearchRoute(
+            onResultClick = { result -> navController.navigate(routeForSearchResult(result)) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+private fun routeForSearchResult(result: SearchResult): String =
+    when (result) {
+        is SearchResult.GoalResult -> "goalDetail/${result.id.value}"
+        is SearchResult.ActivityResult -> "activityDetail/${result.id.value}"
+        is SearchResult.HabitResult -> "habitDetail/${result.id.value}"
+        is SearchResult.ProjectResult -> "projectEdit/${result.id.value}"
+        is SearchResult.TaskResult -> "taskEdit/${result.id.value}"
+    }
 
 // DEV-024: History's one route, split out the same way activitiesNavGraph/visionNavGraph/
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod

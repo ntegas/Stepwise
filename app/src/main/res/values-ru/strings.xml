@@ -9,4 +9,5 @@
     <string name="nav_tab_goals_content_description">Цели</string>
     <string name="nav_tab_plan_content_description">План</string>
     <string name="nav_tab_progress_content_description">Прогресс</string>
+    <string name="quick_add_content_description">Добавить</string>
 </resources>

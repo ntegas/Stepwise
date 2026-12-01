@@ -1,0 +1,137 @@
+package com.stepwise.feature.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.Activity
+import com.stepwise.core.model.Goal
+import com.stepwise.core.model.Habit
+import com.stepwise.core.model.Project
+import com.stepwise.core.model.Task
+import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.usecase.GetActivitiesUseCase
+import com.stepwise.domain.usecase.GetGoalsUseCase
+import com.stepwise.domain.usecase.GetHabitsUseCase
+import com.stepwise.domain.usecase.GetProjectsUseCase
+import com.stepwise.domain.usecase.GetTasksUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Global Search (`/ROADMAP.md` DEV-025, `/PRODUCT_CANON.md` §56) over Goal/Activity/Habit/
+ * Project/Task — fans out each entity's own already-userId-scoped `Get*UseCase` and filters by
+ * title substring client-side, rather than one new cross-entity query or index.
+ *
+ * **Deliberate, disclosed v1 scope (`/ANTI_ERROR_STANDARD.md` autonomous-decision-disclosure,
+ * same class as DEV-019's MANUAL-mode precedent)**: `/ARCHITECTURE.md` §17 describes a Room
+ * FTS4/FTS5 `search_index` table with triggers as the eventual design, and `/PRODUCT_CANON.md`
+ * §56 itself frames Search as "needed as data grows" (сотни Goals, тысячи Tasks) rather than a
+ * v1 requirement - at today's realistic per-user data volumes, five already-reactive in-memory
+ * lists plus a substring filter is correct, simpler, and requires no new schema. Revisit with an
+ * FTS-backed index once a real user's data volume makes this measurably slow, not speculatively.
+ * Session/History is left out of this pass - see [SearchResult]'s own KDoc for why.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class SearchViewModel
+    @Inject
+    @Suppress("LongParameterList") // One repository/Use Case per entity type this screen searches.
+    constructor(
+        private val authRepository: AuthRepository,
+        private val getGoalsUseCase: GetGoalsUseCase,
+        private val getActivitiesUseCase: GetActivitiesUseCase,
+        private val getHabitsUseCase: GetHabitsUseCase,
+        private val getProjectsUseCase: GetProjectsUseCase,
+        private val getTasksUseCase: GetTasksUseCase,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow<SearchUiState>(SearchUiState.Loading)
+        val state: StateFlow<SearchUiState> = _state.asStateFlow()
+
+        private var allResults: List<SearchResult> = emptyList()
+        private var query: String = ""
+
+        init {
+            viewModelScope.launch {
+                authRepository
+                    .observeUserId()
+                    .flatMapLatest { userId ->
+                        if (userId == null) {
+                            flowOf<AppResult<List<SearchResult>>?>(null)
+                        } else {
+                            observeAllResults(userId)
+                        }
+                    }.collect { result -> onResultsLoaded(result) }
+            }
+        }
+
+        private fun observeAllResults(userId: UserId) =
+            combine(
+                getGoalsUseCase.execute(userId),
+                getActivitiesUseCase.execute(userId),
+                getHabitsUseCase.execute(userId),
+                getProjectsUseCase.execute(userId),
+                getTasksUseCase.execute(userId),
+            ) { goals, activities, habits, projects, tasks ->
+                combineResults(goals, activities, habits, projects, tasks)
+            }
+
+        private fun combineResults(
+            goals: AppResult<List<Goal>>,
+            activities: AppResult<List<Activity>>,
+            habits: AppResult<List<Habit>>,
+            projects: AppResult<List<Project>>,
+            tasks: AppResult<List<Task>>,
+        ): AppResult<List<SearchResult>> {
+            val failure =
+                listOf(goals, activities, habits, projects, tasks)
+                    .filterIsInstance<AppResult.Failure>()
+                    .firstOrNull()
+            if (failure != null) return failure
+            val results =
+                goals.toResultsOrEmpty { SearchResult.GoalResult(it.id, it.title) } +
+                    activities.toResultsOrEmpty { SearchResult.ActivityResult(it.id, it.title) } +
+                    habits.toResultsOrEmpty { SearchResult.HabitResult(it.id, it.title) } +
+                    projects.toResultsOrEmpty { SearchResult.ProjectResult(it.id, it.title) } +
+                    tasks.toResultsOrEmpty { SearchResult.TaskResult(it.id, it.title) }
+            return AppResult.Success(results)
+        }
+
+        private fun <T> AppResult<List<T>>.toResultsOrEmpty(map: (T) -> SearchResult): List<SearchResult> =
+            (this as? AppResult.Success)?.value?.map(map).orEmpty()
+
+        private fun onResultsLoaded(result: AppResult<List<SearchResult>>?) {
+            _state.value =
+                when (result) {
+                    null -> SearchUiState.SignedOut
+                    is AppResult.Failure -> SearchUiState.Error
+                    is AppResult.Success -> {
+                        allResults = result.value
+                        SearchUiState.Content(query = query, results = filteredResults())
+                    }
+                }
+        }
+
+        fun onQueryChanged(value: String) {
+            query = value
+            val current = _state.value
+            if (current is SearchUiState.Content) {
+                _state.value = current.copy(query = value, results = filteredResults())
+            }
+        }
+
+        private fun filteredResults(): List<SearchResult> =
+            if (query.isBlank()) {
+                emptyList()
+            } else {
+                allResults.filter { it.title.contains(query, ignoreCase = true) }
+            }
+    }

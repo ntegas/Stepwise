@@ -16,6 +16,8 @@
     <string name="goals_manage_habits">Привычки</string>
     <string name="goals_manage_life_plan">Жизненный план</string>
     <string name="goals_manage_projects">Проекты</string>
+    <string name="goals_manage_inbox">Входящие</string>
+    <string name="goals_manage_search">Поиск</string>
 
     <string name="goal_form_title_create">Новая цель</string>
     <string name="goal_form_title_edit">Редактировать цель</string>

@@ -60,3 +60,11 @@ include(":feature:progress")
 // DEV-019: the Calculation Engine (Goal Progress/Execution Rate/Activity stats) - pure Kotlin,
 // depends only on :core:model/:core:common, per ARCHITECTURE.md §5's own module table.
 include(":core:calculation")
+// DEV-025: the seventh/eighth/ninth real :feature:* modules - Task Create/Edit + Inbox,
+// cross-entity Search, and the global Quick Add entry point. ARCHITECTURE.md §5's own module
+// table already named all three (":feature:tasks-inbox, :feature:search, ... :feature:quickadd")
+// as their own modules rather than duplicated per-feature, since both Search and Quick Add are
+// genuinely cross-cutting concerns that touch every other entity. Same module-boundary rule.
+include(":feature:tasks-inbox")
+include(":feature:search")
+include(":feature:quickadd")

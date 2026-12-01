@@ -1,0 +1,69 @@
+package com.stepwise.app.di
+
+import com.stepwise.core.common.Clock
+import com.stepwise.core.common.IdGenerator
+import com.stepwise.domain.repository.GoalRepository
+import com.stepwise.domain.repository.LifeAreaRepository
+import com.stepwise.domain.repository.ProjectRepository
+import com.stepwise.domain.repository.TaskRepository
+import com.stepwise.domain.usecase.CreateTaskUseCase
+import com.stepwise.domain.usecase.DeleteTaskUseCase
+import com.stepwise.domain.usecase.EditTaskUseCase
+import com.stepwise.domain.usecase.GetTaskByIdUseCase
+import com.stepwise.domain.usecase.GetTaskInboxUseCase
+import com.stepwise.domain.usecase.GetTasksUseCase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+/**
+ * DEV-025's Task Use Cases — read side ([GetTasksUseCase]/[GetTaskInboxUseCase]/
+ * [GetTaskByIdUseCase], new this task) and write side ([CreateTaskUseCase]/[EditTaskUseCase],
+ * DEV-013; [DeleteTaskUseCase], new this task). Kept as one module rather than split into
+ * Read/Write the way [GoalReadUseCaseModule]/[ActivityReadUseCaseModule] were — six providers is
+ * well under the detekt `TooManyFunctions` threshold those two modules actually crossed before
+ * splitting.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object TaskUseCaseModule {
+    @Provides
+    fun provideGetTasksUseCase(taskRepository: TaskRepository): GetTasksUseCase = GetTasksUseCase(taskRepository)
+
+    @Provides
+    fun provideGetTaskInboxUseCase(taskRepository: TaskRepository): GetTaskInboxUseCase =
+        GetTaskInboxUseCase(taskRepository)
+
+    @Provides
+    fun provideGetTaskByIdUseCase(taskRepository: TaskRepository): GetTaskByIdUseCase =
+        GetTaskByIdUseCase(taskRepository)
+
+    @Provides
+    @Suppress("LongParameterList") // One parameter per CreateTaskUseCase constructor arg - see its own KDoc.
+    fun provideCreateTaskUseCase(
+        taskRepository: TaskRepository,
+        goalRepository: GoalRepository,
+        projectRepository: ProjectRepository,
+        lifeAreaRepository: LifeAreaRepository,
+        idGenerator: IdGenerator,
+        clock: Clock,
+    ): CreateTaskUseCase =
+        CreateTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, idGenerator, clock)
+
+    @Provides
+    @Suppress("LongParameterList") // One parameter per EditTaskUseCase constructor arg - see its own KDoc.
+    fun provideEditTaskUseCase(
+        taskRepository: TaskRepository,
+        goalRepository: GoalRepository,
+        projectRepository: ProjectRepository,
+        lifeAreaRepository: LifeAreaRepository,
+        clock: Clock,
+    ): EditTaskUseCase = EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+
+    @Provides
+    fun provideDeleteTaskUseCase(
+        taskRepository: TaskRepository,
+        clock: Clock,
+    ): DeleteTaskUseCase = DeleteTaskUseCase(taskRepository, clock)
+}

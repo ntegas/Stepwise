@@ -24,10 +24,16 @@ class FakeTaskRepository : TaskRepository {
     }
 
     override fun observeAll(userId: UserId): Flow<List<Task>> =
-        tasks.map { all -> all.values.filter { it.userId == userId } }
+        tasks.map { all -> all.values.filter { it.userId == userId && !it.sync.isDeleted } }
 
+    // Matches TaskDao.observeInbox exactly: date IS NULL, not archived, not deleted
+    // (DEV-025, caught before any test ran by comparing directly against the real @Query - the
+    // same proactive check DEV-023's own retrospective asked every fake get, applied here to a
+    // fourth sibling fake that had drifted from its DAO in the identical way).
     override fun observeInbox(userId: UserId): Flow<List<Task>> =
-        tasks.map { all -> all.values.filter { it.userId == userId && it.date == null } }
+        tasks.map { all ->
+            all.values.filter { it.userId == userId && it.date == null && !it.archived && !it.sync.isDeleted }
+        }
 
     override suspend fun getById(id: TaskId): AppResult<Task?> = AppResult.Success(tasks.value[id.value])
 

@@ -1,0 +1,58 @@
+package com.stepwise.domain.usecase
+
+import com.stepwise.core.common.AppError
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.Task
+import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.TaskRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+/**
+ * Task's own read-side Use Cases (`/ROADMAP.md` DEV-025) - the same thin
+ * repository-pass-through-plus-`.catch` shape [GoalReadUseCases.kt]'s own KDoc already
+ * establishes, built now because this task is the first to need a UI-facing read of every Task
+ * (DEV-013 built the domain layer and [CreateTaskUseCase]/[EditTaskUseCase] already route
+ * through [TaskAccess], but nothing before this task ever listed or loaded one for display).
+ * [GetTaskByIdUseCase] routes through [TaskAccess.verifyOwnedTask] rather than a bare
+ * `getById`, the same "not found and not yours read back identically" rule [GetGoalByIdUseCase]
+ * already follows.
+ */
+class GetTasksUseCase(
+    private val taskRepository: TaskRepository,
+) {
+    fun execute(userId: UserId): Flow<AppResult<List<Task>>> =
+        taskRepository
+            .observeAll(userId)
+            .map<List<Task>, AppResult<List<Task>>> { AppResult.Success(it) }
+            .catch { cause ->
+                emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load tasks", cause)))
+            }
+}
+
+/**
+ * Inbox/Unscheduled (`/PRODUCT_CANON.md` §17: "Capture now. Organize later.") - every Task with
+ * no [Task.date], same filter [TaskRepository.observeInbox]/`TaskDao.observeInbox` already apply.
+ */
+class GetTaskInboxUseCase(
+    private val taskRepository: TaskRepository,
+) {
+    fun execute(userId: UserId): Flow<AppResult<List<Task>>> =
+        taskRepository
+            .observeInbox(userId)
+            .map<List<Task>, AppResult<List<Task>>> { AppResult.Success(it) }
+            .catch { cause ->
+                emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load the Inbox", cause)))
+            }
+}
+
+class GetTaskByIdUseCase(
+    private val taskRepository: TaskRepository,
+) {
+    suspend fun execute(
+        userId: UserId,
+        taskId: TaskId,
+    ): AppResult<Task> = TaskAccess.verifyOwnedTask(taskRepository, userId, taskId)
+}

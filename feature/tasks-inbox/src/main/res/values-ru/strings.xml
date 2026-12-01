@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_form_title_create">Новая задача</string>
+    <string name="task_form_title_edit">Редактировать задачу</string>
+    <string name="task_form_back_content_description">Назад</string>
+    <string name="task_form_title_label">Название задачи</string>
+    <string name="task_form_title_required">Укажите название задачи</string>
+    <string name="task_form_date_label">Дата (ГГГГ-ММ-ДД)</string>
+    <string name="task_form_date_invalid">Введите корректную дату (ГГГГ-ММ-ДД)</string>
+    <string name="task_form_priority_label">Приоритет</string>
+    <string name="task_form_priority_invalid">Приоритет должен быть целым числом</string>
+    <string name="task_form_goal_label">Цель</string>
+    <string name="task_form_goal_none">Не выбрано</string>
+    <string name="task_form_project_label">Проект</string>
+    <string name="task_form_project_none">Не выбрано</string>
+    <string name="task_form_archived_label">В архиве</string>
+    <string name="task_form_error_generic">Не удалось сохранить задачу — попробуйте снова.</string>
+    <string name="task_form_save">Сохранить</string>
+
+    <string name="inbox_title">Входящие</string>
+    <string name="inbox_back_content_description">Назад</string>
+    <string name="inbox_add_content_description">Новая задача</string>
+    <string name="inbox_loading">Загрузка входящих…</string>
+    <string name="inbox_error_generic">Не удалось загрузить входящие — попробуйте снова.</string>
+    <string name="inbox_empty">Входящие пусты — нажмите +, чтобы добавить задачу.</string>
+    <string name="inbox_archive_action">Архивировать</string>
+    <string name="inbox_delete_action">Удалить</string>
+    <string name="inbox_cancel_action">Отмена</string>
+    <string name="inbox_delete_confirm_title">Удалить эту задачу?</string>
+    <string name="inbox_delete_confirm_message">Это действие нельзя отменить.</string>
+</resources>

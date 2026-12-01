@@ -41,6 +41,7 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 
 @Composable
+@Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 fun GoalsRoute(
     onGoalClick: (GoalId) -> Unit,
     onAddGoalClick: () -> Unit,
@@ -48,6 +49,8 @@ fun GoalsRoute(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onInboxClick: () -> Unit,
+    onSearchClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,12 +77,15 @@ fun GoalsRoute(
             onHabitsClick = onHabitsClick,
             onLifePlanClick = onLifePlanClick,
             onProjectsClick = onProjectsClick,
+            onInboxClick = onInboxClick,
+            onSearchClick = onSearchClick,
             modifier = Modifier.padding(padding),
         )
     }
 }
 
 @Composable
+@Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 fun GoalsListScreen(
     state: GoalsListUiState,
     onGoalClick: (GoalId) -> Unit,
@@ -87,6 +93,8 @@ fun GoalsListScreen(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onInboxClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -106,12 +114,15 @@ fun GoalsListScreen(
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onInboxClick = onInboxClick,
+                onSearchClick = onSearchClick,
             )
         }
     }
 }
 
 @Composable
+@Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 private fun GoalsListContent(
     state: GoalsListUiState.Content,
     onGoalClick: (GoalId) -> Unit,
@@ -119,6 +130,8 @@ private fun GoalsListContent(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onInboxClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // stringResource() is @Composable; LazyColumn's own content block is a plain
@@ -141,6 +154,8 @@ private fun GoalsListContent(
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onInboxClick = onInboxClick,
+                onSearchClick = onSearchClick,
             )
         }
         if (isEmpty) {
@@ -154,11 +169,14 @@ private fun GoalsListContent(
 }
 
 @Composable
+@Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 private fun ManageRow(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onInboxClick: () -> Unit,
+    onSearchClick: () -> Unit,
 ) {
     // DEV-018 review, design reviewer, MEDIUM: two bare chips directly above the Goal-status
     // sections risked reading as "filter Goals by Activities/Habits" (StepwiseFilterChip's own
@@ -184,6 +202,8 @@ private fun ManageRow(
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_projects), onClick = onProjectsClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_inbox), onClick = onInboxClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_search), onClick = onSearchClick)
     }
 }
 

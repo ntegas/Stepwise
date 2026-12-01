@@ -1,0 +1,60 @@
+package com.stepwise.feature.tasksinbox
+
+import com.stepwise.core.model.Goal
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.Project
+import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.Task
+import com.stepwise.core.model.TaskId
+
+/** Create vs. Edit — [Edit.taskId] is the only thing distinguishing the two beyond pre-filled fields. */
+sealed interface TaskFormMode {
+    data object Create : TaskFormMode
+
+    data class Edit(
+        val taskId: TaskId,
+    ) : TaskFormMode
+}
+
+/**
+ * `:feature:tasks-inbox`'s own Create/Edit Task form state — the same shape
+ * [ProjectFormUiState][com.stepwise.feature.goals.ProjectFormUiState] already established:
+ * field-level `*Error` flags drive inline validation, [hasError] is a save-time failure resolved
+ * to a fixed localized string by the screen, [goals]/[projects] back the optional attachment
+ * pickers. [date] is a plain ISO-text field, parsed on [save] - the same "no date-picker
+ * component exists yet" disclosed gap [GoalFormUiState]'s own `deadline` field already carries,
+ * not a new one. Deliberately narrower than [Task]'s full field set (`/PRODUCT_CANON.md` §38
+ * Progressive Disclosure) - no `lifeAreaId`/`deadline`/`durationMinutes`/`reminderId`/
+ * `metricId`/`plannedResult`/`goalImpactScore` picker exists yet, the same "basic fields now,
+ * advanced fields once a real consumer needs them" disclosed gap `GoalFormScreen`'s own metric
+ * picker already states. A blank [date] is a deliberate, named state, not an omission -
+ * clearing it (`/DATA_MODEL.md`'s Inbox = `date IS NULL`) is `EditTaskCommand.clearDate`'s own
+ * explicit escape hatch.
+ */
+data class TaskFormUiState(
+    val mode: TaskFormMode = TaskFormMode.Create,
+    val title: String = "",
+    val date: String = "",
+    val goalId: GoalId? = null,
+    val projectId: ProjectId? = null,
+    val priority: String = "",
+    val archived: Boolean = false,
+    val goals: List<Goal> = emptyList(),
+    val projects: List<Project> = emptyList(),
+    val titleError: Boolean = false,
+    val dateError: Boolean = false,
+    val priorityError: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val hasError: Boolean = false,
+    val saved: Boolean = false,
+)
+
+internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =
+    copy(
+        title = task.title,
+        date = task.date?.toString().orEmpty(),
+        goalId = task.goalId,
+        projectId = task.projectId,
+        priority = task.priority?.toString().orEmpty(),
+        archived = task.archived,
+    )
