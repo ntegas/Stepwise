@@ -24,7 +24,6 @@ private fun task(
     date: LocalDate? = null,
     archived: Boolean = false,
     userId: UserId = OWNER,
-    deleted: Boolean = false,
 ): Task =
     Task(
         id = TaskId(id),
@@ -44,7 +43,7 @@ private fun task(
         goalImpactScore = null,
         archived = archived,
         createdAt = NOW,
-        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = if (deleted) NOW else null),
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )
 
 class GetTasksUseCaseTest {
@@ -75,7 +74,7 @@ class GetTaskInboxUseCaseTest {
             taskRepository.seed(task("undated", "Buy insurance", date = null))
             taskRepository.seed(task("dated", "Scheduled", date = LocalDate(2026, 12, 1)))
             taskRepository.seed(task("archived", "Shelved", date = null, archived = true))
-            taskRepository.seed(task("deleted", "Gone", date = null, deleted = true))
+            taskRepository.seed(task("deleted", "Gone", date = null).copy(sync = SyncMetadata(NOW, 1, NOW)))
 
             val result = useCase.execute(OWNER)
 
