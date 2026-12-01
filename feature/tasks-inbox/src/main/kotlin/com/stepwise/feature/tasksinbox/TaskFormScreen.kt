@@ -133,34 +133,47 @@ private fun TaskFormFields(
             supportingText = if (state.priorityError) stringResource(R.string.task_form_priority_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        Text(
-            text = stringResource(R.string.task_form_goal_label),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-        StepwiseSingleSelectChipRow(
-            items = state.goals,
-            selectedId = state.goalId?.value,
-            itemId = { it.id.value },
-            itemLabel = { it.title },
-            onSelectedChange = { id -> onGoalSelected(id?.let(::GoalId)) },
-            noneLabel = stringResource(R.string.task_form_goal_none),
-        )
-        Text(
-            text = stringResource(R.string.task_form_project_label),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-        StepwiseSingleSelectChipRow(
-            items = state.projects,
-            selectedId = state.projectId?.value,
-            itemId = { it.id.value },
-            itemLabel = { it.title },
-            onSelectedChange = { id -> onProjectSelected(id?.let(::ProjectId)) },
-            noneLabel = stringResource(R.string.task_form_project_none),
+        TaskFormAttachmentPickers(
+            state = state,
+            onGoalSelected = onGoalSelected,
+            onProjectSelected = onProjectSelected,
         )
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
+}
+
+@Composable
+private fun TaskFormAttachmentPickers(
+    state: TaskFormUiState,
+    onGoalSelected: (GoalId?) -> Unit,
+    onProjectSelected: (ProjectId?) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.task_form_goal_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = state.goals,
+        selectedId = state.goalId?.value,
+        itemId = { it.id.value },
+        itemLabel = { it.title },
+        onSelectedChange = { id -> onGoalSelected(id?.let(::GoalId)) },
+        noneLabel = stringResource(R.string.task_form_goal_none),
+    )
+    Text(
+        text = stringResource(R.string.task_form_project_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = state.projects,
+        selectedId = state.projectId?.value,
+        itemId = { it.id.value },
+        itemLabel = { it.title },
+        onSelectedChange = { id -> onProjectSelected(id?.let(::ProjectId)) },
+        noneLabel = stringResource(R.string.task_form_project_none),
+    )
 }
 
 @Composable
