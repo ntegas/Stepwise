@@ -47,12 +47,16 @@ private fun session(
     )
 
 class HistoryViewModelTest {
+    // Shared with runTest below rather than each constructing its own TestDispatcher - viewModelScope
+    // resolves Dispatchers.Main.immediate to this instance, so it and the test body's own coroutine
+    // advance the same TestCoroutineScheduler instead of two unsynchronized ones.
+    private val testDispatcher = UnconfinedTestDispatcher()
     private val authRepository = FakeAuthRepository(initialUserId = USER)
     private val sessionRepository = FakeSessionRepository()
 
     @BeforeEach
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(testDispatcher)
     }
 
     @AfterEach
@@ -76,7 +80,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `with no source filter, every Session for the signed-in user is shown`() =
-        runTest {
+        runTest(testDispatcher) {
             sessionRepository.upsertSessionWithMetricValues(
                 session("boxing-1", LocalDate(2026, 11, 1), sourceId = "boxing"),
                 emptyList(),
@@ -93,7 +97,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `a sourceType and sourceId nav arg narrows to that source`() =
-        runTest {
+        runTest(testDispatcher) {
             sessionRepository.upsertSessionWithMetricValues(
                 session("boxing-1", LocalDate(2026, 11, 1), sourceId = "boxing"),
                 emptyList(),
@@ -112,7 +116,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `a signed-out user sees no Sessions`() =
-        runTest {
+        runTest(testDispatcher) {
             authRepository.setUserId(null)
             sessionRepository.upsertSessionWithMetricValues(session("boxing-1", LocalDate(2026, 11, 1)), emptyList())
 
