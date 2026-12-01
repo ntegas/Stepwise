@@ -25,7 +25,6 @@ private fun session(
     sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
     sourceId: String = "boxing",
     userId: UserId = USER,
-    deleted: Boolean = false,
 ): Session =
     Session(
         id = SessionId(id),
@@ -36,8 +35,10 @@ private fun session(
         status = ExecutionStatus.DONE,
         clientEventId = "event-$id",
         notes = null,
-        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = if (deleted) NOW else null),
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )
+
+private fun Session.tombstoned(): Session = copy(sync = sync.copy(deletedAt = NOW))
 
 class GetSessionHistoryPageUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
@@ -63,7 +64,7 @@ class GetSessionHistoryPageUseCaseTest {
         runTest {
             sessionRepository.upsertSessionWithMetricValues(session("kept", LocalDate(2026, 11, 1)), emptyList())
             sessionRepository.upsertSessionWithMetricValues(
-                session("removed", LocalDate(2026, 11, 2), deleted = true),
+                session("removed", LocalDate(2026, 11, 2)).tombstoned(),
                 emptyList(),
             )
 
