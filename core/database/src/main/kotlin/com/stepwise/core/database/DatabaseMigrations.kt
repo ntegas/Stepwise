@@ -80,10 +80,27 @@ val MIGRATION_3_4 =
     }
 
 /**
+ * Adds the nullable `startedAt`/`pausedAt` columns to `sessions` (DEV-026, [SessionEntity]'s own
+ * new fields) — closing the gap found while scoping Timer: `ADR-012`/`ARCHITECTURE.md` §19.8
+ * already assumed `startedAt` existed on `Session`, but no migration had ever added it.
+ * Additive-only (two nullable `INTEGER` columns, Room's own [Converters.instantToEpochMillis]
+ * representation for `Instant?`), so every pre-existing row reads back `null` for both — no
+ * data-loss risk, matching every other migration in this file.
+ */
+val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `sessions` ADD COLUMN `startedAt` INTEGER")
+            db.execSQL("ALTER TABLE `sessions` ADD COLUMN `pausedAt` INTEGER")
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
  * (that would silently drop a user's local data on upgrade, forbidden by this project's
  * offline-first/no-data-loss posture, `/ARCHITECTURE.md` §8).
  */
-val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

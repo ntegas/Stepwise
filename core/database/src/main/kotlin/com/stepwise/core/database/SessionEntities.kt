@@ -19,6 +19,7 @@ import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 @Entity(
     tableName = "sessions",
@@ -45,6 +46,10 @@ data class SessionEntity(
     // Session.kt's own KDoc for the full reasoning).
     val clientEventId: String,
     val notes: String?,
+    // Timer-only (DEV-026, ADR-012/ADR-018) - non-null only while status = IN_PROGRESS; see
+    // Session.kt's own KDoc for the full field contract.
+    val startedAt: Instant? = null,
+    val pausedAt: Instant? = null,
     @Embedded val sync: SyncColumns,
 )
 
@@ -58,6 +63,8 @@ fun SessionEntity.toDomain(): Session =
         status = status,
         clientEventId = clientEventId,
         notes = notes,
+        startedAt = startedAt,
+        pausedAt = pausedAt,
         sync = sync.toDomain(),
     )
 
@@ -71,6 +78,8 @@ fun Session.toEntity(): SessionEntity =
         status = status,
         clientEventId = clientEventId,
         notes = notes,
+        startedAt = startedAt,
+        pausedAt = pausedAt,
         sync = sync.toColumns(),
     )
 

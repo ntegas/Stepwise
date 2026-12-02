@@ -9,8 +9,9 @@ import com.stepwise.core.model.SessionId
  * The [ExecutionStatus] values a manual Session-log entry (`/ROADMAP.md` DEV-018) offers -
  * deliberately narrower than the full enum: RESCHEDULED needs a target date a manual log has no
  * use for (nothing to reschedule - this *creates* the record), and IN_PROGRESS is Timer's own
- * state (`/ROADMAP.md` DEV-026, not yet built) - [CompleteOccurrenceUseCase] itself still accepts
- * either, this is only this screen's own menu of sensible choices.
+ * state ([StartTimerUseCase]/[TimerSection], `/ROADMAP.md` DEV-026) - manually logging a Session
+ * as "in progress" makes no sense for an after-the-fact entry, so this screen never offers it even
+ * though [CompleteOccurrenceUseCase] itself still accepts either.
  */
 val MANUAL_ENTRY_STATUSES =
     listOf(ExecutionStatus.DONE, ExecutionStatus.PARTIAL, ExecutionStatus.MISSED, ExecutionStatus.CANCELLED)

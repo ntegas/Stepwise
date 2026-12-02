@@ -29,10 +29,12 @@ import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.usecase.CancelTimerUseCase
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditActivityUseCase
 import com.stepwise.domain.usecase.EditSessionUseCase
+import com.stepwise.domain.usecase.GetActiveTimerUseCase
 import com.stepwise.domain.usecase.GetGoalLinksForSourceUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetMetricsUseCase
@@ -42,6 +44,10 @@ import com.stepwise.domain.usecase.LinkActivityToGoalCommand
 import com.stepwise.domain.usecase.LinkActivityToGoalUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ObserveActivityUseCase
+import com.stepwise.domain.usecase.PauseTimerUseCase
+import com.stepwise.domain.usecase.ResumeTimerUseCase
+import com.stepwise.domain.usecase.StartTimerUseCase
+import com.stepwise.domain.usecase.StopTimerUseCase
 import com.stepwise.domain.usecase.UnlinkActivityFromGoalUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -64,6 +70,7 @@ private val OWNER = UserId("owner-1")
 private val ACTIVITY_ID = ActivityId("activity-1")
 private val GOAL_ID = GoalId("goal-1")
 private val COUNT_METRIC = Metric(id = MetricId("count"), key = "count", canonicalUnit = "x")
+private val DURATION_METRIC = Metric(id = MetricId("duration_minutes"), key = "duration_minutes", canonicalUnit = "min")
 
 private fun activity(): Activity =
     Activity(
@@ -142,6 +149,14 @@ class ActivityDetailViewModelTest {
         )
     private val editSessionUseCase = EditSessionUseCase(sessionRepository, FakeClock(NOW))
     private val deleteSessionUseCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW))
+    private val timerClock = FakeClock(NOW)
+    private val getActiveTimerUseCase = GetActiveTimerUseCase(sessionRepository)
+    private val startTimerUseCase =
+        StartTimerUseCase(activityRepository, sessionRepository, FakeIdGenerator(), timerClock)
+    private val pauseTimerUseCase = PauseTimerUseCase(sessionRepository, timerClock)
+    private val resumeTimerUseCase = ResumeTimerUseCase(sessionRepository, timerClock)
+    private val stopTimerUseCase = StopTimerUseCase(sessionRepository, completeOccurrenceUseCase, timerClock)
+    private val cancelTimerUseCase = CancelTimerUseCase(sessionRepository, deleteSessionUseCase)
 
     @BeforeEach
     fun setUp() {
@@ -170,6 +185,12 @@ class ActivityDetailViewModelTest {
             completeOccurrenceUseCase,
             editSessionUseCase,
             deleteSessionUseCase,
+            getActiveTimerUseCase,
+            startTimerUseCase,
+            pauseTimerUseCase,
+            resumeTimerUseCase,
+            stopTimerUseCase,
+            cancelTimerUseCase,
             FakeClock(NOW),
         )
 
@@ -376,5 +397,96 @@ class ActivityDetailViewModelTest {
                     .first()
                     .isEmpty(),
             )
+        }
+
+    @Test
+    fun `starting the Timer surfaces an ActiveTimer reactively`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+
+            vm.onTimerAction(TimerAction.Start)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertEquals(ACTIVITY_ID.value, state.activeTimer?.sourceId)
+            assertEquals(false, state.timerReviewing)
+        }
+
+    @Test
+    fun `Stop freezes elapsed time and enters Review, without creating a completed Session`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+
+            vm.onTimerAction(TimerAction.Stop)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertTrue(state.timerReviewing)
+            assertTrue(state.activeTimer?.isPaused == true)
+            assertEquals(1, sessionRepository.sessionCount) // still the one IN_PROGRESS row - no Save yet
+        }
+
+    @Test
+    fun `Resume from Review clears the reviewing label and un-pauses the Timer`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+
+            vm.onTimerAction(TimerAction.Resume)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertEquals(false, state.timerReviewing)
+            assertEquals(false, state.activeTimer?.isPaused)
+        }
+
+    @Test
+    fun `Save finalizes the Timer via the canonical completion engine, clearing activeTimer`() =
+        runTest {
+            activityRepository.seed(activity())
+            metricRepository.seed(DURATION_METRIC)
+            goalRepository.seed(goal())
+            linkActivityToGoalUseCase.execute(
+                LinkActivityToGoalCommand(
+                    userId = OWNER,
+                    sourceType = ProgressSourceKind.ACTIVITY,
+                    sourceId = ACTIVITY_ID.value,
+                    goalId = GOAL_ID,
+                    metricId = DURATION_METRIC.id,
+                ),
+            )
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+
+            vm.onTimerAction(TimerAction.Save)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertNull(state.activeTimer) // DONE now, no longer IN_PROGRESS
+            assertEquals(false, state.timerSubmitting)
+            val sessions = sessionRepository.observeForSource(ExecutableKind.ACTIVITY, ACTIVITY_ID.value).first()
+            assertEquals(ExecutionStatus.DONE, sessions.single().status)
+        }
+
+    @Test
+    fun `Cancel discards the running Timer, creating no completed Session`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+
+            vm.onTimerAction(TimerAction.Cancel)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertNull(state.activeTimer)
+            val sessions = sessionRepository.observeForSource(ExecutableKind.ACTIVITY, ACTIVITY_ID.value).first()
+            assertTrue(sessions.isEmpty()) // tombstoned, not just hidden
         }
 }

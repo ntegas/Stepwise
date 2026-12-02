@@ -202,6 +202,23 @@ class GetTodayAgendaUseCaseTest {
         }
 
     @Test
+    fun `a one-off Task with an IN_PROGRESS Session (a running Timer) is not completed`() =
+        runTest {
+            // DEV-026 regression: before StartTimerUseCase, isCompleted = session != null was
+            // never wrong in practice because nothing produced an IN_PROGRESS Session - see
+            // GetTodayAgendaUseCase's own KDoc for the full reasoning.
+            taskRepository.seed(task())
+            val session = oneOffSession(ExecutableKind.TASK, "task-1", TODAY, status = ExecutionStatus.IN_PROGRESS)
+            sessionRepository.upsertSessionWithMetricValues(session, emptyList())
+
+            val result = agenda()
+
+            assertEquals(false, result.items.single().isCompleted)
+            assertEquals(0, result.completedCount)
+            assertEquals(result.items.single(), result.focus)
+        }
+
+    @Test
     fun `an overdue Task with no Session appears in overdue, not in items`() =
         runTest {
             taskRepository.seed(task(date = YESTERDAY))
@@ -324,6 +341,48 @@ class GetTodayAgendaUseCaseTest {
             val result = agenda()
 
             assertTrue(result.items.single().isCompleted)
+        }
+
+    @Test
+    fun `a recurring Activity with a running Timer (IN_PROGRESS Session) is not completed`() =
+        runTest {
+            // DEV-026 regression, the actually Timer-reachable path (Timer is Activity-only,
+            // and an Activity only ever appears on Today via a RecurrenceRule) - mirrors "a
+            // skipped recurring occurrence counts as completed" above, for the opposite case.
+            activityRepository.seed(activity())
+            val rule = recurrenceRule(ExecutableKind.ACTIVITY, "activity-1")
+            ruleRepository.seed(rule)
+            val sessionId = SessionIdentity.deterministicId(OccurrenceIdentity.deterministicId(rule.id, TODAY))
+            sessionRepository.upsertSessionWithMetricValues(
+                Session(
+                    id = sessionId,
+                    userId = OWNER,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = "activity-1",
+                    date = TODAY,
+                    status = ExecutionStatus.IN_PROGRESS,
+                    clientEventId = "event-activity-1",
+                    notes = null,
+                    startedAt = NOW,
+                    sync = SYNC,
+                ),
+                emptyList(),
+            )
+            occurrenceRepository.seed(
+                RecurrenceOccurrence(
+                    id = OccurrenceIdentity.deterministicId(rule.id, TODAY),
+                    recurrenceRuleId = rule.id,
+                    occurrenceDate = TODAY,
+                    rescheduledToDate = null,
+                    skipped = false,
+                    sessionId = sessionId,
+                    sync = SYNC,
+                ),
+            )
+
+            val result = agenda()
+
+            assertEquals(false, result.items.single().isCompleted)
         }
 
     @Test

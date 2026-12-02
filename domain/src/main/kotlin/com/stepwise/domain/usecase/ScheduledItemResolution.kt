@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
@@ -54,7 +55,11 @@ internal suspend fun <T> resolveScheduledItems(
             val (title, impactScore) = describe(owner)
             occurrences.filter { it.displayDate in range }.forEach { occurrence ->
                 val sessionId = occurrence.sessionId
-                val completed = occurrence.skipped || (sessionId != null && sessionsById.containsKey(sessionId))
+                val session = sessionId?.let { sessionsById[it] }
+                // IN_PROGRESS is excluded, not just "a Session exists" - a running Timer
+                // (DEV-026) must not read as completed; see GetTodayAgendaUseCase's own KDoc
+                // for the matching one-off-Task fix and the full reasoning.
+                val completed = occurrence.skipped || (session != null && session.status != ExecutionStatus.IN_PROGRESS)
                 items +=
                     TodayItem(
                         kind = kind,

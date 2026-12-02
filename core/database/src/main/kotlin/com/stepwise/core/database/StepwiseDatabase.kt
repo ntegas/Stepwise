@@ -16,7 +16,7 @@ import androidx.room.TypeConverters
  * this ever needs one.
  */
 @Database(
-    version = 4,
+    version = 5,
     entities = [
         VisionEntity::class,
         LifeAreaEntity::class,

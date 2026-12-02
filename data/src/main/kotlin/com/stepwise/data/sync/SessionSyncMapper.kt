@@ -28,5 +28,9 @@ internal fun Session.toSyncPayload(): JsonObject =
         put("status", status.name.lowercase())
         put("client_event_id", clientEventId)
         put("notes", notes)
+        // Timer-only (DEV-026, ADR-012/ADR-018) - non-null only while status = IN_PROGRESS;
+        // see Session.kt's own KDoc.
+        put("started_at", startedAt?.toString())
+        put("paused_at", pausedAt?.toString())
         put("deleted_at", sync.deletedAt?.toString())
     }

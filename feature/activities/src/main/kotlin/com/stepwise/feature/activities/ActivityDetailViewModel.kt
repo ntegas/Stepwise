@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Activity
+import com.stepwise.core.model.ActiveTimer
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -20,6 +21,7 @@ import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.usecase.CancelTimerUseCase
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
@@ -28,6 +30,7 @@ import com.stepwise.domain.usecase.EditActivityCommand
 import com.stepwise.domain.usecase.EditActivityUseCase
 import com.stepwise.domain.usecase.EditSessionCommand
 import com.stepwise.domain.usecase.EditSessionUseCase
+import com.stepwise.domain.usecase.GetActiveTimerUseCase
 import com.stepwise.domain.usecase.GetGoalLinksForSourceUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetMetricsUseCase
@@ -36,6 +39,11 @@ import com.stepwise.domain.usecase.GetSessionMetricValuesUseCase
 import com.stepwise.domain.usecase.LinkActivityToGoalCommand
 import com.stepwise.domain.usecase.LinkActivityToGoalUseCase
 import com.stepwise.domain.usecase.ObserveActivityUseCase
+import com.stepwise.domain.usecase.PauseTimerUseCase
+import com.stepwise.domain.usecase.ResumeTimerUseCase
+import com.stepwise.domain.usecase.StartTimerUseCase
+import com.stepwise.domain.usecase.StopTimerCommand
+import com.stepwise.domain.usecase.StopTimerUseCase
 import com.stepwise.domain.usecase.UnlinkActivityFromGoalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +61,7 @@ import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
 private const val KEY_ACTIVITY_ID = "activityId"
+private const val DURATION_METRIC_KEY = "duration_minutes"
 
 /**
  * Activity Detail (`/ROADMAP.md` DEV-018) - metadata, archive toggle, linked Goals
@@ -85,6 +94,12 @@ class ActivityDetailViewModel
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val editSessionUseCase: EditSessionUseCase,
         private val deleteSessionUseCase: DeleteSessionUseCase,
+        private val getActiveTimerUseCase: GetActiveTimerUseCase,
+        private val startTimerUseCase: StartTimerUseCase,
+        private val pauseTimerUseCase: PauseTimerUseCase,
+        private val resumeTimerUseCase: ResumeTimerUseCase,
+        private val stopTimerUseCase: StopTimerUseCase,
+        private val cancelTimerUseCase: CancelTimerUseCase,
         private val clock: Clock,
     ) : ViewModel() {
         private val activityId: ActivityId = ActivityId(checkNotNull(savedStateHandle.get<String>(KEY_ACTIVITY_ID)))
@@ -121,6 +136,8 @@ class ActivityDetailViewModel
                 getSessionHistoryUseCase.execute(userId, ExecutableKind.ACTIVITY, activityId.value),
             ) { activity, links, goals, metrics, sessions ->
                 ActivityDetailLoaded(activity, links, goals, metrics, sessions)
+            }.combine(getActiveTimerUseCase.execute(userId, activityId)) { loaded, activeTimer ->
+                loaded.copy(activeTimer = activeTimer)
             }
 
         private fun applyLoaded(loaded: ActivityDetailLoaded?) {
@@ -380,6 +397,105 @@ class ActivityDetailViewModel
             }
         }
 
+        fun onTimerAction(action: TimerAction) {
+            when (action) {
+                TimerAction.Start -> startTimer()
+                TimerAction.Pause -> pauseTimer()
+                TimerAction.Resume -> resumeTimer()
+                TimerAction.Stop -> stopToReview()
+                TimerAction.Save -> saveTimer()
+                TimerAction.Cancel -> cancelTimer()
+            }
+        }
+
+        private fun startTimer() {
+            updateContent { it.copy(timerError = false) }
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                val result = startTimerUseCase.execute(userId, activityId, TimeZone.currentSystemDefault())
+                if (result is AppResult.Failure) updateContent { it.copy(timerError = true) }
+            }
+        }
+
+        private fun pauseTimer() {
+            val sessionId = activeTimerSessionId() ?: return
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                if (pauseTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
+                    updateContent { it.copy(timerError = true) }
+                }
+            }
+        }
+
+        private fun resumeTimer() {
+            val sessionId = activeTimerSessionId() ?: return
+            updateContent { it.copy(timerReviewing = false) }
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                if (resumeTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
+                    updateContent { it.copy(timerError = true) }
+                }
+            }
+        }
+
+        /** Freezes elapsed time (reuses [PauseTimerUseCase]) and enters Review - `ADR-018`. */
+        private fun stopToReview() {
+            val sessionId = activeTimerSessionId() ?: return
+            updateContent { it.copy(timerReviewing = true) }
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                if (pauseTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
+                    updateContent { it.copy(timerError = true, timerReviewing = false) }
+                }
+            }
+        }
+
+        private fun saveTimer() {
+            val content = _state.value as? ActivityDetailUiState.Content ?: return
+            val sessionId = content.activeTimer?.sessionId ?: return
+            updateContent { it.copy(timerSubmitting = true, timerError = false) }
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                val command =
+                    StopTimerCommand(
+                        userId = userId,
+                        sessionId = sessionId,
+                        durationMetricId = durationMetricIdFor(content),
+                    )
+                when (stopTimerUseCase.execute(command)) {
+                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false, timerReviewing = false) }
+                    is AppResult.Failure -> updateContent { it.copy(timerSubmitting = false, timerError = true) }
+                }
+            }
+        }
+
+        private fun cancelTimer() {
+            val sessionId = activeTimerSessionId() ?: return
+            updateContent { it.copy(timerSubmitting = true, timerError = false) }
+            viewModelScope.launch {
+                val userId = currentUserId ?: return@launch
+                when (cancelTimerUseCase.execute(userId, sessionId)) {
+                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false, timerReviewing = false) }
+                    is AppResult.Failure -> updateContent { it.copy(timerSubmitting = false, timerError = true) }
+                }
+            }
+        }
+
+        private fun activeTimerSessionId(): SessionId? =
+            (_state.value as? ActivityDetailUiState.Content)?.activeTimer?.sessionId
+
+        /**
+         * An Activity has no entity-level default metric ([MetricResolver]'s own rule) - the
+         * first linked Goal metric whose catalog key is `duration_minutes` is what Save logs
+         * elapsed time against. `null` (no such link) means Save logs only [ExecutionStatus.DONE]
+         * with no automatic metric entry, the same "no linked metric, nothing to log" precedent
+         * [onLogSessionClicked]'s own manual-entry path already accepts.
+         */
+        private fun durationMetricIdFor(content: ActivityDetailUiState.Content): MetricId? {
+            val linkedMetricIds = content.goalLinks.map { it.metricId }.toSet()
+            return content.metrics.firstOrNull { it.id in linkedMetricIds && it.key == DURATION_METRIC_KEY }?.id
+        }
+
         private fun updateManualEntry(transform: (ManualEntryDialogState) -> ManualEntryDialogState) {
             updateContent { content ->
                 val dialog = content.manualEntryDialog ?: return@updateContent content
@@ -419,4 +535,5 @@ internal data class ActivityDetailLoaded(
     val goals: AppResult<List<Goal>>,
     val metrics: AppResult<List<Metric>>,
     val sessions: AppResult<List<Session>>,
+    val activeTimer: ActiveTimer? = null,
 )

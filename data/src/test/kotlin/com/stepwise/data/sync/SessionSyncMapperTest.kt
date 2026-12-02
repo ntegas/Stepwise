@@ -43,6 +43,33 @@ class SessionSyncMapperTest {
         assertEquals("felt great", payload["notes"]?.jsonPrimitive?.content)
         assertNull(payload["version"]) // server-enforced, never sent by the client (0003_sync_engine.sql)
         assertNull(payload["updated_at"])
+        assertNull(payload["started_at"]?.jsonPrimitive?.content) // not a Timer session
+        assertNull(payload["paused_at"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `toSyncPayload carries startedAt and pausedAt for an in-progress Timer session`() {
+        val startedAt = Instant.fromEpochMilliseconds(500_000)
+        val pausedAt = Instant.fromEpochMilliseconds(750_000)
+        val session =
+            Session(
+                id = SessionId("session-1"),
+                userId = UserId("user-1"),
+                sourceType = ExecutableKind.ACTIVITY,
+                sourceId = "activity-1",
+                date = LocalDate(2026, 9, 15),
+                status = ExecutionStatus.IN_PROGRESS,
+                clientEventId = "client-event-1",
+                notes = null,
+                startedAt = startedAt,
+                pausedAt = pausedAt,
+                sync = SyncMetadata(updatedAt = now, version = 1, deletedAt = null),
+            )
+
+        val payload = session.toSyncPayload()
+
+        assertEquals(startedAt.toString(), payload["started_at"]?.jsonPrimitive?.content)
+        assertEquals(pausedAt.toString(), payload["paused_at"]?.jsonPrimitive?.content)
     }
 
     @Test

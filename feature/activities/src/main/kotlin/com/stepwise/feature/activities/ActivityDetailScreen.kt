@@ -91,6 +91,7 @@ fun ActivityDetailRoute(
             onDeleteSessionClicked = viewModel::onDeleteSessionClicked,
             onDeleteSessionDialogDismissed = viewModel::onDeleteSessionDialogDismissed,
             onConfirmDeleteSession = viewModel::onConfirmDeleteSession,
+            onTimerAction = viewModel::onTimerAction,
         )
     }
 }
@@ -122,6 +123,7 @@ private fun ActivityDetailContent(
     onDeleteSessionClicked: (SessionId) -> Unit,
     onDeleteSessionDialogDismissed: () -> Unit,
     onConfirmDeleteSession: () -> Unit,
+    onTimerAction: (TimerAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -159,6 +161,7 @@ private fun ActivityDetailContent(
                 onDeleteSessionClicked = onDeleteSessionClicked,
                 onDeleteSessionDialogDismissed = onDeleteSessionDialogDismissed,
                 onConfirmDeleteSession = onConfirmDeleteSession,
+                onTimerAction = onTimerAction,
             )
         }
     }
@@ -193,6 +196,7 @@ private fun ActivityDetailContentBody(
     onDeleteSessionClicked: (SessionId) -> Unit,
     onDeleteSessionDialogDismissed: () -> Unit,
     onConfirmDeleteSession: () -> Unit,
+    onTimerAction: (TimerAction) -> Unit,
 ) {
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
@@ -203,6 +207,13 @@ private fun ActivityDetailContentBody(
             StepwiseOutlinedButton(text = stringResource(R.string.activity_detail_edit), onClick = onEditClicked)
             StepwiseOutlinedButton(text = stringResource(archiveRes), onClick = onToggleArchived)
         }
+        TimerSection(
+            activeTimer = state.activeTimer,
+            reviewing = state.timerReviewing,
+            isSubmitting = state.timerSubmitting,
+            hasError = state.timerError,
+            onAction = onTimerAction,
+        )
         GoalLinksSection(
             links = state.goalLinks,
             goals = state.goals,

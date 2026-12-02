@@ -92,14 +92,26 @@ import kotlinx.datetime.TimeZone
  * itself moves, this aggregator's ordinary `date < today` Overdue test naturally stops matching
  * the old date, with no change needed in this file.
  *
- * **[TodayItem.isCompleted] is coarser than [ExecutionStatus]** — "has any Session been recorded"
- * (or, for a recurring occurrence, "is it already marked skipped"), not "is its status
- * specifically DONE." Nothing downstream needs the finer distinction yet (no UI exists before
- * DEV-015), and threading PARTIAL/MISSED/IN_PROGRESS-aware semantics through this aggregator
- * ahead of an actual product requirement for it would be exactly the kind of speculative
- * complexity `/DEVELOPMENT_PROTOCOL.md` warns against. The one place this type *is* distinguished
- * precisely is Overdue inclusion, because `/DATA_MODEL.md` states that rule in exact terms
+ * **[TodayItem.isCompleted] is coarser than [ExecutionStatus]** — "has any Session been recorded
+ * and it isn't still running" (or, for a recurring occurrence, "is it already marked skipped"),
+ * not "is its status specifically DONE." Nothing downstream needs a PARTIAL/MISSED distinction
+ * yet (no UI exists before DEV-015), and threading that through this aggregator ahead of an
+ * actual product requirement for it would be exactly the kind of speculative complexity
+ * `/DEVELOPMENT_PROTOCOL.md` warns against. The one place this type *is* distinguished precisely
+ * is Overdue inclusion, because `/DATA_MODEL.md` states that rule in exact terms
  * (`status NOT IN (done, cancelled)`) rather than leaving it to a coarser approximation.
+ *
+ * **`IN_PROGRESS` is excluded from `isCompleted`, not folded into the coarser approximation
+ * above** — a real bug found and fixed while scoping DEV-026 (Timer Engine): before DEV-026,
+ * `IN_PROGRESS` was accepted by [CompleteOccurrenceUseCase] but nothing in the app ever actually
+ * produced a Session in that status (its own KDoc: "In Progress is accepted, not implemented"),
+ * so `isCompleted = session != null` was never wrong in practice. [StartTimerUseCase] is the
+ * first real producer of an `IN_PROGRESS` Session — without this fix, starting a Timer would
+ * immediately mark that Today item "completed," hiding a Timer that is actively running from
+ * [TodayAgenda.focus] and `completedCount`, the exact opposite of what a running Timer should
+ * show. This is the one case `isCompleted` genuinely needs [ExecutionStatus]-awareness for, since
+ * "a Session row exists" stops meaning "nothing left to do here" once a Session can exist for a
+ * task that's still actively in progress.
  *
  * **Ranking** uses each item's [TodayItem.goalImpactScore] where present (`/ARCHITECTURE.md`
  * §14), descending, then by [TodayItem.time] (untimed items last within the same score), then by
@@ -220,7 +232,7 @@ class GetTodayAgendaUseCase(
                     title = task.title,
                     date = date,
                     time = task.time,
-                    isCompleted = session != null,
+                    isCompleted = session != null && session.status != ExecutionStatus.IN_PROGRESS,
                     goalImpactScore = task.goalImpactScore,
                     recurrenceRuleId = null,
                     occurrenceDate = null,

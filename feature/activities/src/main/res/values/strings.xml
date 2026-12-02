@@ -58,6 +58,15 @@
     <string name="session_edit_action">Edit</string>
     <string name="session_delete_action">Delete</string>
 
+    <string name="detail_timer_header">Timer</string>
+    <string name="timer_start">Start Timer</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Resume</string>
+    <string name="timer_stop">Stop</string>
+    <string name="timer_save">Save</string>
+    <string name="timer_cancel">Cancel</string>
+    <string name="timer_error_generic">Something went wrong — please try again.</string>
+
     <string name="execution_status_done">Done</string>
     <string name="execution_status_partial">Partial</string>
     <string name="execution_status_missed">Missed</string>

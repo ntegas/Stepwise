@@ -1,6 +1,7 @@
 package com.stepwise.core.model
 
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /**
  * The record of one real occurrence (concept §22) — the domain event source of truth
@@ -20,6 +21,14 @@ import kotlinx.datetime.LocalDate
  * @param status **CANONICAL here** — this is the one place [ExecutionStatus] is genuinely
  *   stored, not derived (see [ExecutionStatus]'s own KDoc, and [Task]'s explicit note that its
  *   own `status` is instead a read projection off this field).
+ * @param startedAt **CANONICAL, Timer-only** (DEV-026, `ADR-012`/`ADR-018`) — non-null only while
+ *   [status] is [ExecutionStatus.IN_PROGRESS]. The instant a Timer began, or was last resumed
+ *   (`ADR-018`'s shift-forward-on-resume mechanism keeps this a pure basis for `now() − startedAt`
+ *   rather than ever needing a separately persisted running total — forbidden by `/DATA_MODEL.md`
+ *   §62/ADR-004). `null` for every Session not created by `StartTimerUseCase`.
+ * @param pausedAt **CANONICAL, Timer-only** (DEV-026, `ADR-018`) — non-null while a running Timer
+ *   is paused, freezing its elapsed time at `pausedAt − startedAt`. `null` whenever the Timer is
+ *   running or has never been paused.
  */
 data class Session(
     val id: SessionId,
@@ -30,6 +39,8 @@ data class Session(
     val status: ExecutionStatus,
     val clientEventId: String,
     val notes: String?,
+    val startedAt: Instant? = null,
+    val pausedAt: Instant? = null,
     val sync: SyncMetadata,
 )
 

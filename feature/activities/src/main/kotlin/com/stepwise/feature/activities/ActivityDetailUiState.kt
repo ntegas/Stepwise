@@ -1,6 +1,7 @@
 package com.stepwise.feature.activities
 
 import com.stepwise.core.model.Activity
+import com.stepwise.core.model.ActiveTimer
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalActivityLink
 import com.stepwise.core.model.GoalActivityLinkId
@@ -41,5 +42,14 @@ sealed interface ActivityDetailUiState {
         val unlinkConfirmLinkId: GoalActivityLinkId? = null,
         val editSessionDialog: EditSessionDialogState? = null,
         val deleteConfirmSessionId: SessionId? = null,
+        // Timer (DEV-026, ADR-012/ADR-018). timerReviewing is UI-only - true once "Stop" is
+        // tapped, showing Save/Cancel instead of Pause; it is not a persisted domain field
+        // (ADR-018: Stop reuses the Pause mechanism rather than adding a third timestamp), so a
+        // process death during Review loses only this label, not the Timer's own elapsed time -
+        // it reopens as a plain paused Timer with Resume/Save/Cancel all still available.
+        val activeTimer: ActiveTimer? = null,
+        val timerReviewing: Boolean = false,
+        val timerSubmitting: Boolean = false,
+        val timerError: Boolean = false,
     ) : ActivityDetailUiState
 }
