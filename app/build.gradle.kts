@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":feature:tasks-inbox"))
     implementation(project(":feature:search"))
     implementation(project(":feature:quickadd"))
+    implementation(project(":core:notifications"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -81,6 +82,12 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+
+    // StepwiseApplication implements Configuration.Provider + injects HiltWorkerFactory
+    // (DEV-027) - :core:notifications depends on these too, but only as `implementation`,
+    // so :app needs its own direct declaration to see WorkManager/HiltWorkerFactory itself.
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.hilt.work)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

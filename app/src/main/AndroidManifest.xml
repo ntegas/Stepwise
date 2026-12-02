@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Supabase Auth/Postgrest traffic (DEV-007) and future sync (DEV-008) both need this -
          no other permission is requested yet; nothing else in this checkpoint's flow needs one. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- DEV-027/ADR-019: AlarmManager exact-alarm scheduling (a special, user-revocable grant
+         on API 31+, re-verified against current Android/Play policy at implementation time per
+         ARCHITECTURE.md's own OQ-3) and the BOOT_COMPLETED broadcast ReminderSchedulerImpl/
+         BootCompletedReceiver need to re-arm reminders after a reboot - AlarmManager alarms
+         never survive one. POST_NOTIFICATIONS (API 33+) is declared now even though the
+         contextual runtime-permission request UI isn't built this pass (disclosed as
+         VERIFICATION DEBT) - ReminderNotifier already checks it defensively before posting, so
+         the worst case without the prompt is a silently-not-shown notification, not a crash. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- No android:icon yet - a real app icon is a design-system/branding asset this
          checkpoint deliberately doesn't invent; AAPT/the build don't require one. -->
@@ -31,5 +44,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- DEV-027: StepwiseApplication now supplies WorkManager's Configuration itself (via
+             Configuration.Provider + HiltWorkerFactory, so ReminderWorker can be constructed) -
+             the default App Startup-driven initializer must be removed or WorkManager would be
+             initialized twice (androidx.work's own documented Configuration.Provider setup). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!-- Neither receiver is exported (SECURITY_ARCHITECTURE.md: "do not export without a
+             reason"): ReminderAlarmReceiver only ever receives a PendingIntent this app itself
+             created, and BOOT_COMPLETED is a protected system broadcast the OS delivers to a
+             matching receiver regardless of its exported value - no other app can spoof either. -->
+        <receiver
+            android:name="com.stepwise.core.notifications.ReminderAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.stepwise.core.notifications.BootCompletedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

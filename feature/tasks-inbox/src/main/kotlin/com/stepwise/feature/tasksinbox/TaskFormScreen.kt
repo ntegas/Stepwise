@@ -187,11 +187,12 @@ private fun TaskFormReminderPicker(
         )
         return
     }
+    val labels = reminderPresetLabels()
     StepwiseSingleSelectChipRow(
         items = REMINDER_PRESETS_MINUTES,
         selectedId = state.reminderMinutesBefore?.toString(),
         itemId = { it.toString() },
-        itemLabel = { minutesBefore -> reminderPresetLabel(minutesBefore) },
+        itemLabel = { minutesBefore -> labels.getValue(minutesBefore) },
         onSelectedChange = { id -> onReminderMinutesBeforeSelected(id?.toIntOrNull()) },
         noneLabel = stringResource(R.string.task_form_reminder_none),
     )
@@ -199,16 +200,23 @@ private fun TaskFormReminderPicker(
 
 private val REMINDER_PRESETS_MINUTES = listOf(10, 30, 60, MINUTES_PER_DAY)
 private const val MINUTES_PER_DAY = 24 * 60
-
-@Composable
-private fun reminderPresetLabel(minutesBefore: Int): String =
-    when (minutesBefore) {
-        MINUTES_PER_DAY -> stringResource(R.string.task_form_reminder_one_day_before)
-        PRESET_HOUR -> stringResource(R.string.task_form_reminder_one_hour_before)
-        else -> stringResource(R.string.task_form_reminder_minutes_before, minutesBefore)
-    }
-
 private const val PRESET_HOUR = 60
+
+// stringResource is @Composable, so every preset's label is resolved here - inside
+// TaskFormReminderPicker's own @Composable body - rather than in the itemLabel lookup
+// StepwiseSingleSelectChipRow calls directly (a plain (T) -> String, not @Composable).
+@Composable
+private fun reminderPresetLabels(): Map<Int, String> {
+    val oneDayBefore = stringResource(R.string.task_form_reminder_one_day_before)
+    val oneHourBefore = stringResource(R.string.task_form_reminder_one_hour_before)
+    return REMINDER_PRESETS_MINUTES.associateWith { minutesBefore ->
+        when (minutesBefore) {
+            MINUTES_PER_DAY -> oneDayBefore
+            PRESET_HOUR -> oneHourBefore
+            else -> stringResource(R.string.task_form_reminder_minutes_before, minutesBefore)
+        }
+    }
+}
 
 @Composable
 private fun TaskFormAttachmentPickers(
