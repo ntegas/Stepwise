@@ -119,4 +119,70 @@ class StartTimerUseCaseTest {
             assertEquals(ExecutionStatus.IN_PROGRESS, session.status)
             assertEquals("client-1", session.clientEventId) // preserved, not regenerated
         }
+
+    @Test
+    fun `starting a Timer never overwrites an already-completed same-day Session`() =
+        runTest {
+            // DEV-026 review regression (CRITICAL, logic + user-flow reviewers): the first draft
+            // only special-cased an existing IN_PROGRESS row, so a live DONE/PARTIAL/etc Session
+            // (e.g. from Manual Entry) silently flipped back to IN_PROGRESS, discarding its
+            // status - and then CancelTimerUseCase's own IN_PROGRESS-only guard was trivially
+            // satisfied, letting Start-then-Cancel tombstone an already-completed Session.
+            seedActivity()
+            val sessionId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, ACTIVITY_ID.value, TODAY)
+            sessionRepository.upsertSessionWithMetricValues(
+                Session(
+                    id = sessionId,
+                    userId = USER,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = ACTIVITY_ID.value,
+                    date = TODAY,
+                    status = ExecutionStatus.DONE,
+                    clientEventId = "client-1",
+                    notes = null,
+                    sync = SyncMetadata(updatedAt = NOW, version = 2, deletedAt = null),
+                ),
+                emptyList(),
+            )
+
+            val result = useCase.execute(USER, ACTIVITY_ID, TimeZone.UTC)
+
+            assertTrue(result is AppResult.Failure)
+            val stored = requireNotNull((sessionRepository.getById(sessionId) as AppResult.Success).value)
+            assertEquals(ExecutionStatus.DONE, stored.status) // untouched, not silently flipped
+        }
+
+    @Test
+    fun `starting a Timer resumes one already running from a previous day, not a second one`() =
+        runTest {
+            // DEV-026 review regression (HIGH, logic reviewer): ARCHITECTURE.md §19.8's own
+            // invariant ("if an in-progress Session already exists for that Activity, it's
+            // resumed... rather than a second one created") has no "today" qualifier, but the
+            // first draft only ever checked today's own deterministic id.
+            seedActivity()
+            val yesterday = LocalDate(2026, 11, 14)
+            val yesterdaySessionId =
+                SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, ACTIVITY_ID.value, yesterday)
+            sessionRepository.upsertSessionWithMetricValues(
+                Session(
+                    id = yesterdaySessionId,
+                    userId = USER,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = ACTIVITY_ID.value,
+                    date = yesterday,
+                    status = ExecutionStatus.IN_PROGRESS,
+                    clientEventId = "client-1",
+                    notes = null,
+                    startedAt = NOW,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                ),
+                emptyList(),
+            )
+
+            val result = useCase.execute(USER, ACTIVITY_ID, TimeZone.UTC)
+
+            val session = (result as AppResult.Success).value
+            assertEquals(yesterdaySessionId, session.id) // the leftover run, not a fresh today's row
+            assertEquals(1, sessionRepository.sessionCount)
+        }
 }

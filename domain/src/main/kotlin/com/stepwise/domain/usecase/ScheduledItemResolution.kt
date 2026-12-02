@@ -87,5 +87,17 @@ private fun isScheduledItemCompleted(
     sessionsById: Map<SessionId, Session>,
 ): Boolean {
     val session = sessionId?.let { sessionsById[it] }
-    return skipped || (session != null && session.status != ExecutionStatus.IN_PROGRESS)
+    return skipped || isOneOffSessionCompleted(session)
 }
+
+/**
+ * The one-off (non-recurring) counterpart to [isScheduledItemCompleted] above - shared between
+ * [GetTodayAgendaUseCase.buildOneOffTaskItems] and [GetPlanRangeUseCase.buildOneOffTaskItems]
+ * rather than duplicated, after DEV-026 review (logic reviewer, HIGH) found the IN_PROGRESS
+ * exclusion fixed in the former but missed in the latter - the exact "one Calculation Engine,
+ * no duplicated formula" violation `DEVELOPMENT_PROTOCOL.md` warns against. `session != null`
+ * alone ("a Session was ever recorded") is not "nothing left to do" once a Session can be
+ * IN_PROGRESS - a currently-running Timer must not read as completed.
+ */
+internal fun isOneOffSessionCompleted(session: Session?): Boolean =
+    session != null && session.status != ExecutionStatus.IN_PROGRESS

@@ -232,7 +232,7 @@ class GetTodayAgendaUseCase(
                     title = task.title,
                     date = date,
                     time = task.time,
-                    isCompleted = session != null && session.status != ExecutionStatus.IN_PROGRESS,
+                    isCompleted = isOneOffSessionCompleted(session),
                     goalImpactScore = task.goalImpactScore,
                     recurrenceRuleId = null,
                     occurrenceDate = null,

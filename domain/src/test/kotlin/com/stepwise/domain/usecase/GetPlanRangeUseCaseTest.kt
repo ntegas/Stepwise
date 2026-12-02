@@ -2,10 +2,13 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -90,6 +93,34 @@ class GetPlanRangeUseCaseTest {
             assertEquals(1, day.items.size)
             assertEquals(TodayItemKind.TASK, day.items.single().kind)
             assertTrue(result.days.filter { it.date != LocalDate(2026, 11, 18) }.all { it.items.isEmpty() })
+        }
+
+    @Test
+    fun `a one-off Task with an IN_PROGRESS Session is not completed`() =
+        runTest {
+            // DEV-026 review regression (HIGH, logic reviewer): the identical fix made to
+            // GetTodayAgendaUseCase.buildOneOffTaskItems for the same bug was missed here.
+            val date = LocalDate(2026, 11, 18)
+            taskRepository.seed(task("task-1", date = date))
+            sessionRepository.upsertSessionWithMetricValues(
+                Session(
+                    id = SessionIdentity.deterministicId(ExecutableKind.TASK, "task-1", date),
+                    userId = OWNER,
+                    sourceType = ExecutableKind.TASK,
+                    sourceId = "task-1",
+                    date = date,
+                    status = ExecutionStatus.IN_PROGRESS,
+                    clientEventId = "event-task-1",
+                    notes = null,
+                    sync = SYNC,
+                ),
+                emptyList(),
+            )
+
+            val result = plan()
+
+            val day = result.days.single { it.date == date }
+            assertEquals(false, day.items.single().isCompleted)
         }
 
     @Test

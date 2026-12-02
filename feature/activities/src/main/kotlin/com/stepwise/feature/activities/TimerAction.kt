@@ -14,7 +14,12 @@ sealed interface TimerAction {
 
     data object Resume : TimerAction
 
-    /** Freezes elapsed time and enters Review (UI-only - reuses [Pause]'s own mechanism). */
+    /**
+     * Freezes elapsed time - domain-identical to [Pause] (both call `PauseTimerUseCase`,
+     * `ADR-018`); kept as its own action only to let "I'm pausing briefly" and "I'm done, let
+     * me wrap up" read differently to the user, since the resulting controls are the same
+     * either way (DEV-026 review, design + user-flow reviewers).
+     */
     data object Stop : TimerAction
 
     data object Save : TimerAction

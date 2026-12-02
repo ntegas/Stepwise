@@ -400,12 +400,52 @@ class ActivityDetailViewModel
         fun onTimerAction(action: TimerAction) {
             when (action) {
                 TimerAction.Start -> startTimer()
-                TimerAction.Pause -> pauseTimer()
+                // Both freeze elapsed time via the same PauseTimerUseCase call (ADR-018) - once
+                // paused, Save/Resume/Cancel are offered identically regardless of which button
+                // got there (DEV-026 review, design + user-flow reviewers), so there is no longer
+                // a distinct "Stop" behavior to keep separate from Pause.
+                TimerAction.Pause, TimerAction.Stop -> pauseTimer()
                 TimerAction.Resume -> resumeTimer()
-                TimerAction.Stop -> stopToReview()
-                TimerAction.Save -> saveTimer()
-                TimerAction.Cancel -> cancelTimer()
+                TimerAction.Save -> onSaveRequested()
+                TimerAction.Cancel -> updateContent { it.copy(timerCancelConfirmVisible = true) }
             }
+        }
+
+        fun onCancelTimerDialogDismissed() {
+            updateContent { it.copy(timerCancelConfirmVisible = false) }
+        }
+
+        fun onConfirmCancelTimer() {
+            updateContent { it.copy(timerCancelConfirmVisible = false) }
+            cancelTimer()
+        }
+
+        /**
+         * Save silently discards the elapsed time (no `StopTimerCommand.durationMetricId` entry
+         * gets written) whenever no linked Goal metric is `duration_minutes`
+         * ([durationMetricIdFor]) - DEV-026 review (user-flow reviewer, CRITICAL; design
+         * reviewer, HIGH): the first draft went straight to [saveTimer] in that case, so a user
+         * could run a Timer for real elapsed time and tap Save believing it was logged, only for
+         * nothing to actually be recorded, with no warning either way. Routed through the same
+         * [ActivityDetailUiState.Content.timerSaveWarningVisible] confirm-dialog pattern
+         * [TimerAction.Cancel] already uses, rather than silently proceeding.
+         */
+        private fun onSaveRequested() {
+            val content = _state.value as? ActivityDetailUiState.Content ?: return
+            if (durationMetricIdFor(content) == null) {
+                updateContent { it.copy(timerSaveWarningVisible = true) }
+            } else {
+                saveTimer()
+            }
+        }
+
+        fun onSaveTimerWarningDismissed() {
+            updateContent { it.copy(timerSaveWarningVisible = false) }
+        }
+
+        fun onConfirmSaveTimerWarning() {
+            updateContent { it.copy(timerSaveWarningVisible = false) }
+            saveTimer()
         }
 
         private fun startTimer() {
@@ -419,6 +459,7 @@ class ActivityDetailViewModel
 
         private fun pauseTimer() {
             val sessionId = activeTimerSessionId() ?: return
+            updateContent { it.copy(timerError = false) }
             viewModelScope.launch {
                 val userId = currentUserId ?: return@launch
                 if (pauseTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
@@ -429,23 +470,11 @@ class ActivityDetailViewModel
 
         private fun resumeTimer() {
             val sessionId = activeTimerSessionId() ?: return
-            updateContent { it.copy(timerReviewing = false) }
+            updateContent { it.copy(timerError = false) }
             viewModelScope.launch {
                 val userId = currentUserId ?: return@launch
                 if (resumeTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
                     updateContent { it.copy(timerError = true) }
-                }
-            }
-        }
-
-        /** Freezes elapsed time (reuses [PauseTimerUseCase]) and enters Review - `ADR-018`. */
-        private fun stopToReview() {
-            val sessionId = activeTimerSessionId() ?: return
-            updateContent { it.copy(timerReviewing = true) }
-            viewModelScope.launch {
-                val userId = currentUserId ?: return@launch
-                if (pauseTimerUseCase.execute(userId, sessionId) is AppResult.Failure) {
-                    updateContent { it.copy(timerError = true, timerReviewing = false) }
                 }
             }
         }
@@ -463,7 +492,7 @@ class ActivityDetailViewModel
                         durationMetricId = durationMetricIdFor(content),
                     )
                 when (stopTimerUseCase.execute(command)) {
-                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false, timerReviewing = false) }
+                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false) }
                     is AppResult.Failure -> updateContent { it.copy(timerSubmitting = false, timerError = true) }
                 }
             }
@@ -475,7 +504,7 @@ class ActivityDetailViewModel
             viewModelScope.launch {
                 val userId = currentUserId ?: return@launch
                 when (cancelTimerUseCase.execute(userId, sessionId)) {
-                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false, timerReviewing = false) }
+                    is AppResult.Success -> updateContent { it.copy(timerSubmitting = false) }
                     is AppResult.Failure -> updateContent { it.copy(timerSubmitting = false, timerError = true) }
                 }
             }

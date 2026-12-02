@@ -166,4 +166,22 @@ class StopTimerUseCaseTest {
 
             assertTrue(result is AppResult.Failure)
         }
+
+    @Test
+    fun `retrying Stop on an already-finalized Session returns it as success, not an error`() =
+        runTest {
+            // DEV-026 review regression (logic reviewer, MEDIUM): a client retry after a dropped
+            // response (first Stop succeeded, the reply never reached the client) must not surface
+            // "Timer is not running" for a Save that, in fact, already went through.
+            seedRunningSession()
+            val first = useCase.execute(stopCommand())
+            val finalized = (first as AppResult.Success).value
+
+            val retry = useCase.execute(stopCommand())
+
+            val session = (retry as AppResult.Success).value
+            assertEquals(finalized.id, session.id)
+            assertEquals(ExecutionStatus.DONE, session.status)
+            assertEquals(1, sessionRepository.sessionCount) // still the one row - no re-finalization
+        }
 }

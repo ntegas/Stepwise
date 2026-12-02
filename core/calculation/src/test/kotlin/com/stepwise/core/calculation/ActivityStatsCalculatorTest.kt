@@ -34,6 +34,22 @@ class ActivityStatsCalculatorTest {
     }
 
     @Test
+    fun `sessionCount excludes IN_PROGRESS sessions`() {
+        // DEV-026 review regression (architecture reviewer, MEDIUM): a still-running Timer
+        // (IN_PROGRESS Session) must not count as a session yet, matching executionRate's own
+        // denominator exclusion for IN_PROGRESS.
+        val currentPeriod =
+            listOf(
+                ActivityStatsSessionInput(ExecutionStatus.DONE, plannedValue = null, actualValue = null),
+                ActivityStatsSessionInput(ExecutionStatus.IN_PROGRESS, plannedValue = null, actualValue = null),
+            )
+
+        val stats = activityStats(currentPeriod, previousPeriod = emptyList())
+
+        assertEquals(1, stats.sessionCount)
+    }
+
+    @Test
     fun `executionRate delegates to the shared Execution Rate formula`() {
         val currentPeriod =
             listOf(

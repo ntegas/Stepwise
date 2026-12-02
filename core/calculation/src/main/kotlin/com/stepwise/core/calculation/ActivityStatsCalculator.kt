@@ -31,11 +31,22 @@ data class ActivityStats(
 /**
  * [currentPeriod]/[previousPeriod] are both already filtered to one source and their own
  * [PeriodRange] by the caller (`:domain`'s `GetActivityStatsUseCase`) - this function only
- * aggregates, never queries. `CANCELLED` Sessions are excluded from [ActivityStats.sessionCount]
- * (matching [executionRate]'s own denominator rule) but are NOT excluded from plannedTotal/
- * actualTotal - CALCULATION_ENGINE.md's "Activity/Habit/Task period statistics" only says to
- * exclude CANCELLED from the count, and a cancelled Session can still carry a `plannedValue` set
- * before it was cancelled, which the totals correctly still sum.
+ * aggregates, never queries. `CANCELLED`/`IN_PROGRESS` Sessions are excluded from
+ * [ActivityStats.sessionCount] (matching [executionRate]'s own denominator rule - see
+ * [ExecutionRateInput]'s own exclusion set) but are NOT excluded from plannedTotal/actualTotal -
+ * CALCULATION_ENGINE.md's "Activity/Habit/Task period statistics" only says to exclude them from
+ * the count, and e.g. a cancelled Session can still carry a `plannedValue` set before it was
+ * cancelled, which the totals correctly still sum.
+ *
+ * **`IN_PROGRESS` exclusion added at DEV-026 review (architecture reviewer, MEDIUM)**: this
+ * function's own `sessionCount` only ever excluded `CANCELLED` before a real `IN_PROGRESS`
+ * Session could exist (Timer, DEV-026) - a still-running, unfinished Timer attempt was counted
+ * in a period's displayed session total the moment one was started, the same "an unfinished
+ * attempt isn't yet a fact to count" gap [GetTodayAgendaUseCase]'s own `isCompleted` fix closed
+ * for a different read model. **`RESCHEDULED` is not excluded here even though it's also part of
+ * [executionRate]'s denominator exclusion set** - that mismatch predates this task (DEV-010/017),
+ * is not something DEV-026 exposes or worsens, and is left as disclosed `/PROJECT_STATE.md`
+ * VERIFICATION DEBT rather than silently expanded into here.
  */
 fun activityStats(
     currentPeriod: List<ActivityStatsSessionInput>,
@@ -43,10 +54,11 @@ fun activityStats(
 ): ActivityStats {
     val currentRate = executionRate(currentPeriod.map { it.toExecutionRateInput() })
     val previousRate = executionRate(previousPeriod.map { it.toExecutionRateInput() })
+    val excludedFromCount = setOf(ExecutionStatus.CANCELLED, ExecutionStatus.IN_PROGRESS)
     return ActivityStats(
         plannedTotal = currentPeriod.sumOf { it.plannedValue ?: 0.0 },
         actualTotal = currentPeriod.sumOf { it.actualValue ?: 0.0 },
-        sessionCount = currentPeriod.count { it.status != ExecutionStatus.CANCELLED },
+        sessionCount = currentPeriod.count { it.status !in excludedFromCount },
         executionRate = currentRate,
         trend = if (currentRate == null || previousRate == null) null else currentRate - previousRate,
     )

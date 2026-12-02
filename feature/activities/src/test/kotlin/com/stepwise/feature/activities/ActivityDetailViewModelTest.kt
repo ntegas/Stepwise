@@ -60,6 +60,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -410,11 +412,10 @@ class ActivityDetailViewModelTest {
             val state = vm.state.value
             check(state is ActivityDetailUiState.Content)
             assertEquals(ACTIVITY_ID.value, state.activeTimer?.sourceId)
-            assertEquals(false, state.timerReviewing)
         }
 
     @Test
-    fun `Stop freezes elapsed time and enters Review, without creating a completed Session`() =
+    fun `Stop freezes elapsed time, without creating a completed Session`() =
         runTest {
             activityRepository.seed(activity())
             val vm = viewModel()
@@ -424,13 +425,12 @@ class ActivityDetailViewModelTest {
 
             val state = vm.state.value
             check(state is ActivityDetailUiState.Content)
-            assertTrue(state.timerReviewing)
             assertTrue(state.activeTimer?.isPaused == true)
             assertEquals(1, sessionRepository.sessionCount) // still the one IN_PROGRESS row - no Save yet
         }
 
     @Test
-    fun `Resume from Review clears the reviewing label and un-pauses the Timer`() =
+    fun `Resume un-pauses the Timer after Stop`() =
         runTest {
             activityRepository.seed(activity())
             val vm = viewModel()
@@ -441,7 +441,6 @@ class ActivityDetailViewModelTest {
 
             val state = vm.state.value
             check(state is ActivityDetailUiState.Content)
-            assertEquals(false, state.timerReviewing)
             assertEquals(false, state.activeTimer?.isPaused)
         }
 
@@ -475,8 +474,11 @@ class ActivityDetailViewModelTest {
         }
 
     @Test
-    fun `Cancel discards the running Timer, creating no completed Session`() =
+    fun `Cancel opens a confirm dialog instead of discarding the Timer immediately`() =
         runTest {
+            // DEV-026 review regression (design + user-flow reviewers, HIGH): Cancel discards
+            // real elapsed time irreversibly, so it must be confirmed before acting, not fired on
+            // the first tap.
             activityRepository.seed(activity())
             val vm = viewModel()
             vm.onTimerAction(TimerAction.Start)
@@ -485,8 +487,123 @@ class ActivityDetailViewModelTest {
 
             val state = vm.state.value
             check(state is ActivityDetailUiState.Content)
+            assertTrue(state.timerCancelConfirmVisible)
+            assertEquals(true, state.activeTimer?.sessionId != null) // still running - not yet discarded
+        }
+
+    @Test
+    fun `confirming the Cancel dialog discards the running Timer, creating no completed Session`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Cancel)
+
+            vm.onConfirmCancelTimer()
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
             assertNull(state.activeTimer)
+            assertFalse(state.timerCancelConfirmVisible)
             val sessions = sessionRepository.observeForSource(ExecutableKind.ACTIVITY, ACTIVITY_ID.value).first()
             assertTrue(sessions.isEmpty()) // tombstoned, not just hidden
+        }
+
+    @Test
+    fun `dismissing the Cancel dialog leaves the Timer running`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Cancel)
+
+            vm.onCancelTimerDialogDismissed()
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertFalse(state.timerCancelConfirmVisible)
+            assertNotNull(state.activeTimer)
+        }
+
+    @Test
+    fun `Save without a linked duration metric warns before discarding the elapsed time`() =
+        runTest {
+            // DEV-026 review regression (user-flow reviewer, CRITICAL; design reviewer, HIGH): no
+            // duration_minutes metric is linked to any Goal here, so Save would silently discard
+            // the elapsed time - it must warn first instead of saving immediately.
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+
+            vm.onTimerAction(TimerAction.Save)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertTrue(state.timerSaveWarningVisible)
+            assertNotNull(state.activeTimer) // not yet saved
+        }
+
+    @Test
+    fun `confirming the Save warning finalizes the Timer anyway`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+            vm.onTimerAction(TimerAction.Save)
+
+            vm.onConfirmSaveTimerWarning()
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertFalse(state.timerSaveWarningVisible)
+            assertNull(state.activeTimer)
+            val sessions = sessionRepository.observeForSource(ExecutableKind.ACTIVITY, ACTIVITY_ID.value).first()
+            assertEquals(ExecutionStatus.DONE, sessions.single().status)
+        }
+
+    @Test
+    fun `dismissing the Save warning leaves the Timer paused and unsaved`() =
+        runTest {
+            activityRepository.seed(activity())
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+            vm.onTimerAction(TimerAction.Save)
+
+            vm.onSaveTimerWarningDismissed()
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertFalse(state.timerSaveWarningVisible)
+            assertNotNull(state.activeTimer)
+        }
+
+    @Test
+    fun `Save with a linked duration metric skips the warning and saves immediately`() =
+        runTest {
+            activityRepository.seed(activity())
+            metricRepository.seed(DURATION_METRIC)
+            goalRepository.seed(goal())
+            linkActivityToGoalUseCase.execute(
+                LinkActivityToGoalCommand(
+                    userId = OWNER,
+                    sourceType = ProgressSourceKind.ACTIVITY,
+                    sourceId = ACTIVITY_ID.value,
+                    goalId = GOAL_ID,
+                    metricId = DURATION_METRIC.id,
+                ),
+            )
+            val vm = viewModel()
+            vm.onTimerAction(TimerAction.Start)
+            vm.onTimerAction(TimerAction.Stop)
+
+            vm.onTimerAction(TimerAction.Save)
+
+            val state = vm.state.value
+            check(state is ActivityDetailUiState.Content)
+            assertFalse(state.timerSaveWarningVisible)
+            assertNull(state.activeTimer) // already saved, no warning in the way
         }
 }

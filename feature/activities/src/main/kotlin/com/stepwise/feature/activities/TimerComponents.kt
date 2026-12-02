@@ -35,7 +35,6 @@ private const val TICK_INTERVAL_MS = 1_000L
 @Composable
 internal fun TimerSection(
     activeTimer: ActiveTimer?,
-    reviewing: Boolean,
     isSubmitting: Boolean,
     hasError: Boolean,
     onAction: (TimerAction) -> Unit,
@@ -52,11 +51,13 @@ internal fun TimerSection(
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     } else {
-        TimerRunningControls(activeTimer, reviewing, isSubmitting, onAction)
+        TimerRunningControls(activeTimer, isSubmitting, onAction)
     }
     if (hasError) {
+        // Reuses this screen's own generic action-failure string (DEV-026 review, design
+        // reviewer, LOW) rather than a byte-identical Timer-specific duplicate.
         Text(
-            text = stringResource(R.string.timer_error_generic),
+            text = stringResource(R.string.activity_detail_action_error),
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
@@ -66,7 +67,6 @@ internal fun TimerSection(
 @Composable
 private fun TimerRunningControls(
     activeTimer: ActiveTimer,
-    reviewing: Boolean,
     isSubmitting: Boolean,
     onAction: (TimerAction) -> Unit,
 ) {
@@ -80,13 +80,17 @@ private fun TimerRunningControls(
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         modifier = Modifier.padding(top = StepwiseSpacing.small),
     ) {
-        when {
-            reviewing ->
-                TimerReviewButtons(isSubmitting, onAction)
-            activeTimer.isPaused ->
-                TimerPausedButtons(isSubmitting, onAction)
-            else ->
-                TimerActiveButtons(onAction)
+        if (activeTimer.isPaused) {
+            // Paused (via Pause or via Stop-before-Review, ADR-018) always offers Save - DEV-026
+            // review (design reviewer, MEDIUM; user-flow reviewer, HIGH): a paused Timer backed
+            // by the exact same domain state (pausedAt != null) regardless of `reviewing`
+            // previously only showed Resume/Cancel outside Review, forcing an unnecessary
+            // Resume-then-Stop detour, and a Timer reopened paused after a process death during
+            // Review had no way to reach Save at all - contradicting this screen's own stated
+            // guarantee that Resume/Save/Cancel stay available (ActivityDetailUiState.kt's KDoc).
+            TimerPausedButtons(isSubmitting, onAction)
+        } else {
+            TimerActiveButtons(onAction)
         }
     }
 }
@@ -99,23 +103,6 @@ private fun TimerActiveButtons(onAction: (TimerAction) -> Unit) {
 
 @Composable
 private fun TimerPausedButtons(
-    isSubmitting: Boolean,
-    onAction: (TimerAction) -> Unit,
-) {
-    StepwiseButton(
-        text = stringResource(R.string.timer_resume),
-        onClick = { onAction(TimerAction.Resume) },
-        enabled = !isSubmitting,
-    )
-    StepwiseTextButton(
-        text = stringResource(R.string.timer_cancel),
-        onClick = { onAction(TimerAction.Cancel) },
-        enabled = !isSubmitting,
-    )
-}
-
-@Composable
-private fun TimerReviewButtons(
     isSubmitting: Boolean,
     onAction: (TimerAction) -> Unit,
 ) {

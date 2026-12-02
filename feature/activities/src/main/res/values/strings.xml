@@ -65,7 +65,11 @@
     <string name="timer_stop">Stop</string>
     <string name="timer_save">Save</string>
     <string name="timer_cancel">Cancel</string>
-    <string name="timer_error_generic">Something went wrong — please try again.</string>
+    <string name="timer_cancel_confirm_title">Discard this Timer?</string>
+    <string name="timer_cancel_confirm_message">The elapsed time for this session will be discarded and not saved.</string>
+    <string name="timer_save_warning_title">Save without recording time?</string>
+    <string name="timer_save_warning_message">This Activity has no duration metric linked to a Goal, so the elapsed time will not be saved anywhere. The session will still be logged as done.</string>
+    <string name="timer_save_warning_confirm">Save anyway</string>
 
     <string name="execution_status_done">Done</string>
     <string name="execution_status_partial">Partial</string>

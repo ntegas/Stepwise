@@ -34,9 +34,6 @@ internal fun activityDetailStateFrom(
                 metrics = metrics,
                 sessions = sessions,
                 activeTimer = loaded.activeTimer,
-                // No active Timer to review any more (stopped/cancelled elsewhere) - a stale
-                // "reviewing" label would otherwise survive with nothing left to Save or Cancel.
-                timerReviewing = loaded.activeTimer != null && current.timerReviewing,
             )
         else ->
             ActivityDetailUiState.Content(

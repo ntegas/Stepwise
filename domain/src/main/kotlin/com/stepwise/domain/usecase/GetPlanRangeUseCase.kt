@@ -126,6 +126,14 @@ class GetPlanRangeUseCase(
         }
     }
 
+    /**
+     * [isOneOffSessionCompleted] is shared with [GetTodayAgendaUseCase.buildOneOffTaskItems]'s
+     * own identical helper (DEV-026 review, logic reviewer, HIGH) - the first draft here still
+     * read `isCompleted = session != null`, missing the exact IN_PROGRESS-Timer fix
+     * [GetTodayAgendaUseCase] got in the same task, even though Timer (Activity-only) can't
+     * reach this one-off-*Task* path today - a general [com.stepwise.core.model.ExecutionStatus]
+     * fix left half-applied, not a Timer-specific one.
+     */
     private fun buildOneOffTaskItems(
         range: ClosedRange<LocalDate>,
         tasksWithoutRule: List<Task>,
@@ -142,7 +150,7 @@ class GetPlanRangeUseCase(
                 title = task.title,
                 date = date,
                 time = task.time,
-                isCompleted = session != null,
+                isCompleted = isOneOffSessionCompleted(session),
                 goalImpactScore = task.goalImpactScore,
                 recurrenceRuleId = null,
                 occurrenceDate = null,

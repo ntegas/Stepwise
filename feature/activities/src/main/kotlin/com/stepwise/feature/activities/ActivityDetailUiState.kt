@@ -42,14 +42,24 @@ sealed interface ActivityDetailUiState {
         val unlinkConfirmLinkId: GoalActivityLinkId? = null,
         val editSessionDialog: EditSessionDialogState? = null,
         val deleteConfirmSessionId: SessionId? = null,
-        // Timer (DEV-026, ADR-012/ADR-018). timerReviewing is UI-only - true once "Stop" is
-        // tapped, showing Save/Cancel instead of Pause; it is not a persisted domain field
-        // (ADR-018: Stop reuses the Pause mechanism rather than adding a third timestamp), so a
-        // process death during Review loses only this label, not the Timer's own elapsed time -
-        // it reopens as a plain paused Timer with Resume/Save/Cancel all still available.
+        // Timer (DEV-026, ADR-012/ADR-018). Pause and Stop both freeze elapsed time via the
+        // same domain mechanism (pausedAt != null) - whichever button got here, a paused Timer
+        // always offers Resume/Save/Cancel (DEV-026 review, design + user-flow reviewers: an
+        // earlier draft distinguished "paused" from "reviewing" with a separate UI-only flag,
+        // which left a paused Timer reopened after a process death with no way to reach Save
+        // without an unnecessary Resume-then-Stop detour - removed rather than patched, since
+        // the two states were never actually distinguishable from the domain's own perspective).
         val activeTimer: ActiveTimer? = null,
-        val timerReviewing: Boolean = false,
         val timerSubmitting: Boolean = false,
         val timerError: Boolean = false,
+        // Cancel discards real elapsed time irreversibly - confirmed before acting, the same
+        // ConfirmActionDialog pattern Unlink/Delete-Session already use on this screen (DEV-018
+        // review, HIGH; DEV-026 review, design + user-flow reviewers, HIGH: the first draft fired
+        // Cancel immediately on tap, with no confirmation and no undo).
+        val timerCancelConfirmVisible: Boolean = false,
+        // Save silently discards elapsed time whenever no linked Goal metric is
+        // `duration_minutes` - confirmed before acting rather than losing it unannounced
+        // (DEV-026 review, user-flow reviewer CRITICAL + design reviewer HIGH).
+        val timerSaveWarningVisible: Boolean = false,
     ) : ActivityDetailUiState
 }

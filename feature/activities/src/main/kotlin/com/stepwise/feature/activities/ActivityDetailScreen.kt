@@ -92,6 +92,10 @@ fun ActivityDetailRoute(
             onDeleteSessionDialogDismissed = viewModel::onDeleteSessionDialogDismissed,
             onConfirmDeleteSession = viewModel::onConfirmDeleteSession,
             onTimerAction = viewModel::onTimerAction,
+            onCancelTimerDialogDismissed = viewModel::onCancelTimerDialogDismissed,
+            onConfirmCancelTimer = viewModel::onConfirmCancelTimer,
+            onSaveTimerWarningDismissed = viewModel::onSaveTimerWarningDismissed,
+            onConfirmSaveTimerWarning = viewModel::onConfirmSaveTimerWarning,
         )
     }
 }
@@ -124,6 +128,10 @@ private fun ActivityDetailContent(
     onDeleteSessionDialogDismissed: () -> Unit,
     onConfirmDeleteSession: () -> Unit,
     onTimerAction: (TimerAction) -> Unit,
+    onCancelTimerDialogDismissed: () -> Unit,
+    onConfirmCancelTimer: () -> Unit,
+    onSaveTimerWarningDismissed: () -> Unit,
+    onConfirmSaveTimerWarning: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -162,6 +170,10 @@ private fun ActivityDetailContent(
                 onDeleteSessionDialogDismissed = onDeleteSessionDialogDismissed,
                 onConfirmDeleteSession = onConfirmDeleteSession,
                 onTimerAction = onTimerAction,
+                onCancelTimerDialogDismissed = onCancelTimerDialogDismissed,
+                onConfirmCancelTimer = onConfirmCancelTimer,
+                onSaveTimerWarningDismissed = onSaveTimerWarningDismissed,
+                onConfirmSaveTimerWarning = onConfirmSaveTimerWarning,
             )
         }
     }
@@ -197,6 +209,10 @@ private fun ActivityDetailContentBody(
     onDeleteSessionDialogDismissed: () -> Unit,
     onConfirmDeleteSession: () -> Unit,
     onTimerAction: (TimerAction) -> Unit,
+    onCancelTimerDialogDismissed: () -> Unit,
+    onConfirmCancelTimer: () -> Unit,
+    onSaveTimerWarningDismissed: () -> Unit,
+    onConfirmSaveTimerWarning: () -> Unit,
 ) {
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
@@ -209,7 +225,6 @@ private fun ActivityDetailContentBody(
         }
         TimerSection(
             activeTimer = state.activeTimer,
-            reviewing = state.timerReviewing,
             isSubmitting = state.timerSubmitting,
             hasError = state.timerError,
             onAction = onTimerAction,
@@ -246,6 +261,10 @@ private fun ActivityDetailContentBody(
         onEditSessionDialogDismissed = onEditSessionDialogDismissed,
         onConfirmDeleteSession = onConfirmDeleteSession,
         onDeleteSessionDialogDismissed = onDeleteSessionDialogDismissed,
+        onCancelTimerDialogDismissed = onCancelTimerDialogDismissed,
+        onConfirmCancelTimer = onConfirmCancelTimer,
+        onSaveTimerWarningDismissed = onSaveTimerWarningDismissed,
+        onConfirmSaveTimerWarning = onConfirmSaveTimerWarning,
     )
 }
 
@@ -269,6 +288,10 @@ private fun ActivityDetailDialogs(
     onEditSessionDialogDismissed: () -> Unit,
     onConfirmDeleteSession: () -> Unit,
     onDeleteSessionDialogDismissed: () -> Unit,
+    onCancelTimerDialogDismissed: () -> Unit,
+    onConfirmCancelTimer: () -> Unit,
+    onSaveTimerWarningDismissed: () -> Unit,
+    onConfirmSaveTimerWarning: () -> Unit,
 ) {
     if (state.linkGoalDialogVisible) {
         LinkGoalDialog(
@@ -317,6 +340,24 @@ private fun ActivityDetailDialogs(
             confirmLabel = stringResource(R.string.session_delete_action),
             onConfirm = onConfirmDeleteSession,
             onDismiss = onDeleteSessionDialogDismissed,
+        )
+    }
+    if (state.timerCancelConfirmVisible) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.timer_cancel_confirm_title),
+            message = stringResource(R.string.timer_cancel_confirm_message),
+            confirmLabel = stringResource(R.string.timer_cancel),
+            onConfirm = onConfirmCancelTimer,
+            onDismiss = onCancelTimerDialogDismissed,
+        )
+    }
+    if (state.timerSaveWarningVisible) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.timer_save_warning_title),
+            message = stringResource(R.string.timer_save_warning_message),
+            confirmLabel = stringResource(R.string.timer_save_warning_confirm),
+            onConfirm = onConfirmSaveTimerWarning,
+            onDismiss = onSaveTimerWarningDismissed,
         )
     }
 }
