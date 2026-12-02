@@ -3,6 +3,7 @@ package com.stepwise.app.di
 import com.stepwise.core.database.MetricDao
 import com.stepwise.core.database.MilestoneDao
 import com.stepwise.core.database.ProjectDao
+import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.VisionDao
 import dagger.Module
@@ -31,4 +32,7 @@ object DatabaseDaoModule {
 
     @Provides
     fun provideVisionDao(database: StepwiseDatabase): VisionDao = database.visionDao()
+
+    @Provides
+    fun provideReminderDao(database: StepwiseDatabase): ReminderDao = database.reminderDao()
 }
