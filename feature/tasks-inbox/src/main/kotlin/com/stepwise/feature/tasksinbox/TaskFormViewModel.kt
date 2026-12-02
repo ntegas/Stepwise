@@ -213,8 +213,7 @@ class TaskFormViewModel
                         time = validated.time,
                         priority = validated.priority,
                     ),
-                )
-                .andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
+                ).andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
 
         private suspend fun attachReminderIfRequested(
             task: Task,
@@ -234,8 +233,7 @@ class TaskFormViewModel
                         minutesBefore = minutesBefore,
                         timeZone = TimeZone.currentSystemDefault(),
                     ),
-                )
-                .andThen { reminder ->
+                ).andThen { reminder ->
                     editTaskUseCase.execute(
                         EditTaskCommand(userId = userId, taskId = task.id, reminderId = reminder.id),
                     )
@@ -295,8 +293,7 @@ class TaskFormViewModel
                                 timeZone = TimeZone.currentSystemDefault(),
                                 existingReminderId = current.reminderId,
                             ),
-                        )
-                        .map { reminder -> ReminderEditOutcome(reminderId = reminder.id, clear = false) }
+                        ).map { reminder -> ReminderEditOutcome(reminderId = reminder.id, clear = false) }
                 current.reminderId != null ->
                     cancelReminderUseCase
                         .execute(userId, current.reminderId)
