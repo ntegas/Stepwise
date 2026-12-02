@@ -67,7 +67,8 @@ class ReminderNotifier
         ) {
             if (!hasNotificationPermission()) return
             val notification =
-                NotificationCompat.Builder(context, NotificationChannels.channelFor(ownerType))
+                NotificationCompat
+                    .Builder(context, NotificationChannels.channelFor(ownerType))
                     .setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle(title)
                     .setContentText(context.getString(R.string.reminder_notification_text))
