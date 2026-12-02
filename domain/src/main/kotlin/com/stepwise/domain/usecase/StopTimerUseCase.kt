@@ -77,10 +77,15 @@ class StopTimerUseCase(
         command: StopTimerCommand,
         elapsedMinutes: Double,
     ): List<MetricEntry> {
-        val durationMetricId = command.durationMetricId ?: return command.metricValues
-        if (command.metricValues.any { it.metricId == durationMetricId }) return command.metricValues
-        val durationEntry = MetricEntry(metricId = durationMetricId, plannedValue = null, actualValue = elapsedMinutes)
-        return command.metricValues + durationEntry
+        val durationMetricId = command.durationMetricId
+        val alreadyPresent = durationMetricId != null && command.metricValues.any { it.metricId == durationMetricId }
+        return if (durationMetricId == null || alreadyPresent) {
+            command.metricValues
+        } else {
+            val durationEntry =
+                MetricEntry(metricId = durationMetricId, plannedValue = null, actualValue = elapsedMinutes)
+            command.metricValues + durationEntry
+        }
     }
 }
 

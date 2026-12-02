@@ -54,12 +54,7 @@ internal suspend fun <T> resolveScheduledItems(
                 }
             val (title, impactScore) = describe(owner)
             occurrences.filter { it.displayDate in range }.forEach { occurrence ->
-                val sessionId = occurrence.sessionId
-                val session = sessionId?.let { sessionsById[it] }
-                // IN_PROGRESS is excluded, not just "a Session exists" - a running Timer
-                // (DEV-026) must not read as completed; see GetTodayAgendaUseCase's own KDoc
-                // for the matching one-off-Task fix and the full reasoning.
-                val completed = occurrence.skipped || (session != null && session.status != ExecutionStatus.IN_PROGRESS)
+                val completed = isScheduledItemCompleted(occurrence.skipped, occurrence.sessionId, sessionsById)
                 items +=
                     TodayItem(
                         kind = kind,
@@ -77,4 +72,21 @@ internal suspend fun <T> resolveScheduledItems(
         }
     }
     return AppResult.Success(items)
+}
+
+/**
+ * IN_PROGRESS is excluded, not just "a Session exists" - a running Timer (DEV-026) must not
+ * read as completed; see [GetTodayAgendaUseCase]'s own KDoc for the matching one-off-Task fix
+ * and the full reasoning. Extracted to a top-level function (rather than inline in
+ * [resolveScheduledItems]'s own already-nested loop) so detekt's `NestedBlockDepth` doesn't flag
+ * this file's deepest callback for a lambda that has nothing to do with the loop structure itself.
+ */
+private fun isScheduledItemCompleted(
+    skipped: Boolean,
+    sessionId: SessionId?,
+    sessionsById: Map<SessionId, Session>,
+): Boolean {
+    if (skipped) return true
+    val session = sessionId?.let { sessionsById[it] } ?: return false
+    return session.status != ExecutionStatus.IN_PROGRESS
 }

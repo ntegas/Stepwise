@@ -7,6 +7,7 @@ import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -43,8 +44,11 @@ class SessionSyncMapperTest {
         assertEquals("felt great", payload["notes"]?.jsonPrimitive?.content)
         assertNull(payload["version"]) // server-enforced, never sent by the client (0003_sync_engine.sql)
         assertNull(payload["updated_at"])
-        assertNull(payload["started_at"]?.jsonPrimitive?.content) // not a Timer session
-        assertNull(payload["paused_at"]?.jsonPrimitive?.content)
+        // put(key, String?) encodes a null String as JsonNull, not an absent key - JsonNull's own
+        // `.content` is the literal string "null", so comparing the element itself is the correct
+        // "not a Timer session" assertion, not jsonPrimitive?.content (which would be "null").
+        assertEquals(JsonNull, payload["started_at"])
+        assertEquals(JsonNull, payload["paused_at"])
     }
 
     @Test
