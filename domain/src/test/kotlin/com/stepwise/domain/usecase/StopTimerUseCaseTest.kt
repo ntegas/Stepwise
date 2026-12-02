@@ -29,6 +29,7 @@ import kotlin.time.Instant
 private val STARTED_AT = Instant.fromEpochMilliseconds(0)
 private val NOW = Instant.fromEpochMilliseconds(90 * 60 * 1000L) // 90 minutes after STARTED_AT
 private val USER = UserId("user-1")
+private val OTHER_USER = UserId("user-2")
 private val DATE = LocalDate(2026, 11, 15)
 
 // The real id StartTimerUseCase/CompleteOccurrenceUseCase both compute for this (sourceType,
@@ -150,6 +151,22 @@ class StopTimerUseCaseTest {
             val metricValue =
                 (sessionRepository.getMetricValuesForSession(session.id) as AppResult.Success).value.single()
             assertEquals(45.0, metricValue.actualValue) // the user's own correction, not the computed 90.0
+        }
+
+    @Test
+    fun `stopping another user's Timer fails`() =
+        runTest {
+            // DEV-026 review regression (security reviewer, MEDIUM): every sibling Timer Use
+            // Case has this test; Resume/Stop were missing it even though their own ownership
+            // check code was already correct.
+            seedRunningSession()
+
+            val result =
+                useCase.execute(
+                    StopTimerCommand(userId = OTHER_USER, sessionId = SESSION_ID, durationMetricId = DURATION_METRIC),
+                )
+
+            assertTrue(result is AppResult.Failure)
         }
 
     @Test

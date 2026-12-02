@@ -21,6 +21,7 @@ private val STARTED_AT = Instant.fromEpochMilliseconds(1_000_000)
 private val PAUSED_AT = Instant.fromEpochMilliseconds(1_500_000)
 private val NOW = Instant.fromEpochMilliseconds(2_000_000) // 500_000ms after PAUSED_AT
 private val USER = UserId("user-1")
+private val OTHER_USER = UserId("user-2")
 private val SESSION_ID = SessionId("session-1")
 
 class ResumeTimerUseCaseTest {
@@ -70,6 +71,19 @@ class ResumeTimerUseCaseTest {
             val session = (result as AppResult.Success).value
             assertEquals(STARTED_AT, session.startedAt)
             assertEquals(1, sessionRepository.upsertCallCount) // only the seed write above - a true no-op
+        }
+
+    @Test
+    fun `resuming another user's Timer fails`() =
+        runTest {
+            // DEV-026 review regression (security reviewer, MEDIUM): every sibling Timer Use
+            // Case has this test; Resume/Stop were missing it even though their own ownership
+            // check code was already correct.
+            sessionRepository.upsertSessionWithMetricValues(pausedSession(), emptyList())
+
+            val result = useCase.execute(OTHER_USER, SESSION_ID)
+
+            assertTrue(result is AppResult.Failure)
         }
 
     @Test
