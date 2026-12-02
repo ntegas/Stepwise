@@ -86,7 +86,6 @@ private fun isScheduledItemCompleted(
     sessionId: SessionId?,
     sessionsById: Map<SessionId, Session>,
 ): Boolean {
-    if (skipped) return true
-    val session = sessionId?.let { sessionsById[it] } ?: return false
-    return session.status != ExecutionStatus.IN_PROGRESS
+    val session = sessionId?.let { sessionsById[it] }
+    return skipped || (session != null && session.status != ExecutionStatus.IN_PROGRESS)
 }

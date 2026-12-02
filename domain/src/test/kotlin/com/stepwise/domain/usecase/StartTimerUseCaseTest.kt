@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.time.Instant
 
 private val TODAY = LocalDate(2026, 11, 15)
+
 // NOW must land on TODAY's own calendar date in UTC - clock.todayIn(UTC) is what
 // StartTimerUseCase actually computes "today" from (same gap GetTodayAgendaUseCaseTest's own
 // NOW/TODAY comment warns about).

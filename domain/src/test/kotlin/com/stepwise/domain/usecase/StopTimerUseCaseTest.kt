@@ -30,6 +30,7 @@ private val STARTED_AT = Instant.fromEpochMilliseconds(0)
 private val NOW = Instant.fromEpochMilliseconds(90 * 60 * 1000L) // 90 minutes after STARTED_AT
 private val USER = UserId("user-1")
 private val DATE = LocalDate(2026, 11, 15)
+
 // The real id StartTimerUseCase/CompleteOccurrenceUseCase both compute for this (sourceType,
 // sourceId, date) - not an arbitrary string, so StopTimerUseCase's finalization actually lands
 // on the same row this test seeds, the exact thing "same deterministic row" below asserts.
