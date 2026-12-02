@@ -52,7 +52,11 @@ class StopTimerUseCase(
             .getById(command.sessionId)
             .andThen { existing -> verifyStoppable(existing, command.userId) }
             .andThen { session ->
-                if (session.status == ExecutionStatus.IN_PROGRESS) complete(session, command) else AppResult.Success(session)
+                if (session.status == ExecutionStatus.IN_PROGRESS) {
+                    complete(session, command)
+                } else {
+                    AppResult.Success(session)
+                }
             }
 
     private fun verifyStoppable(
