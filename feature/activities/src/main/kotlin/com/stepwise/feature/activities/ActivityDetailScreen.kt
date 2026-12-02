@@ -342,6 +342,26 @@ private fun ActivityDetailDialogs(
             onDismiss = onDeleteSessionDialogDismissed,
         )
     }
+    TimerConfirmDialogs(
+        state = state,
+        onCancelTimerDialogDismissed = onCancelTimerDialogDismissed,
+        onConfirmCancelTimer = onConfirmCancelTimer,
+        onSaveTimerWarningDismissed = onSaveTimerWarningDismissed,
+        onConfirmSaveTimerWarning = onConfirmSaveTimerWarning,
+    )
+}
+
+// Extracted out of ActivityDetailDialogs (detekt LongMethod, DEV-026 review-fix pass) once the
+// Save-discards-time warning pushed it over the 60-line limit - the Timer screen's own two
+// confirm dialogs (Cancel/Save) share no state with the other dialogs above.
+@Composable
+private fun TimerConfirmDialogs(
+    state: ActivityDetailUiState.Content,
+    onCancelTimerDialogDismissed: () -> Unit,
+    onConfirmCancelTimer: () -> Unit,
+    onSaveTimerWarningDismissed: () -> Unit,
+    onConfirmSaveTimerWarning: () -> Unit,
+) {
     if (state.timerCancelConfirmVisible) {
         ConfirmActionDialog(
             title = stringResource(R.string.timer_cancel_confirm_title),
