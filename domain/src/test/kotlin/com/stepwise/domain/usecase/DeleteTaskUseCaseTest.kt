@@ -2,10 +2,15 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
+import com.stepwise.core.model.Reminder
+import com.stepwise.core.model.ReminderId
+import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeReminderRepository
+import com.stepwise.domain.fake.FakeReminderScheduler
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,6 +24,7 @@ private val OTHER_USER = UserId("other-1")
 private fun task(
     id: String,
     userId: UserId = OWNER,
+    reminderId: ReminderId? = null,
 ): Task =
     Task(
         id = TaskId(id),
@@ -32,7 +38,7 @@ private fun task(
         deadline = null,
         durationMinutes = null,
         priority = null,
-        reminderId = null,
+        reminderId = reminderId,
         metricId = null,
         plannedResult = null,
         goalImpactScore = null,
@@ -43,8 +49,11 @@ private fun task(
 
 class DeleteTaskUseCaseTest {
     private val taskRepository = FakeTaskRepository()
+    private val reminderRepository = FakeReminderRepository()
+    private val reminderScheduler = FakeReminderScheduler()
     private val clock = FakeClock(NOW)
-    private val useCase = DeleteTaskUseCase(taskRepository, clock)
+    private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)
+    private val useCase = DeleteTaskUseCase(taskRepository, cancelReminderUseCase, clock)
 
     @Test
     fun `tombstones the Task without removing it`() =
@@ -56,6 +65,41 @@ class DeleteTaskUseCaseTest {
             assertTrue(result is AppResult.Success)
             val stored = (taskRepository.getById(TaskId("mine")) as AppResult.Success).value
             assertTrue(stored?.sync?.isDeleted == true)
+        }
+
+    @Test
+    fun `deleting a Task with a Reminder also cancels it - no stale notification for deleted data`() =
+        runTest {
+            val reminderId = ReminderId("reminder-1")
+            reminderRepository.seed(
+                Reminder(
+                    id = reminderId,
+                    userId = OWNER,
+                    ownerType = ReminderOwnerKind.TASK,
+                    ownerId = "mine",
+                    minutesBefore = 30,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                ),
+            )
+            taskRepository.seed(task("mine", reminderId = reminderId))
+
+            val result = useCase.execute(OWNER, TaskId("mine"))
+
+            assertTrue(result is AppResult.Success)
+            val reminder = (reminderRepository.getById(reminderId) as AppResult.Success).value
+            assertTrue(reminder?.sync?.isDeleted == true)
+            assertTrue(reminderScheduler.cancelled.contains(reminderId))
+        }
+
+    @Test
+    fun `deleting a Task with no Reminder succeeds without touching the scheduler`() =
+        runTest {
+            taskRepository.seed(task("mine"))
+
+            val result = useCase.execute(OWNER, TaskId("mine"))
+
+            assertTrue(result is AppResult.Success)
+            assertTrue(reminderScheduler.cancelled.isEmpty())
         }
 
     @Test

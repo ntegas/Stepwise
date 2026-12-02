@@ -242,6 +242,50 @@ class ScheduleReminderUseCaseTest {
         }
 
     @Test
+    fun `updating an existing reminder reuses its id and preserves its sync version`() =
+        runTest {
+            taskRepository.seed(task(date = TODAY, time = LocalTime(hour = 12, minute = 0)))
+            val created = (useCase.execute(command(minutesBefore = 30)) as AppResult.Success).value
+            reminderRepository.upsert(created.copy(sync = created.sync.copy(version = 5)))
+
+            val result =
+                useCase.execute(command(minutesBefore = 15, existingReminderId = created.id))
+
+            assertTrue(result is AppResult.Success)
+            val updated = (result as AppResult.Success).value
+            assertEquals(created.id, updated.id)
+            assertEquals(5, updated.sync.version)
+        }
+
+    @Test
+    fun `reusing another user's existingReminderId fails rather than hijacking that row`() =
+        runTest {
+            taskRepository.seed(task(date = TODAY, time = LocalTime(hour = 12, minute = 0)))
+            val created = (useCase.execute(command(minutesBefore = 30)) as AppResult.Success).value
+            val otherUsersTask =
+                task(date = TODAY, time = LocalTime(hour = 12, minute = 0)).copy(
+                    id = TaskId("task-2"),
+                    userId = OTHER_USER,
+                )
+            taskRepository.seed(otherUsersTask)
+
+            val result =
+                useCase.execute(
+                    UpsertReminderCommand(
+                        userId = OTHER_USER,
+                        ownerType = ReminderOwnerKind.TASK,
+                        ownerId = otherUsersTask.id.value,
+                        minutesBefore = 15,
+                        timeZone = ZONE,
+                        existingReminderId = created.id,
+                    ),
+                )
+
+            assertTrue(result is AppResult.Failure)
+            assertEquals(30, (reminderRepository.getById(created.id) as AppResult.Success).value?.minutesBefore)
+        }
+
+    @Test
     fun `rearm re-resolves against the owner's current data, not what was true when first scheduled`() =
         runTest {
             taskRepository.seed(task(date = TODAY, time = LocalTime(hour = 12, minute = 0)))

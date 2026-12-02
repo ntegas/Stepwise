@@ -9,7 +9,10 @@ import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeReminderRepository
+import com.stepwise.domain.fake.FakeReminderScheduler
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
@@ -62,7 +65,10 @@ class TaskInboxViewModelTest {
     private val clock = FakeClock(NOW)
     private val editTaskUseCase =
         EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
-    private val deleteTaskUseCase = DeleteTaskUseCase(taskRepository, clock)
+    private val reminderRepository = FakeReminderRepository()
+    private val reminderScheduler = FakeReminderScheduler()
+    private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)
+    private val deleteTaskUseCase = DeleteTaskUseCase(taskRepository, cancelReminderUseCase, clock)
 
     @BeforeEach
     fun setUp() {

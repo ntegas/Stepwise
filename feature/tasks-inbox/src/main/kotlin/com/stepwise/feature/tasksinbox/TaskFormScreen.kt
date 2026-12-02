@@ -143,6 +143,11 @@ private fun TaskFormFields(
             supportingText = if (state.timeError) stringResource(R.string.task_form_time_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
+        // Directly follows Time, not after the unrelated Goal/Project pickers (DEV-027 review
+        // panel, MEDIUM) - the reminder picker's entire enablement depends on Time (ADR-019
+        // point 3), so the dependency should be visually adjacent, the same way this form
+        // already keeps Date/Time next to each other.
+        TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
         StepwiseTextField(
             value = state.priority,
             onValueChange = onPriorityChanged,
@@ -156,7 +161,6 @@ private fun TaskFormFields(
             onGoalSelected = onGoalSelected,
             onProjectSelected = onProjectSelected,
         )
-        TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
 }
@@ -181,9 +185,13 @@ private fun TaskFormReminderPicker(
         modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
     if (!hasTime) {
+        // onSurfaceVariant, not the default onSurface (DEV-027 review panel, HIGH) - the same
+        // de-emphasized/secondary-text token StatusStates.kt already uses, so this reads as "not
+        // available yet" rather than a normal label.
         Text(
             text = stringResource(R.string.task_form_reminder_needs_time),
             style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }

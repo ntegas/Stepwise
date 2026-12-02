@@ -9,11 +9,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Reminder
 import com.stepwise.core.model.ReminderId
 import com.stepwise.domain.repository.ReminderScheduler
 import java.util.concurrent.TimeUnit
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -33,6 +33,7 @@ import kotlin.time.Instant
 class ReminderSchedulerImpl(
     private val context: Context,
     private val workManager: WorkManager,
+    private val clock: Clock,
 ) : ReminderScheduler {
     override suspend fun schedule(
         reminder: Reminder,
@@ -74,7 +75,7 @@ class ReminderSchedulerImpl(
         reminder: Reminder,
         firesAt: Instant,
     ) {
-        val delayMillis = (firesAt.toEpochMilliseconds() - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(0)
+        val delayMillis = (firesAt.toEpochMilliseconds() - clock.now().toEpochMilliseconds()).coerceAtLeast(0)
         val request =
             OneTimeWorkRequestBuilder<ReminderWorker>()
                 .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)

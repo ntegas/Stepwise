@@ -215,6 +215,15 @@ class TaskFormViewModel
                     ),
                 ).andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
 
+        // A failure here must never fail the overall save (DEV-027 review panel, CRITICAL): the
+        // Task write above already committed, so propagating a Failure up to save() would leave
+        // state.saved false - the user never navigates away, reasonably retries, and re-runs
+        // createTaskUseCase a second time, creating a duplicate Task. The one concretely
+        // reachable trigger (a preset whose computed fire time has already passed) is a
+        // reminder-specific edge case; the Task itself genuinely saved, so this always returns
+        // Success for the Task, silently leaving it without its reminder on this one path -
+        // the same "worst case is a reminder that doesn't end up armed" acceptance this task
+        // already applies to a denied POST_NOTIFICATIONS permission and a failed boot re-arm.
         private suspend fun attachReminderIfRequested(
             task: Task,
             validated: ValidatedTaskFormInput,
@@ -224,20 +233,25 @@ class TaskFormViewModel
             val minutesBefore = current.reminderMinutesBefore
             val time = validated.time
             if (minutesBefore == null || time == null) return AppResult.Success(task)
-            return scheduleReminderUseCase
-                .execute(
-                    UpsertReminderCommand(
-                        userId = userId,
-                        ownerType = ReminderOwnerKind.TASK,
-                        ownerId = task.id.value,
-                        minutesBefore = minutesBefore,
-                        timeZone = TimeZone.currentSystemDefault(),
-                    ),
-                ).andThen { reminder ->
-                    editTaskUseCase.execute(
-                        EditTaskCommand(userId = userId, taskId = task.id, reminderId = reminder.id),
-                    )
-                }
+            val result =
+                scheduleReminderUseCase
+                    .execute(
+                        UpsertReminderCommand(
+                            userId = userId,
+                            ownerType = ReminderOwnerKind.TASK,
+                            ownerId = task.id.value,
+                            minutesBefore = minutesBefore,
+                            timeZone = TimeZone.currentSystemDefault(),
+                        ),
+                    ).andThen { reminder ->
+                        editTaskUseCase.execute(
+                            EditTaskCommand(userId = userId, taskId = task.id, reminderId = reminder.id),
+                        )
+                    }
+            return when (result) {
+                is AppResult.Success -> result
+                is AppResult.Failure -> AppResult.Success(task)
+            }
         }
 
         private suspend fun saveExistingTask(

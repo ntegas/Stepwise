@@ -303,6 +303,23 @@ class TaskFormViewModelTest {
         }
 
     @Test
+    fun `saving when the reminder's fire time has already passed still saves the Task`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Buy insurance")
+            vm.onDateChanged("2026-11-15")
+            vm.onTimeChanged("08:00")
+            vm.onReminderMinutesBeforeSelected(10)
+
+            vm.save()
+
+            assertTrue(vm.state.value.saved)
+            val created = storedTask("id-1")
+            assertEquals("Buy insurance", created?.title)
+            assertNull(created?.reminderId)
+        }
+
+    @Test
     fun `saving without picking a reminder does not create one`() =
         runTest {
             val vm = viewModel()

@@ -6,6 +6,7 @@ import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
 import com.stepwise.domain.repository.TaskRepository
+import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
@@ -21,8 +22,8 @@ import dagger.hilt.components.SingletonComponent
  * DEV-025's Task Use Cases — read side ([GetTasksUseCase]/[GetTaskInboxUseCase]/
  * [GetTaskByIdUseCase], new this task) and write side ([CreateTaskUseCase]/[EditTaskUseCase],
  * DEV-013; [DeleteTaskUseCase], new this task). Kept as one module rather than split into
- * Read/Write the way [GoalReadUseCaseModule]/[ActivityReadUseCaseModule] were — six providers is
- * well under the detekt `TooManyFunctions` threshold those two modules actually crossed before
+ * Read/Write the way [GoalReadUseCaseModule]/[ActivityReadUseCaseModule] were — seven providers
+ * is well under the detekt `TooManyFunctions` threshold those two modules actually crossed before
  * splitting.
  */
 @Module
@@ -64,6 +65,7 @@ object TaskUseCaseModule {
     @Provides
     fun provideDeleteTaskUseCase(
         taskRepository: TaskRepository,
+        cancelReminderUseCase: CancelReminderUseCase,
         clock: Clock,
-    ): DeleteTaskUseCase = DeleteTaskUseCase(taskRepository, clock)
+    ): DeleteTaskUseCase = DeleteTaskUseCase(taskRepository, cancelReminderUseCase, clock)
 }

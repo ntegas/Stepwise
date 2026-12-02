@@ -64,14 +64,26 @@ class ScheduleReminderUseCase(
 ) {
     suspend fun execute(command: UpsertReminderCommand): AppResult<Reminder> =
         verifyOwner(command.userId, command.ownerType, command.ownerId).andThen {
-            val reminder = buildReminder(command)
-            resolveFiresAt(reminder, command.timeZone).andThen { firesAt ->
-                reminderRepository.upsert(reminder).andThen {
-                    reminderScheduler.schedule(reminder, firesAt)
-                    AppResult.Success(reminder)
+            loadExistingReminder(command).andThen { existing ->
+                val reminder = buildReminder(command, existing)
+                resolveFiresAt(reminder, command.timeZone).andThen { firesAt ->
+                    reminderRepository.upsert(reminder).andThen {
+                        reminderScheduler.schedule(reminder, firesAt)
+                        AppResult.Success(reminder)
+                    }
                 }
             }
         }
+
+    // DEV-027 review panel, HIGH: a caller-supplied existingReminderId must be verified owned by
+    // this user before buildReminder reuses its id - otherwise a future caller passing another
+    // user's (or an attacker-controlled) reminder id would silently hijack that row, the same
+    // "caller-supplied id trusted without an ownership check" bug class this codebase already
+    // found and fixed once for a sibling Use Case (see ResolveOccurrencesUseCase's own history).
+    private suspend fun loadExistingReminder(command: UpsertReminderCommand): AppResult<Reminder?> {
+        val existingId = command.existingReminderId ?: return AppResult.Success(null)
+        return ReminderAccess.verifyOwnedReminder(reminderRepository, command.userId, existingId)
+    }
 
     suspend fun rearm(
         userId: UserId,
@@ -95,14 +107,22 @@ class ScheduleReminderUseCase(
             ReminderOwnerKind.HABIT -> HabitAccess.verifyOwnedHabit(habitRepository, userId, HabitId(ownerId)).map { }
         }
 
-    private fun buildReminder(command: UpsertReminderCommand): Reminder =
+    // DEV-027 review panel, MEDIUM: on update, preserve the existing row's sync lineage (bump
+    // updatedAt, keep version as the monotonic counter SyncMetadata's own KDoc requires) instead
+    // of fabricating a fresh version=1 every time - the same convention EditTaskUseCase.applyEdits
+    // already follows for an in-place edit (`existing.sync.copy(updatedAt = clock.now())`).
+    private fun buildReminder(
+        command: UpsertReminderCommand,
+        existing: Reminder?,
+    ): Reminder =
         Reminder(
-            id = command.existingReminderId ?: ReminderId(idGenerator.newId()),
+            id = existing?.id ?: ReminderId(idGenerator.newId()),
             userId = command.userId,
             ownerType = command.ownerType,
             ownerId = command.ownerId,
             minutesBefore = command.minutesBefore,
-            sync = SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
+            sync = existing?.sync?.copy(updatedAt = clock.now())
+                ?: SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
         )
 
     private suspend fun resolveFiresAt(

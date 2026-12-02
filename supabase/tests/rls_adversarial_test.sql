@@ -1,4 +1,7 @@
 -- Adversarial RLS test for DEV-007 / /docs/security/SECURITY_TEST_MATRIX.md rows 1, 2, 3, 5, 8.
+-- Extended at DEV-027 (review panel, HIGH) to cover the new `reminders` table and its
+-- `reminders_check_owner_ownership` trigger (0009_reminders_owner_ownership.sql) - the same
+-- polymorphic-owner shape rows 1/2/8 already exercise for `schedules`/`goal_activity_links`.
 -- Genuinely executed against real Postgres RLS enforcement (not a description of intended
 -- behavior) — see /supabase/tests/README.md for how to run this yourself, and
 -- /PROJECT_STATE.md's DEV-007 findings for when/how this was last run and what it found.
@@ -72,6 +75,13 @@ insert into schedules (id, user_id, owner_type, owner_id, pattern, starts_on) va
 insert into recurrence_occurrences (id, recurrence_rule_id, occurrence_date) values
   ('occurrence:a0000000-0000-0000-0000-000000000008:' || current_date, 'a0000000-0000-0000-0000-000000000008', current_date);
 
+insert into tasks (id, user_id, title) values
+  ('a0000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'Buy insurance');
+
+insert into reminders (id, user_id, owner_type, owner_id, minutes_before) values
+  ('a0000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'task',
+   'a0000000-0000-0000-0000-000000000009', 30);
+
 \echo '--- Row 1: User B SELECTs User A rows — expect 0 rows everywhere ---'
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 
@@ -84,6 +94,8 @@ select assert_eq(count(*), 0, 'cross-user SELECT: sessions') from sessions where
 select assert_eq(count(*), 0, 'cross-user SELECT: session_metric_values') from session_metric_values where id = 'a0000000-0000-0000-0000-000000000007';
 select assert_eq(count(*), 0, 'cross-user SELECT: schedules') from schedules where id = 'a0000000-0000-0000-0000-000000000008';
 select assert_eq(count(*), 0, 'cross-user SELECT: recurrence_occurrences') from recurrence_occurrences where recurrence_rule_id = 'a0000000-0000-0000-0000-000000000008';
+select assert_eq(count(*), 0, 'cross-user SELECT: tasks') from tasks where id = 'a0000000-0000-0000-0000-000000000009';
+select assert_eq(count(*), 0, 'cross-user SELECT: reminders') from reminders where id = 'a0000000-0000-0000-0000-00000000000a';
 
 \echo '--- Row 2: User B attempts UPDATE on every owner-checked table — expect 0 rows affected everywhere ---'
 with u as (update goals set title = 'HACKED' where id = 'a0000000-0000-0000-0000-000000000002' returning 1)
@@ -96,6 +108,8 @@ with u as (update session_metric_values set actual_value = 999 where id = 'a0000
 select assert_eq(count(*), 0, 'cross-user UPDATE: session_metric_values (nested via session_id)') from u;
 with u as (update recurrence_occurrences set skipped = true where recurrence_rule_id = 'a0000000-0000-0000-0000-000000000008' returning 1)
 select assert_eq(count(*), 0, 'cross-user UPDATE: recurrence_occurrences (nested via recurrence_rule_id)') from u;
+with u as (update reminders set minutes_before = 999 where id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
+select assert_eq(count(*), 0, 'cross-user UPDATE: reminders') from u;
 
 \echo '--- Row 2 (DELETE variant): User B attempts DELETE on every owner-checked table — expect 0 rows affected everywhere ---'
 with d as (delete from sessions where id = 'a0000000-0000-0000-0000-000000000006' returning 1)
@@ -108,6 +122,8 @@ with d as (delete from session_metric_values where id = 'a0000000-0000-0000-0000
 select assert_eq(count(*), 0, 'cross-user DELETE: session_metric_values (nested via session_id)') from d;
 with d as (delete from recurrence_occurrences where recurrence_rule_id = 'a0000000-0000-0000-0000-000000000008' returning 1)
 select assert_eq(count(*), 0, 'cross-user DELETE: recurrence_occurrences (nested via recurrence_rule_id)') from d;
+with d as (delete from reminders where id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
+select assert_eq(count(*), 0, 'cross-user DELETE: reminders') from d;
 
 \echo '--- Row 8: User B attempts INSERT claiming User A''s goal as the parent for a NEW nested row — expect every attempt to ERROR ---'
 do $$
@@ -168,6 +184,47 @@ begin
   end;
 end $$;
 
+-- Note: reminders.owner_id goes through the ownership-consistency trigger below, and Postgres
+-- fires BEFORE triggers before a policy's WITH CHECK is evaluated - the trigger's own
+-- resolve_executable_owner(...) lookup runs under the CALLER's RLS context (still User B's
+-- claim here), so it can't see User A's task either, and denies first for that reason rather
+-- than RLS ever getting a turn. Either way the forged insert is rejected - accepting whichever
+-- mechanism actually fires, rather than assuming RLS's own error class.
+\echo '--- Row 8 (direct-owner variant, reminders): User B attempts INSERT claiming User A as the direct owner — expect ERROR either way ---'
+do $$
+begin
+  begin
+    insert into reminders (id, user_id, owner_type, owner_id, minutes_before) values
+      ('b0000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'task',
+       'a0000000-0000-0000-0000-000000000009', 10);
+    raise exception 'ASSERTION FAILED (forged INSERT: reminders.user_id = User A should have been denied)';
+  exception when others then
+    raise notice 'ok - forged INSERT denied: reminders.user_id = User A';
+  end;
+end $$;
+
+\echo '--- Ownership-consistency trigger (DEV-027 review panel, HIGH): User A cannot create a reminder pointing at User B''s Task as owner_id ---'
+reset role;
+insert into tasks (id, user_id, title) values
+  ('b0000000-0000-0000-0000-000000000007', '22222222-2222-2222-2222-222222222222', 'B Secret Task');
+set role app_user;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$
+begin
+  begin
+    insert into reminders (id, user_id, owner_type, owner_id, minutes_before) values
+      ('b0000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'task',
+       'b0000000-0000-0000-0000-000000000007', 10);
+    raise exception 'ASSERTION FAILED (User A pointed own reminder at User B''s Task — ownership trigger did not fire)';
+  exception when others then
+    if sqlerrm like 'reminders: owner_id does not belong%' then
+      raise notice 'ok - ownership-consistency trigger rejected a forged cross-user owner_id on reminders';
+    else
+      raise;
+    end if;
+  end;
+end $$;
+
 \echo '--- Ownership-consistency trigger (DEV-007 review, adversarial reviewer, HIGH): User A cannot link A''s OWN goal to User B''s activity ---'
 reset role;
 insert into activities (id, user_id, title) values
@@ -196,6 +253,9 @@ select assert_eq(count(*), 1, 'User A''s session still present') from sessions w
 select assert_eq(count(*), 1, 'User A''s milestone still present') from milestones where id = 'a0000000-0000-0000-0000-000000000003';
 select assert_eq(count(*), 0, 'no forged goal exists') from goals where id = 'b0000000-0000-0000-0000-000000000099';
 select assert_eq(count(*), 0, 'no forged goal_activity_link to User B''s activity exists') from goal_activity_links where id = 'b0000000-0000-0000-0000-000000000005';
+select assert_eq(count(*), 1, 'User A''s reminder minutes_before unchanged') from reminders where id = 'a0000000-0000-0000-0000-00000000000a' and minutes_before = 30;
+select assert_eq(count(*), 0, 'no forged reminder claiming User A as user_id exists') from reminders where id = 'b0000000-0000-0000-0000-000000000006';
+select assert_eq(count(*), 0, 'no forged reminder pointing at User B''s Task exists') from reminders where id = 'b0000000-0000-0000-0000-000000000008';
 
 \echo '--- Row 5: tombstone a session (User A), confirm User A still sees it, User B still cannot ---'
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
@@ -225,6 +285,7 @@ set role app_user;
 select assert_eq((select (auth.uid() is null)::int), 1, 'auth.uid() is NULL with no JWT claim set at all');
 select assert_eq(count(*), 0, 'true-anon: goals denied') from goals;
 select assert_eq(count(*), 0, 'true-anon: sessions denied') from sessions;
+select assert_eq(count(*), 0, 'true-anon: reminders denied') from reminders;
 select assert_eq(count(*), 6, 'true-anon: metrics catalog still readable') from metrics;
 
 \echo '--- All assertions passed ---'

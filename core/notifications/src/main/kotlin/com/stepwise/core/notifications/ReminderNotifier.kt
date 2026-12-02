@@ -1,6 +1,7 @@
 package com.stepwise.core.notifications
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,11 +13,13 @@ import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.TaskId
+import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.ReminderRepository
 import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -35,12 +38,24 @@ class ReminderNotifier
         private val taskRepository: TaskRepository,
         private val habitRepository: HabitRepository,
         private val scheduleReminderUseCase: ScheduleReminderUseCase,
+        private val authRepository: AuthRepository,
     ) {
+        // DEV-027 review panel, HIGH: re-verifies the fired Reminder's own userId against
+        // whoever is CURRENTLY signed in, not just the row's own stored field - AlarmManager/
+        // WorkManager entries are OS-level state with no tie to session lifecycle, and the local
+        // Room DB is one shared, un-scoped file for the whole device. Without this, a reminder
+        // armed under one account that is still pending when a different account signs in on
+        // the same device (e.g. after a future Sign Out that keeps the local cache) would post
+        // a notification revealing the first account's Task/Habit title to whoever is now
+        // signed in. Failing closed (no post, no rearm) on any mismatch - including nobody
+        // signed in - costs nothing on the overwhelmingly common single-account-per-device path.
         suspend fun notifyAndRollForward(reminderId: ReminderId) {
             val reminder =
                 (reminderRepository.getById(reminderId) as? AppResult.Success)?.value
                     ?: return
             if (reminder.sync.isDeleted) return
+            val currentUserId = authRepository.observeUserId().first()
+            if (reminder.userId != currentUserId) return
             postNotification(reminderId, reminder.ownerType, titleFor(reminder.ownerType, reminder.ownerId))
             // A one-off owner whose anchor has already passed correctly fails here and does not
             // re-arm - a reminder fires once unless its owner is recurring (ADR-019 point 4).
@@ -58,9 +73,13 @@ class ReminderNotifier
                     (habitRepository.getById(HabitId(ownerId)) as? AppResult.Success)?.value?.title
             } ?: context.getString(R.string.reminder_notification_fallback_title)
 
-        // No setContentIntent/tap destination yet - no canonical doc names which screen a tapped
-        // reminder notification should open (Task/Habit Detail doesn't exist as a destination
-        // for every entry point today). Disclosed as VERIFICATION DEBT rather than inventing one.
+        // Tap destination (DEV-027 review panel): opens the app's own launcher activity, not a
+        // specific Task/Habit Detail screen - no canonical doc names which screen a tapped
+        // reminder notification should land on, and :core:notifications must not depend on
+        // :app to reference MainActivity directly (the dependency points the other way). Using
+        // the package's own launcher Intent (PackageManager.getLaunchIntentForPackage) avoids
+        // that edge entirely while still turning "tap does nothing" into "tap opens the app" -
+        // which screen is left open as VERIFICATION DEBT, not invented here.
         // The permission check is inlined (not a separate hasNotificationPermission() helper)
         // because Android Lint's MissingPermission detector only recognizes this exact
         // checkSelfPermission(...) == PERMISSION_GRANTED guard shape in the SAME method as the
@@ -84,7 +103,18 @@ class ReminderNotifier
                     .setContentText(context.getString(R.string.reminder_notification_text))
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setAutoCancel(true)
+                    .setContentIntent(launchAppPendingIntent(reminderId))
                     .build()
             NotificationManagerCompat.from(context).notify(reminderId.value.hashCode(), notification)
+        }
+
+        private fun launchAppPendingIntent(reminderId: ReminderId): PendingIntent? {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+            return PendingIntent.getActivity(
+                context,
+                reminderId.value.hashCode(),
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         }
     }

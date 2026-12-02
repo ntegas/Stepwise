@@ -37,7 +37,8 @@ object ReminderUseCaseModule {
     fun provideReminderScheduler(
         @ApplicationContext context: Context,
         workManager: WorkManager,
-    ): ReminderScheduler = ReminderSchedulerImpl(context, workManager)
+        clock: Clock,
+    ): ReminderScheduler = ReminderSchedulerImpl(context, workManager, clock)
 
     @Provides
     @Suppress("LongParameterList") // One parameter per ScheduleReminderUseCase constructor arg - see its own KDoc.

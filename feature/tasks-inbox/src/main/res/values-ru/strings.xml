@@ -10,7 +10,7 @@
     <string name="task_form_time_label">Время (ЧЧ:ММ)</string>
     <string name="task_form_time_invalid">Введите корректное время (ЧЧ:ММ)</string>
     <string name="task_form_reminder_label">Напоминание</string>
-    <string name="task_form_reminder_none">Нет</string>
+    <string name="task_form_reminder_none">Не выбрано</string>
     <string name="task_form_reminder_needs_time">Укажите время выше, чтобы добавить напоминание</string>
     <string name="task_form_reminder_minutes_before">за %1$d мин</string>
     <string name="task_form_reminder_one_hour_before">за 1 час</string>
