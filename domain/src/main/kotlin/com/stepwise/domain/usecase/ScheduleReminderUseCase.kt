@@ -51,6 +51,7 @@ private const val RANGE_DAYS = 400
  * Either path fails with a named [AppError.Domain] if the anchor has no time at all, rather than
  * defaulting to an invented hour (`ADR-019` point 3).
  */
+@Suppress("LongParameterList") // One collaborator per thing anchor resolution + scheduling needs - see KDoc.
 class ScheduleReminderUseCase(
     private val reminderRepository: ReminderRepository,
     private val reminderScheduler: ReminderScheduler,
