@@ -60,12 +60,20 @@ class ReminderNotifier
         // No setContentIntent/tap destination yet - no canonical doc names which screen a tapped
         // reminder notification should open (Task/Habit Detail doesn't exist as a destination
         // for every entry point today). Disclosed as VERIFICATION DEBT rather than inventing one.
+        // The permission check is inlined (not a separate hasNotificationPermission() helper)
+        // because Android Lint's MissingPermission detector only recognizes this exact
+        // checkSelfPermission(...) == PERMISSION_GRANTED guard shape in the SAME method as the
+        // call it protects - a boolean extracted into its own function is invisible to it.
         private fun postNotification(
             reminderId: ReminderId,
             ownerType: ReminderOwnerKind,
             title: String,
         ) {
-            if (!hasNotificationPermission()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
             val notification =
                 NotificationCompat
                     .Builder(context, NotificationChannels.channelFor(ownerType))
@@ -76,11 +84,5 @@ class ReminderNotifier
                     .setAutoCancel(true)
                     .build()
             NotificationManagerCompat.from(context).notify(reminderId.value.hashCode(), notification)
-        }
-
-        private fun hasNotificationPermission(): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-            return context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
         }
     }
