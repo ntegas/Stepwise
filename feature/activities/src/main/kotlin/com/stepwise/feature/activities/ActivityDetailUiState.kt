@@ -1,7 +1,7 @@
 package com.stepwise.feature.activities
 
-import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActiveTimer
+import com.stepwise.core.model.Activity
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalActivityLink
 import com.stepwise.core.model.GoalActivityLinkId

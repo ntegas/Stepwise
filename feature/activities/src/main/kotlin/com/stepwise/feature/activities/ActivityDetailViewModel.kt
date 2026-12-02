@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
-import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActiveTimer
+import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus

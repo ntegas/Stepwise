@@ -20,9 +20,9 @@ import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActiveTimer
 import kotlinx.coroutines.delay
-import kotlin.time.Clock as SystemClock
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
+import kotlin.time.Clock as SystemClock
 
 private const val TICK_INTERVAL_MS = 1_000L
 
