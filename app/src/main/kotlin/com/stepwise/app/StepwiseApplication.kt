@@ -18,7 +18,9 @@ import javax.inject.Inject
  * `WorkManager` is only ever initialized the one way - via this configuration - never twice.
  */
 @HiltAndroidApp
-class StepwiseApplication : Application(), Configuration.Provider {
+class StepwiseApplication :
+    Application(),
+    Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
