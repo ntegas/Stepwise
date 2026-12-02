@@ -1,1 +1,10 @@
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deviates from this project's "every non-:app module's manifest stays empty" convention
+         (DEV-027 review: this is the one library module that itself calls a permission-gated
+         platform API - NotificationManagerCompat.notify). Declaring it here, not only in :app,
+         is the manifest-merger-correct place: a library declares the permissions its own code
+         needs, and the merger carries it up into any consuming app automatically. It's also
+         what Android Lint's per-module lintDebug analysis needs to see to recognize this
+         module's own runtime checkSelfPermission guard as sufficient. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>
