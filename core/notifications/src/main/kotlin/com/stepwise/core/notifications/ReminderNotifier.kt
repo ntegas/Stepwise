@@ -53,9 +53,8 @@ class ReminderNotifier
             val reminder =
                 (reminderRepository.getById(reminderId) as? AppResult.Success)?.value
                     ?: return
-            if (reminder.sync.isDeleted) return
             val currentUserId = authRepository.observeUserId().first()
-            if (reminder.userId != currentUserId) return
+            if (reminder.sync.isDeleted || reminder.userId != currentUserId) return
             postNotification(reminderId, reminder.ownerType, titleFor(reminder.ownerType, reminder.ownerId))
             // A one-off owner whose anchor has already passed correctly fails here and does not
             // re-arm - a reminder fires once unless its owner is recurring (ADR-019 point 4).
