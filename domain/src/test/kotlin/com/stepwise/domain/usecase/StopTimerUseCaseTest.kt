@@ -55,7 +55,7 @@ class StopTimerUseCaseTest {
         )
     private val useCase = StopTimerUseCase(sessionRepository, completeOccurrenceUseCase, clock)
 
-    private fun seedRunningSession(pausedAt: Instant? = null) {
+    private suspend fun seedRunningSession(pausedAt: Instant? = null) {
         activityRepository.seed(
             Activity(
                 id = ActivityId("activity-1"),
