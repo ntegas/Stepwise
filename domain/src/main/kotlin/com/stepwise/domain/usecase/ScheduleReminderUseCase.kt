@@ -121,8 +121,9 @@ class ScheduleReminderUseCase(
             ownerType = command.ownerType,
             ownerId = command.ownerId,
             minutesBefore = command.minutesBefore,
-            sync = existing?.sync?.copy(updatedAt = clock.now())
-                ?: SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
+            sync =
+                existing?.sync?.copy(updatedAt = clock.now())
+                    ?: SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
         )
 
     private suspend fun resolveFiresAt(
