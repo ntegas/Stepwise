@@ -28,6 +28,7 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.ProjectId
+import kotlinx.datetime.LocalTime
 
 @Composable
 fun TaskFormRoute(
@@ -44,6 +45,8 @@ fun TaskFormRoute(
         onBack = onBack,
         onTitleChanged = viewModel::onTitleChanged,
         onDateChanged = viewModel::onDateChanged,
+        onTimeChanged = viewModel::onTimeChanged,
+        onReminderMinutesBeforeSelected = viewModel::onReminderMinutesBeforeSelected,
         onGoalSelected = viewModel::onGoalSelected,
         onProjectSelected = viewModel::onProjectSelected,
         onPriorityChanged = viewModel::onPriorityChanged,
@@ -53,11 +56,14 @@ fun TaskFormRoute(
 }
 
 @Composable
+@Suppress("LongParameterList") // One field callback per form field this screen renders - its own genuine surface.
 fun TaskFormScreen(
     state: TaskFormUiState,
     onBack: () -> Unit,
     onTitleChanged: (String) -> Unit,
     onDateChanged: (String) -> Unit,
+    onTimeChanged: (String) -> Unit,
+    onReminderMinutesBeforeSelected: (Int?) -> Unit,
     onGoalSelected: (GoalId?) -> Unit,
     onProjectSelected: (ProjectId?) -> Unit,
     onPriorityChanged: (String) -> Unit,
@@ -80,6 +86,8 @@ fun TaskFormScreen(
             state = state,
             onTitleChanged = onTitleChanged,
             onDateChanged = onDateChanged,
+            onTimeChanged = onTimeChanged,
+            onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected,
             onGoalSelected = onGoalSelected,
             onProjectSelected = onProjectSelected,
             onPriorityChanged = onPriorityChanged,
@@ -96,6 +104,8 @@ private fun TaskFormFields(
     state: TaskFormUiState,
     onTitleChanged: (String) -> Unit,
     onDateChanged: (String) -> Unit,
+    onTimeChanged: (String) -> Unit,
+    onReminderMinutesBeforeSelected: (Int?) -> Unit,
     onGoalSelected: (GoalId?) -> Unit,
     onProjectSelected: (ProjectId?) -> Unit,
     onPriorityChanged: (String) -> Unit,
@@ -126,6 +136,14 @@ private fun TaskFormFields(
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
         StepwiseTextField(
+            value = state.time,
+            onValueChange = onTimeChanged,
+            label = stringResource(R.string.task_form_time_label),
+            isError = state.timeError,
+            supportingText = if (state.timeError) stringResource(R.string.task_form_time_invalid) else null,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+        StepwiseTextField(
             value = state.priority,
             onValueChange = onPriorityChanged,
             label = stringResource(R.string.task_form_priority_label),
@@ -138,9 +156,59 @@ private fun TaskFormFields(
             onGoalSelected = onGoalSelected,
             onProjectSelected = onProjectSelected,
         )
+        TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
 }
+
+/**
+ * `ADR-019` point 3: a reminder needs a concrete time to anchor to, so this picker only becomes
+ * usable once [TaskFormUiState.time] parses to a real [LocalTime] - shown disabled with an
+ * explanatory hint otherwise, rather than letting a user pick a reminder that can never actually
+ * fire. [REMINDER_PRESETS_MINUTES] are plain preset values, not a free-text field - this form's
+ * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc), the same reason
+ * `priority`/`date` stay plain fields here instead of a fuller picker.
+ */
+@Composable
+private fun TaskFormReminderPicker(
+    state: TaskFormUiState,
+    onReminderMinutesBeforeSelected: (Int?) -> Unit,
+) {
+    val hasTime = runCatching { LocalTime.parse(state.time.trim()) }.isSuccess
+    Text(
+        text = stringResource(R.string.task_form_reminder_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    if (!hasTime) {
+        Text(
+            text = stringResource(R.string.task_form_reminder_needs_time),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        return
+    }
+    StepwiseSingleSelectChipRow(
+        items = REMINDER_PRESETS_MINUTES,
+        selectedId = state.reminderMinutesBefore?.toString(),
+        itemId = { it.toString() },
+        itemLabel = { minutesBefore -> reminderPresetLabel(minutesBefore) },
+        onSelectedChange = { id -> onReminderMinutesBeforeSelected(id?.toIntOrNull()) },
+        noneLabel = stringResource(R.string.task_form_reminder_none),
+    )
+}
+
+private val REMINDER_PRESETS_MINUTES = listOf(10, 30, 60, MINUTES_PER_DAY)
+private const val MINUTES_PER_DAY = 24 * 60
+
+@Composable
+private fun reminderPresetLabel(minutesBefore: Int): String =
+    when (minutesBefore) {
+        MINUTES_PER_DAY -> stringResource(R.string.task_form_reminder_one_day_before)
+        PRESET_HOUR -> stringResource(R.string.task_form_reminder_one_hour_before)
+        else -> stringResource(R.string.task_form_reminder_minutes_before, minutesBefore)
+    }
+
+private const val PRESET_HOUR = 60
 
 @Composable
 private fun TaskFormAttachmentPickers(

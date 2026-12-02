@@ -6,10 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.ReminderId
+import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.repository.ReminderRepository
+import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.CreateTaskCommand
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.EditTaskCommand
@@ -17,12 +21,15 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
+import com.stepwise.domain.usecase.ScheduleReminderUseCase
+import com.stepwise.domain.usecase.UpsertReminderCommand
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
 private const val KEY_TASK_ID = "taskId"
@@ -58,6 +65,9 @@ class TaskFormViewModel
         private val getTaskByIdUseCase: GetTaskByIdUseCase,
         private val createTaskUseCase: CreateTaskUseCase,
         private val editTaskUseCase: EditTaskUseCase,
+        private val reminderRepository: ReminderRepository,
+        private val scheduleReminderUseCase: ScheduleReminderUseCase,
+        private val cancelReminderUseCase: CancelReminderUseCase,
     ) : ViewModel() {
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
 
@@ -89,8 +99,21 @@ class TaskFormViewModel
             userId: UserId,
         ) {
             when (val result = getTaskByIdUseCase.execute(userId, taskId)) {
-                is AppResult.Success -> _state.value = _state.value.copyFrom(result.value)
+                is AppResult.Success -> {
+                    _state.value = _state.value.copyFrom(result.value)
+                    loadExistingReminder(result.value.reminderId)
+                }
                 is AppResult.Failure -> _state.value = _state.value.copy(hasError = true)
+            }
+        }
+
+        // copyFrom only sets reminderId (Task's own column) - minutesBefore lives on the
+        // Reminder row itself, a separate async read, not something copyFrom's pure mapping can do.
+        private suspend fun loadExistingReminder(reminderId: ReminderId?) {
+            if (reminderId == null) return
+            val reminder = (reminderRepository.getById(reminderId) as? AppResult.Success)?.value
+            if (reminder != null && !reminder.sync.isDeleted) {
+                _state.value = _state.value.copy(reminderMinutesBefore = reminder.minutesBefore)
             }
         }
 
@@ -100,6 +123,14 @@ class TaskFormViewModel
 
         fun onDateChanged(value: String) {
             _state.value = _state.value.copy(date = value, dateError = false, hasError = false)
+        }
+
+        fun onTimeChanged(value: String) {
+            _state.value = _state.value.copy(time = value, timeError = false, hasError = false)
+        }
+
+        fun onReminderMinutesBeforeSelected(minutesBefore: Int?) {
+            _state.value = _state.value.copy(reminderMinutesBefore = minutesBefore)
         }
 
         fun onGoalSelected(id: GoalId?) {
@@ -128,6 +159,7 @@ class TaskFormViewModel
                     current.copy(
                         titleError = result.titleError,
                         dateError = result.dateError,
+                        timeError = result.timeError,
                         priorityError = result.priorityError,
                     )
                 return
@@ -155,32 +187,123 @@ class TaskFormViewModel
             userId: UserId,
         ): AppResult<Task> =
             when (mode) {
-                is TaskFormMode.Create ->
-                    createTaskUseCase.execute(
-                        CreateTaskCommand(
-                            userId = userId,
-                            title = validated.title,
-                            goalId = current.goalId,
-                            projectId = current.projectId,
-                            date = validated.date,
-                            priority = validated.priority,
-                        ),
-                    )
-                is TaskFormMode.Edit ->
-                    editTaskUseCase.execute(
-                        EditTaskCommand(
-                            userId = userId,
-                            taskId = mode.taskId,
-                            title = validated.title,
-                            goalId = current.goalId,
-                            clearGoal = current.goalId == null,
-                            projectId = current.projectId,
-                            clearProject = current.projectId == null,
-                            date = validated.date,
-                            clearDate = validated.date == null,
-                            priority = validated.priority,
-                            archived = current.archived,
-                        ),
-                    )
+                is TaskFormMode.Create -> saveNewTask(validated, current, userId)
+                is TaskFormMode.Edit -> saveExistingTask(mode.taskId, validated, current, userId)
             }
+
+        // Create has no TaskId to anchor a Reminder to until the Task itself exists - the Task
+        // is created first (never a Reminder with no owner), then a requested Reminder is
+        // scheduled against that real id and attached with one follow-up edit. Two writes, not
+        // one atomic transaction - the same accepted tradeoff `/PROJECT_STATE.md`'s VERIFICATION
+        // DEBT already documents for Task.date + Session (DEV-017), disclosed the same way here
+        // rather than silently assumed safe.
+        private suspend fun saveNewTask(
+            validated: ValidatedTaskFormInput,
+            current: TaskFormUiState,
+            userId: UserId,
+        ): AppResult<Task> =
+            createTaskUseCase
+                .execute(
+                    CreateTaskCommand(
+                        userId = userId,
+                        title = validated.title,
+                        goalId = current.goalId,
+                        projectId = current.projectId,
+                        date = validated.date,
+                        time = validated.time,
+                        priority = validated.priority,
+                    ),
+                ).andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
+
+        private suspend fun attachReminderIfRequested(
+            task: Task,
+            validated: ValidatedTaskFormInput,
+            current: TaskFormUiState,
+            userId: UserId,
+        ): AppResult<Task> {
+            val minutesBefore = current.reminderMinutesBefore
+            val time = validated.time
+            if (minutesBefore == null || time == null) return AppResult.Success(task)
+            return scheduleReminderUseCase
+                .execute(
+                    UpsertReminderCommand(
+                        userId = userId,
+                        ownerType = ReminderOwnerKind.TASK,
+                        ownerId = task.id.value,
+                        minutesBefore = minutesBefore,
+                        timeZone = TimeZone.currentSystemDefault(),
+                    ),
+                ).andThen { reminder ->
+                    editTaskUseCase.execute(
+                        EditTaskCommand(userId = userId, taskId = task.id, reminderId = reminder.id),
+                    )
+                }
+        }
+
+        private suspend fun saveExistingTask(
+            taskId: TaskId,
+            validated: ValidatedTaskFormInput,
+            current: TaskFormUiState,
+            userId: UserId,
+        ): AppResult<Task> =
+            resolveReminderForEdit(taskId, validated, current, userId).andThen { reminder ->
+                editTaskUseCase.execute(
+                    EditTaskCommand(
+                        userId = userId,
+                        taskId = taskId,
+                        title = validated.title,
+                        goalId = current.goalId,
+                        clearGoal = current.goalId == null,
+                        projectId = current.projectId,
+                        clearProject = current.projectId == null,
+                        date = validated.date,
+                        clearDate = validated.date == null,
+                        time = validated.time,
+                        priority = validated.priority,
+                        reminderId = reminder.reminderId,
+                        clearReminder = reminder.clear,
+                        archived = current.archived,
+                    ),
+                )
+            }
+
+        /**
+         * A Task being edited already has a real id, so - unlike [saveNewTask] - the Reminder
+         * side of this save can be fully resolved before the Task write itself: create/update
+         * when a `minutesBefore` is picked, cancel when one that existed is removed, or leave
+         * untouched when neither changed.
+         */
+        private suspend fun resolveReminderForEdit(
+            taskId: TaskId,
+            validated: ValidatedTaskFormInput,
+            current: TaskFormUiState,
+            userId: UserId,
+        ): AppResult<ReminderEditOutcome> {
+            val minutesBefore = current.reminderMinutesBefore
+            val time = validated.time
+            return when {
+                minutesBefore != null && time != null ->
+                    scheduleReminderUseCase
+                        .execute(
+                            UpsertReminderCommand(
+                                userId = userId,
+                                ownerType = ReminderOwnerKind.TASK,
+                                ownerId = taskId.value,
+                                minutesBefore = minutesBefore,
+                                timeZone = TimeZone.currentSystemDefault(),
+                                existingReminderId = current.reminderId,
+                            ),
+                        ).map { reminder -> ReminderEditOutcome(reminderId = reminder.id, clear = false) }
+                current.reminderId != null ->
+                    cancelReminderUseCase
+                        .execute(userId, current.reminderId)
+                        .map { ReminderEditOutcome(reminderId = null, clear = true) }
+                else -> AppResult.Success(ReminderEditOutcome(reminderId = null, clear = false))
+            }
+        }
     }
+
+private data class ReminderEditOutcome(
+    val reminderId: ReminderId?,
+    val clear: Boolean,
+)

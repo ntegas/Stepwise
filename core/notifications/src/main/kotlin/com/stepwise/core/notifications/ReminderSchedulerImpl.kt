@@ -54,8 +54,8 @@ class ReminderSchedulerImpl(
 
     private fun canScheduleExactAlarms(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return false
-        return alarmManager.canScheduleExactAlarms()
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        return alarmManager?.canScheduleExactAlarms() ?: false
     }
 
     private fun scheduleExactAlarm(

@@ -11,20 +11,31 @@ import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.Reminder
+import com.stepwise.core.model.ReminderId
+import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
+import com.stepwise.domain.fake.FakeReminderRepository
+import com.stepwise.domain.fake.FakeReminderScheduler
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
+import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,6 +44,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
@@ -114,6 +126,25 @@ class TaskFormViewModelTest {
         CreateTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, idGenerator, clock)
     private val editTaskUseCase =
         EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+    private val habitRepository = FakeHabitRepository()
+    private val recurrenceRuleRepository = FakeRecurrenceRuleRepository()
+    private val recurrenceOccurrenceRepository = FakeRecurrenceOccurrenceRepository()
+    private val resolveOccurrencesUseCase =
+        ResolveOccurrencesUseCase(recurrenceRuleRepository, recurrenceOccurrenceRepository)
+    private val reminderRepository = FakeReminderRepository()
+    private val reminderScheduler = FakeReminderScheduler()
+    private val scheduleReminderUseCase =
+        ScheduleReminderUseCase(
+            reminderRepository,
+            reminderScheduler,
+            taskRepository,
+            habitRepository,
+            recurrenceRuleRepository,
+            resolveOccurrencesUseCase,
+            idGenerator,
+            clock,
+        )
+    private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)
 
     @BeforeEach
     fun setUp() {
@@ -134,9 +165,15 @@ class TaskFormViewModelTest {
             GetTaskByIdUseCase(taskRepository),
             createTaskUseCase,
             editTaskUseCase,
+            reminderRepository,
+            scheduleReminderUseCase,
+            cancelReminderUseCase,
         )
 
     private suspend fun storedTask(id: String): Task? = (taskRepository.getById(TaskId(id)) as AppResult.Success).value
+
+    private suspend fun storedReminder(id: ReminderId): Reminder? =
+        (reminderRepository.getById(id) as AppResult.Success).value
 
     @Test
     fun `saving with a blank title shows an inline error and does not persist`() =
@@ -245,5 +282,64 @@ class TaskFormViewModelTest {
 
             assertEquals("", state.title)
             assertTrue(state.hasError)
+        }
+
+    @Test
+    fun `saving with a time and reminder picked creates and attaches a Reminder`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Buy insurance")
+            vm.onDateChanged("2026-12-01")
+            vm.onTimeChanged("09:00")
+            vm.onReminderMinutesBeforeSelected(30)
+
+            vm.save()
+
+            val created = storedTask("id-1")
+            val reminder = created?.reminderId?.let { storedReminder(it) }
+            assertEquals(30, reminder?.minutesBefore)
+            assertEquals(ReminderOwnerKind.TASK, reminder?.ownerType)
+            assertEquals(1, reminderScheduler.scheduled.size)
+        }
+
+    @Test
+    fun `saving without picking a reminder does not create one`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Buy insurance")
+            vm.onDateChanged("2026-12-01")
+            vm.onTimeChanged("09:00")
+
+            vm.save()
+
+            val created = storedTask("id-1")
+            assertNull(created?.reminderId)
+            assertTrue(reminderScheduler.scheduled.isEmpty())
+        }
+
+    @Test
+    fun `clearing a previously-set reminder in edit mode cancels it`() =
+        runTest {
+            val reminderId = ReminderId("reminder-1")
+            val reminder =
+                Reminder(
+                    id = reminderId,
+                    userId = OWNER,
+                    ownerType = ReminderOwnerKind.TASK,
+                    ownerId = "task-1",
+                    minutesBefore = 30,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                )
+            reminderRepository.seed(reminder)
+            taskRepository.seed(existingTask().copy(time = LocalTime(hour = 9, minute = 0), reminderId = reminderId))
+            val savedStateHandle = SavedStateHandle(mapOf("taskId" to "task-1"))
+            val vm = viewModel(savedStateHandle)
+
+            vm.onReminderMinutesBeforeSelected(null)
+            vm.save()
+
+            val updated = storedTask("task-1")
+            assertNull(updated?.reminderId)
+            assertTrue(reminderScheduler.cancelled.contains(reminderId))
         }
 }

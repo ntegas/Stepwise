@@ -7,6 +7,14 @@
     <string name="task_form_title_required">Task title is required</string>
     <string name="task_form_date_label">Date (YYYY-MM-DD)</string>
     <string name="task_form_date_invalid">Enter a valid date (YYYY-MM-DD)</string>
+    <string name="task_form_time_label">Time (HH:MM)</string>
+    <string name="task_form_time_invalid">Enter a valid time (HH:MM)</string>
+    <string name="task_form_reminder_label">Reminder</string>
+    <string name="task_form_reminder_none">None</string>
+    <string name="task_form_reminder_needs_time">Set a time above to add a reminder</string>
+    <string name="task_form_reminder_minutes_before">%1$d min before</string>
+    <string name="task_form_reminder_one_hour_before">1 hour before</string>
+    <string name="task_form_reminder_one_day_before">1 day before</string>
     <string name="task_form_priority_label">Priority</string>
     <string name="task_form_priority_invalid">Priority must be a whole number</string>
     <string name="task_form_goal_label">Goal</string>

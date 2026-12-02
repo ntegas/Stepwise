@@ -7,6 +7,14 @@
     <string name="task_form_title_required">Укажите название задачи</string>
     <string name="task_form_date_label">Дата (ГГГГ-ММ-ДД)</string>
     <string name="task_form_date_invalid">Введите корректную дату (ГГГГ-ММ-ДД)</string>
+    <string name="task_form_time_label">Время (ЧЧ:ММ)</string>
+    <string name="task_form_time_invalid">Введите корректное время (ЧЧ:ММ)</string>
+    <string name="task_form_reminder_label">Напоминание</string>
+    <string name="task_form_reminder_none">Нет</string>
+    <string name="task_form_reminder_needs_time">Укажите время выше, чтобы добавить напоминание</string>
+    <string name="task_form_reminder_minutes_before">за %1$d мин</string>
+    <string name="task_form_reminder_one_hour_before">за 1 час</string>
+    <string name="task_form_reminder_one_day_before">за 1 день</string>
     <string name="task_form_priority_label">Приоритет</string>
     <string name="task_form_priority_invalid">Приоритет должен быть целым числом</string>
     <string name="task_form_goal_label">Цель</string>
