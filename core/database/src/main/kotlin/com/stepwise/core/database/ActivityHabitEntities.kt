@@ -13,6 +13,7 @@ import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 
@@ -72,6 +73,7 @@ data class HabitEntity(
     val title: String,
     val targetValue: Double,
     val metricId: String,
+    val reminderId: String?,
     val archived: Boolean,
     @Embedded val sync: SyncColumns,
 )
@@ -84,6 +86,7 @@ fun HabitEntity.toDomain(): Habit =
         title = title,
         targetValue = targetValue,
         metricId = MetricId(metricId),
+        reminderId = reminderId?.let(::ReminderId),
         archived = archived,
         sync = sync.toDomain(),
     )
@@ -96,6 +99,7 @@ fun Habit.toEntity(): HabitEntity =
         title = title,
         targetValue = targetValue,
         metricId = metricId.value,
+        reminderId = reminderId?.value,
         archived = archived,
         sync = sync.toColumns(),
     )

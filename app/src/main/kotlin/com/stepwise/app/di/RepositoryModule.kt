@@ -4,6 +4,7 @@ import com.stepwise.core.common.Clock
 import com.stepwise.core.database.ActivityDao
 import com.stepwise.core.database.HabitDao
 import com.stepwise.core.database.RecurrenceRuleDao
+import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.TaskDao
 import com.stepwise.core.network.SupabaseAuthClient
@@ -12,6 +13,7 @@ import com.stepwise.data.repository.AuthRepositoryImpl
 import com.stepwise.data.repository.HabitRepositoryImpl
 import com.stepwise.data.repository.RecurrenceOccurrenceRepositoryImpl
 import com.stepwise.data.repository.RecurrenceRuleRepositoryImpl
+import com.stepwise.data.repository.ReminderRepositoryImpl
 import com.stepwise.data.repository.SessionRepositoryImpl
 import com.stepwise.data.repository.TaskRepositoryImpl
 import com.stepwise.domain.repository.ActivityRepository
@@ -19,6 +21,7 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.RecurrenceOccurrenceRepository
 import com.stepwise.domain.repository.RecurrenceRuleRepository
+import com.stepwise.domain.repository.ReminderRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import dagger.Module
@@ -59,4 +62,7 @@ object RepositoryModule {
 
     @Provides
     fun provideAuthRepository(authClient: SupabaseAuthClient): AuthRepository = AuthRepositoryImpl(authClient)
+
+    @Provides
+    fun provideReminderRepository(dao: ReminderDao): ReminderRepository = ReminderRepositoryImpl(dao)
 }

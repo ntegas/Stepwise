@@ -16,7 +16,7 @@ import androidx.room.TypeConverters
  * this ever needs one.
  */
 @Database(
-    version = 5,
+    version = 6,
     entities = [
         VisionEntity::class,
         LifeAreaEntity::class,
@@ -33,6 +33,7 @@ import androidx.room.TypeConverters
         SessionEntity::class,
         SessionMetricValueEntity::class,
         OutboxEntryEntity::class,
+        ReminderEntity::class,
     ],
     exportSchema = true,
 )
@@ -68,6 +69,8 @@ abstract class StepwiseDatabase : RoomDatabase() {
     abstract fun sessionSyncDao(): SessionSyncDao
 
     abstract fun outboxDao(): OutboxDao
+
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
         const val DATABASE_NAME = "stepwise.db"

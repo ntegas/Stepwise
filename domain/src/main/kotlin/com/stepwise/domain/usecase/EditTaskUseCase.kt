@@ -5,6 +5,7 @@ import com.stepwise.core.common.Clock
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalRepository
@@ -69,7 +70,7 @@ class EditTaskUseCase(
             deadline = command.deadline ?: existing.deadline,
             durationMinutes = command.durationMinutes ?: existing.durationMinutes,
             priority = command.priority ?: existing.priority,
-            reminderId = command.reminderId ?: existing.reminderId,
+            reminderId = resolveReminderId(existing, command),
             metricId = command.metricId ?: existing.metricId,
             plannedResult = command.plannedResult ?: existing.plannedResult,
             goalImpactScore = command.goalImpactScore ?: existing.goalImpactScore,
@@ -91,4 +92,9 @@ class EditTaskUseCase(
         existing: Task,
         command: EditTaskCommand,
     ): ProjectId? = if (command.clearProject) null else (command.projectId ?: existing.projectId)
+
+    private fun resolveReminderId(
+        existing: Task,
+        command: EditTaskCommand,
+    ): ReminderId? = if (command.clearReminder) null else (command.reminderId ?: existing.reminderId)
 }

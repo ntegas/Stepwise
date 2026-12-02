@@ -210,6 +210,7 @@ class GetLifeBalanceUseCaseTest {
                     title = "Go to gym",
                     targetValue = 3.0,
                     metricId = DURATION_METRIC_ID,
+                    reminderId = null,
                     archived = false,
                     sync = SYNC,
                 ),

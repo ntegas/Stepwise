@@ -3,6 +3,7 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Habit
+import com.stepwise.core.model.ReminderId
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.MetricRepository
@@ -48,7 +49,13 @@ class EditHabitUseCase(
             targetValue = command.targetValue ?: existing.targetValue,
             metricId = command.metricId ?: existing.metricId,
             activityId = command.activityId ?: existing.activityId,
+            reminderId = resolveReminderId(existing, command),
             archived = command.archived ?: existing.archived,
             sync = existing.sync.copy(updatedAt = clock.now()),
         )
+
+    private fun resolveReminderId(
+        existing: Habit,
+        command: EditHabitCommand,
+    ): ReminderId? = if (command.clearReminder) null else (command.reminderId ?: existing.reminderId)
 }

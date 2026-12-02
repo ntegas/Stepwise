@@ -105,6 +105,22 @@ androidx-activity-compose = "1.13.0"
 paging = "3.5.3"
 # `room-paging` is a separate optional artifact from the same Room release train -
 # pinned to the same `room` version above (2.8.5), not independently.
+#
+# DEV-027 (`:core:notifications`) - ADR-019's WorkManager inexact-alarm fallback (Android's
+# SCHEDULE_EXACT_ALARM special access is user-revocable, so a reminder still needs a path that
+# keeps firing, within a looser timing window, without it). 2.11.2 confirmed live as the last
+# version actually marked stable - a 2.12.0 alpha/beta line exists but had no stable release at
+# the time this was checked, so pinned to the confirmed-stable one rather than the newer alpha.
+androidx-work = "2.11.2"
+# Same androidx.hilt release train as androidx-hilt-navigation-compose above (1.4.0) - hilt-work
+# is what lets ReminderAlarmReceiver's/BootCompletedReceiver's own Worker get constructor-injected
+# Use Cases rather than a manual, hand-rolled WorkerFactory.
+hilt-work = "1.4.0"
+# NotificationCompat.Builder (backward-compatible notification posting below API 26) needs
+# androidx.core. 1.19.1 confirmed live as the current stable release - as of this version,
+# core-ktx's own extensions were merged into this same artifact, so core-ktx itself is now an
+# empty compatibility shim and this is the one dependency needed, not both.
+androidx-core = "1.19.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -149,6 +165,10 @@ paging-compose = { module = "androidx.paging:paging-compose", version.ref = "pag
 # with no Robolectric/Android instrumentation.
 paging-testing = { module = "androidx.paging:paging-testing", version.ref = "paging" }
 room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
+hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hilt-work" }
+hilt-work-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hilt-work" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

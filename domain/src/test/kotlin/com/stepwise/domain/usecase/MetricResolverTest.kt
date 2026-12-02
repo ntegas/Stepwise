@@ -117,6 +117,7 @@ class MetricResolverTest {
                     title = "Stretch",
                     targetValue = 1.0,
                     metricId = metricId,
+                    reminderId = null,
                     archived = false,
                     sync = SYNC,
                 ),

@@ -89,3 +89,15 @@ enum class ProgressSourceKind {
     ACTIVITY,
     HABIT,
 }
+
+/**
+ * The two kinds of thing a [Reminder] can be attached to (`/DATA_MODEL.md`'s `reminders.owner_type
+ * (task|habit)`, DEV-027) — **CANONICAL**. Narrower than [ExecutableKind] for the same reason
+ * [ProgressSourceKind] already is: Activity has no date/time field of its own to anchor a
+ * reminder to (it's timed via the Timer, `ADR-012`/`ADR-018`, not scheduled), so it has no place
+ * in this enum rather than a meaningless third case.
+ */
+enum class ReminderOwnerKind {
+    TASK,
+    HABIT,
+}

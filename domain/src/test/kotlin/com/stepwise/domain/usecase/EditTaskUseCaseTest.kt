@@ -12,6 +12,7 @@ import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -200,6 +201,20 @@ class EditTaskUseCaseTest {
 
             check(result is AppResult.Success)
             assertNull(result.value.projectId)
+        }
+
+    @Test
+    fun `clearReminder detaches an attached Reminder - the same escape hatch clearGoal clearProject already have`() =
+        runTest {
+            // DEV-027: TaskFormScreen's reminder picker is the first UI to put a removable
+            // control over this field, so "set it, then remove it" must not silently no-op.
+            taskRepository.seed(task().copy(reminderId = ReminderId("reminder-1")))
+            val command = EditTaskCommand(userId = OWNER, taskId = TaskId("task-1"), clearReminder = true)
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            assertNull(result.value.reminderId)
         }
 
     @Test

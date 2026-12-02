@@ -36,6 +36,7 @@ private fun habit(
         title = title,
         targetValue = 3.0,
         metricId = MetricId("count"),
+        reminderId = null,
         archived = archived,
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )

@@ -68,3 +68,8 @@ include(":core:calculation")
 include(":feature:tasks-inbox")
 include(":feature:search")
 include(":feature:quickadd")
+// DEV-027: the domain-owned ReminderScheduler interface's sole implementation
+// (ARCHITECTURE.md §18/ADR-019) - AlarmManager/WorkManager/notification channels live here,
+// contained to one module so Android/Play policy churn never touches :domain or any feature
+// module. ARCHITECTURE.md §5's own module table already named it.
+include(":core:notifications")

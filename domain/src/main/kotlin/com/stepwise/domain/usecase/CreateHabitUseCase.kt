@@ -41,6 +41,7 @@ class CreateHabitUseCase(
             title = command.title,
             targetValue = command.targetValue,
             metricId = command.metricId,
+            reminderId = command.reminderId,
             archived = false,
             sync = SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
         )

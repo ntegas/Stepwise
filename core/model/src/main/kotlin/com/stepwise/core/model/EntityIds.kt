@@ -87,10 +87,7 @@ value class GoalActivityLinkId(
     val value: String,
 )
 
-/**
- * The full [Reminder] entity is DEV-027's (Notifications) job — this ID exists now only so
- * [Task]/[Habit] can reference one without pulling that entity's shape into DEV-004's scope.
- */
+/** See [Reminder] (DEV-027, `ADR-019`) — [Task]/[Habit] reference one via `reminderId`. */
 @JvmInline
 value class ReminderId(
     val value: String,

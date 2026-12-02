@@ -71,6 +71,7 @@ private fun habit(userId: UserId = OWNER): Habit =
         title = "Run 3x/week",
         targetValue = 3.0,
         metricId = MetricId("metric-1"),
+        reminderId = null,
         archived = false,
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )

@@ -89,6 +89,7 @@ private fun habit(title: String): Habit =
         title = title,
         targetValue = 1.0,
         metricId = MetricId("metric-1"),
+        reminderId = null,
         archived = false,
         sync = SYNC,
     )

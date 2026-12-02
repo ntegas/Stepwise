@@ -72,6 +72,7 @@ private fun habit(): Habit =
         title = "3x/week boxing",
         targetValue = 3.0,
         metricId = COUNT_METRIC.id,
+        reminderId = null,
         archived = false,
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )

@@ -96,6 +96,42 @@ val MIGRATION_4_5 =
     }
 
 /**
+ * Adds the `reminders` table ([ReminderEntity]) and the nullable `reminderId` column on `habits`
+ * (DEV-027, `ADR-019`) - `Task.reminderId` already existed on `tasks` since DEV-013's own
+ * schema, but DEV-027's scoping pass found `Habit` had never actually gained the matching field
+ * `/DATA_MODEL.md`'s `reminders.owner_type (task|habit)` sketch always implied it should have.
+ * Additive-only (a new table; one new nullable `TEXT` column on an existing table), so every
+ * pre-existing `habits` row reads back `reminderId = null` - no data-loss risk, matching every
+ * other migration in this file.
+ */
+val MIGRATION_5_6 =
+    object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `reminders` (
+                    `id` TEXT NOT NULL,
+                    `userId` TEXT NOT NULL,
+                    `ownerType` TEXT NOT NULL,
+                    `ownerId` TEXT NOT NULL,
+                    `minutesBefore` INTEGER NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_reminders_userId` ON `reminders` (`userId`)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_reminders_ownerType_ownerId` " +
+                    "ON `reminders` (`ownerType`, `ownerId`)",
+            )
+            db.execSQL("ALTER TABLE `habits` ADD COLUMN `reminderId` TEXT")
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
@@ -103,4 +139,4 @@ val MIGRATION_4_5 =
  * offline-first/no-data-loss posture, `/ARCHITECTURE.md` §8).
  */
 val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)

@@ -110,6 +110,7 @@ private fun habit(
         title = "Stretch",
         targetValue = 1.0,
         metricId = MetricId("count"),
+        reminderId = null,
         archived = false,
         sync = SYNC,
     )

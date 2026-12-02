@@ -45,13 +45,18 @@ data class CreateTaskCommand(
  * disclosed, not-yet-fixed tech debt in `PROJECT_STATE.md`'s VERIFICATION DEBT (same bug class,
  * different task's own code, deliberately out of this task's scope).
  *
- * **Still-disclosed limitation**: [lifeAreaId]/[deadline]/[reminderId]/[metricId]/
- * [goalImpactScore] can be set but never explicitly cleared back to `null` through this command
- * once attached - none of these are a named product state the way Inbox is, and none of them
- * has a picker UI that visibly offers "None" yet, so this remains accepted rather than given a
- * clear-escape-hatch. [priority] is in the same category - `TaskFormScreen`'s priority field has
- * no "None" chip (it's a free-text number field, blank on save means "leave unchanged," not
- * "clear"), the same convention `GoalFormViewModel`'s own priority field already carries.
+ * **Still-disclosed limitation**: [lifeAreaId]/[deadline]/[metricId]/[goalImpactScore] can be
+ * set but never explicitly cleared back to `null` through this command once attached - none of
+ * these are a named product state the way Inbox is, and none of them has a picker UI that
+ * visibly offers "None" yet, so this remains accepted rather than given a clear-escape-hatch.
+ * [priority] is in the same category - `TaskFormScreen`'s priority field has no "None" chip
+ * (it's a free-text number field, blank on save means "leave unchanged," not "clear"), the same
+ * convention `GoalFormViewModel`'s own priority field already carries.
+ *
+ * [clearReminder] is a DEV-027 addition, the same `clearGoal`/`clearProject` escape-hatch shape
+ * applied to [reminderId] once `TaskFormScreen` gained a reminder picker with a real "None"
+ * option - before DEV-027, [reminderId] was itself one of the "still-disclosed limitation" fields
+ * above, since no picker UI existed yet to make the gap concretely visible.
  */
 data class EditTaskCommand(
     val userId: UserId,
@@ -69,6 +74,7 @@ data class EditTaskCommand(
     val durationMinutes: Int? = null,
     val priority: Int? = null,
     val reminderId: ReminderId? = null,
+    val clearReminder: Boolean = false,
     val metricId: MetricId? = null,
     val plannedResult: Double? = null,
     val goalImpactScore: Int? = null,

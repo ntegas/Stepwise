@@ -166,6 +166,7 @@ class TodayViewModelTest {
                     title = "Stretch",
                     targetValue = 1.0,
                     metricId = MetricId("count"),
+                    reminderId = null,
                     archived = false,
                     sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
                 ),

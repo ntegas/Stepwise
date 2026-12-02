@@ -9,6 +9,7 @@ import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
@@ -45,6 +46,7 @@ private fun habit(): Habit =
         title = "Run 3x/week",
         targetValue = 3.0,
         metricId = MetricId("metric-1"),
+        reminderId = null,
         archived = false,
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )
@@ -120,6 +122,19 @@ class EditHabitUseCaseTest {
 
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Auth)
+        }
+
+    @Test
+    fun `clearReminder detaches an attached Reminder - the same escape hatch EditTaskCommand has`() =
+        runTest {
+            metricRepository.seed(metric())
+            habitRepository.seed(habit().copy(reminderId = ReminderId("reminder-1")))
+            val command = EditHabitCommand(userId = OWNER, habitId = HabitId("habit-1"), clearReminder = true)
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            assertEquals(null, result.value.reminderId)
         }
 
     @Test

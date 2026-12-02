@@ -402,6 +402,7 @@ class CompleteOccurrenceUseCaseTest {
                     title = "Meditate",
                     targetValue = 15.0,
                     metricId = DURATION_METRIC,
+                    reminderId = null,
                     archived = false,
                     sync = SYNC,
                 )

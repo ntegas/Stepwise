@@ -26,6 +26,10 @@ data class Activity(
  *   not be tied to a pre-existing Activity.
  * @param targetValue the per-period amount the [metricId] must reach for this Habit to count
  *   as satisfied (e.g. "3" for a "3x/week" habit measured in [Metric] `count`).
+ * @param reminderId added at DEV-027 (Notifications) - `/DATA_MODEL.md`'s `reminders.owner_type
+ *   (task|habit)` sketch named Habit as a reminder owner from the start, but this field didn't
+ *   exist here until DEV-027 actually needed it (confirmed via a DEV-027 scoping pass: only
+ *   [Task] had it before this).
  */
 data class Habit(
     val id: HabitId,
@@ -34,6 +38,7 @@ data class Habit(
     val title: String,
     val targetValue: Double,
     val metricId: MetricId,
+    val reminderId: ReminderId?,
     val archived: Boolean,
     val sync: SyncMetadata,
 )
