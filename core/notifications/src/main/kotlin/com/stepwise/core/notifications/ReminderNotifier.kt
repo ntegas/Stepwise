@@ -70,9 +70,9 @@ class ReminderNotifier
             ownerType: ReminderOwnerKind,
             title: String,
         ) {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                    PackageManager.PERMISSION_GRANTED
+                ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
             ) {
                 return
             }
