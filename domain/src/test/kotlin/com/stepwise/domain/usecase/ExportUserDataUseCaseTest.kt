@@ -133,7 +133,8 @@ class ExportUserDataUseCaseTest {
             check(result is AppResult.Success)
             assertEquals(listOf(goal), result.value.goals)
             assertEquals(1, result.value.milestones.size)
-            assertEquals("First 100km", result.value.milestones.single().title)
+            val milestone = result.value.milestones.single()
+            assertEquals("First 100km", milestone.title)
         }
 
     @Test

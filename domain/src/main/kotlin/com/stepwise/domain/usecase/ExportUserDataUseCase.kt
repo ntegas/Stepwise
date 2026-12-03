@@ -95,6 +95,7 @@ class ExportUserDataUseCase(
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) {
+    @Suppress("TooGenericExceptionCaught") // Same catch-all shape as runCatchingNetworkCall/runCatchingDatabaseCall.
     suspend fun execute(userId: UserId): AppResult<UserDataExport> =
         try {
             AppResult.Success(buildExport(userId))
