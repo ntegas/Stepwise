@@ -905,6 +905,35 @@ This is recorded here precisely because the "every static check available withou
 
 **Verification status**: implementation and review-panel fixes are complete; **CI-confirmed green** (run [47089538118](https://github.com/ntegas/Stepwise/actions/runs/47089538118), commit `a0da336`) after the 5 real iterations detailed above on top of the push-hold period's hand-review substitute.
 
+## DEV-030 — Settings / Account / Export / Delete findings *(checkpoint)*
+
+`PRODUCT_CANON.md` §58 named ten Settings items with no entity shape; `ARCHITECTURE.md` named the export/deletion *requirements* (§21) but not their mechanism. `ADR-021` closed three concrete gaps before any code was written: a `settings` table/`Settings` entity 1:1 with `auth.users` (closing `ADR-020`'s own deferred widget-privacy-toggle debt); JSON as the export format, covering all 15 user-owned entity kinds; and a real hard delete of `auth.users` (never a tombstone) via a new `delete-account` Supabase Edge Function — this repo's first Edge Function — relying entirely on every table's own FK `on delete cascade` rather than re-implementing the cascade in Kotlin.
+
+**New code**: `Settings`/`AppTheme`/`WidgetDetailLevel` (`:core:model`), Room entity/DAO/migration 7→8, `SettingsRepository` + `GetSettingsUseCase`/`UpdateSettingsUseCase` (`:domain`/`:data`); `ExportUserDataUseCase` aggregating 14 repositories into one `UserDataExport`; `DeleteAccountUseCase` (backend-call-is-authoritative ordering) + `supabase/functions/delete-account/index.ts` + `SupabaseAccountDeletionClient`; the new `:feature:settings` module (`SettingsScreen`/`SettingsViewModel`, hand-written `ExportJsonMapper`); the widget's privacy-detail-level masking in `StepwiseGlanceWidget`/`WidgetQuickActionButtons`; `docs/legal/account-deletion.html` (static, deliberately unhosted); `profiles`→`settings` Postgres migration + RLS; `THREAT_MODEL.md` §7/§8 fill-in.
+
+**Security level**: **S3** (account deletion, auth-row deletion, RLS, import/export) per the scoping administrator — all six reviewers ran.
+
+**Internal review panel's findings, synthesized by the review-administrator, all acted on before this task's own closeout**:
+
+- **Design + user-flow reviewers — CRITICAL, independently converged, partially fixed**: Theme/Language/Units/Currency/Notifications were persisted but nothing read them back — only `widgetDetailLevel` was actually wired end-to-end. Fixed for Theme (new `AppSettingsViewModel` in `:app`, read at `MainActivity`'s composition root, re-reading on sign-in and on a `DomainEvent.DataChanged("Settings")`) and Notifications (`ReminderNotifier` now checks the master switch before posting, still rolls the reminder forward regardless so re-enabling later needs no recreation). **Language/Units/Currency remain write-only, explicitly disclosed below** rather than wired without any way to verify them on a device in this sandbox — locale-switching needs Activity-recreation handling across API levels, and unit/currency conversion is a cross-cutting display change touching several `:feature:*` modules, not a composition-root fix.
+- **Design + user-flow reviewers — CRITICAL, independently converged, fixed**: the widget's privacy toggle didn't propagate promptly — `UpdateSettingsUseCase` never published a `DomainEvent`, so `WidgetRefreshCoordinator` never redrew; the widget only picked up a changed privacy setting via its own 30-minute poll, a real failure for a "hide this before I hand my phone to someone" control. Fixed by publishing `DomainEvent.DataChanged("Settings")` on every successful `UpdateSettingsUseCase.execute()`, the same signal the widget already reacts to for every other write path.
+- **User-flow reviewer — HIGH, fixed**: Delete Account's outcome became ambiguous if the user navigated away (system back or the screen's own top-bar arrow) while the backend call was in flight — `SettingsViewModel` is scoped to the `NavBackStackEntry` and would be cancelled mid-call, with every retry then failing too (the account is already gone). Fixed with a `BackHandler` plus a disabled top-bar back arrow while `isDeletingAccount`, and the whole screen now shows a blocking loading state during the call rather than only disabling two buttons.
+- **Adversarial reviewer — MEDIUM, fixed**: no re-entrancy guard on Export/Sign-Out/Delete-Account — two click events delivered before Compose recomposes a disabled button could fire the handler twice. Fixed with explicit in-flight checks in all three handlers, plus a new `isSigningOut` flag (Sign Out previously had no busy state at all).
+- **Adversarial reviewer — MEDIUM, fixed**: the widget's `resolveDetailLevel()` failed *open* (`FULL`/unmasked) on any Settings-read failure — the wrong default for a privacy control. Fixed to fail *closed* to `HIDE_SENSITIVE_VALUES`, distinct from `GetSettingsUseCase`'s own legitimate "no row written yet" default of `FULL`.
+- **Logic reviewer — MEDIUM, fixed**: `Session.toJson()` silently dropped `clientEventId` from the export during the file split that resolved a detekt `TooManyFunctions` finding; the existing test constructed a `Session` with that field but never asserted on it. Fixed, with a new assertion.
+- **Logic reviewer — MEDIUM, fixed**: `DeleteAccountUseCaseTest`'s success path never asserted `AuthRepository.signOut()` was actually called, despite the fake already tracking it — a regression dropping that call (leaving a stale, valid local session after a confirmed server-side deletion) would not have been caught. Fixed.
+- **Security reviewer — MEDIUM, fixed**: the `delete-account` Edge Function returned the raw Supabase admin-SDK error message to the client on failure. Fixed to log server-side and return a generic message.
+- **Architecture reviewer — MEDIUM, fixed**: `ADR-021` described two mechanisms that were never built — the web deletion page calling the Edge Function (it routes to a human-verified support email instead, by deliberate, disclosed design) and a real Backup/Sync state display (it's a static string). Corrected with an implementation note in the ADR rather than silently rewriting the original decision text.
+- **Architecture + logic reviewers — MEDIUM, same finding from two lenses, fixed**: this diff touched zero lines of `PROJECT_STATE.md`/`DEVELOPMENT_LOG.md` before the review panel ran. Closed by this very entry.
+- **Architecture reviewer — LOW, fixed**: stale "`profiles`" wording in `Settings.kt`/`DatabaseMigrations.kt` doc comments — the table has always been named `settings`, no `profiles` table exists.
+- **Logic reviewer — LOW, fixed**: the widget's privacy-masking logic (`titleWithTime`) had zero test coverage despite being new, security-relevant code. Added `WidgetQuickActionButtonsTest`.
+
+**Disclosed, not fixed** (verification debt, listed in full below): `language`/`units`/`currency` remain write-only; the lost-success-response reconciliation gap on account deletion (now documented in `THREAT_MODEL.md`); `ExportUserDataUseCase`'s failure short-circuit path is untestable with the current fakes; `RecurrenceRule.pattern` exported via `toString()` rather than structured fields; no rate limiting on `delete-account`; a failed preference save leaves the optimistic UI value with no rollback; Settings' error presentation (persistent inline text, raw `AppError.message`) diverges from Today's own Snackbar/localized-message convention; `SectionCard`'s now-4th-copy duplication candidate for `:core:designsystem`; `isSaving` has no UI consumer; `StepwiseTopBar.actionIconContentDescription`'s nullable-by-default a11y gap.
+
+**The standing S3 independent-review gate, restated explicitly for this task** (per `AI_CODE_SECURITY.md`, the same disclosure every S3 task since DEV-007 carries): every proof-of-safety artifact for this task's S3 surfaces — the `delete-account` Edge Function and its unit test, the `settings` table's RLS policy and its adversarial SQL test, `ExportUserDataUseCase` and its unit test — was authored in the same session as the implementation it is proving safe. A clean six-reviewer panel result, even with the RLS adversarial test genuinely re-run against local Postgres, is real evidence but does **not** satisfy the independent-author verification S3 work requires. Not resolved here — surfaced to the product owner as a decision only they can make (arrange independent review via another AI family or a human, or explicitly accept the residual risk), the same posture this project has held at every S3 checkpoint.
+
+**Verification status**: implementation and review-panel fixes are complete; **CI-confirmed green** (run [47199694544](https://github.com/ntegas/Stepwise/actions/runs/47199694544), commit `71b7d86`) after 8 real CI iterations across the implementation and review-fix pushes combined.
+
 ## VERIFICATION DEBT
 
 ```text
@@ -1711,6 +1740,63 @@ by the hand-review substitute used during the hold):
 - Same standing no-Compose-UI-test-suite gap as DEV-015/016/018/021-027 -
   Glance composables are not standard Compose UI, so that gap's eventual
   close would not cover this module anyway.
+
+DEV-030 — CLOSED, with disclosed debt (checkpoint)
+- settings.language/units/currency remain write-only - nothing outside
+  :feature:settings consumes them. Theme and notificationsEnabled were
+  wired to a real consumer as part of this task's own review-fix pass;
+  language needs locale-switching with Activity-recreation handling
+  across API levels this sandbox cannot verify on a device, and units/
+  currency need a conversion/formatting layer across several :feature:*
+  modules' display code, not a composition-root change.
+- Account deletion: if the success response is lost after the backend
+  already confirmed deletion (connection cut mid-response), local Room
+  data survives indefinitely with no reconciliation path, and every
+  retry also fails (the deleted user's own getUser() call now fails
+  too). Documented in THREAT_MODEL.md's Account deletion section as
+  residual risk; a real fix needs the client to distinguish "never
+  reached the server" from "server says I no longer exist" - a design
+  pass, not a point fix.
+- ExportUserDataUseCase's failure short-circuit path (metricValuesOrFail/
+  settingsOrFail -> ExportStepFailed) is logically correct but
+  untestable with the current fakes (FakeSessionRepository/
+  FakeSettingsRepository always return Success, no overridable failure
+  field unlike FakeSettingsRepository.upsertResult).
+- RecurrenceRule.pattern is exported via Kotlin's default toString()
+  rather than structured fields - no data loss (ADR-021 never promised
+  round-tripping) but inconsistent with every other mapper's style.
+- delete-account Edge Function has no rate limiting/abuse throttling
+  against SECURITY_ARCHITECTURE.md's own requirement for backend-
+  sensitive operations - limited impact (a caller can only delete their
+  own account, repeatedly).
+- A failed preference save leaves the optimistically-applied value
+  showing in the UI with no rollback to the pre-save value - an
+  explicit, tested design choice (errorMessage surfaces without
+  discarding the optimistic value), not an oversight, but the mismatch
+  only becomes visible after a restart re-reads the real persisted row.
+- Settings' error presentation (a persistent inline red Text block, raw
+  unlocalized AppError.message) diverges from Today's own transient
+  Snackbar/localized-message convention - the AppError.message pattern
+  itself is pre-existing app-wide debt (Today/Goals/Progress all do the
+  same), not introduced here, but reintroduced in a brand-new module
+  after DEV-016 already fixed it once for Goals.
+- SectionCard (SettingsSections.kt) is now a 4th-plus independent copy
+  of "StepwiseCard + titleMedium Text + Column" already duplicated in
+  PlanScreen/HistoryScreen/ProgressRows - a candidate for a shared
+  :core:designsystem component, not created here.
+- isSaving is tracked and unit-tested but has no UI consumer (no loading
+  affordance on a field save).
+- StepwiseTopBar's new actionIcon/actionIconContentDescription widens
+  the existing nullable-content-description a11y gap navigationIcon
+  already had - flagged for DEV-033, not blocking.
+- The web-based deletion page (docs/legal/account-deletion.html) is
+  checked into the repo but not publicly hosted - same precedent as the
+  privacy-policy-hosting deferral, a pre-production-release decision.
+- Same standing S3 independent-review gate as every S3 task since
+  DEV-007 - this panel is Claude reviewing Claude's own S3-classified
+  work (account deletion, RLS, auth-row deletion) and does not satisfy
+  AI_CODE_SECURITY.md's independent-author requirement. Surfaced to the
+  product owner as a decision only they can make, not resolved here.
 ```
 
 A DEV task is not considered production-verified while a required check for it remains listed here as outstanding.
@@ -1778,3 +1864,5 @@ Proceeding into DEV-006 (Repository & Offline Data Layer) under this new operati
 **Note on CI run 43415519723** (the docs/agent-definitions-only commit, `2b7bb39`): failed on `:core:database:kspDebugKotlin` with `kotlinx.serialization.json.internal.JsonDecodingException: Expected start of the object '{', but had 'EOF' instead` — an empty/corrupted cached KSP state file, not a source-level failure (no file:line in any project source, nothing in the diff touches build inputs). Read as a build-cache flake, not a regression; not re-run in isolation (no empty-commit kick) — the next real commit (DEV-006) re-exercises the same task and will show whether it recurs. Confirmed it did not recur (DEV-006's own CI runs hit different, real failures instead).
 
 DEV-006 is closed (see findings above) — four real CI iterations, no owner-level blocker. Per the continuous-autonomous-mode decision above, proceeding into DEV-007 (Authentication & Supabase Foundation) without a per-task pause. DEV-007 is S3 (Auth/RLS) — the Internal Review Panel's `stepwise-security-reviewer` and `stepwise-adversarial-reviewer` are mandatory there per `/ROADMAP.md`'s "Internal Review Panel" section, and — stated plainly, not left to be rediscovered — a clean panel result still does not satisfy `/docs/security/AI_CODE_SECURITY.md`'s independent-review requirement for S3 work.
+
+**DEV-030 (Settings / Account / Export / Delete, S3, checkpoint) closed under the same continuous mode — CI-confirmed green** (run [47199694544](https://github.com/ntegas/Stepwise/actions/runs/47199694544), commit `71b7d86`, after 8 real CI iterations spanning both the implementation push and the review-fix push — see DEV-030 findings above for the full, honest, in-order account). `ADR-021` closed the three gaps `PRODUCT_CANON.md` §58/`ARCHITECTURE.md` §21 had left as bare field lists or requirement sketches: a `settings` entity 1:1 with `auth.users` (closing `ADR-020`'s own deferred widget-privacy-toggle debt), JSON as the export format, and a real hard `auth.users` delete via this repo's first Supabase Edge Function, relying entirely on every table's own FK cascade rather than a hand-rolled per-table delete. All six reviewers ran given the S3 classification. The design and user-flow reviewers independently converged on two CRITICAL findings: most Preferences fields were write-only (fixed for Theme via a new `AppSettingsViewModel` and for the Notifications master switch via a `ReminderNotifier` check; Language/Units/Currency remain write-only, explicitly disclosed rather than wired without any way to verify them in this sandbox), and the widget's privacy toggle didn't propagate promptly because `UpdateSettingsUseCase` never published a `DomainEvent` — fixed by adding that publish, the same signal the widget already reacts to everywhere else. The user-flow reviewer's HIGH (Delete Account's outcome becoming ambiguous if the user navigates away mid-call) was closed with a `BackHandler`, a disabled top-bar back arrow, and a full-screen blocking state during the call. The adversarial reviewer's two MEDIUMs (no re-entrancy guard on Export/Sign-Out/Delete-Account double-taps; the widget's `resolveDetailLevel()` failing *open* to `FULL` on a Settings-read failure instead of *closed* to `HIDE_SENSITIVE_VALUES`) were both fixed. The logic reviewer's two MEDIUMs (`Session.toJson()` silently dropping `clientEventId`; `DeleteAccountUseCaseTest` never asserting `signOut()` was called despite the fake already tracking it) were fixed with a dropped-field restore and a new assertion. The security reviewer's MEDIUM (the Edge Function leaking the raw Supabase error message to the client) was fixed with a generic message and server-side logging. The architecture reviewer's MEDIUM (`ADR-021` describing two mechanisms — the web page calling the Edge Function, a real Backup/Sync display — that were never built) was fixed with an implementation-note correction to the ADR rather than silently rewriting the original decision text; a second MEDIUM the architecture and logic reviewers both independently raised (this diff touching zero lines of `PROJECT_STATE.md`/`DEVELOPMENT_LOG.md` before the panel ran) is closed by this very entry. **Stated plainly, not glossed over, the same posture held at every S3 checkpoint since DEV-007**: this panel being clean after fixes, with the RLS adversarial test genuinely re-run against local Postgres, is real evidence but does **not** satisfy the independent-author verification `AI_CODE_SECURITY.md` requires for S3 work — surfaced to the product owner as a decision only they can make, not resolved here. Items carried forward explicitly: that standing S3 gate, plus the twelve task-specific items listed in VERIFICATION DEBT above (the three write-only Preference fields, the lost-success-response reconciliation gap on account deletion, `ExportUserDataUseCase`'s untestable failure path, `RecurrenceRule.pattern`'s `toString()` export format, no rate limiting on `delete-account`, the no-rollback optimistic-save UI, Settings' error-presentation divergence from Today's own convention, the `SectionCard` duplication candidate, `isSaving`'s unused state, `StepwiseTopBar`'s widened a11y gap, and the unhosted deletion page). None is treated as a reason to halt. Proceeding into DEV-031 under continuous autonomous mode.
