@@ -12,9 +12,14 @@ import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeSettingsRepository
 import com.stepwise.domain.usecase.GetSettingsUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
 
@@ -26,6 +31,12 @@ class AppSettingsViewModelTest {
     private val settingsRepository = FakeSettingsRepository()
     private val domainEventBus = DomainEventBusImpl()
     private val getSettingsUseCase = GetSettingsUseCase(settingsRepository, FakeClock(NOW))
+
+    @BeforeEach
+    fun setMainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterEach
+    fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private fun settingsWith(theme: AppTheme) =
         Settings(
