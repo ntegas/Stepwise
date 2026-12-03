@@ -30,6 +30,7 @@ import javax.inject.Inject
  * path, below); Export/Sign Out/Delete Account are actions, not state (`ADR-021`'s own "Account"
  * and "Backup/Sync configuration" exclusions from the entity itself).
  */
+@Suppress("TooManyFunctions") // One handler per §58 field, plus the Export/Sign-Out/Delete-Account actions.
 @HiltViewModel
 class SettingsViewModel
     @Inject
