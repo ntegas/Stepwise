@@ -113,7 +113,8 @@ class SettingsUseCasesTest {
             val collector = launch { domainEventBus.events.toList(received) }
             runCurrent()
 
-            val result = updateSettings.execute(stored.copy(widgetDetailLevel = WidgetDetailLevel.HIDE_SENSITIVE_VALUES))
+            val edited = stored.copy(widgetDetailLevel = WidgetDetailLevel.HIDE_SENSITIVE_VALUES)
+            val result = updateSettings.execute(edited)
             runCurrent()
 
             check(result is AppResult.Success)
