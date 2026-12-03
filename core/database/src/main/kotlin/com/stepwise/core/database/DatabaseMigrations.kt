@@ -158,6 +158,37 @@ val MIGRATION_6_7 =
     }
 
 /**
+ * `settings` (`ADR-021`, DEV-030) - unlike [MIGRATION_6_7]'s `widget_configurations`, this one
+ * DOES carry the usual sync-metadata columns (`updatedAt`/`version`/`deletedAt`): a Settings row
+ * syncs via the already-decided "low-risk scalar metadata" last-write-wins tier
+ * (`/ARCHITECTURE.md` §9), it just never actually gets `deletedAt` set in practice (no
+ * soft-delete concept of its own, `/DATA_MODEL.md`'s `profiles` section) - the column still
+ * exists so this entity needs no special-cased mapper shape.
+ */
+val MIGRATION_7_8 =
+    object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `settings` (
+                    `userId` TEXT NOT NULL,
+                    `language` TEXT NOT NULL,
+                    `units` TEXT NOT NULL,
+                    `currency` TEXT NOT NULL,
+                    `theme` TEXT NOT NULL,
+                    `notificationsEnabled` INTEGER NOT NULL,
+                    `widgetDetailLevel` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`userId`)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
@@ -165,4 +196,12 @@ val MIGRATION_6_7 =
  * offline-first/no-data-loss posture, `/ARCHITECTURE.md` §8).
  */
 val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_6_7,
+        MIGRATION_7_8,
+    )

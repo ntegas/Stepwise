@@ -2,6 +2,7 @@ package com.stepwise.data.repository
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.UserId
+import com.stepwise.core.network.SupabaseAccountDeletionClient
 import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.data.runCatchingNetworkCall
 import com.stepwise.domain.repository.AuthRepository
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 class AuthRepositoryImpl(
     private val authClient: SupabaseAuthClient,
+    private val accountDeletionClient: SupabaseAccountDeletionClient,
 ) : AuthRepository {
     override fun observeUserId(): Flow<UserId?> = authClient.observeUserId()
 
@@ -29,4 +31,7 @@ class AuthRepositoryImpl(
 
     override suspend fun refreshSessionIfNeeded(): AppResult<Unit> =
         runCatchingNetworkCall { authClient.refreshCurrentSession() }
+
+    override suspend fun deleteAccount(): AppResult<Unit> =
+        runCatchingNetworkCall { accountDeletionClient.deleteAccount() }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_back_content_description">Назад</string>
+    <string name="settings_loading">Загрузка настроек…</string>
+    <string name="settings_error_generic">Не удалось загрузить настройки</string>
+
+    <string name="settings_section_preferences">Предпочтения</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_units">Единицы измерения</string>
+    <string name="settings_units_metric">Метрические</string>
+    <string name="settings_units_imperial">Имперские</string>
+    <string name="settings_currency">Валюта</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_widget_detail_level">Детальность виджета</string>
+    <string name="settings_widget_detail_full">Полная детальность</string>
+    <string name="settings_widget_detail_hidden">Скрывать чувствительные значения</string>
+
+    <string name="settings_section_data">Ваши данные</string>
+    <string name="settings_export_data">Экспорт данных</string>
+    <string name="settings_exporting">Подготовка экспорта…</string>
+    <string name="settings_export_share_title">Экспорт данных Stepwise</string>
+
+    <string name="settings_section_account">Аккаунт</string>
+    <string name="settings_sign_out">Выйти</string>
+    <string name="settings_delete_account">Удалить аккаунт</string>
+    <string name="settings_deleting_account">Удаление аккаунта…</string>
+    <string name="settings_delete_account_confirm_title">Удалить ваш аккаунт?</string>
+    <string name="settings_delete_account_confirm_text">Это навсегда удалит ваш аккаунт и все записанные Цели, Задачи, Активности, Привычки и Сессии. Это действие необратимо.</string>
+    <string name="settings_delete_account_confirm_button">Удалить навсегда</string>
+    <string name="settings_delete_account_cancel_button">Отмена</string>
+
+    <string name="settings_section_privacy">Приватность</string>
+    <string name="settings_privacy_text">Ваши данные приватны для вашего аккаунта и защищены политиками row-level security на сервере.</string>
+
+    <string name="settings_section_backup_sync">Резервное копирование и синхронизация</string>
+    <string name="settings_backup_sync_text">Ваши данные автоматически синхронизируются между вашими устройствами, где вы вошли в аккаунт.</string>
+</resources>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--
+  Stepwise account-deletion web page (DEV-030, ADR-021 point 5).
+
+  Google Play's account/data-deletion policy requires a web-reachable path to request account
+  deletion, in addition to the in-app flow (/docs/play-store-checklist.md's own line on this).
+  This file is the content for that path - a REPO ARTIFACT ONLY, not a live, hosted page.
+
+  What is explicitly NOT decided here, and deliberately left for a pre-production-release
+  decision (same precedent /docs/play-store-checklist.md already sets for the legal-entity/
+  privacy-policy question - "to be resolved before the public production release, not before
+  development starts"):
+    - where this file is actually hosted (a static host, a route on a future real web property,
+      GitHub Pages, ...) - /apps/web is NOT it: that directory is an explicitly parked, Phase 0
+      Next.js skeleton (PROJECT_STATE.md/README.md), not the active client, and not reused here;
+    - the real support contact address - the mailto: below is a placeholder, marked as such;
+    - the real company/product legal name, if different from "Stepwise".
+
+  This page intentionally does not embed a live deletion API call: no public backend endpoint
+  for an *unauthenticated* deletion request exists (the real delete-account mechanism,
+  supabase/functions/delete-account, requires the caller's own session JWT - SECURITY_ARCHITECTURE.md's
+  trust-boundary rules, same reasoning THREAT_MODEL.md's Supabase/RLS section gives). The
+  signed-in in-app flow (Settings → Delete account) is the fast path; this page is Play's
+  required "even without the app" path, served via a support request instead of a public
+  unauthenticated delete endpoint - safer than inventing one.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delete your Stepwise account</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --fg: #1a1a1a;
+            --bg: #ffffff;
+            --accent: #2d6a4f;
+            --border: #e0e0e0;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --fg: #f0f0f0;
+                --bg: #121212;
+                --border: #333333;
+            }
+        }
+        body {
+            font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+            color: var(--fg);
+            background: var(--bg);
+            margin: 0;
+            padding: 2rem 1rem 4rem;
+        }
+        main {
+            max-width: 42rem;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.5rem;
+        }
+        h2 {
+            font-size: 1.1rem;
+            margin-top: 2rem;
+        }
+        ul {
+            padding-left: 1.25rem;
+        }
+        .callout {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+        }
+        a {
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Delete your Stepwise account</h1>
+    <p>
+        You can permanently delete your Stepwise account and all data associated with it at any
+        time. Deletion is permanent and cannot be undone.
+    </p>
+
+    <h2>What gets deleted</h2>
+    <p>Deleting your account permanently removes, with no recovery period:</p>
+    <ul>
+        <li>Your account credentials and sign-in identity</li>
+        <li>Every Vision, Life Area, Goal, Milestone, and Project you created</li>
+        <li>Every Task, Activity, and Habit you created</li>
+        <li>Every Session and recorded result linked to them</li>
+        <li>Every reminder and your saved preferences</li>
+    </ul>
+
+    <h2>Option 1 — delete in the app (fastest)</h2>
+    <p>
+        Open Stepwise, go to <strong>Settings → Account → Delete account</strong>, and confirm.
+        Your account and data are deleted immediately once you confirm.
+    </p>
+
+    <h2>Option 2 — request deletion without the app</h2>
+    <p>
+        If you can't sign in to the app, you can request deletion directly. Email us from the
+        address associated with your account and we will delete it on your behalf.
+    </p>
+    <div class="callout">
+        <!-- Placeholder - not a real, monitored address yet (ADR-021 point 5). Replace before
+             this page is actually published. -->
+        <strong>Email:</strong>
+        <a href="mailto:privacy@stepwise.example">privacy@stepwise.example</a>
+        <p>Please include the email address your Stepwise account uses, so we can verify it's you.</p>
+    </div>
+
+    <h2>Questions</h2>
+    <p>
+        See our privacy policy for how your data is handled before deletion. (Link to be added
+        once the privacy policy itself is published - see this project's own
+        <code>/docs/play-store-checklist.md</code>.)
+    </p>
+</main>
+</body>
+</html>

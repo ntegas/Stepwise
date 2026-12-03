@@ -158,6 +158,12 @@ supabase-kt-bom = { module = "io.github.jan-tennert.supabase:bom", version.ref =
 supabase-kt = { module = "io.github.jan-tennert.supabase:supabase-kt" }
 supabase-auth-kt = { module = "io.github.jan-tennert.supabase:auth-kt" }
 supabase-postgrest-kt = { module = "io.github.jan-tennert.supabase:postgrest-kt" }
+# DEV-030: the one new Edge Function this project has (delete-account, ADR-021) is called
+# through this plugin, the same "supabase-kt's own module per Supabase service" pattern
+# auth-kt/postgrest-kt already establish. Artifact existence + version confirmed live against
+# Maven Central (repo1.maven.org/maven2/io/github/jan-tennert/supabase/functions-kt/), not
+# assumed from training data - matches the exact 3.9.0 BOM version already pinned above.
+supabase-functions-kt = { module = "io.github.jan-tennert.supabase:functions-kt" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidx-security-crypto" }

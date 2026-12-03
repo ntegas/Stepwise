@@ -1,9 +1,11 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DispatcherProvider
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.core.common.StandardDispatcherProvider
 import com.stepwise.core.common.SystemClock
 import com.stepwise.core.common.UuidIdGenerator
 import dagger.Module
@@ -27,6 +29,11 @@ object CoreModule {
 
     @Provides
     fun provideIdGenerator(): IdGenerator = UuidIdGenerator()
+
+    // DEV-030: scaffolded at DEV-001 (DispatcherProvider.kt's own KDoc) but never wired until
+    // LocalDataEraserImpl became its first real caller - see that class's own KDoc for why.
+    @Provides
+    fun provideDispatcherProvider(): DispatcherProvider = StandardDispatcherProvider()
 
     // @Singleton, unlike Clock/IdGenerator above: every :domain write Use Case that publishes and
     // :feature:widget's WidgetRefreshCoordinator that subscribes (DEV-028, ARCHITECTURE.md §19.5)

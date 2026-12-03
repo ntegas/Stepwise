@@ -78,3 +78,6 @@ include(":core:notifications")
 // rule, AC10), so a second execution path for Done/Timer is a compile-time impossibility, not
 // just a code-review convention. ARCHITECTURE.md §5's own module table already named it.
 include(":feature:widget")
+// DEV-030: Settings/Account/Export/Delete (`ADR-021`) - same module-boundary rule as every other
+// :feature:* module (:domain/:core:model/:core:designsystem/:core:common only).
+include(":feature:settings")

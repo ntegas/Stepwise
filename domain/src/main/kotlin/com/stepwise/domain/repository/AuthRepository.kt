@@ -38,4 +38,14 @@ interface AuthRepository {
 
     /** Silent refresh on app start (`/ARCHITECTURE.md` §11) — a no-op if the session is still fresh. */
     suspend fun refreshSessionIfNeeded(): AppResult<Unit>
+
+    /**
+     * Calls the server-side `delete-account` Edge Function (`ADR-021`, DEV-030, S3) — a real
+     * hard delete of the caller's own account and every row it owns, never a local-only or
+     * soft-delete operation. Does **not** also sign out or clear local data itself; the caller
+     * ([com.stepwise.domain.usecase.DeleteAccountUseCase]) only does either after this returns
+     * [AppResult.Success], per `/docs/dev-plan-detailed.md`'s own "never report deletion without
+     * backend confirmation" requirement.
+     */
+    suspend fun deleteAccount(): AppResult<Unit>
 }

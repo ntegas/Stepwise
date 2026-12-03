@@ -103,6 +103,18 @@ psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f life_balance_views_manual_check.
 # Calculation-view RLS adversarial test (DEV-022 checkpoint security review) - same database,
 # 0004/0005/0006 already applied above. Runs as app_user, unlike the three manual-check scripts.
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f calculation_views_rls_adversarial_test.sql
+
+# Timer Pause/Resume (DEV-026), Reminders + its ownership trigger (DEV-027), and Settings
+# (DEV-030) - same database, apply 0007/0008/0009/0010 on top too. rls_adversarial_test.sql
+# itself already covers all three (reminders + its ownership trigger were added at DEV-027,
+# settings at DEV-030) - this is just the missing apply step this README never documented
+# until DEV-030 (0007/0008/0009 were applied and tested in those tasks' own sessions, but this
+# file's own run instructions were never updated to say so):
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0007_timer_pause_resume.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0008_reminders.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0009_reminders_owner_ownership.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0010_settings.sql
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f rls_adversarial_test.sql
 ```
 
 `app_user` must be a plain login role with **no** superuser/BYPASSRLS attribute and must not own

@@ -6,7 +6,7 @@ All tables carry `user_id uuid references auth.users` and RLS restricting rows t
 
 ## Entity list (§64)
 
-`User · Vision · LifeArea · Goal · Milestone · Project · Task · Activity · Habit · Schedule/RecurrenceRule · RecurrenceOccurrence · Session · SessionMetricValue · ProgressEvent · Metric · GoalActivityLink · Skill · Reminder · Review · Insight`
+`User · Vision · LifeArea · Goal · Milestone · Project · Task · Activity · Habit · Schedule/RecurrenceRule · RecurrenceOccurrence · Session · SessionMetricValue · ProgressEvent · Metric · GoalActivityLink · Skill · Reminder · Review · Insight · Profile/Settings`
 
 ## The canonical Kotlin domain model (DEV-004)
 
@@ -106,6 +106,7 @@ Editing or deleting a `session_metric_values` row changes what that live join pr
 - **`reminders`** — `id, user_id, owner_type (task|habit), owner_id, minutes_before`. Relative-only (`ADR-019`, DEV-027) — no stored `fires_at`/absolute instant and no separate `channel` column: the concrete fire instant is resolved fresh from the owner's own current schedule every time this reminder is (re)armed (same "derived, not an independently-mutable value" principle `ADR-004`/`ADR-018` already apply), and the notification channel is derived from `owner_type` (`TaskReminder`/`HabitReminder`) rather than stored redundantly. At most one `reminders` row per Task/Habit, referenced by that owner's own `reminder_id` FK (nullable, `on delete set null`).
 - **`reviews`** — Weekly Review (§53), auto-generated: `id, user_id, period_start, period_end, summary (jsonb: goals progressed, planned/actual/execution, strongest/weakest life area)`, read-only once generated.
 - **`insights`** — Behavioral analytics/recommendations (§54–55): `id, user_id, kind, message, related_goal_id (nullable), status (new|applied|ignored), created_at`.
+- **`settings`** (§58, `ADR-021`, DEV-030) — one row per `auth.users.id` (the FK itself is the primary key, not a separate client-generated `id`, since this entity is always 1:1 with the account, never multiple): `language, units, currency, theme, notifications_enabled, widget_detail_level` (the field `ARCHITECTURE.md` §19.11/`ADR-020` deferred). Syncs via the already-decided "low-risk scalar metadata" last-write-wins tier (`ARCHITECTURE.md` §9) — `updated_at`/`version` apply, but `deleted_at` does not: a `settings` row has no soft-delete state of its own (there is no "delete my settings but keep my account" concept) and is removed only by `ON DELETE CASCADE` when the owning `auth.users` row is hard-deleted (`ADR-021`'s account-deletion mechanism). "Account" and "Backup/Sync configuration," two of §58's ten named items, are deliberately **not** fields here — see `ADR-021` for why (actions and a read-only display, respectively, not stored state).
 
 ## Inbox, Overdue, Archive (§17–18, §57)
 

@@ -33,7 +33,21 @@ class FakeAuthRepository(
 
     override suspend fun signInWithGoogleIdToken(idToken: String): AppResult<Unit> = AppResult.Success(Unit)
 
-    override suspend fun signOut(): AppResult<Unit> = AppResult.Success(Unit)
+    var signOutResult: AppResult<Unit> = AppResult.Success(Unit)
+    var signOutCallCount: Int = 0
+
+    override suspend fun signOut(): AppResult<Unit> {
+        signOutCallCount++
+        return signOutResult
+    }
 
     override suspend fun refreshSessionIfNeeded(): AppResult<Unit> = AppResult.Success(Unit)
+
+    var deleteAccountResult: AppResult<Unit> = AppResult.Success(Unit)
+    var deleteAccountCallCount: Int = 0
+
+    override suspend fun deleteAccount(): AppResult<Unit> {
+        deleteAccountCallCount++
+        return deleteAccountResult
+    }
 }

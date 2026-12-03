@@ -119,13 +119,149 @@ resolved below). Covers the outbox/push pipeline added this task
   own correctness (the version round-trip, the allowlist) as defense in depth on top of that
   server-side enforcement rather than a replacement for it.
 
+## Import/Export
+
+Written at DEV-030 (`ROADMAP.md`, `ADR-021`) — covers `ExportUserDataUseCase`/`ExportJsonMapper.kt`/
+`SettingsViewModel.onExportDataClick`/`shareExportJson`. "Import" does not exist as a real
+surface in this app at all (§58/`ADR-021` — Export only, no restore-from-file flow), so this
+section's own originally-scoped "malformed import files" case is disclosed as not applicable
+rather than silently dropped from the heading.
+
+- **Assets**: every row of the exporting user's own data, aggregated into one JSON file at the
+  moment export runs; that exported file itself, once written to app-private cache storage and
+  handed to a `FileProvider` `Uri`, is a second copy of all of it that now exists outside the
+  backend's RLS boundary, for as long as it lives on disk and in whatever app the user shared it
+  to.
+- **Actors**: the legitimate owner, exporting their own data (the only principal
+  `ExportUserDataUseCase` is ever invoked for — it takes a `UserId` the ViewModel already resolved
+  from `AuthRepository.observeUserId()`, never a client-supplied one); whatever app the user
+  explicitly picks in the Android share sheet, which receives the file only because the OS's own
+  `ACTION_SEND` chooser was invoked with one scoped, time-limited read grant
+  (`ARCHITECTURE.md` §21's "secure export" rule).
+- **Trust boundaries**: no new client ⇄ backend boundary — every row exported is read through the
+  same repository/RLS-backed path every other screen already uses. The one new boundary is local:
+  the exported file on disk ⇄ whatever app the user picked, mediated entirely by Android's
+  `FileProvider`/`Uri`-permission model (`AndroidManifest.xml`'s `android:grantUriPermissions`),
+  not by anything this app's own code enforces at read time.
+- **Entry points**: `ExportUserDataUseCase.execute(userId)` (every repository it reads from already
+  enforces its own ownership-scoped read — no raw/bypassing query exists here);
+  `SettingsViewModel.onExportDataClick()` → `shareExportJson` (the one and only place a file is
+  written to disk and handed to an `Intent`).
+- **Abuse cases**:
+  - *The exported file's `Uri` reaches an app the user didn't intend* → closed structurally, not
+    just by convention: `FLAG_GRANT_READ_URI_PERMISSION` plus a scoped `FileProvider` `cache-path`
+    (never public external storage, never a bare `file://` `Uri`) means the grant exists only for
+    whichever single chooser target the user explicitly picked, not every installed app on the
+    device; the provider itself is `android:exported="false"`.
+  - *A different user's data appears in an export because `userId` was resolved incorrectly* →
+    `userId` is read once from `AuthRepository.observeUserId()`, the same single source of truth
+    every other screen already trusts; `ExportUserDataUseCase` never accepts a client-chosen id,
+    and every repository it calls scopes by that same id (RLS on the backend, an equivalent
+    `WHERE user_id = ?` locally) — no new trust decision introduced by Export.
+  - *The export silently omits data because one step failed partway through* →
+    `ExportUserDataUseCase.execute` returns `AppResult.Failure` on any single repository call's
+    failure (`ExportStepFailed`'s own mechanism) rather than returning a partial, silently-short
+    tree — "export failed" and "export is missing some Goals' Milestones" are never confused.
+  - *A stale export file lingers in app-private cache storage after being shared, readable by
+    anything that later gets code-level access to this app's own UID* → accepted residual risk,
+    the same shape the Auth section's own rooted-device entry already names for the refresh
+    token — not newly introduced by Export, and no mitigation exists for a private-storage file
+    that doesn't already apply equally to every other file this app keeps there. Tracked as
+    **VERIFICATION DEBT**, not fixed silently: no cache-cleanup step (deleting the file some time
+    after sharing, or on next app start) is implemented this task.
+- **Mitigations**: see each abuse case; the general pattern matches Supabase/RLS — exported data
+  never bypasses the ownership-scoped read path, and the one new local boundary (an on-disk file
+  plus a share `Intent`) is closed by Android's own `FileProvider` scoped-grant mechanism, the
+  documented way to share a private file at all.
+
+## Account deletion
+
+Written at DEV-030 (`ROADMAP.md`, `ADR-021` point 4) — covers the `delete-account` Supabase Edge
+Function, `SupabaseAccountDeletionClient`, `AuthRepository.deleteAccount`, and
+`DeleteAccountUseCase`'s orchestration.
+
+- **Assets**: the `auth.users` row itself and every row across every table that cascades from it
+  on delete (this section's own completeness claim below depends on every `user_id`-owning table's
+  FK genuinely declaring `on delete cascade` — confirmed by reading every migration file directly,
+  not assumed); the service-role credential the `delete-account` Edge Function runs with — the one
+  context in this project trusted to hold it and bypass RLS, per Supabase/RLS's own actor list.
+- **Actors**: the legitimate owner, deleting their own account (the only principal this flow is
+  ever invoked for); a stale/offline second device of that same owner's, holding a now-invalid
+  cached JWT once deletion completes server-side (the "a stale device cannot resurrect a deleted
+  account's data" invariant `/docs/dev-plan-detailed.md`'s own DEV-030 checklist names explicitly
+  — the reason `ADR-021` chose a real hard delete over a tombstone/soft-disable in the first
+  place); the `delete-account` Edge Function itself.
+- **Trust boundaries**: the same client ⇄ Postgrest/Auth boundary as **Auth**/**Supabase/RLS**,
+  plus one new one — client ⇄ Edge Function, authenticated by the caller's own session JWT (the
+  Functions plugin forwards it automatically; `SupabaseAccountDeletionClient`'s own KDoc), never a
+  client-held service-role key. A second boundary sits inside the Edge Function itself, between
+  the caller-scoped client (used only to resolve *who is calling*, via `auth.getUser()`) and the
+  service-role client (used only to delete that one already-resolved id, never a client-supplied
+  one).
+- **Entry points**: the `delete-account` Edge Function's one HTTP endpoint (Supabase Functions
+  `invoke`); `DeleteAccountUseCase`'s orchestration of `AuthRepository.deleteAccount()` →
+  `LocalDataEraser.eraseAll()` → `AuthRepository.signOut()`.
+- **Abuse cases**:
+  - *A caller tries to delete a different user's account by naming someone else's id* →
+    structurally impossible, not just checked: the Edge Function never reads an id from the
+    request body at all — it resolves the caller's own id from their own JWT
+    (`callerClient.auth.getUser()`) and passes only that resolved id to
+    `adminClient.auth.admin.deleteUser`, the same "never trust a client-supplied id" pattern
+    Supabase/RLS's own `WITH CHECK (auth.uid() = user_id)` rule enforces everywhere else.
+  - *A stale/offline second device of the deleted account's own keeps writing after deletion* →
+    closed by the deletion mechanism itself, not a separate check: deleting the `auth.users` row
+    invalidates that user's sessions at the Auth layer and cascades every owned row away in the
+    same operation, so a stale device's next sync attempt fails Auth before it ever reaches a row
+    that no longer exists — the same "a revoked token fails Auth before RLS" ordering the Auth
+    section's own abuse case already describes for ordinary sign-out, not a new mechanism invented
+    for this case.
+  - *The app reports "account deleted" before the backend actually confirms it* — the exact
+    failure mode `/docs/dev-plan-detailed.md`'s own checklist calls out by name → explicitly
+    guarded against: `DeleteAccountUseCase` returns the Edge Function call's own result as the one
+    authoritative outcome; local cleanup (`LocalDataEraser.eraseAll`, `AuthRepository.signOut`)
+    only ever runs after that call already returned success, and a failure returns immediately
+    with neither cleanup step attempted (`DeleteAccountUseCaseTest`'s "a failed backend deletion
+    ... never touches local state" assertion, run against a real fake, not merely asserted in a
+    comment).
+  - *Local cleanup (Room erase, sign-out) fails after the backend already confirmed deletion, and
+    the UI reports the whole operation as failed even though the account truly is gone* —
+    deliberately **not** treated as an overall failure (`DeleteAccountUseCase`'s own KDoc): the
+    backend confirmation is the one authoritative signal for "is this account gone," and nothing
+    further can legitimately happen under that identity regardless of what's left in the local
+    cache, so a hygiene failure at that point must not be reported as if the deletion itself
+    failed.
+  - *Nested-ownership rows (Milestones via `goal_id`, `session_metric_values` via `session_id`,
+    etc.) survive because only the top-level `user_id`-owned row's FK was checked* → confirmed
+    closed, not assumed: every nested table's own FK to its immediate parent also declares
+    `on delete cascade` (verified by reading `0001_init.sql`/`0002_canonical_schema.sql`/
+    `0010_settings.sql` directly) — `goals→milestones`, `goals→goal_activity_links`,
+    `sessions→session_metric_values`, `schedules→recurrence_occurrences` each cascade a second time
+    from the first cascade, so one `auth.users` delete is genuinely the entire cascade, not a
+    partial one needing a second manual step.
+  - *The web-based account-deletion path (Play policy's "even without the app" requirement) invites
+    an unauthenticated deletion request, letting anyone claiming a given email delete that
+    account* → deliberately **not** built as a public, unauthenticated delete endpoint
+    (`/docs/legal/account-deletion.html`'s own header comment) — that page routes to a
+    human-verified support request instead, specifically to avoid introducing an unauthenticated
+    deletion surface the in-app, JWT-authenticated flow doesn't need and should never be weakened
+    to match.
+  - *Crashlytics/analytics-linked identifiers survive account deletion* — this section's
+    originally-scoped concern → genuinely out of scope today, disclosed rather than silently
+    narrowed: no Crashlytics/analytics SDK is wired into this app yet
+    (`ARCHITECTURE.md` §26 — "Analytics-events SDK choice deferred until the monetization/growth
+    strategy is decided"). Revisit this bullet the moment one is added; at that point a real
+    third-party-identifier deletion step becomes a real gap, not a hypothetical one.
+- **Mitigations**: see each abuse case; the general pattern matches Supabase/RLS and Sync — the
+  server (Postgres's own FK cascade, Supabase Auth's own session-revocation-on-delete) is the
+  actual boundary enforcing completeness and staleness-safety, with the Kotlin-side orchestration
+  (`DeleteAccountUseCase`'s ordering) as defense-in-depth/UX correctness on top of it, never a
+  replacement for it.
+
 ## Remaining threat models (one section each, to be filled in its own phase)
 
 4. **Billing** — entitlement verification, purchase-token spoofing, RTDN webhook trust.
-5. **Widget external actions** — forged/stale/replayed intents, privacy exposure on the home screen (`ARCHITECTURE.md` §19.11, §19.16 in `SECURITY_ARCHITECTURE.md`).
-6. **Notifications** — action spoofing, deep-link entity ownership.
-7. **Import/Export** — malformed import files, export data leakage.
-8. **Account deletion** — completeness of cascade delete/anonymization across Supabase and any analytics-linked identifiers.
+5. **Widget external actions** — forged/stale/replayed intents, privacy exposure on the home screen (`ARCHITECTURE.md` §19.11, §19.16 in `SECURITY_ARCHITECTURE.md`). **Still unfilled** — disclosed as carried-forward VERIFICATION DEBT at DEV-028's own closeout, not newly discovered here.
+6. **Notifications** — action spoofing, deep-link entity ownership. **Still unfilled** — disclosed as carried-forward VERIFICATION DEBT at DEV-027's own closeout (`PROJECT_STATE.md`), not newly discovered here.
 9. **Backup/restore** — what Android Backup may copy, restore-path integrity.
 
 ## Format for each, once written

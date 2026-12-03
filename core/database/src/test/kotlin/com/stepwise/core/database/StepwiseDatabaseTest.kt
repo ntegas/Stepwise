@@ -11,17 +11,21 @@ import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SessionMetricValueId
+import com.stepwise.core.model.Settings
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.UnitSystem
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
 import com.stepwise.core.model.VisionId
 import com.stepwise.core.model.WidgetConfiguration
+import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.core.model.WidgetQuickAction
 import com.stepwise.core.model.WidgetScope
 import kotlinx.coroutines.flow.first
@@ -213,11 +217,32 @@ class StepwiseDatabaseTest {
                     itemCount = 5,
                     enabledQuickActions = emptySet(),
                 )
-            database.widgetConfigurationDao().upsert(configuration.toEntity())
+    database.widgetConfigurationDao().upsert(configuration.toEntity())
 
             database.widgetConfigurationDao().delete(99)
 
             assertNull(database.widgetConfigurationDao().getById(99))
+        }
+
+    @Test
+    fun `settings round-trips every field through the mapper and DAO`() =
+        runTest {
+            val settings =
+                Settings(
+                    userId = UserId("user-1"),
+                    language = "ru",
+                    units = UnitSystem.METRIC,
+                    currency = "RUB",
+                    theme = AppTheme.DARK,
+                    notificationsEnabled = false,
+                    widgetDetailLevel = WidgetDetailLevel.HIDE_SENSITIVE_VALUES,
+                    sync = syncMetadata,
+                )
+
+            database.settingsDao().upsert(settings.toEntity())
+            val loaded = database.settingsDao().getByUserId("user-1")?.toDomain()
+
+            assertEquals(settings, loaded)
         }
 
     private fun taskWithDefaults(

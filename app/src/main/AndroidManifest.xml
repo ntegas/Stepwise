@@ -90,5 +90,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/stepwise_widget_info" />
         </receiver>
+
+        <!-- DEV-030, ARCHITECTURE.md §21: "Secure export" - a scoped FileProvider, never
+             exported, grantUriPermissions so the chooser target in the ACTION_SEND intent gets
+             temporary read access to the one Uri actually shared without this provider being
+             reachable any other way. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

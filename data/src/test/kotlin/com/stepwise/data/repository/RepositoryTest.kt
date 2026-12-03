@@ -5,7 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
+import com.stepwise.core.common.TestDispatcherProvider
 import com.stepwise.core.database.StepwiseDatabase
+import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.GoalId
@@ -14,11 +16,14 @@ import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SessionMetricValueId
+import com.stepwise.core.model.Settings
 import com.stepwise.core.model.SyncMetadata
+import com.stepwise.core.model.UnitSystem
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
 import com.stepwise.core.model.VisionId
 import com.stepwise.core.model.WidgetConfiguration
+import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.core.model.WidgetQuickAction
 import com.stepwise.core.model.WidgetScope
 import kotlinx.coroutines.flow.first
@@ -206,5 +211,61 @@ class RepositoryTest {
             val loaded = repository.getOrDefault(appWidgetId = 3)
 
             assertEquals(AppResult.Success(WidgetConfiguration.default(appWidgetId = 3)), loaded)
+        }
+
+    @Test
+    fun `settings - getByUserId returns null, not a default, when no row exists`() =
+        runTest {
+            val repository = SettingsRepositoryImpl(database.settingsDao())
+
+            val result = repository.getByUserId(UserId("user-1"))
+
+            assertEquals(AppResult.Success(null), result)
+        }
+
+    @Test
+    fun `settings - a stored row round-trips through upsert and getByUserId`() =
+        runTest {
+            val repository = SettingsRepositoryImpl(database.settingsDao())
+            val settings =
+                Settings(
+                    userId = UserId("user-1"),
+                    language = "ru",
+                    units = UnitSystem.IMPERIAL,
+                    currency = "EUR",
+                    theme = AppTheme.LIGHT,
+                    notificationsEnabled = false,
+                    widgetDetailLevel = WidgetDetailLevel.HIDE_SENSITIVE_VALUES,
+                    sync = SyncMetadata(updatedAt = now, version = 1, deletedAt = null),
+                )
+
+            repository.upsert(settings)
+            val loaded = repository.getByUserId(UserId("user-1"))
+
+            assertEquals(AppResult.Success(settings), loaded)
+        }
+
+    @Test
+    fun `local data eraser - clears every table, not just one`() =
+        runTest {
+            val settingsRepository = SettingsRepositoryImpl(database.settingsDao())
+            settingsRepository.upsert(
+                Settings(
+                    userId = UserId("user-1"),
+                    language = "en",
+                    units = UnitSystem.METRIC,
+                    currency = "USD",
+                    theme = AppTheme.SYSTEM,
+                    notificationsEnabled = true,
+                    widgetDetailLevel = WidgetDetailLevel.FULL,
+                    sync = syncMetadata,
+                ),
+            )
+            val eraser = LocalDataEraserImpl(database, TestDispatcherProvider())
+
+            val result = eraser.eraseAll()
+
+            assertEquals(AppResult.Success(Unit), result)
+            assertEquals(AppResult.Success(null), settingsRepository.getByUserId(UserId("user-1")))
         }
 }

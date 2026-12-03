@@ -4,6 +4,7 @@ import com.stepwise.core.database.MetricDao
 import com.stepwise.core.database.MilestoneDao
 import com.stepwise.core.database.ProjectDao
 import com.stepwise.core.database.ReminderDao
+import com.stepwise.core.database.SettingsDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.VisionDao
 import com.stepwise.core.database.WidgetConfigurationDao
@@ -40,4 +41,7 @@ object DatabaseDaoModule {
     @Provides
     fun provideWidgetConfigurationDao(database: StepwiseDatabase): WidgetConfigurationDao =
         database.widgetConfigurationDao()
+
+    @Provides
+    fun provideSettingsDao(database: StepwiseDatabase): SettingsDao = database.settingsDao()
 }

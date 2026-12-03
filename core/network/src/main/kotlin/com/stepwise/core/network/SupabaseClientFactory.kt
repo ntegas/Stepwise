@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 
 /**
@@ -27,5 +28,8 @@ object SupabaseClientFactory {
                 sessionManager = EncryptedPrefsSessionManager(context)
             }
             install(Postgrest)
+            // DEV-030, ADR-021: the one Edge Function this project has (delete-account) is
+            // called through this plugin.
+            install(Functions)
         }
 }

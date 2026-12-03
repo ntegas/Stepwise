@@ -22,6 +22,9 @@ fun StepwiseTopBar(
     navigationIcon: ImageVector? = null,
     navigationIconContentDescription: String? = null,
     onNavigationClick: (() -> Unit)? = null,
+    actionIcon: ImageVector? = null,
+    actionIconContentDescription: String? = null,
+    onActionClick: (() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     CenterAlignedTopAppBar(
@@ -37,6 +40,17 @@ fun StepwiseTopBar(
                         // when the icon is the only affordance for the action.
                         contentDescription = navigationIconContentDescription,
                     )
+                }
+            }
+        },
+        actions = {
+            // A single generic trailing action slot (DEV-030's own first caller: a Settings
+            // entry point from the Today screen) - not Settings-specific, so any future screen
+            // needing one trailing icon reuses this instead of assembling its own TopAppBar
+            // (this file's own "the one top bar every screen uses" rule).
+            if (actionIcon != null && onActionClick != null) {
+                IconButton(onClick = onActionClick) {
+                    Icon(imageVector = actionIcon, contentDescription = actionIconContentDescription)
                 }
             }
         },

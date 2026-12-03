@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
@@ -46,7 +48,10 @@ import kotlinx.datetime.LocalTime
 private val PendingIndicatorSize = 24.dp
 
 @Composable
-fun TodayRoute(viewModel: TodayViewModel = hiltViewModel()) {
+fun TodayRoute(
+    onSettingsClick: () -> Unit,
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -60,7 +65,22 @@ fun TodayRoute(viewModel: TodayViewModel = hiltViewModel()) {
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        topBar = {
+            // DEV-030: the one entry point into Settings (ADR-021) - Today is this app's home
+            // screen, the same place a settings/profile icon conventionally lives, and the
+            // only tab with no more goal/task-management-specific place Settings would fit
+            // (unlike Activities/Habits/Life Plan/Projects, which all hang off the Goals tab's
+            // own ManageRow for a reason that doesn't apply to an account-wide concern).
+            StepwiseTopBar(
+                title = stringResource(R.string.today_title),
+                actionIcon = Icons.Filled.Settings,
+                actionIconContentDescription = stringResource(R.string.today_settings_content_description),
+                onActionClick = onSettingsClick,
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
         TodayScreen(
             state = state,
             pendingItemKeys = pendingItemKeys,

@@ -50,6 +50,7 @@ import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
+import com.stepwise.feature.settings.SettingsRoute
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
@@ -118,6 +119,10 @@ internal const val ROUTE_SEARCH = "search"
 internal const val ROUTE_TASK_CREATE = "taskCreate"
 internal const val ARG_TASK_ID = "taskId"
 internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
+
+// DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
+// reasoning as every other drill-down destination above.
+private const val ROUTE_SETTINGS = "settings"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
@@ -247,8 +252,9 @@ private fun StepwiseNavGraph(
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
-        composable(ROUTE_TODAY) { TodayRoute() }
+        composable(ROUTE_TODAY) { TodayRoute(onSettingsClick = { navController.navigate(ROUTE_SETTINGS) }) }
         composable(ROUTE_PLAN) { PlanRoute() }
+        composable(ROUTE_SETTINGS) { SettingsRoute(onBack = { navController.popBackStack() }) }
         composable(ROUTE_GOALS) {
             GoalsRoute(
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },

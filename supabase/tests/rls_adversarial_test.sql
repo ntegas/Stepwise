@@ -247,6 +247,41 @@ begin
   end;
 end $$;
 
+\echo '--- Settings (DEV-030, ADR-021): keyed directly by user_id (no separate row id) - cross-user SELECT/UPDATE/DELETE all deny ---'
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+insert into settings (user_id, language, theme) values
+  ('11111111-1111-1111-1111-111111111111', 'ru', 'DARK');
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+select assert_eq(count(*), 0, 'User B cannot see User A''s settings row') from settings
+  where user_id = '11111111-1111-1111-1111-111111111111';
+
+update settings set theme = 'LIGHT' where user_id = '11111111-1111-1111-1111-111111111111';
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select assert_eq(count(*), 1, 'User B''s UPDATE against User A''s settings row silently affected 0 rows')
+  from settings where user_id = '11111111-1111-1111-1111-111111111111' and theme = 'DARK';
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+delete from settings where user_id = '11111111-1111-1111-1111-111111111111';
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select assert_eq(count(*), 1, 'User B''s DELETE against User A''s settings row silently affected 0 rows')
+  from settings where user_id = '11111111-1111-1111-1111-111111111111';
+
+do $$
+begin
+  begin
+    insert into settings (user_id, language) values ('22222222-2222-2222-2222-222222222222', 'en');
+    raise exception 'ASSERTION FAILED (User A forged a settings row claiming User B as user_id — RLS WITH CHECK did not fire)';
+  exception when insufficient_privilege then
+    raise notice 'ok - RLS rejected a forged user_id on settings INSERT';
+  end;
+end $$;
+
+\echo '--- Settings: enforce_sync_metadata() discards a client-forged version/updated_at the same as every other synced table ---'
+update settings set version = 999, updated_at = '2000-01-01' where user_id = '11111111-1111-1111-1111-111111111111';
+select assert_eq(count(*), 1, 'client-forged version/updated_at were overwritten by the trigger, not accepted')
+  from settings where user_id = '11111111-1111-1111-1111-111111111111' and version = 2 and updated_at > '2000-01-02';
+
 \echo '--- Confirm the attempted attacks left User A''s data completely untouched ---'
 select assert_eq(count(*), 1, 'User A''s goal title unchanged') from goals where id = 'a0000000-0000-0000-0000-000000000002' and title = 'Run 500km';
 select assert_eq(count(*), 1, 'User A''s session still present') from sessions where id = 'a0000000-0000-0000-0000-000000000006';

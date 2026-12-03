@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DispatcherProvider
 import com.stepwise.core.database.ActivityDao
 import com.stepwise.core.database.HabitDao
 import com.stepwise.core.database.RecurrenceRuleDao
@@ -8,10 +9,12 @@ import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.TaskDao
 import com.stepwise.core.database.WidgetConfigurationDao
+import com.stepwise.core.network.SupabaseAccountDeletionClient
 import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.data.repository.ActivityRepositoryImpl
 import com.stepwise.data.repository.AuthRepositoryImpl
 import com.stepwise.data.repository.HabitRepositoryImpl
+import com.stepwise.data.repository.LocalDataEraserImpl
 import com.stepwise.data.repository.RecurrenceOccurrenceRepositoryImpl
 import com.stepwise.data.repository.RecurrenceRuleRepositoryImpl
 import com.stepwise.data.repository.ReminderRepositoryImpl
@@ -21,6 +24,7 @@ import com.stepwise.data.repository.WidgetConfigurationRepositoryImpl
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
+import com.stepwise.domain.repository.LocalDataEraser
 import com.stepwise.domain.repository.RecurrenceOccurrenceRepository
 import com.stepwise.domain.repository.RecurrenceRuleRepository
 import com.stepwise.domain.repository.ReminderRepository
@@ -64,7 +68,10 @@ object RepositoryModule {
     ): SessionRepository = SessionRepositoryImpl(database, clock)
 
     @Provides
-    fun provideAuthRepository(authClient: SupabaseAuthClient): AuthRepository = AuthRepositoryImpl(authClient)
+    fun provideAuthRepository(
+        authClient: SupabaseAuthClient,
+        accountDeletionClient: SupabaseAccountDeletionClient,
+    ): AuthRepository = AuthRepositoryImpl(authClient, accountDeletionClient)
 
     @Provides
     fun provideReminderRepository(dao: ReminderDao): ReminderRepository = ReminderRepositoryImpl(dao)
@@ -72,4 +79,10 @@ object RepositoryModule {
     @Provides
     fun provideWidgetConfigurationRepository(dao: WidgetConfigurationDao): WidgetConfigurationRepository =
         WidgetConfigurationRepositoryImpl(dao)
+
+    @Provides
+    fun provideLocalDataEraser(
+        database: StepwiseDatabase,
+        dispatchers: DispatcherProvider,
+    ): LocalDataEraser = LocalDataEraserImpl(database, dispatchers)
 }

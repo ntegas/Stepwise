@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEV-030, ARCHITECTURE.md §21: "data-export files are written to app-private/cache storage
+     and shared via a scoped FileProvider intent, never to public external storage." Only the
+     cache dir is exposed - no external-storage/root path, matching that rule exactly. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

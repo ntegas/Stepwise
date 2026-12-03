@@ -29,7 +29,7 @@ Verified against Google's currently published policy (checked live, since these 
 
 - Stepwise stores personal data: email (auth), and per the concept potentially weight and financial goal values. The **Data Safety** form must declare this accurately.
 - A **privacy policy URL is mandatory** for the store listing.
-- Account/data deletion: Play policy requires apps with account creation to offer a way to delete the account and associated data, both in-app and via a web path — needs a plan (e.g. a Supabase Edge Function + a hosted deletion-request page), not just an in-app "delete account" button.
+- Account/data deletion: Play policy requires apps with account creation to offer a way to delete the account and associated data, both in-app and via a web path. **Both halves now exist as real artifacts (DEV-030, `ADR-021`)**: the in-app flow (Settings → Account → Delete account, `supabase/functions/delete-account` Edge Function, a real hard delete) and the web path's page content (`/docs/legal/account-deletion.html`). What's still a pre-production decision, same as the legal-entity/privacy-policy line below: where that HTML file is actually hosted, and the real support email it names (currently a placeholder) — not before development starts.
 
 ## Content rating
 

@@ -32,12 +32,15 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActiveTimer
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
+import com.stepwise.core.model.UserId
 import com.stepwise.core.model.WidgetConfiguration
+import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.core.model.WidgetQuickAction
 import com.stepwise.core.model.WidgetScope
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.WidgetConfigurationRepository
 import com.stepwise.domain.usecase.GetActiveTimerUseCase
+import com.stepwise.domain.usecase.GetSettingsUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -67,6 +70,7 @@ class StepwiseGlanceWidget
         private val getActiveTimerUseCase: GetActiveTimerUseCase,
         private val widgetConfigurationRepository: WidgetConfigurationRepository,
         private val authRepository: AuthRepository,
+        private val getSettingsUseCase: GetSettingsUseCase,
     ) : GlanceAppWidget() {
         override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SMALL_SIZE, MEDIUM_SIZE, LARGE_SIZE))
 
@@ -84,14 +88,23 @@ class StepwiseGlanceWidget
             val configuration = resolveConfiguration(appWidgetId)
             val agendaResult = getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault()).first()
             val activeTimer = getActiveTimerUseCase.execute(userId).first()
+            // DEV-030, ADR-021: Settings.widgetDetailLevel - deferred from DEV-028's own v1 scope
+            // (ARCHITECTURE.md §19.11/ADR-020) until Settings itself existed to store it.
+            val detailLevel = resolveDetailLevel(userId)
 
             provideContent {
                 when (agendaResult) {
-                    is AppResult.Success -> TodayContent(agendaResult.value, activeTimer, configuration)
+                    is AppResult.Success -> TodayContent(agendaResult.value, activeTimer, configuration, detailLevel)
                     is AppResult.Failure -> ErrorContent()
                 }
             }
         }
+
+        private suspend fun resolveDetailLevel(userId: UserId): WidgetDetailLevel =
+            when (val result = getSettingsUseCase.execute(userId)) {
+                is AppResult.Success -> result.value.widgetDetailLevel
+                is AppResult.Failure -> WidgetDetailLevel.FULL
+            }
 
         private suspend fun resolveConfiguration(appWidgetId: Int): WidgetConfiguration =
             when (val result = widgetConfigurationRepository.getOrDefault(appWidgetId)) {
@@ -156,6 +169,7 @@ private fun TodayContent(
     agenda: TodayAgenda,
     activeTimer: ActiveTimer?,
     configuration: WidgetConfiguration,
+    detailLevel: WidgetDetailLevel,
 ) {
     // v1 only ever renders WidgetScope.Today - see this file's own top-of-file note.
     if (configuration.scope != WidgetScope.Today) return
@@ -165,7 +179,7 @@ private fun TodayContent(
     // row (title + Done/Start) without clipping - this bucket gets its own, deliberately
     // one-line-only render instead of reusing the Medium/Large layout at a smaller item count.
     if (LocalSize.current.height <= SMALL_SIZE.height) {
-        SmallTodayContent(items.firstOrNull())
+        SmallTodayContent(items.firstOrNull(), detailLevel)
         return
     }
 
@@ -188,17 +202,22 @@ private fun TodayContent(
         } else {
             for (item in items.take(itemCount)) {
                 Spacer(modifier = GlanceModifier.height(StepwiseSpacing.extraSmall))
-                TodayItemRow(item, activeTimer, configuration.enabledQuickActions)
+                TodayItemRow(item, activeTimer, configuration.enabledQuickActions, detailLevel)
             }
         }
     }
 }
 
 @Composable
-private fun SmallTodayContent(focus: TodayItem?) {
+private fun SmallTodayContent(
+    focus: TodayItem?,
+    detailLevel: WidgetDetailLevel,
+) {
+    val hiddenLabel = LocalContext.current.getString(R.string.widget_item_hidden)
+    val emptyLabel = LocalContext.current.getString(R.string.widget_empty_today)
     WidgetScaffold(modifier = openAppClickableModifier()) {
         Text(
-            text = focus?.titleWithTime() ?: LocalContext.current.getString(R.string.widget_empty_today),
+            text = focus?.titleWithTime(detailLevel, hiddenLabel) ?: emptyLabel,
             maxLines = 1,
             style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
         )
@@ -210,6 +229,7 @@ private fun TodayItemRow(
     item: TodayItem,
     activeTimer: ActiveTimer?,
     enabledQuickActions: Set<WidgetQuickAction>,
+    detailLevel: WidgetDetailLevel,
 ) {
     // DEV-028 review (logic, HIGH), two findings closed by one guard: gates on ANY active
     // Timer for this item, paused or running, not just "running" - a PAUSED Timer's Session is
@@ -222,9 +242,10 @@ private fun TodayItemRow(
     // surface can fix alone (disclosed in PROJECT_STATE.md VERIFICATION DEBT, not patched here)
     // - but the Widget must not be a second, undisclosed way to trigger it.
     val hasActiveTimerForThis = activeTimer != null && activeTimer.sourceId == item.sourceId
+    val hiddenLabel = LocalContext.current.getString(R.string.widget_item_hidden)
     Row(modifier = GlanceModifier.fillMaxWidth()) {
         Text(
-            text = item.titleWithTime(),
+            text = item.titleWithTime(detailLevel, hiddenLabel),
             modifier = GlanceModifier.defaultWeight().then(openAppClickableModifier()),
             maxLines = 1,
             style = TextStyle(color = widgetOnBackground()),

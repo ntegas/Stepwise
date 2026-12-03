@@ -66,6 +66,7 @@ dependencies {
     implementation(project(":feature:search"))
     implementation(project(":feature:quickadd"))
     implementation(project(":feature:widget"))
+    implementation(project(":feature:settings"))
     implementation(project(":core:notifications"))
 
     implementation(platform(libs.compose.bom))
@@ -92,6 +93,11 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+
+    // DEV-030: FileProvider (androidx.core.content.FileProvider), the secure-export mechanism
+    // ARCHITECTURE.md §21 names - declared explicitly rather than relying on another AndroidX
+    // library's transitive copy.
+    implementation(libs.androidx.core)
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)

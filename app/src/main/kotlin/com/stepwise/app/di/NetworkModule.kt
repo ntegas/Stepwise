@@ -2,6 +2,7 @@ package com.stepwise.app.di
 
 import android.content.Context
 import com.stepwise.core.network.BuildConfig
+import com.stepwise.core.network.SupabaseAccountDeletionClient
 import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.core.network.SupabaseClientFactory
 import dagger.Module
@@ -30,4 +31,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideSupabaseAuthClient(client: SupabaseClient): SupabaseAuthClient = SupabaseAuthClient(client)
+
+    @Provides
+    @Singleton
+    fun provideSupabaseAccountDeletionClient(client: SupabaseClient): SupabaseAccountDeletionClient =
+        SupabaseAccountDeletionClient(client)
 }

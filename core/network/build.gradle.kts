@@ -105,6 +105,7 @@ dependencies {
     api(platform(libs.supabase.kt.bom))
     api(libs.supabase.auth.kt)
     implementation(libs.supabase.postgrest.kt)
+    implementation(libs.supabase.functions.kt)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
 

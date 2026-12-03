@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="today_title">Today</string>
+    <string name="today_settings_content_description">Settings</string>
     <string name="today_loading">Loading Today…</string>
     <string name="today_empty">Nothing on today\'s agenda yet — anything you schedule will show up here.</string>
     <string name="today_focus">Focus: %1$s</string>
