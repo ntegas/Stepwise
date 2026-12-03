@@ -3,6 +3,7 @@ package com.stepwise.core.database
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.model.ActivityId
+import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
@@ -11,7 +12,6 @@ import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.MetricId
-import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
@@ -217,7 +217,7 @@ class StepwiseDatabaseTest {
                     itemCount = 5,
                     enabledQuickActions = emptySet(),
                 )
-    database.widgetConfigurationDao().upsert(configuration.toEntity())
+            database.widgetConfigurationDao().upsert(configuration.toEntity())
 
             database.widgetConfigurationDao().delete(99)
 
