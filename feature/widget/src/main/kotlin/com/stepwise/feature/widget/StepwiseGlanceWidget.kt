@@ -1,9 +1,7 @@
 package com.stepwise.feature.widget
 
 import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -15,7 +13,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -30,12 +27,9 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.designsystem.theme.WidgetColorTokens
 import com.stepwise.core.model.ActiveTimer
-import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.WidgetConfiguration
@@ -47,7 +41,6 @@ import com.stepwise.domain.usecase.GetActiveTimerUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -107,7 +100,10 @@ class StepwiseGlanceWidget
             }
     }
 
-/** `@AndroidEntryPoint` on a `BroadcastReceiver` subtype - the same mechanism `core/notifications`'s own receivers already use (DEV-027). */
+/**
+ * `@AndroidEntryPoint` on a `BroadcastReceiver` subtype - the same mechanism
+ * `core/notifications`'s own receivers already use (DEV-027).
+ */
 @AndroidEntryPoint
 class StepwiseWidgetReceiver : GlanceAppWidgetReceiver() {
     @Inject
@@ -241,35 +237,6 @@ private fun TodayItemRow(
 }
 
 @Composable
-private fun MarkDoneAction(item: TodayItem) {
-    Text(
-        text = LocalContext.current.getString(R.string.widget_mark_done),
-        modifier =
-            GlanceModifier
-                .clickable(actionRunCallback<MarkDoneActionCallback>(item.toActionParameters()))
-                .padding(horizontal = StepwiseSpacing.extraSmall),
-        style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
-    )
-}
-
-@Composable
-private fun StartTimerAction(item: TodayItem) {
-    if (item.sourceType != ExecutableKind.ACTIVITY) return
-    Text(
-        text = LocalContext.current.getString(R.string.widget_start_timer),
-        modifier =
-            GlanceModifier
-                .clickable(actionRunCallback<StartTimerActionCallback>(item.toActionParameters()))
-                .padding(horizontal = StepwiseSpacing.extraSmall),
-        style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
-    )
-}
-
-private fun TodayItem.titleWithTime(): String = time?.let { "${it.formatted()} — $title" } ?: title
-
-private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
-
-@Composable
 private fun WidgetScaffold(
     modifier: GlanceModifier = GlanceModifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -284,31 +251,3 @@ private fun WidgetScaffold(
         content = content,
     )
 }
-
-// WidgetColorTokens.kt (:core:designsystem) is the one source of truth these read from - see
-// that file's own KDoc for why a Glance consumer reads raw ARGB Ints, never a Compose ColorScheme
-// directly. Glance 1.2.0's androidx.glance.unit.ColorProvider factory only takes a single Color
-// (no day/night overload exists at this version, confirmed live against developer.android.com) -
-// so day/night switching is done by hand via Configuration.UI_MODE_NIGHT_MASK, the same signal
-// Compose's own isSystemInDarkTheme() reads from, rather than a Glance-provided shortcut.
-@Composable
-private fun dayNightColor(
-    day: Color,
-    night: Color,
-): ColorProvider {
-    val nightModeFlags = LocalContext.current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-    val isDark = nightModeFlags == Configuration.UI_MODE_NIGHT_YES
-    return ColorProvider(if (isDark) night else day)
-}
-
-@Composable
-private fun widgetBackground(): ColorProvider =
-    dayNightColor(Color(WidgetColorTokens.lightBackground), Color(WidgetColorTokens.darkBackground))
-
-@Composable
-private fun widgetOnBackground(): ColorProvider =
-    dayNightColor(Color(WidgetColorTokens.lightOnBackground), Color(WidgetColorTokens.darkOnBackground))
-
-@Composable
-private fun widgetPrimary(): ColorProvider =
-    dayNightColor(Color(WidgetColorTokens.lightPrimary), Color(WidgetColorTokens.darkPrimary))

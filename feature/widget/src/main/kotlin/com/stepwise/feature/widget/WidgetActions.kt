@@ -40,6 +40,7 @@ private val KEY_RECURRENCE_RULE_ID = ActionParameters.Key<String>("recurrenceRul
  * factory [toCompletionTarget] itself calls, so the `recurrenceRuleId != null` branch is decided
  * in exactly one place rather than mirrored by hand on both sides of this boundary.
  */
+@Suppress("SpreadOperator") // actionParametersOf's own vararg signature needs one to accept a List.
 internal fun TodayItem.toActionParameters(): ActionParameters {
     // ActionParameters.Key<T>'s own infix `to` (androidx.glance.action) builds an
     // ActionParameters.Pair<T>, not kotlin.Pair - an explicit kotlin.Pair element type here
@@ -89,9 +90,12 @@ class MarkDoneActionCallback : ActionCallback {
     ) {
         val entryPoint = EntryPointAccessors.fromApplication(context, WidgetActionEntryPoint::class.java)
         val userId = entryPoint.authRepository().observeUserId().first() ?: return
-        val sourceType = parameters[KEY_SOURCE_TYPE]?.let { ExecutableKind.valueOf(it) } ?: return
-        val sourceId = parameters[KEY_SOURCE_ID] ?: return
-        val date = parameters[KEY_DATE]?.let { LocalDate.parse(it) } ?: return
+        // Combined into one null-check (detekt ReturnCount, DEV-028 CI) rather than three
+        // separate `?: return` early returns, one per field - same outcome, one less return.
+        val sourceType = parameters[KEY_SOURCE_TYPE]?.let { ExecutableKind.valueOf(it) }
+        val sourceId = parameters[KEY_SOURCE_ID]
+        val date = parameters[KEY_DATE]?.let { LocalDate.parse(it) }
+        if (sourceType == null || sourceId == null || date == null) return
         val recurrenceRuleId = parameters[KEY_RECURRENCE_RULE_ID]?.let { RecurrenceRuleId(it) }
         val target = CompletionTarget.from(sourceType, sourceId, date, recurrenceRuleId)
         entryPoint.completeOccurrenceUseCase().execute(
