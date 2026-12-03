@@ -94,12 +94,12 @@ class SettingsViewModel
 
         fun onExportDataClick() {
             val id = userId ?: return
-            val current = _state.value as? SettingsUiState.Content ?: return
             // DEV-030 review fix (adversarial reviewer, MEDIUM): a double-tap/duplicate click
             // event can fire this before Compose recomposes the disabled button - both
             // invocations run synchronously up to this point, so the state check must happen
-            // here, not just via the button's own enabled= wiring.
-            if (current.isExporting) return
+            // here, not just via the button's own enabled= wiring. Folded into this same guard
+            // (rather than a separate early return) to stay under detekt's ReturnCount limit.
+            val current = (_state.value as? SettingsUiState.Content)?.takeIf { !it.isExporting } ?: return
             _state.value = current.copy(isExporting = true)
             viewModelScope.launch {
                 val result = exportUserDataUseCase.execute(id)
