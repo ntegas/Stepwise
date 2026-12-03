@@ -47,6 +47,14 @@ kotlin {
     jvmToolchain(21)
 }
 
+// DEV-030 review fix: app/src/test's first-ever test file (AppSettingsViewModelTest, JUnit5)
+// discovered that this module never configured the JUnit Platform runner every other module
+// already does - Gradle's default JUnit4 runner silently found zero tests to run rather than
+// failing to compile, since the test sources themselves compiled fine against junit-jupiter.
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
 dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
