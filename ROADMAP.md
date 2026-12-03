@@ -144,8 +144,10 @@ Implement centralized reminder/notification architecture. Verify current Android
 ### DEV-028 — Android Home Screen Widget
 Implement the production widget, sharing the Today Aggregator, Execution Engine, Timer Engine, and canonical IDs. Support appropriate widget sizes/configurations. Widget must work offline. No duplicate execution architecture.
 
-### DEV-029 — Billing & Entitlements
+### DEV-029 — Billing & Entitlements — **DEFERRED, explicit owner decision (see `PROJECT_STATE.md`/`DEVELOPMENT_LOG.md`)**
 Implement Google Play subscriptions and entitlement architecture. Security level **S3**. Verify current Billing requirements immediately before implementation.
+
+**Deferred rather than implemented.** This line presumes a subscriptions monetization model and a concrete entitlement matrix (which features are premium/free), but `PRODUCT_CANON.md` explicitly states monetization is "decided later (possibly ads); not built now" and no document anywhere defines a premium/free feature split. Surfaced to the product owner rather than resolved silently (`ANTI_ERROR_STANDARD.md` §4) — building the real thing now would have decided the business model (subscriptions, not e.g. ads) and invented an entitlement matrix on the owner's behalf. The owner's explicit decision: skip this task entirely and proceed to DEV-030, revisiting billing once the business model is actually decided outside this autonomous development cycle. Not a silent skip — this note, plus the fuller account in `PROJECT_STATE.md`'s "Open items requiring a decision" and `DEVELOPMENT_LOG.md`, is what keeps a future session from assuming DEV-029 is simply "next in line and unstarted."
 
 ### DEV-030 — Settings / Account / Export / Delete *(checkpoint)*
 Implement settings and account lifecycle including privacy/data operations. Security-sensitive destructive flows require tests.
