@@ -261,6 +261,10 @@ class SettingsViewModelTest {
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val vm = viewModel()
+            // Lets the ViewModel's own init{} load Settings (Loading -> Content) before any
+            // click handler runs - otherwise every one of them hits the `as? Content ?: return`
+            // guard and does nothing, since StandardTestDispatcher queues rather than runs it.
+            runCurrent()
             vm.onDeleteAccountClick()
 
             vm.onDeleteAccountConfirmed()
@@ -275,6 +279,7 @@ class SettingsViewModelTest {
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val vm = viewModel()
+            runCurrent()
 
             vm.onSignOutClick()
             vm.onSignOutClick()
