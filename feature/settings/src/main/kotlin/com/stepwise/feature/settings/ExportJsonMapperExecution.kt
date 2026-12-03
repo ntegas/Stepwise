@@ -18,7 +18,7 @@ import kotlinx.serialization.json.put
  * function count crossed detekt's TooManyFunctions threshold. [putArray] and [putSync] stay
  * `internal` in the other file rather than duplicated here.
  */
-private fun Activity.toJson(): JsonObject =
+internal fun Activity.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("lifeAreaId", lifeAreaId?.value)
@@ -28,7 +28,7 @@ private fun Activity.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun Habit.toJson(): JsonObject =
+internal fun Habit.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("activityId", activityId?.value)
@@ -40,7 +40,7 @@ private fun Habit.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun Task.toJson(): JsonObject =
+internal fun Task.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("goalId", goalId?.value)
@@ -61,7 +61,7 @@ private fun Task.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun RecurrenceRule.toJson(): JsonObject =
+internal fun RecurrenceRule.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("ownerType", ownerType.name)
@@ -73,7 +73,7 @@ private fun RecurrenceRule.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun RecurrenceOccurrence.toJson(): JsonObject =
+internal fun RecurrenceOccurrence.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("recurrenceRuleId", recurrenceRuleId.value)
@@ -84,7 +84,7 @@ private fun RecurrenceOccurrence.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun Session.toJson(): JsonObject =
+internal fun Session.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("sourceType", sourceType.name)
@@ -97,7 +97,7 @@ private fun Session.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun SessionMetricValue.toJson(): JsonObject =
+internal fun SessionMetricValue.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("sessionId", sessionId.value)
@@ -107,7 +107,7 @@ private fun SessionMetricValue.toJson(): JsonObject =
         putSync(sync)
     }
 
-private fun GoalActivityLink.toJson(): JsonObject =
+internal fun GoalActivityLink.toJson(): JsonObject =
     buildJsonObject {
         put("id", id.value)
         put("sourceType", sourceType.name)
