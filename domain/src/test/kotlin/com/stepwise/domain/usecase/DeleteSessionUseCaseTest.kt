@@ -99,6 +99,9 @@ class DeleteSessionUseCaseTest {
             runCurrent()
 
             val result = useCase.execute(USER, SessionId("session-1"))
+            // Re-runs the collector past execute()'s own publish() - see
+            // CompleteOccurrenceUseCaseTest's matching test for why this second call is needed.
+            runCurrent()
 
             check(result is AppResult.Success)
             assertEquals(listOf(DomainEvent.DataChanged("Session")), received)

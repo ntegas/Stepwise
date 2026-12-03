@@ -149,6 +149,12 @@ class CompleteOccurrenceUseCaseTest {
                         status = ExecutionStatus.DONE,
                     ),
                 )
+            // Lets the collector coroutine, scheduled but not yet re-run since execute()'s own
+            // publish(), actually drain the emitted event into `received` - the same
+            // before-AND-after runCurrent() pattern DomainEventBusTest.kt's own proven-correct
+            // test already establishes; this test's first draft only called it before publish,
+            // which passed locally but failed the first time it actually ran under real CI.
+            runCurrent()
 
             check(result is AppResult.Success)
             assertEquals(listOf(DomainEvent.DataChanged("Session")), received)

@@ -129,6 +129,9 @@ class EditSessionUseCaseTest {
             val command = EditSessionCommand(userId = USER, sessionId = SessionId("session-1"), notes = "corrected")
 
             val result = useCase.execute(command)
+            // Re-runs the collector past execute()'s own publish() - see
+            // CompleteOccurrenceUseCaseTest's matching test for why this second call is needed.
+            runCurrent()
 
             check(result is AppResult.Success)
             assertEquals(listOf(DomainEvent.DataChanged("Session")), received)
