@@ -2,6 +2,8 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.Settings
 import com.stepwise.core.model.SyncMetadata
@@ -48,7 +50,10 @@ class GetSettingsUseCase(
 class UpdateSettingsUseCase(
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
+    private val domainEventBus: DomainEventBus,
 ) {
     suspend fun execute(settings: Settings): AppResult<Unit> =
-        settingsRepository.upsert(settings.copy(sync = settings.sync.copy(updatedAt = clock.now())))
+        settingsRepository
+            .upsert(settings.copy(sync = settings.sync.copy(updatedAt = clock.now())))
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Settings")) }
 }

@@ -245,6 +245,21 @@ Function, `SupabaseAccountDeletionClient`, `AuthRepository.deleteAccount`, and
     human-verified support request instead, specifically to avoid introducing an unauthenticated
     deletion surface the in-app, JWT-authenticated flow doesn't need and should never be weakened
     to match.
+  - *The success response itself is lost after the backend already confirmed deletion (the
+    connection drops mid-response — airplane mode, a Wi-Fi handoff, process death)* — found at the
+    DEV-030 internal review panel (adversarial reviewer, MEDIUM), **not closed, disclosed as
+    residual risk**. `SupabaseAccountDeletionClient.deleteAccount()`'s transport exception is
+    mapped to a generic `AppResult.Failure`, indistinguishable from a request that never reached
+    the server at all; `DeleteAccountUseCase` treats any `Failure` as authoritative and runs
+    neither `LocalDataEraser.eraseAll()` nor `AuthRepository.signOut()`, so the device's full local
+    Room database survives, rendering normally, even though the account is already gone
+    server-side. Every retry also reports failure (the deleted user's `getUser()` call now fails
+    too), with nothing today to reconcile the two states — this is the mirror case of the "reports
+    success before confirmation" failure mode above, not the same one: it is "reports failure
+    after confirmation, with no cleanup and no reconciliation." A real fix needs the client to
+    distinguish "never reached the server" from "server says I no longer exist" (e.g. retrying
+    `getUser()` itself inside the error path) and run local cleanup in the latter case even though
+    the top-level call reported failure — not invented here as a point fix without a design pass.
   - *Crashlytics/analytics-linked identifiers survive account deletion* — this section's
     originally-scoped concern → genuinely out of scope today, disclosed rather than silently
     narrowed: no Crashlytics/analytics SDK is wired into this app yet

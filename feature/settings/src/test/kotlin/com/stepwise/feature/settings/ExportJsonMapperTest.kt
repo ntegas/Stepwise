@@ -167,6 +167,7 @@ class ExportJsonMapperTest {
         assertEquals("ACTIVITY", sessionJson["sourceType"]?.jsonPrimitive?.content)
         assertEquals("activity-1", sessionJson["sourceId"]?.jsonPrimitive?.content)
         assertEquals("DONE", sessionJson["status"]?.jsonPrimitive?.content)
+        assertEquals("client-event-1", sessionJson["clientEventId"]?.jsonPrimitive?.content)
         assertTrue(sessionJson["startedAt"] is JsonNull)
         assertTrue(sessionJson["notes"] is JsonNull)
     }

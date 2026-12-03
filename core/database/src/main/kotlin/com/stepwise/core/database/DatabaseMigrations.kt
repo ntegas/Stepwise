@@ -162,7 +162,7 @@ val MIGRATION_6_7 =
  * DOES carry the usual sync-metadata columns (`updatedAt`/`version`/`deletedAt`): a Settings row
  * syncs via the already-decided "low-risk scalar metadata" last-write-wins tier
  * (`/ARCHITECTURE.md` §9), it just never actually gets `deletedAt` set in practice (no
- * soft-delete concept of its own, `/DATA_MODEL.md`'s `profiles` section) - the column still
+ * soft-delete concept of its own, `/DATA_MODEL.md`'s `settings` section) - the column still
  * exists so this entity needs no special-cased mapper shape.
  */
 val MIGRATION_7_8 =

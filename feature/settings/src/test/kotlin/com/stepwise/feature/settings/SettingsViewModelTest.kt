@@ -2,6 +2,7 @@ package com.stepwise.feature.settings
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.Settings
@@ -31,9 +32,13 @@ import com.stepwise.domain.usecase.GetSettingsUseCase
 import com.stepwise.domain.usecase.UpdateSettingsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
@@ -67,7 +72,7 @@ class SettingsViewModelTest {
     private val clock = FakeClock(NOW)
 
     private val getSettingsUseCase = GetSettingsUseCase(settingsRepository, clock)
-    private val updateSettingsUseCase = UpdateSettingsUseCase(settingsRepository, clock)
+    private val updateSettingsUseCase = UpdateSettingsUseCase(settingsRepository, clock, DomainEventBusImpl())
     private val exportUserDataUseCase =
         ExportUserDataUseCase(
             FakeVisionRepository(),
@@ -245,5 +250,53 @@ class SettingsViewModelTest {
             check(state is SettingsUiState.Content)
             assertEquals("offline", state.errorMessage)
             assertEquals(0, localDataEraser.eraseAllCallCount)
+        }
+
+    // DEV-030 review fix (adversarial reviewer, MEDIUM): two click events delivered before
+    // Compose recomposes the disabled button must still only run the irreversible action once.
+    // StandardTestDispatcher (not the suite's default Unconfined) so the launched coroutine is
+    // genuinely still pending, not already finished, when the second call's guard runs.
+    @Test
+    fun `a double-tap on Delete Account confirm only calls DeleteAccountUseCase once`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val vm = viewModel()
+            vm.onDeleteAccountClick()
+
+            vm.onDeleteAccountConfirmed()
+            vm.onDeleteAccountConfirmed()
+            advanceUntilIdle()
+
+            assertEquals(1, authRepository.deleteAccountCallCount)
+        }
+
+    @Test
+    fun `a double-tap on Sign Out only calls AuthRepository signOut once`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val vm = viewModel()
+
+            vm.onSignOutClick()
+            vm.onSignOutClick()
+            advanceUntilIdle()
+
+            assertEquals(1, authRepository.signOutCallCount)
+        }
+
+    @Test
+    fun `a double-tap on Export only emits ExportReady once`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val vm = viewModel()
+            val received = mutableListOf<SettingsEvent>()
+            val job = launch { vm.events.toList(received) }
+            runCurrent()
+
+            vm.onExportDataClick()
+            vm.onExportDataClick()
+            advanceUntilIdle()
+
+            assertEquals(1, received.size)
+            job.cancel()
         }
 }

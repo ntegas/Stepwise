@@ -95,6 +95,11 @@ class SettingsViewModel
         fun onExportDataClick() {
             val id = userId ?: return
             val current = _state.value as? SettingsUiState.Content ?: return
+            // DEV-030 review fix (adversarial reviewer, MEDIUM): a double-tap/duplicate click
+            // event can fire this before Compose recomposes the disabled button - both
+            // invocations run synchronously up to this point, so the state check must happen
+            // here, not just via the button's own enabled= wiring.
+            if (current.isExporting) return
             _state.value = current.copy(isExporting = true)
             viewModelScope.launch {
                 val result = exportUserDataUseCase.execute(id)
@@ -116,11 +121,17 @@ class SettingsViewModel
             // drives every screen's own signed-out handling, StepwiseNavHost's redirect to Sign
             // In included (SettingsEvent's own KDoc). A failure is surfaced the same way a field
             // save failure is, since this screen stays mounted long enough to show it.
+            val current = _state.value as? SettingsUiState.Content ?: return
+            // DEV-030 review fix (user-flow reviewer, MEDIUM): Sign Out had no busy-state guard
+            // at all - a double-tap fired two concurrent sign-out calls with no visible feedback
+            // either way.
+            if (current.isSigningOut) return
+            _state.value = current.copy(isSigningOut = true)
             viewModelScope.launch {
-                val current = _state.value as? SettingsUiState.Content ?: return@launch
                 val result = authRepository.signOut()
+                val latest = _state.value as? SettingsUiState.Content ?: return@launch
                 if (result is AppResult.Failure) {
-                    _state.value = current.copy(errorMessage = result.error.message)
+                    _state.value = latest.copy(isSigningOut = false, errorMessage = result.error.message)
                 }
             }
         }
@@ -137,6 +148,11 @@ class SettingsViewModel
 
         fun onDeleteAccountConfirmed() {
             val current = _state.value as? SettingsUiState.Content ?: return
+            // DEV-030 review fix (adversarial reviewer, MEDIUM): same double-tap guard as
+            // onExportDataClick above - showDeleteAccountConfirmation/isDeletingAccount flipping
+            // in _state only takes effect once Compose recomposes the dialog/button, which is
+            // asynchronous relative to two click events delivered in the same frame.
+            if (current.isDeletingAccount) return
             _state.value = current.copy(showDeleteAccountConfirmation = false, isDeletingAccount = true)
             viewModelScope.launch {
                 val result = deleteAccountUseCase()

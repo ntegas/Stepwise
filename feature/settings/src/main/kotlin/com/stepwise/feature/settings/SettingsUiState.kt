@@ -16,6 +16,7 @@ sealed interface SettingsUiState {
         val settings: Settings,
         val isSaving: Boolean = false,
         val isExporting: Boolean = false,
+        val isSigningOut: Boolean = false,
         val isDeletingAccount: Boolean = false,
         val showDeleteAccountConfirmation: Boolean = false,
         val errorMessage: String? = null,

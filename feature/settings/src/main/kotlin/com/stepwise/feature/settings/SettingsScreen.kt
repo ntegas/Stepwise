@@ -4,6 +4,7 @@ package com.stepwise.feature.settings
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +44,13 @@ fun SettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val exportShareTitle = stringResource(R.string.settings_export_share_title)
+    // DEV-030 review fix (user-flow reviewer, HIGH): Delete Account's outcome becomes ambiguous
+    // if the user navigates away mid-call - SettingsViewModel is scoped to this NavBackStackEntry
+    // and would be cancelled by a back-navigation while the backend call is still in flight, with
+    // every later retry failing too (the account is already gone). Block both back paths - system
+    // back and the top bar's own arrow below - until the call resolves either way.
+    val isDeletingAccount = (state as? SettingsUiState.Content)?.isDeletingAccount == true
+    BackHandler(enabled = isDeletingAccount) {}
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -58,7 +66,7 @@ fun SettingsRoute(
                 title = stringResource(R.string.settings_title),
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 navigationIconContentDescription = stringResource(R.string.settings_back_content_description),
-                onNavigationClick = onBack,
+                onNavigationClick = { if (!isDeletingAccount) onBack() },
             )
         },
     ) { padding ->
@@ -140,6 +148,15 @@ private fun SettingsContent(
     onDeleteAccountDismissed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // DEV-030 review fix (user-flow reviewer, MEDIUM): isDeletingAccount previously only
+    // disabled AccountSection's own two buttons, leaving Preferences/Data fully interactive
+    // during an in-flight, irreversible delete. Freezing the whole screen is simpler and safer
+    // than threading an enabled flag through every other section.
+    if (state.isDeletingAccount) {
+        StepwiseLoadingState(modifier = modifier, label = stringResource(R.string.settings_deleting_account))
+        return
+    }
+
     val sections =
         listOf<@Composable () -> Unit>(
             {

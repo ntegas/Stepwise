@@ -17,6 +17,7 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.ReminderRepository
 import com.stepwise.domain.repository.TaskRepository
+import com.stepwise.domain.usecase.GetSettingsUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ class ReminderNotifier
         private val habitRepository: HabitRepository,
         private val scheduleReminderUseCase: ScheduleReminderUseCase,
         private val authRepository: AuthRepository,
+        private val getSettingsUseCase: GetSettingsUseCase,
     ) {
         // DEV-027 review panel, HIGH: re-verifies the fired Reminder's own userId against
         // whoever is CURRENTLY signed in, not just the row's own stored field - AlarmManager/
@@ -55,7 +57,15 @@ class ReminderNotifier
                     ?: return
             val currentUserId = authRepository.observeUserId().first()
             if (reminder.sync.isDeleted || reminder.userId != currentUserId) return
-            postNotification(reminderId, reminder.ownerType, titleFor(reminder.ownerType, reminder.ownerId))
+            // DEV-030 review fix: Settings.notificationsEnabled (/PRODUCT_CANON.md §58) is a
+            // master mute switch, not a per-reminder cancellation - a muted reminder still rolls
+            // forward to its next occurrence below, so turning notifications back on later picks
+            // up future reminders without the user needing to recreate anything.
+            val notificationsEnabled =
+                (getSettingsUseCase.execute(currentUserId) as? AppResult.Success)?.value?.notificationsEnabled != false
+            if (notificationsEnabled) {
+                postNotification(reminderId, reminder.ownerType, titleFor(reminder.ownerType, reminder.ownerId))
+            }
             // A one-off owner whose anchor has already passed correctly fails here and does not
             // re-arm - a reminder fires once unless its owner is recurring (ADR-019 point 4).
             scheduleReminderUseCase.rearm(reminder.userId, reminder.id, TimeZone.currentSystemDefault())

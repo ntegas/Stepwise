@@ -54,7 +54,12 @@ Deno.serve(async (req: Request) => {
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(callerUserId);
   if (deleteError) {
-    return new Response(JSON.stringify({ error: deleteError.message }), {
+    // DEV-030 review fix (security reviewer, LOW): deleteError.message is a Supabase admin SDK
+    // internal detail, not something to hand back to the client verbatim - logged server-side
+    // (Edge Function logs) instead, same "don't leak details that would help an attacker"
+    // instinct this project's own SECURITY_ARCHITECTURE.md applies to every other error path.
+    console.error("delete-account: adminClient.auth.admin.deleteUser failed", deleteError);
+    return new Response(JSON.stringify({ error: "Account deletion failed" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });

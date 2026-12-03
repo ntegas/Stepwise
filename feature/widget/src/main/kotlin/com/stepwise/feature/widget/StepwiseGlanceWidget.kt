@@ -100,10 +100,15 @@ class StepwiseGlanceWidget
             }
         }
 
+        // DEV-030 review fix (adversarial reviewer, MEDIUM): a privacy control must fail CLOSED,
+        // not open - a transient Settings-read failure (Room I/O error, storage pressure during
+        // a background widget update) must never fall back to showing unmasked titles. This is
+        // distinct from GetSettingsUseCase's own "no row written yet" default of FULL, which is
+        // a real "no explicit choice made" product default, not a failure path.
         private suspend fun resolveDetailLevel(userId: UserId): WidgetDetailLevel =
             when (val result = getSettingsUseCase.execute(userId)) {
                 is AppResult.Success -> result.value.widgetDetailLevel
-                is AppResult.Failure -> WidgetDetailLevel.FULL
+                is AppResult.Failure -> WidgetDetailLevel.HIDE_SENSITIVE_VALUES
             }
 
         private suspend fun resolveConfiguration(appWidgetId: Int): WidgetConfiguration =

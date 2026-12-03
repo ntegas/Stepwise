@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.GoalActivityLinkRepository
@@ -44,7 +45,8 @@ object SettingsUseCaseModule {
     fun provideUpdateSettingsUseCase(
         settingsRepository: SettingsRepository,
         clock: Clock,
-    ): UpdateSettingsUseCase = UpdateSettingsUseCase(settingsRepository, clock)
+        domainEventBus: DomainEventBus,
+    ): UpdateSettingsUseCase = UpdateSettingsUseCase(settingsRepository, clock, domainEventBus)
 
     @Provides
     @Suppress("LongParameterList") // One repository per exported entity kind - see ExportUserDataUseCase's own KDoc.

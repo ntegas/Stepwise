@@ -3,10 +3,10 @@ package com.stepwise.core.model
 /**
  * A user's own preferences (`/PRODUCT_CANON.md` §58, `ADR-021`, DEV-030) — exactly one row per
  * [UserId], never a separate client-generated id, since this entity is always 1:1 with the
- * account (`profiles.id` *is* the `auth.users.id` on the Postgres side, `/DATA_MODEL.md`). Syncs
+ * account (`settings.user_id` *is* the `auth.users.id` on the Postgres side, `/DATA_MODEL.md`). Syncs
  * via the already-decided "low-risk scalar metadata" last-write-wins tier (`/ARCHITECTURE.md`
  * §9) - **CANONICAL** except [sync]. [sync] carries no meaningful [SyncMetadata.deletedAt]
- * state of its own (a `profiles` row has no soft-delete concept - there is no "delete my
+ * state of its own (a `settings` row has no soft-delete concept - there is no "delete my
  * settings but keep my account"); it is removed only by cascade when the owning account is
  * hard-deleted (`ADR-021`'s account-deletion mechanism).
  *

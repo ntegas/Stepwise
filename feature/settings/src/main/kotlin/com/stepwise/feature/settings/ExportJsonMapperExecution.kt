@@ -91,6 +91,7 @@ internal fun Session.toJson(): JsonObject =
         put("sourceId", sourceId)
         put("date", date.toString())
         put("status", status.name)
+        put("clientEventId", clientEventId)
         put("notes", notes)
         put("startedAt", startedAt?.toString())
         put("pausedAt", pausedAt?.toString())

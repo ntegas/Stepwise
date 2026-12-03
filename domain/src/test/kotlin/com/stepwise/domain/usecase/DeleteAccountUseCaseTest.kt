@@ -21,6 +21,11 @@ class DeleteAccountUseCaseTest {
             check(result is AppResult.Success)
             assertEquals(1, authRepository.deleteAccountCallCount)
             assertEquals(1, localDataEraser.eraseAllCallCount)
+            // DEV-030 review fix (logic reviewer, MEDIUM): this orchestration's own contract
+            // requires both best-effort steps to run on a confirmed success, not just the first
+            // one - a dropped signOut() would leave a locally-cached, now-invalid session token
+            // behind after a confirmed server-side deletion.
+            assertEquals(1, authRepository.signOutCallCount)
         }
 
     @Test
@@ -45,5 +50,6 @@ class DeleteAccountUseCaseTest {
 
             check(result is AppResult.Success)
             assertEquals(1, localDataEraser.eraseAllCallCount)
+            assertEquals(1, authRepository.signOutCallCount)
         }
 }
