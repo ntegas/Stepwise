@@ -41,8 +41,12 @@ private val KEY_RECURRENCE_RULE_ID = ActionParameters.Key<String>("recurrenceRul
  * in exactly one place rather than mirrored by hand on both sides of this boundary.
  */
 internal fun TodayItem.toActionParameters(): ActionParameters {
+    // ActionParameters.Key<T>'s own infix `to` (androidx.glance.action) builds an
+    // ActionParameters.Pair<T>, not kotlin.Pair - an explicit kotlin.Pair element type here
+    // would shadow that and break actionParametersOf's own vararg type, so this list's element
+    // type is left to infer.
     val pairs =
-        mutableListOf<Pair<ActionParameters.Key<*>, Any>>(
+        mutableListOf(
             KEY_SOURCE_TYPE to sourceType.name,
             KEY_SOURCE_ID to sourceId,
             KEY_DATE to (occurrenceDate ?: date).toString(),

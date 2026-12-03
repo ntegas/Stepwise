@@ -1,6 +1,7 @@
 package com.stepwise.feature.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -19,9 +20,9 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -228,7 +229,7 @@ private fun TodayItemRow(
     Row(modifier = GlanceModifier.fillMaxWidth()) {
         Text(
             text = item.titleWithTime(),
-            modifier = GlanceModifier.defaultWeight().clickable(openAppClickableModifier()),
+            modifier = GlanceModifier.defaultWeight().then(openAppClickableModifier()),
             maxLines = 1,
             style = TextStyle(color = widgetOnBackground()),
         )
@@ -271,7 +272,7 @@ private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
 @Composable
 private fun WidgetScaffold(
     modifier: GlanceModifier = GlanceModifier,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier =
@@ -286,17 +287,28 @@ private fun WidgetScaffold(
 
 // WidgetColorTokens.kt (:core:designsystem) is the one source of truth these read from - see
 // that file's own KDoc for why a Glance consumer reads raw ARGB Ints, never a Compose ColorScheme
-// directly. Color(Int) rebuilds the real androidx.compose.ui.graphics.Color ColorProvider's own
-// day/night constructor needs - Glance already depends on that type transitively for its own
-// background()/TextStyle APIs, so this adds no new dependency beyond what Glance itself requires.
+// directly. Glance 1.2.0's androidx.glance.unit.ColorProvider factory only takes a single Color
+// (no day/night overload exists at this version, confirmed live against developer.android.com) -
+// so day/night switching is done by hand via Configuration.UI_MODE_NIGHT_MASK, the same signal
+// Compose's own isSystemInDarkTheme() reads from, rather than a Glance-provided shortcut.
+@Composable
+private fun dayNightColor(
+    day: Color,
+    night: Color,
+): ColorProvider {
+    val nightModeFlags = LocalContext.current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    val isDark = nightModeFlags == Configuration.UI_MODE_NIGHT_YES
+    return ColorProvider(if (isDark) night else day)
+}
+
 @Composable
 private fun widgetBackground(): ColorProvider =
-    ColorProvider(Color(WidgetColorTokens.lightBackground), Color(WidgetColorTokens.darkBackground))
+    dayNightColor(Color(WidgetColorTokens.lightBackground), Color(WidgetColorTokens.darkBackground))
 
 @Composable
 private fun widgetOnBackground(): ColorProvider =
-    ColorProvider(Color(WidgetColorTokens.lightOnBackground), Color(WidgetColorTokens.darkOnBackground))
+    dayNightColor(Color(WidgetColorTokens.lightOnBackground), Color(WidgetColorTokens.darkOnBackground))
 
 @Composable
 private fun widgetPrimary(): ColorProvider =
-    ColorProvider(Color(WidgetColorTokens.lightPrimary), Color(WidgetColorTokens.darkPrimary))
+    dayNightColor(Color(WidgetColorTokens.lightPrimary), Color(WidgetColorTokens.darkPrimary))
