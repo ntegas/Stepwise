@@ -62,7 +62,15 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
 
-    implementation(libs.glance.appwidget)
+    // api, not implementation: StepwiseWidgetReceiver's own public superclass
+    // (GlanceAppWidgetReceiver) leaks into :app, the sole consumer of this module - :app's own
+    // manifest declares a <receiver> for that exact class, and Android Lint's Instantiatable
+    // check needs GlanceAppWidgetReceiver resolvable on :app's own compile classpath to confirm
+    // it extends BroadcastReceiver; implementation here hid that class from :app entirely
+    // (Gradle's own API/implementation encapsulation, not a Lint bug), which is what produced a
+    // genuine "StepwiseWidgetReceiver must extend android.content.BroadcastReceiver" CI failure.
+    // Same precedent as core/network's api(libs.supabase.auth.kt) for the identical reason.
+    api(libs.glance.appwidget)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)

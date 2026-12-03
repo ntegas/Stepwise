@@ -173,7 +173,7 @@ class CompleteOccurrenceUseCaseTest {
                 )
 
             check(result is AppResult.Failure)
-            assertEquals(emptyList(), received)
+            assertEquals(emptyList<DomainEvent>(), received)
             collector.cancel()
         }
 
