@@ -1,6 +1,8 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Activity
@@ -13,6 +15,9 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeSessionRepository
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -38,7 +43,9 @@ class StartTimerUseCaseTest {
     private val activityRepository = FakeActivityRepository()
     private val sessionRepository = FakeSessionRepository()
     private val clock = FakeClock(NOW)
-    private val useCase = StartTimerUseCase(activityRepository, sessionRepository, FakeIdGenerator(), clock)
+    private val domainEventBus = DomainEventBusImpl()
+    private val useCase =
+        StartTimerUseCase(activityRepository, sessionRepository, FakeIdGenerator(), clock, domainEventBus)
 
     private fun seedActivity(userId: UserId = USER) {
         activityRepository.seed(
@@ -66,6 +73,24 @@ class StartTimerUseCaseTest {
             assertEquals(NOW, session.startedAt)
             assertEquals(null, session.pausedAt)
             assertEquals(1, sessionRepository.sessionCount)
+        }
+
+    // DEV-028, AC6/AC8: WidgetRefreshCoordinator (:feature:widget) and the App's own Today/
+    // Activity screens both react to this event, so a Timer started from either surface shows
+    // up on the other.
+    @Test
+    fun `starting a Timer publishes DomainEvent DataChanged`() =
+        runTest {
+            seedActivity()
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+
+            val result = useCase.execute(USER, ACTIVITY_ID, TimeZone.UTC)
+
+            check(result is AppResult.Success)
+            assertEquals(listOf(DomainEvent.DataChanged("ActiveTimer")), received)
+            collector.cancel()
         }
 
     @Test

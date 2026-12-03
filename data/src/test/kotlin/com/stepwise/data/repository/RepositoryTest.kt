@@ -8,6 +8,7 @@ import com.stepwise.core.common.FakeClock
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
@@ -17,6 +18,9 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
 import com.stepwise.core.model.VisionId
+import com.stepwise.core.model.WidgetConfiguration
+import com.stepwise.core.model.WidgetQuickAction
+import com.stepwise.core.model.WidgetScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -162,5 +166,45 @@ class RepositoryTest {
 
             assertTrue(result is AppResult.Failure)
             assertTrue((result as AppResult.Failure).error is AppError.Database)
+        }
+
+    @Test
+    fun `widget configuration - getOrDefault falls back to WidgetConfiguration default when no row exists`() =
+        runTest {
+            val repository = WidgetConfigurationRepositoryImpl(database.widgetConfigurationDao())
+
+            val result = repository.getOrDefault(appWidgetId = 1)
+
+            assertEquals(AppResult.Success(WidgetConfiguration.default(appWidgetId = 1)), result)
+        }
+
+    @Test
+    fun `widget configuration - a stored row wins over the default once upserted`() =
+        runTest {
+            val repository = WidgetConfigurationRepositoryImpl(database.widgetConfigurationDao())
+            val configured =
+                WidgetConfiguration(
+                    appWidgetId = 2,
+                    scope = WidgetScope.ForGoal(GoalId("goal-1")),
+                    itemCount = 3,
+                    enabledQuickActions = setOf(WidgetQuickAction.MARK_DONE),
+                )
+
+            repository.upsert(configured)
+            val loaded = repository.getOrDefault(appWidgetId = 2)
+
+            assertEquals(AppResult.Success(configured), loaded)
+        }
+
+    @Test
+    fun `widget configuration - delete removes a stored row, falling back to the default again`() =
+        runTest {
+            val repository = WidgetConfigurationRepositoryImpl(database.widgetConfigurationDao())
+            repository.upsert(WidgetConfiguration.default(appWidgetId = 3))
+
+            repository.delete(appWidgetId = 3)
+            val loaded = repository.getOrDefault(appWidgetId = 3)
+
+            assertEquals(AppResult.Success(WidgetConfiguration.default(appWidgetId = 3)), loaded)
         }
 }

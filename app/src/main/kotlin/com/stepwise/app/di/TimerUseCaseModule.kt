@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.SessionRepository
@@ -38,19 +39,22 @@ object TimerUseCaseModule {
         sessionRepository: SessionRepository,
         idGenerator: IdGenerator,
         clock: Clock,
-    ): StartTimerUseCase = StartTimerUseCase(activityRepository, sessionRepository, idGenerator, clock)
+        domainEventBus: DomainEventBus,
+    ): StartTimerUseCase = StartTimerUseCase(activityRepository, sessionRepository, idGenerator, clock, domainEventBus)
 
     @Provides
     fun providePauseTimerUseCase(
         sessionRepository: SessionRepository,
         clock: Clock,
-    ): PauseTimerUseCase = PauseTimerUseCase(sessionRepository, clock)
+        domainEventBus: DomainEventBus,
+    ): PauseTimerUseCase = PauseTimerUseCase(sessionRepository, clock, domainEventBus)
 
     @Provides
     fun provideResumeTimerUseCase(
         sessionRepository: SessionRepository,
         clock: Clock,
-    ): ResumeTimerUseCase = ResumeTimerUseCase(sessionRepository, clock)
+        domainEventBus: DomainEventBus,
+    ): ResumeTimerUseCase = ResumeTimerUseCase(sessionRepository, clock, domainEventBus)
 
     @Provides
     fun provideStopTimerUseCase(

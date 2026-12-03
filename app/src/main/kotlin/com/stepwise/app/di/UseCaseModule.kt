@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.HabitRepository
@@ -73,6 +74,7 @@ object UseCaseModule {
         taskRepository: TaskRepository,
         idGenerator: IdGenerator,
         clock: Clock,
+        domainEventBus: DomainEventBus,
     ): CompleteOccurrenceUseCase =
         CompleteOccurrenceUseCase(
             metricResolver,
@@ -82,5 +84,6 @@ object UseCaseModule {
             taskRepository,
             idGenerator,
             clock,
+            domainEventBus,
         )
 }

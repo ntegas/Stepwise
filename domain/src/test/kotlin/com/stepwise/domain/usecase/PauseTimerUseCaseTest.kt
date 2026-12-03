@@ -1,6 +1,7 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -25,7 +26,7 @@ private val SESSION_ID = SessionId("session-1")
 class PauseTimerUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
     private val clock = FakeClock(NOW)
-    private val useCase = PauseTimerUseCase(sessionRepository, clock)
+    private val useCase = PauseTimerUseCase(sessionRepository, clock, DomainEventBusImpl())
 
     private fun runningSession(pausedAt: Instant? = null): Session =
         Session(

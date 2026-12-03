@@ -1,6 +1,7 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Activity
@@ -53,6 +54,7 @@ class StopTimerUseCaseTest {
             taskRepository = taskRepository,
             idGenerator = FakeIdGenerator(),
             clock = clock,
+            domainEventBus = DomainEventBusImpl(),
         )
     private val useCase = StopTimerUseCase(sessionRepository, completeOccurrenceUseCase, clock)
 

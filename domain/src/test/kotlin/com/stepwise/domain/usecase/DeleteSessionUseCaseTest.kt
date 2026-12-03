@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -24,7 +25,7 @@ private val OTHER_USER = UserId("user-2")
 
 class DeleteSessionUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
-    private val useCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW))
+    private val useCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
 
     private suspend fun seedSession(): Session {
         val session =

@@ -73,3 +73,8 @@ include(":feature:quickadd")
 // contained to one module so Android/Play policy churn never touches :domain or any feature
 // module. ARCHITECTURE.md §5's own module table already named it.
 include(":core:notifications")
+// DEV-028: the Android Home Screen Widget (ARCHITECTURE.md §19) - a Jetpack Glance presentation
+// layer with zero dependency on :core:database/:core:network/:data (§19.2/§27's own isolation
+// rule, AC10), so a second execution path for Done/Timer is a compile-time impossibility, not
+// just a code-review convention. ARCHITECTURE.md §5's own module table already named it.
+include(":feature:widget")

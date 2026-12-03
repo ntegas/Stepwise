@@ -1,5 +1,7 @@
 package com.stepwise.data.sync
 
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.database.OutboxDao
 import com.stepwise.core.database.OutboxEntryEntity
 import com.stepwise.core.network.PostgrestSyncClient
@@ -30,12 +32,25 @@ import kotlinx.serialization.json.put
  * Not itself an `androidx.work.Worker` — `/ARCHITECTURE.md` §9.1's "a WorkManager periodic +
  * expedited worker drains the outbox" is a thin Android wrapper around [drainOnce], which
  * belongs in `:app` once that module exists (same deferred-until-needed reasoning DEV-006 gave
- * for Hilt bindings), not duplicated here ahead of a real caller.
+ * for Hilt bindings), not duplicated here ahead of a real caller. **Still true as of DEV-028**:
+ * `:app` exists now, but nothing in it actually constructs an [OutboxDrainer] or schedules a
+ * `Worker` to call [drainOnce] — a real, pre-existing, disclosed-not-fixed gap (`/PROJECT_STATE.md`
+ * VERIFICATION DEBT), out of this task's own scope (building that `Worker` plus its DI/manifest
+ * wiring is a separate, substantial piece of work, not an Android Home Screen Widget concern).
+ *
+ * Publishes [DomainEvent.SyncCompleted] once per [drainOnce] call (ARCHITECTURE.md §19.5, DEV-028)
+ * — this is the closest existing analog to "after a pull/push cycle" the codebase has, since sync
+ * is push-only today (no pull/multi-device-merge path exists yet, disclosed since DEV-008); §19.5
+ * names `:core:sync` as the publisher, but `:core:sync`'s own `SyncEngine` only ever pushes one
+ * entry at a time and has no concept of a "cycle" — this drainer is where that concept actually
+ * lives, so the publish call sits here instead, a disclosed, deliberate deviation from the
+ * architecture doc's literal module name rather than a silent drift.
  */
 class OutboxDrainer(
     private val outboxDao: OutboxDao,
     private val syncEngine: SyncEngine,
     private val syncClient: PostgrestSyncClient,
+    private val domainEventBus: DomainEventBus,
     private val onVersionConfirmed: suspend (tableName: String, entityId: String, version: Int) -> Unit,
 ) {
     suspend fun drainOnce(): DrainSummary {
@@ -70,6 +85,7 @@ class OutboxDrainer(
             }
         }
 
+        domainEventBus.publish(DomainEvent.SyncCompleted)
         return DrainSummary(pushed = pushed, conflicts = conflicts, failed = failed)
     }
 

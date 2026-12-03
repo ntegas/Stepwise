@@ -2,6 +2,7 @@ package com.stepwise.feature.activities
 
 import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.ExecutableKind
@@ -140,9 +141,10 @@ class HabitDetailViewModelTest {
             taskRepository = taskRepository,
             idGenerator = FakeIdGenerator(),
             clock = FakeClock(NOW),
+            domainEventBus = DomainEventBusImpl(),
         )
-    private val editSessionUseCase = EditSessionUseCase(sessionRepository, FakeClock(NOW))
-    private val deleteSessionUseCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW))
+    private val editSessionUseCase = EditSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+    private val deleteSessionUseCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
 
     @BeforeEach
     fun setUp() {

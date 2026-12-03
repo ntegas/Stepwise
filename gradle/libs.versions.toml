@@ -121,6 +121,18 @@ hilt-work = "1.4.0"
 # core-ktx's own extensions were merged into this same artifact, so core-ktx itself is now an
 # empty compatibility shim and this is the one dependency needed, not both.
 androidx-core = "1.19.1"
+# DEV-028 (`:feature:widget`) - ARCHITECTURE.md §19.1 already names Jetpack Glance as the decided
+# widget technology, not a new choice made here (`ADR-020` closes OQ-4). 1.2.0 confirmed live, via
+# a direct fetch of developer.android.com's own Glance release-notes page, as the current stable
+# `androidx.glance` line (a December 2026 snapshot); a `1.3.0-alpha02` pre-release track exists
+# above it but is not used, matching this catalog's own "pin to the confirmed-stable release, not
+# a newer alpha" convention (see `androidx-work` above for the same reasoning). That page's own
+# publish dates for 1.2.0 vs. 1.3.0-alpha01/02 are internally inconsistent (the alphas are dated
+# earlier than the stable release that supersedes them) - version ordering is unambiguous, so this
+# doesn't change the pin, but `ADR-020` flags it for re-confirmation against Maven Central's own
+# metadata once this sandbox's network policy allows reaching `dl.google.com`, which it currently
+# does not.
+glance = "1.2.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -169,6 +181,7 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hilt-work" }
 hilt-work-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hilt-work" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
+glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

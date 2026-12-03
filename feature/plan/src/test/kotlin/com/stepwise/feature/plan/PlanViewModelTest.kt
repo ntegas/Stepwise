@@ -1,5 +1,6 @@
 package com.stepwise.feature.plan
 
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.ExecutableKind
@@ -93,6 +94,7 @@ class PlanViewModelTest {
             taskRepository = taskRepository,
             idGenerator = FakeIdGenerator(),
             clock = FakeClock(NOW),
+            domainEventBus = DomainEventBusImpl(),
         )
 
     @BeforeEach

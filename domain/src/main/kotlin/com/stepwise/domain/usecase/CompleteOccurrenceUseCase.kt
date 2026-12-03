@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -96,7 +98,11 @@ class CompleteOccurrenceUseCase(
     private val taskRepository: TaskRepository,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
+    private val domainEventBus: DomainEventBus,
 ) {
+    // DEV-028 (ARCHITECTURE.md §19.5): the one write path for a completed/skipped/rescheduled
+    // occurrence, so publishing here covers the Widget's Today view AND StopTimerUseCase (which
+    // delegates here per this class's own "one entry point" KDoc) with one publish call, not two.
     suspend fun execute(command: CompleteOccurrenceCommand): AppResult<Session> =
         validateCommand(command)
             .andThen { verifyRecurrenceRuleOwnership(command.userId, command.target) }
@@ -104,6 +110,7 @@ class CompleteOccurrenceUseCase(
             .andThen { resolvedMetrics -> writeSession(command, resolvedMetrics) }
             .andThen { session -> linkOccurrenceIfRecurring(command, session).map { session } }
             .andThen { session -> rescheduleOneOffTaskIfNeeded(command).map { session } }
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
 
     private fun validateCommand(command: CompleteOccurrenceCommand): AppResult<Unit> {
         if (command.status == ExecutionStatus.RESCHEDULED && command.rescheduledToDate == null) {

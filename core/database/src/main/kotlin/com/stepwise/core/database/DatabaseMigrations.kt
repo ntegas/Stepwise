@@ -132,6 +132,32 @@ val MIGRATION_5_6 =
     }
 
 /**
+ * Adds the `widget_configurations` table ([WidgetConfigurationEntity], DEV-028,
+ * `ARCHITECTURE.md` §19.10) - a brand-new table, so this migration touches nothing existing;
+ * no data-loss risk, matching every other migration in this file. No `sync`/`version`/
+ * `deletedAt` columns, unlike [MIGRATION_5_6]'s `reminders` table above - a widget placement is
+ * local-only and never synced, so it carries none of the usual sync-metadata columns at all.
+ */
+val MIGRATION_6_7 =
+    object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `widget_configurations` (
+                    `appWidgetId` INTEGER NOT NULL,
+                    `scope` TEXT NOT NULL,
+                    `scopeEntityId` TEXT,
+                    `itemCount` INTEGER NOT NULL,
+                    `markDoneEnabled` INTEGER NOT NULL,
+                    `startTimerEnabled` INTEGER NOT NULL,
+                    PRIMARY KEY(`appWidgetId`)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
@@ -139,4 +165,4 @@ val MIGRATION_5_6 =
  * offline-first/no-data-loss posture, `/ARCHITECTURE.md` §8).
  */
 val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

@@ -74,5 +74,21 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- DEV-028/ARCHITECTURE.md §19: the Android Home Screen Widget. Not exported for the
+             same reason BOOT_COMPLETED above isn't - APPWIDGET_UPDATE is a protected broadcast
+             the OS delivers only to a matching registered receiver, which android:exported does
+             not change either way; this still follows SECURITY_ARCHITECTURE.md's own
+             "do not export without a reason" default. -->
+        <receiver
+            android:name="com.stepwise.feature.widget.StepwiseWidgetReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stepwise_widget_info" />
+        </receiver>
     </application>
 </manifest>

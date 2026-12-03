@@ -2,6 +2,7 @@ package com.stepwise.core.database
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
@@ -20,6 +21,9 @@ import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
 import com.stepwise.core.model.VisionId
+import com.stepwise.core.model.WidgetConfiguration
+import com.stepwise.core.model.WidgetQuickAction
+import com.stepwise.core.model.WidgetScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -163,6 +167,57 @@ class StepwiseDatabaseTest {
 
             assertEquals(listOf("task-inbox"), result.map { it.id })
             assertNull(result.find { it.id == "task-scheduled" })
+        }
+
+    @Test
+    fun `widget configuration round-trips the Today scope and both quick actions`() =
+        runTest {
+            val configuration =
+                WidgetConfiguration(
+                    appWidgetId = 42,
+                    scope = WidgetScope.Today,
+                    itemCount = 5,
+                    enabledQuickActions = setOf(WidgetQuickAction.MARK_DONE, WidgetQuickAction.START_TIMER),
+                )
+
+            database.widgetConfigurationDao().upsert(configuration.toEntity())
+            val loaded = database.widgetConfigurationDao().getById(42)?.toDomain()
+
+            assertEquals(configuration, loaded)
+        }
+
+    @Test
+    fun `widget configuration round-trips the ForActivity scope's discriminator and entity id`() =
+        runTest {
+            val configuration =
+                WidgetConfiguration(
+                    appWidgetId = 7,
+                    scope = WidgetScope.ForActivity(ActivityId("activity-1")),
+                    itemCount = 3,
+                    enabledQuickActions = setOf(WidgetQuickAction.START_TIMER),
+                )
+
+            database.widgetConfigurationDao().upsert(configuration.toEntity())
+            val loaded = database.widgetConfigurationDao().getById(7)?.toDomain()
+
+            assertEquals(configuration, loaded)
+        }
+
+    @Test
+    fun `deleting a widget configuration removes it`() =
+        runTest {
+            val configuration =
+                WidgetConfiguration(
+                    appWidgetId = 99,
+                    scope = WidgetScope.Today,
+                    itemCount = 5,
+                    enabledQuickActions = emptySet(),
+                )
+            database.widgetConfigurationDao().upsert(configuration.toEntity())
+
+            database.widgetConfigurationDao().delete(99)
+
+            assertNull(database.widgetConfigurationDao().getById(99))
         }
 
     private fun taskWithDefaults(

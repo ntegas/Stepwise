@@ -1,5 +1,6 @@
 package com.stepwise.feature.today
 
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.ExecutableKind
@@ -103,6 +104,7 @@ class TodayViewModelTest {
             taskRepository,
             FakeIdGenerator(),
             clock,
+            DomainEventBusImpl(),
         )
 
     @BeforeEach

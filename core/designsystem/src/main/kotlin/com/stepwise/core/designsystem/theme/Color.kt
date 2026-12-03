@@ -11,9 +11,12 @@ import androidx.compose.ui.graphics.Color
 // A calm indigo/teal pairing was chosen to read as "focus and forward progress"
 // without asserting a specific brand identity.
 
-private val Indigo40 = Color(0xFF3D5AFE)
-private val Indigo80 = Color(0xFFBEC5FF)
-private val Indigo20 = Color(0xFF00227A)
+// internal, not private, on these four only: WidgetColorTokens.kt (DEV-028) is the one other
+// file in this module that needs to compute real ARGB Ints from them - every other color stop
+// in this palette stays private, referenced only from the two ColorSchemes below.
+internal val Indigo40 = Color(0xFF3D5AFE)
+internal val Indigo80 = Color(0xFFBEC5FF)
+internal val Indigo20 = Color(0xFF00227A)
 private val Indigo90 = Color(0xFFE0E0FF)
 
 private val Teal40 = Color(0xFF00695C)
@@ -31,11 +34,12 @@ private val Red80 = Color(0xFFFFB4AB)
 private val Red20 = Color(0xFF690005)
 private val Red90 = Color(0xFFFFDAD6)
 
-private val Neutral10 = Color(0xFF1B1B1F)
+// Neutral10/90/99 are internal for the same WidgetColorTokens.kt reason as Indigo40/80/20 above.
+internal val Neutral10 = Color(0xFF1B1B1F)
 private val Neutral20 = Color(0xFF303034)
-private val Neutral90 = Color(0xFFE4E2E6)
+internal val Neutral90 = Color(0xFFE4E2E6)
 private val Neutral95 = Color(0xFFF2F0F4)
-private val Neutral99 = Color(0xFFFDFBFF)
+internal val Neutral99 = Color(0xFFFDFBFF)
 
 // Dark-scheme-only "container" tones one step darker than their Neutral40
 // equivalent would be — Material3's tonal system has no single named stop for

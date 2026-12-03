@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Stepwise: Сегодня</string>
+    <string name="widget_description">План на сегодня, с кнопками «Готово»/«Таймер» прямо с главного экрана.</string>
+    <string name="widget_signed_out">Войдите, чтобы увидеть план на сегодня</string>
+    <string name="widget_empty_today">На сегодня ничего не запланировано</string>
+    <string name="widget_progress_format">%1$d/%2$d выполнено</string>
+    <string name="widget_mark_done">Готово</string>
+    <string name="widget_start_timer">Старт</string>
+    <string name="widget_error">Не удалось загрузить план на сегодня</string>
+</resources>

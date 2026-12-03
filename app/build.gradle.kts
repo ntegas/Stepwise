@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":feature:tasks-inbox"))
     implementation(project(":feature:search"))
     implementation(project(":feature:quickadd"))
+    implementation(project(":feature:widget"))
     implementation(project(":core:notifications"))
 
     implementation(platform(libs.compose.bom))

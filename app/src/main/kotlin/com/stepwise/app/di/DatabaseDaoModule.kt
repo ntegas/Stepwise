@@ -6,6 +6,7 @@ import com.stepwise.core.database.ProjectDao
 import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.VisionDao
+import com.stepwise.core.database.WidgetConfigurationDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,4 +36,8 @@ object DatabaseDaoModule {
 
     @Provides
     fun provideReminderDao(database: StepwiseDatabase): ReminderDao = database.reminderDao()
+
+    @Provides
+    fun provideWidgetConfigurationDao(database: StepwiseDatabase): WidgetConfigurationDao =
+        database.widgetConfigurationDao()
 }

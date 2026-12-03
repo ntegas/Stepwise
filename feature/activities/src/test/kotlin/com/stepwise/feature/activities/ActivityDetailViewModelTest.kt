@@ -2,6 +2,7 @@ package com.stepwise.feature.activities
 
 import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Activity
@@ -148,15 +149,16 @@ class ActivityDetailViewModelTest {
             taskRepository = taskRepository,
             idGenerator = FakeIdGenerator(),
             clock = FakeClock(NOW),
+            domainEventBus = DomainEventBusImpl(),
         )
-    private val editSessionUseCase = EditSessionUseCase(sessionRepository, FakeClock(NOW))
-    private val deleteSessionUseCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW))
+    private val editSessionUseCase = EditSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+    private val deleteSessionUseCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
     private val timerClock = FakeClock(NOW)
     private val getActiveTimerUseCase = GetActiveTimerUseCase(sessionRepository)
     private val startTimerUseCase =
-        StartTimerUseCase(activityRepository, sessionRepository, FakeIdGenerator(), timerClock)
-    private val pauseTimerUseCase = PauseTimerUseCase(sessionRepository, timerClock)
-    private val resumeTimerUseCase = ResumeTimerUseCase(sessionRepository, timerClock)
+        StartTimerUseCase(activityRepository, sessionRepository, FakeIdGenerator(), timerClock, DomainEventBusImpl())
+    private val pauseTimerUseCase = PauseTimerUseCase(sessionRepository, timerClock, DomainEventBusImpl())
+    private val resumeTimerUseCase = ResumeTimerUseCase(sessionRepository, timerClock, DomainEventBusImpl())
     private val stopTimerUseCase = StopTimerUseCase(sessionRepository, completeOccurrenceUseCase, timerClock)
     private val cancelTimerUseCase = CancelTimerUseCase(sessionRepository, deleteSessionUseCase)
 

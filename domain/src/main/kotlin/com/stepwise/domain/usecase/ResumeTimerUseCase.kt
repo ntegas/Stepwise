@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
@@ -21,6 +23,7 @@ import com.stepwise.domain.repository.SessionRepository
 class ResumeTimerUseCase(
     private val sessionRepository: SessionRepository,
     private val clock: Clock,
+    private val domainEventBus: DomainEventBus,
 ) {
     suspend fun execute(
         userId: UserId,
@@ -53,6 +56,9 @@ class ResumeTimerUseCase(
                 pausedAt = null,
                 sync = session.sync.copy(updatedAt = clock.now()),
             )
-        return sessionRepository.upsertSessionWithMetricValues(updated, metricValues = emptyList()).map { updated }
+        return sessionRepository
+            .upsertSessionWithMetricValues(updated, metricValues = emptyList())
+            .map { updated }
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "ActiveTimer")) }
     }
 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    DEV-028 (ARCHITECTURE.md §19.9/§19.10) - minWidth/minHeight/targetCellWidth/targetCellHeight
+    give Small; maxResizeWidth/maxResizeHeight (API 31+, safely ignored below that per Android's
+    own AppWidgetProviderInfo attribute-compatibility rules) let a user resize up to Large.
+    updatePeriodMillis is the §19.5 coarse day-boundary safety net - 30 minutes, Android's own
+    documented floor for this attribute (ADR-020/OQ-4, live-verified), not a number invented here.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:maxResizeWidth="250dp"
+    android:maxResizeHeight="200dp"
+    android:updatePeriodMillis="1800000"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/stepwise_widget_loading" />

@@ -1,6 +1,8 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.common.SystemClock
 import com.stepwise.core.common.UuidIdGenerator
@@ -8,6 +10,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 
 /**
  * `@Provides`, not `@Inject`-constructed - neither `SystemClock`/`UuidIdGenerator` nor any other
@@ -24,4 +27,12 @@ object CoreModule {
 
     @Provides
     fun provideIdGenerator(): IdGenerator = UuidIdGenerator()
+
+    // @Singleton, unlike Clock/IdGenerator above: every :domain write Use Case that publishes and
+    // :feature:widget's WidgetRefreshCoordinator that subscribes (DEV-028, ARCHITECTURE.md §19.5)
+    // must share the exact same SharedFlow instance, or a publish from one injection site would
+    // never reach a subscriber collecting from a different one.
+    @Provides
+    @Singleton
+    fun provideDomainEventBus(): DomainEventBus = DomainEventBusImpl()
 }

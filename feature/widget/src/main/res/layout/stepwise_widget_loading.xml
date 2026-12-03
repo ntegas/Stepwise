@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A plain classic-View placeholder, not Glance/Compose - Android's AppWidgetProviderInfo
+    requires a real initialLayout regardless; Glance replaces it with its own real content the
+    first time GlanceAppWidget.provideGlance runs (ARCHITECTURE.md §19.6), so this is never what
+    a user actually sees once the widget has rendered once.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

@@ -2,6 +2,8 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Activity
@@ -28,6 +30,9 @@ import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,6 +55,7 @@ class CompleteOccurrenceUseCaseTest {
     private val ruleRepository = FakeRecurrenceRuleRepository()
     private val occurrenceRepository = FakeRecurrenceOccurrenceRepository()
     private val sessionRepository = FakeSessionRepository()
+    private val domainEventBus = DomainEventBusImpl()
     private val useCase =
         CompleteOccurrenceUseCase(
             metricResolver = MetricResolver(taskRepository, activityRepository, habitRepository),
@@ -59,6 +65,7 @@ class CompleteOccurrenceUseCaseTest {
             taskRepository = taskRepository,
             idGenerator = FakeIdGenerator(),
             clock = FakeClock(NOW),
+            domainEventBus = domainEventBus,
         )
 
     private fun seedTask(
@@ -121,6 +128,53 @@ class CompleteOccurrenceUseCaseTest {
             assertEquals(first.value.id, second.value.id)
             assertEquals(1, sessionRepository.sessionCount)
             assertEquals(2, sessionRepository.upsertCallCount)
+        }
+
+    // DEV-028, AC6: WidgetRefreshCoordinator (:feature:widget) subscribes to exactly this event -
+    // a regression here would silently stop the Widget from ever refreshing after an App-side
+    // completion (or vice versa), with no compile error to catch it.
+    @Test
+    fun `a successful completion publishes DomainEvent DataChanged for the Widget to react to`() =
+        runTest {
+            seedTask(plannedResult = 30.0, metricId = DURATION_METRIC)
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+
+            val result =
+                useCase.execute(
+                    CompleteOccurrenceCommand(
+                        userId = USER,
+                        target = CompletionTarget.OneOff(ExecutableKind.TASK, "task-1", DATE),
+                        status = ExecutionStatus.DONE,
+                    ),
+                )
+
+            check(result is AppResult.Success)
+            assertEquals(listOf(DomainEvent.DataChanged("Session")), received)
+            collector.cancel()
+        }
+
+    @Test
+    fun `a failed completion publishes nothing`() =
+        runTest {
+            // No Task seeded - MetricResolver's own ownership check fails this before any write.
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+
+            val result =
+                useCase.execute(
+                    CompleteOccurrenceCommand(
+                        userId = USER,
+                        target = CompletionTarget.OneOff(ExecutableKind.TASK, "task-1", DATE),
+                        status = ExecutionStatus.DONE,
+                    ),
+                )
+
+            check(result is AppResult.Failure)
+            assertEquals(emptyList(), received)
+            collector.cancel()
         }
 
     @Test

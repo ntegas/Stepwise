@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.GoalActivityLinkRepository
@@ -98,11 +99,13 @@ object ActivityWriteUseCaseModule {
     fun provideEditSessionUseCase(
         sessionRepository: SessionRepository,
         clock: Clock,
-    ): EditSessionUseCase = EditSessionUseCase(sessionRepository, clock)
+        domainEventBus: DomainEventBus,
+    ): EditSessionUseCase = EditSessionUseCase(sessionRepository, clock, domainEventBus)
 
     @Provides
     fun provideDeleteSessionUseCase(
         sessionRepository: SessionRepository,
         clock: Clock,
-    ): DeleteSessionUseCase = DeleteSessionUseCase(sessionRepository, clock)
+        domainEventBus: DomainEventBus,
+    ): DeleteSessionUseCase = DeleteSessionUseCase(sessionRepository, clock, domainEventBus)
 }
