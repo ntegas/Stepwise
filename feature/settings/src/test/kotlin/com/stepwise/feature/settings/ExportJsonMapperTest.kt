@@ -28,7 +28,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
@@ -109,7 +108,7 @@ class ExportJsonMapperTest {
 
         val visionJson = json["visions"]!!.jsonArray.single().jsonObject
         assertEquals("vision-1", visionJson["id"]?.jsonPrimitive?.content)
-        assertNull(visionJson["lifeAreaId"])
+        assertTrue(visionJson["lifeAreaId"] is JsonNull)
         assertEquals("Be present", visionJson["content"]?.jsonPrimitive?.content)
         assertEquals(2, visionJson["version"]?.jsonPrimitive?.int)
 
