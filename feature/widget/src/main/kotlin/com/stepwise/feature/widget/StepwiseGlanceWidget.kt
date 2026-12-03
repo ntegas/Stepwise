@@ -15,6 +15,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Column
@@ -23,13 +24,14 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.WidgetColorTokens
 import com.stepwise.core.model.ActiveTimer
 import com.stepwise.core.model.ExecutableKind
@@ -44,6 +46,7 @@ import com.stepwise.domain.usecase.GetActiveTimerUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -55,7 +58,6 @@ private val LARGE_SIZE = DpSize(250.dp, 200.dp)
 // (ADR-020, ARCHITECTURE.md §19.10's own "v1 ships a single implicit default") - FocusOnly/
 // ForActivity/ForGoal are real, storable schema (WidgetConfiguration.kt) but have no render
 // path yet; a future configuration screen adds one without a schema change.
-private const val SMALL_ITEM_COUNT = 1
 private const val MEDIUM_ITEM_COUNT = 3
 
 /**
@@ -114,9 +116,24 @@ class StepwiseWidgetReceiver : GlanceAppWidgetReceiver() {
         get() = widget
 }
 
+// DEV-028 review (user-flow, CRITICAL): every state this widget can render used to have zero
+// way to act on it beyond the two per-item Quick Actions - a signed-out placement, an error, and
+// even a populated Small-size view were all dead ends with no tap-to-open-app affordance, the
+// exact "no path forward" defect class this project already treated as severe once (DEV-015,
+// closed by DEV-025's Quick Add). Every composable below that isn't itself a Quick Action now
+// opens the app on tap. Falls back to no action (not a crash) if the OS ever has no launch
+// Intent for this package, which should not happen in practice since the app is the one running
+// this code, but failing closed rather than throwing is cheap insurance.
+@Composable
+private fun openAppClickableModifier(): GlanceModifier {
+    val context = LocalContext.current
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    return if (launchIntent != null) GlanceModifier.clickable(actionStartActivity(launchIntent)) else GlanceModifier
+}
+
 @Composable
 private fun SignedOutContent() {
-    WidgetScaffold {
+    WidgetScaffold(modifier = openAppClickableModifier()) {
         Text(
             text = LocalContext.current.getString(R.string.widget_signed_out),
             style = TextStyle(color = widgetOnBackground()),
@@ -126,10 +143,13 @@ private fun SignedOutContent() {
 
 @Composable
 private fun ErrorContent() {
-    WidgetScaffold {
+    // Bold, unlike every other state's plain text (DEV-028 review, design, LOW) - a small,
+    // cheap visual distinction from widget_empty_today's near-identical-looking plain line,
+    // so a genuine load failure doesn't read as just another day with nothing scheduled.
+    WidgetScaffold(modifier = openAppClickableModifier()) {
         Text(
             text = LocalContext.current.getString(R.string.widget_error),
-            style = TextStyle(color = widgetOnBackground()),
+            style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
         )
     }
 }
@@ -142,31 +162,49 @@ private fun TodayContent(
 ) {
     // v1 only ever renders WidgetScope.Today - see this file's own top-of-file note.
     if (configuration.scope != WidgetScope.Today) return
-    val itemCount = itemCountFor(LocalSize.current, configuration.itemCount)
-    val items = agenda.items.filterNot { it.isCompleted }.take(itemCount)
+    val items = agenda.items.filterNot { it.isCompleted }
 
+    // DEV-028 review (design, HIGH): Small (110x40dp) cannot fit a progress line AND an item
+    // row (title + Done/Start) without clipping - this bucket gets its own, deliberately
+    // one-line-only render instead of reusing the Medium/Large layout at a smaller item count.
+    if (LocalSize.current.height <= SMALL_SIZE.height) {
+        SmallTodayContent(items.firstOrNull())
+        return
+    }
+
+    val itemCount = if (LocalSize.current.height <= MEDIUM_SIZE.height) MEDIUM_ITEM_COUNT else configuration.itemCount
     WidgetScaffold {
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
-            Text(
-                text = LocalContext.current.getString(
+        Text(
+            text =
+                LocalContext.current.getString(
                     R.string.widget_progress_format,
                     agenda.completedCount,
                     agenda.totalCount,
                 ),
-                style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
-            )
-        }
+            style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
+        )
         if (items.isEmpty()) {
             Text(
                 text = LocalContext.current.getString(R.string.widget_empty_today),
                 style = TextStyle(color = widgetOnBackground()),
             )
         } else {
-            for (item in items) {
-                Spacer(modifier = GlanceModifier.width(4.dp))
+            for (item in items.take(itemCount)) {
+                Spacer(modifier = GlanceModifier.height(StepwiseSpacing.extraSmall))
                 TodayItemRow(item, activeTimer, configuration.enabledQuickActions)
             }
         }
+    }
+}
+
+@Composable
+private fun SmallTodayContent(focus: TodayItem?) {
+    WidgetScaffold(modifier = openAppClickableModifier()) {
+        Text(
+            text = focus?.titleWithTime() ?: LocalContext.current.getString(R.string.widget_empty_today),
+            maxLines = 1,
+            style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
+        )
     }
 }
 
@@ -176,60 +214,75 @@ private fun TodayItemRow(
     activeTimer: ActiveTimer?,
     enabledQuickActions: Set<WidgetQuickAction>,
 ) {
-    val isTimerRunningForThis = activeTimer != null && activeTimer.sourceId == item.sourceId && !activeTimer.isPaused
-    Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    // DEV-028 review (logic, HIGH), two findings closed by one guard: gates on ANY active
+    // Timer for this item, paused or running, not just "running" - a PAUSED Timer's Session is
+    // still ExecutionStatus.IN_PROGRESS, so StartTimerUseCase's own idempotency treats it as
+    // already-started and silently no-ops; the old `!isPaused`-only check let "Start" render
+    // (and do nothing when tapped) for exactly that case. Also hides "Done": completing a
+    // source with a live Timer discards its real elapsed time (CompleteOccurrenceUseCase never
+    // carries startedAt/pausedAt forward into the Session it writes) - a pre-existing,
+    // cross-cutting gap that also reaches the App's own Today screen, not something this one
+    // surface can fix alone (disclosed in PROJECT_STATE.md VERIFICATION DEBT, not patched here)
+    // - but the Widget must not be a second, undisclosed way to trigger it.
+    val hasActiveTimerForThis = activeTimer != null && activeTimer.sourceId == item.sourceId
+    Row(modifier = GlanceModifier.fillMaxWidth()) {
         Text(
-            text = item.title,
-            modifier = GlanceModifier.defaultWeight(),
+            text = item.titleWithTime(),
+            modifier = GlanceModifier.defaultWeight().clickable(openAppClickableModifier()),
+            maxLines = 1,
             style = TextStyle(color = widgetOnBackground()),
         )
-        if (WidgetQuickAction.MARK_DONE in enabledQuickActions) {
-            Text(
-                text = LocalContext.current.getString(R.string.widget_mark_done),
-                modifier =
-                    GlanceModifier
-                        .clickable(actionRunCallback<MarkDoneActionCallback>(item.toActionParameters()))
-                        .padding(horizontal = 4.dp),
-                style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
-            )
-        }
-        if (item.sourceType == ExecutableKind.ACTIVITY &&
-            !isTimerRunningForThis &&
-            WidgetQuickAction.START_TIMER in enabledQuickActions
-        ) {
-            Text(
-                text = LocalContext.current.getString(R.string.widget_start_timer),
-                modifier =
-                    GlanceModifier
-                        .clickable(actionRunCallback<StartTimerActionCallback>(item.toActionParameters()))
-                        .padding(horizontal = 4.dp),
-                style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
-            )
+        if (!hasActiveTimerForThis) {
+            if (WidgetQuickAction.MARK_DONE in enabledQuickActions) MarkDoneAction(item)
+            if (WidgetQuickAction.START_TIMER in enabledQuickActions) StartTimerAction(item)
         }
     }
 }
 
 @Composable
-private fun WidgetScaffold(content: @Composable () -> Unit) {
+private fun MarkDoneAction(item: TodayItem) {
+    Text(
+        text = LocalContext.current.getString(R.string.widget_mark_done),
+        modifier =
+            GlanceModifier
+                .clickable(actionRunCallback<MarkDoneActionCallback>(item.toActionParameters()))
+                .padding(horizontal = StepwiseSpacing.extraSmall),
+        style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
+    )
+}
+
+@Composable
+private fun StartTimerAction(item: TodayItem) {
+    if (item.sourceType != ExecutableKind.ACTIVITY) return
+    Text(
+        text = LocalContext.current.getString(R.string.widget_start_timer),
+        modifier =
+            GlanceModifier
+                .clickable(actionRunCallback<StartTimerActionCallback>(item.toActionParameters()))
+                .padding(horizontal = StepwiseSpacing.extraSmall),
+        style = TextStyle(color = widgetPrimary(), fontWeight = FontWeight.Bold),
+    )
+}
+
+private fun TodayItem.titleWithTime(): String = time?.let { "${it.formatted()} — $title" } ?: title
+
+private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
+
+@Composable
+private fun WidgetScaffold(
+    modifier: GlanceModifier = GlanceModifier,
+    content: @Composable () -> Unit,
+) {
     Column(
         modifier =
             GlanceModifier
                 .fillMaxSize()
                 .background(widgetBackground())
-                .padding(8.dp),
+                .padding(StepwiseSpacing.small)
+                .then(modifier),
         content = content,
     )
 }
-
-private fun itemCountFor(
-    size: DpSize,
-    configuredItemCount: Int,
-): Int =
-    when {
-        size.height <= SMALL_SIZE.height -> SMALL_ITEM_COUNT
-        size.height <= MEDIUM_SIZE.height -> MEDIUM_ITEM_COUNT
-        else -> configuredItemCount
-    }
 
 // WidgetColorTokens.kt (:core:designsystem) is the one source of truth these read from - see
 // that file's own KDoc for why a Glance consumer reads raw ARGB Ints, never a Compose ColorScheme

@@ -7,6 +7,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
@@ -34,6 +35,13 @@ class WidgetRefreshCoordinator
         fun start() {
             domainEventBus.events
                 .onEach { widget.updateAll(context) }
+                // DEV-028 review (logic, HIGH): a SharedFlow collector that throws cancels
+                // itself permanently - one bad updateAll() (e.g. no placed widget instance left,
+                // or a transient render failure) would otherwise silently end all future widget
+                // refresh for the rest of the process's life, with nothing to restart it. Caught
+                // and dropped, not retried: the next DomainEvent (there is always another write
+                // or sync cycle soon) naturally re-triggers a fresh updateAll() attempt.
+                .catch { }
                 .launchIn(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
     }

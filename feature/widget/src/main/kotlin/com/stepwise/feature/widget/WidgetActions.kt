@@ -30,12 +30,15 @@ private val KEY_RECURRENCE_RULE_ID = ActionParameters.Key<String>("recurrenceRul
 
 /**
  * The exact fields [MarkDoneActionCallback] needs to rebuild the same [CompletionTarget]
- * `TodayItem.toCompletionTarget()` (`:domain`) would — [ActionParameters] only carries simple
- * types (String/Int/Boolean/...), not a whole [TodayItem], across Glance's own click-to-callback
- * boundary (DEV-028). [KEY_DATE] carries `occurrenceDate ?: date`, matching that extension
- * function's own identity rule exactly (`/ARCHITECTURE.md` §13: "identity/dedup keys on
- * occurrenceDate, never displayDate") — not duplicated here as a second formula, just the same
- * one value threaded through a narrower channel.
+ * [com.stepwise.domain.usecase.toCompletionTarget] (`:domain`) would — [ActionParameters] only
+ * carries simple types (String/Int/Boolean/...), not a whole [TodayItem], across Glance's own
+ * click-to-callback boundary (DEV-028). [KEY_DATE] carries `occurrenceDate ?: date`, matching
+ * that extension function's own identity rule exactly (`/ARCHITECTURE.md` §13: "identity/dedup
+ * keys on occurrenceDate, never displayDate") — not duplicated here as a second formula, just the
+ * same one value threaded through a narrower channel. [MarkDoneActionCallback.onAction] rebuilds
+ * the [CompletionTarget] from these same fields via [CompletionTarget.Companion.from], the same
+ * factory [toCompletionTarget] itself calls, so the `recurrenceRuleId != null` branch is decided
+ * in exactly one place rather than mirrored by hand on both sides of this boundary.
  */
 internal fun TodayItem.toActionParameters(): ActionParameters {
     val pairs =
@@ -86,12 +89,7 @@ class MarkDoneActionCallback : ActionCallback {
         val sourceId = parameters[KEY_SOURCE_ID] ?: return
         val date = parameters[KEY_DATE]?.let { LocalDate.parse(it) } ?: return
         val recurrenceRuleId = parameters[KEY_RECURRENCE_RULE_ID]?.let { RecurrenceRuleId(it) }
-        val target =
-            if (recurrenceRuleId != null) {
-                CompletionTarget.Recurring(sourceType, sourceId, date, recurrenceRuleId)
-            } else {
-                CompletionTarget.OneOff(sourceType, sourceId, date)
-            }
+        val target = CompletionTarget.from(sourceType, sourceId, date, recurrenceRuleId)
         entryPoint.completeOccurrenceUseCase().execute(
             CompleteOccurrenceCommand(userId = userId, target = target, status = ExecutionStatus.DONE),
         )

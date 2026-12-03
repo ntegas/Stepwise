@@ -18,10 +18,12 @@ plugins {
 // **The module-boundary rule that makes "the Widget cannot create a second execution path" a
 // compile-time fact, not a code-review convention (`ARCHITECTURE.md` §19.2/§27, AC10)**: this
 // module depends on `:domain`/`:core:model`/`:core:common`/`:core:designsystem` and nothing
-// else — no `:core:database`, no `:core:network`, no `:data`. A future accidental `implementation(project(":data"))`
-// here would still compile (Gradle doesn't forbid it by itself), but AC10's own architecture
-// test (this task's own test suite) asserts this module's dependency graph has no edge to
-// either, so that mistake fails a test rather than silently shipping.
+// else — no `:core:database`, no `:core:network`, no `:data`. A future accidental
+// `implementation(project(":data"))` here would still compile (Gradle doesn't forbid it by
+// itself) and AC10 has no automated architecture test enforcing this today — the dependency
+// list above is the only thing holding the line, exactly like every other `:feature:*` module's
+// boundary in this codebase, none of which has one either (disclosed as VERIFICATION DEBT at
+// DEV-028 closeout, not invented here as if it already existed).
 android {
     namespace = "com.stepwise.feature.widget"
     compileSdk = 37

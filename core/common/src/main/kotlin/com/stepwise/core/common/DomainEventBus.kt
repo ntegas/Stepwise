@@ -24,12 +24,15 @@ sealed class DomainEvent {
 }
 
 /**
- * The one place `:domain` write Use Cases and `:core:sync`'s pull/push cycle publish a
- * [DomainEvent], and the one place any subscriber (currently `:feature:widget`'s
- * `WidgetRefreshCoordinator`) collects them — defined here, in `:core:common`, specifically so
- * `:domain` (which publishes) and `:core:sync` (which also publishes) never need to depend on
- * each other to share it, and a subscribing feature module reaches it through the same
- * `:core:common` dependency every feature module already has (ARCHITECTURE.md §19.5).
+ * The one place `:domain` write Use Cases and `:data`'s `OutboxDrainer` publish a [DomainEvent],
+ * and the one place any subscriber (currently `:feature:widget`'s `WidgetRefreshCoordinator`)
+ * collects them — defined here, in `:core:common`, specifically so neither publisher needs to
+ * depend on the other to share it, and a subscribing feature module reaches it through the same
+ * `:core:common` dependency every feature module already has (ARCHITECTURE.md §19.5). The
+ * [DomainEvent.SyncCompleted] publish call lives in `:data`'s `OutboxDrainer.drainOnce()`, not in
+ * `:core:sync`'s `SyncEngine` — see that file's own KDoc for why (DEV-028: `:core:sync` has no
+ * natural single "a pull/push cycle just finished" call site today, while `OutboxDrainer` already
+ * has one well-defined end-of-cycle point).
  */
 interface DomainEventBus {
     val events: SharedFlow<DomainEvent>

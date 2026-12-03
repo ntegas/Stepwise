@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.ExecutableKind
@@ -12,6 +13,9 @@ import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeSessionRepository
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,7 +29,8 @@ private val OTHER_USER = UserId("user-2")
 
 class EditSessionUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
-    private val useCase = EditSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+    private val domainEventBus = DomainEventBusImpl()
+    private val useCase = EditSessionUseCase(sessionRepository, FakeClock(NOW), domainEventBus)
 
     private suspend fun seedSession(deletedAt: Instant? = null): Session {
         val session =
@@ -110,5 +115,39 @@ class EditSessionUseCaseTest {
 
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Validation)
+        }
+
+    // DEV-028, AC6/AC8: mirrors the same assertion CompleteOccurrenceUseCaseTest/
+    // StartTimerUseCaseTest/DeleteSessionUseCaseTest already carry for their own write paths.
+    @Test
+    fun `a successful edit publishes DomainEvent DataChanged`() =
+        runTest {
+            seedSession()
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+            val command = EditSessionCommand(userId = USER, sessionId = SessionId("session-1"), notes = "corrected")
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            assertEquals(listOf(DomainEvent.DataChanged("Session")), received)
+            collector.cancel()
+        }
+
+    @Test
+    fun `a rejected edit publishes nothing`() =
+        runTest {
+            seedSession()
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+            val command = EditSessionCommand(userId = OTHER_USER, sessionId = SessionId("session-1"), notes = "hacked")
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Failure)
+            assertEquals(emptyList<DomainEvent>(), received)
+            collector.cancel()
         }
 }

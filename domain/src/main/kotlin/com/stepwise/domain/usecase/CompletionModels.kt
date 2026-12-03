@@ -34,6 +34,29 @@ sealed class CompletionTarget {
         override val date: LocalDate,
         val recurrenceRuleId: RecurrenceRuleId,
     ) : CompletionTarget()
+
+    companion object {
+        /**
+         * The one place the "a [recurrenceRuleId] means [Recurring], its absence means [OneOff]"
+         * branch is decided — [TodayItem.toCompletionTarget] and the Widget's
+         * `MarkDoneActionCallback` (`:feature:widget`, DEV-028) both resolve a [CompletionTarget]
+         * from the same four raw fields (one from a [TodayItem] directly, the other from
+         * Glance's own [androidx.glance.action.ActionParameters] after Hilt-EntryPoint
+         * reconstruction), so this is the single function both route through rather than each
+         * hand-duplicating the same `if (ruleId != null) ... else ...` check.
+         */
+        fun from(
+            sourceType: ExecutableKind,
+            sourceId: String,
+            date: LocalDate,
+            recurrenceRuleId: RecurrenceRuleId?,
+        ): CompletionTarget =
+            if (recurrenceRuleId != null) {
+                Recurring(sourceType, sourceId, date, recurrenceRuleId)
+            } else {
+                OneOff(sourceType, sourceId, date)
+            }
+    }
 }
 
 /**
@@ -65,11 +88,5 @@ data class CompleteOccurrenceCommand(
  * own occurrence ([TodayItem.occurrenceDate], falling back to [TodayItem.date] for the rare case
  * neither is set); a one-off item completes its [TodayItem.date] directly.
  */
-fun TodayItem.toCompletionTarget(): CompletionTarget {
-    val ruleId = recurrenceRuleId
-    return if (ruleId != null) {
-        CompletionTarget.Recurring(sourceType, sourceId, occurrenceDate ?: date, ruleId)
-    } else {
-        CompletionTarget.OneOff(sourceType, sourceId, date)
-    }
-}
+fun TodayItem.toCompletionTarget(): CompletionTarget =
+    CompletionTarget.from(sourceType, sourceId, occurrenceDate ?: date, recurrenceRuleId)

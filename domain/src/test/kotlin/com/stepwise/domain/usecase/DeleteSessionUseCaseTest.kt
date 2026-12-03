@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.ExecutableKind
@@ -11,6 +12,9 @@ import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeSessionRepository
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,7 +29,8 @@ private val OTHER_USER = UserId("user-2")
 
 class DeleteSessionUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
-    private val useCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+    private val domainEventBus = DomainEventBusImpl()
+    private val useCase = DeleteSessionUseCase(sessionRepository, FakeClock(NOW), domainEventBus)
 
     private suspend fun seedSession(): Session {
         val session =
@@ -80,5 +85,38 @@ class DeleteSessionUseCaseTest {
 
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Auth)
+        }
+
+    // DEV-028, AC6/AC8: the Widget and the App's own Today/History screens both react to this
+    // event, mirroring the same assertion CompleteOccurrenceUseCaseTest/StartTimerUseCaseTest
+    // already carry for their own write paths.
+    @Test
+    fun `a successful delete publishes DomainEvent DataChanged`() =
+        runTest {
+            seedSession()
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+
+            val result = useCase.execute(USER, SessionId("session-1"))
+
+            check(result is AppResult.Success)
+            assertEquals(listOf(DomainEvent.DataChanged("Session")), received)
+            collector.cancel()
+        }
+
+    @Test
+    fun `a rejected delete publishes nothing`() =
+        runTest {
+            seedSession()
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { domainEventBus.events.toList(received) }
+            runCurrent()
+
+            val result = useCase.execute(OTHER_USER, SessionId("session-1"))
+
+            check(result is AppResult.Failure)
+            assertEquals(emptyList<DomainEvent>(), received)
+            collector.cancel()
         }
 }
