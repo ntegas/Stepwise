@@ -33,6 +33,7 @@ import javax.inject.Inject
  */
 class ReminderNotifier
     @Inject
+    @Suppress("LongParameterList") // One repository/Use Case per thing a fired reminder needs to check or act on.
     constructor(
         @ApplicationContext private val context: Context,
         private val reminderRepository: ReminderRepository,
