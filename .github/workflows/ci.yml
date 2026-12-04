@@ -47,6 +47,9 @@ jobs:
       # wired into the `check` lifecycle task (build.gradle.kts), so one command
       # is the single source of truth for "does this pass," locally and in CI.
       - name: Build
+        env:
+          STEPWISE_DEV_SUPABASE_URL: ${{ vars.STEPWISE_DEV_SUPABASE_URL }}
+          STEPWISE_DEV_SUPABASE_ANON_KEY: ${{ vars.STEPWISE_DEV_SUPABASE_ANON_KEY }}
         run: ./gradlew build
 
       # DEV-008: Room's exportSchema writes core/database/schemas/<version>.json as a build-time
@@ -68,7 +71,7 @@ jobs:
       # "debug" build type (installable without a release signing key) — the one variant that's
       # actually meant to be handed to someone outside this build.
       - name: Upload debug APK
-        if: success()
+        if: success() && vars.STEPWISE_DEV_SUPABASE_URL != '' && vars.STEPWISE_DEV_SUPABASE_ANON_KEY != ''
         uses: actions/upload-artifact@v4
         with:
           name: stepwise-dev-debug-apk
