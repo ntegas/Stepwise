@@ -1991,4 +1991,6 @@ A research fork audited every mechanically-checkable property across the whole a
   not checked.
 ```
 
-Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode, once CI confirms this merge green.
+**CI-confirmed green after 2 iterations** (run [47326229494](https://github.com/ntegas/Stepwise/actions/runs/47326229494), commit `0e437de`) — iteration 1 (commit `d8566fa`) hit two genuine detekt findings: `TopBar.kt`'s `MatchingDeclarationName` (the file held two top-level declarations — the new `StepwiseTopBarAction` data class and the `StepwiseTopBar` composable — and detekt matches the file name against the single top-level *class*, not the function, so the data class moved to its own file), and `ActivityDetailScreen.kt`'s `LongMethod` (`StepwiseTopBarAction`'s bundled construction added 3 lines over the three flat parameters it replaced, pushing `ActivityDetailRoute` from a pre-existing 58-line margin to 61 against a 60-line limit — fixed with the same extract-a-helper-composable pattern this project has used for this exact rule since DEV-021).
+
+Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode.
