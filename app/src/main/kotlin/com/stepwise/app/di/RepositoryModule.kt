@@ -1,7 +1,5 @@
 package com.stepwise.app.di
 
-import com.stepwise.app.LocalProfileRepository
-import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DispatcherProvider
 import com.stepwise.core.database.ActivityDao
@@ -11,10 +9,7 @@ import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.TaskDao
 import com.stepwise.core.database.WidgetConfigurationDao
-import com.stepwise.core.network.SupabaseAccountDeletionClient
-import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.data.repository.ActivityRepositoryImpl
-import com.stepwise.data.repository.AuthRepositoryImpl
 import com.stepwise.data.repository.HabitRepositoryImpl
 import com.stepwise.data.repository.LocalDataEraserImpl
 import com.stepwise.data.repository.RecurrenceOccurrenceRepositoryImpl
@@ -24,7 +19,6 @@ import com.stepwise.data.repository.SessionRepositoryImpl
 import com.stepwise.data.repository.TaskRepositoryImpl
 import com.stepwise.data.repository.WidgetConfigurationRepositoryImpl
 import com.stepwise.domain.repository.ActivityRepository
-import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.LocalDataEraser
 import com.stepwise.domain.repository.RecurrenceOccurrenceRepository
@@ -37,7 +31,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Provider
 
 /**
  * Binds every `:domain` repository interface the Today/execution flow (DEV-009/014/015) needs to
@@ -69,17 +62,6 @@ object RepositoryModule {
         database: StepwiseDatabase,
         clock: Clock,
     ): SessionRepository = SessionRepositoryImpl(database, clock)
-
-    @Provides
-    fun provideAuthRepository(
-        authClient: Provider<SupabaseAuthClient>,
-        accountDeletionClient: Provider<SupabaseAccountDeletionClient>,
-    ): AuthRepository =
-        if (isLocalOnlyBuild) {
-            LocalProfileRepository
-        } else {
-            AuthRepositoryImpl(authClient.get(), accountDeletionClient.get())
-        }
 
     @Provides
     fun provideReminderRepository(dao: ReminderDao): ReminderRepository = ReminderRepositoryImpl(dao)

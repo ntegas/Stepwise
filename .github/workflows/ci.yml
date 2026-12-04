@@ -71,6 +71,23 @@ jobs:
           grep -q "^package: name='com.stepwise.app.local'" "$RUNNER_TEMP/stepwise-badging"
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/stepwise-badging"; then exit 1; fi
 
+      - name: Verify auth bindings in packaged variants
+        run: |
+          local_profile='Lcom/stepwise/app/LocalProfileRepository;'
+          cloud_module='Lcom/stepwise/app/di/NetworkModule;'
+          for flavor in dev staging prod; do
+            apk=(app/build/outputs/apk/"$flavor"/debug/*.apk)
+            dex="$RUNNER_TEMP/stepwise-$flavor.dex"
+            unzip -p "${apk[0]}" 'classes*.dex' > "$dex"
+            if [[ "$flavor" == dev ]]; then
+              grep -aqF "$local_profile" "$dex"
+              if grep -aqF "$cloud_module" "$dex"; then exit 1; fi
+            else
+              grep -aqF "$cloud_module" "$dex"
+              if grep -aqF "$local_profile" "$dex"; then exit 1; fi
+            fi
+          done
+
       - name: Upload offline test APK
         if: success()
         uses: actions/upload-artifact@v4
