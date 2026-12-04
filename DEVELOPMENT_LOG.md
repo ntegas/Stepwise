@@ -909,3 +909,5 @@ EXPLAIN QUERY PLAN showed that the optional OR date predicates sought only by us
 ## DEV-032 activity metrics in batches
 
 Activity stats called Room once for each selected session across its two periods. It now reuses the History ownership check and reads both periods through the same owner-scoped batch query, using the existing sessionId index. The repository test covers a batch larger than the SQLite parameter limit and filters out rows belonging to another owner. The database schema version stays the same.
+
+The same owner-scoped metric lookup now serves Goal metric progress and pace, Life Balance, and export. Existing calculations, period selection and export ordering provide regression coverage. Session details and edits still use a single-session lookup.

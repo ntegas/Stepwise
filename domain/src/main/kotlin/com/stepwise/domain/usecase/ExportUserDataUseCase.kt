@@ -14,7 +14,6 @@ import com.stepwise.core.model.RecurrenceOccurrence
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Reminder
 import com.stepwise.core.model.Session
-import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.Settings
 import com.stepwise.core.model.Task
@@ -126,16 +125,19 @@ class ExportUserDataUseCase(
             recurrenceOccurrences =
                 recurrenceRules.flatMap { recurrenceOccurrenceRepository.observeForRule(it.id).first() },
             sessions = sessions,
-            sessionMetricValues = sessions.flatMap { session -> metricValuesOrFail(session.id) },
+            sessionMetricValues = metricValuesOrFail(userId, sessions),
             goalActivityLinks = goals.flatMap { goalActivityLinkRepository.observeForGoal(it.id).first() },
             reminders = reminderRepository.observeAll(userId).first(),
             settings = settingsOrFail(userId),
         )
     }
 
-    private suspend fun metricValuesOrFail(sessionId: SessionId): List<SessionMetricValue> =
-        when (val result = sessionRepository.getMetricValuesForSession(sessionId)) {
-            is AppResult.Success -> result.value
+    private suspend fun metricValuesOrFail(
+        userId: UserId,
+        sessions: List<Session>,
+    ): List<SessionMetricValue> =
+        when (val result = sessionRepository.getMetricValuesForSessions(userId, sessions.map { it.id }.toSet())) {
+            is AppResult.Success -> sessions.flatMap { result.value[it.id].orEmpty() }
             is AppResult.Failure -> throw ExportStepFailed(result.error)
         }
 

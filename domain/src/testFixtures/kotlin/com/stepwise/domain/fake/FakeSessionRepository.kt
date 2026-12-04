@@ -90,9 +90,13 @@ class FakeSessionRepository : SessionRepository {
         userId: UserId,
         sessionIds: Set<SessionId>,
     ): AppResult<Map<SessionId, List<SessionMetricValue>>> {
-        val ownedIds = sessions.value.values.filter { it.userId == userId && !it.sync.isDeleted }.map { it.id }.toSet()
-        val values = metricValues.value.values.filter { it.sessionId in sessionIds && it.sessionId in ownedIds }
-        return AppResult.Success(values.filterNot { it.sync.isDeleted }.groupBy { it.sessionId })
+        val ownedSessions = sessions.value.values.filter { it.userId == userId && !it.sync.isDeleted }
+        val ownedIds = ownedSessions.mapTo(mutableSetOf()) { it.id }
+        val values =
+            metricValues.value.values.filter {
+                it.sessionId in sessionIds && it.sessionId in ownedIds && !it.sync.isDeleted
+            }
+        return AppResult.Success(values.groupBy { it.sessionId })
     }
 
     override suspend fun upsertSessionWithMetricValues(
