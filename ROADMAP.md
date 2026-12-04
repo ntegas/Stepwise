@@ -55,6 +55,21 @@ Consequences:
 - Development is not blocked entirely by the missing SDK — DEV tasks (and parts of DEV tasks) that can be correctly implemented and verified without it proceed. But a large volume of unverified Android-specific code must not accumulate; a working Android CI becomes a mandatory quality gate once an Android-heavy stage is reached.
 - If the environment changes (SDK becomes installable, or CI comes online), this section and the VERIFICATION DEBT list in `PROJECT_STATE.md` are updated to close out debt as it's actually resolved — not preemptively.
 
+## Functional Beta — owner-approved sequencing override (2026-12-04)
+
+Before DEV-034, prioritize a usable local Android beta. DEV-034 is deferred, not passed; existing security controls remain mandatory. DEV-035 local regression work may proceed early. Cloud convergence, billing and public release remain outside this beta; DEV-034 and all applicable production gates must be completed before public release.
+
+Work sequence:
+- FB-01: Trace PRODUCT_CANON requirements to actual code, navigation and tests; classify missing, partial, implemented-unverified and verified.
+- FB-02: Verify calculation and execution invariants, including edit/delete recomputation, recurrence, multi-metric and multi-goal sessions.
+- FB-03: Verify cross-feature integration, local persistence and widget consistency.
+- FB-04: Walk actual user flows, accessibility and navigation; identify missing or unusable controls.
+- FB-05: Fix verified functional gaps in coherent, isolated changes, without reducing canonical scope.
+- FB-06: Build a local APK and verify on a physical phone; record remaining device-only checks.
+- Resume DEV-034 and remaining production gates after local beta validation.
+
+Acceptance gate: the canonical daily loop works offline, survives restart, records one execution fact per action, and updates all linked progress without manual duplication. A green build alone is insufficient. Track evidence and unresolved gaps in PROJECT_STATE.md. No production security certification is implied.
+
 ## Development Roadmap
 
 ### DEV-000 — Repository & Architecture Preflight
