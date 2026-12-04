@@ -961,3 +961,7 @@ Compared the source schema at the original 7 to 8 migration. Settings was the on
 ## DEV-037 readiness review started
 
 Compared signing certificate fingerprints from four distributed Stepwise Local APKs. All four differed. Android therefore cannot install one over another under the same package name. Release and update readiness remain open. Preserved Room schema version eight byte for byte from the successful run 47358994739 artifact after verifying the archive checksum.
+
+## DEV-037 offline launch check
+
+Added a packaged-APK smoke test using only Android SDK tools already supported by the GitHub runner. The check must reach the Today content twice before CI distributes the APK. This covers startup and process restart on one Android version.

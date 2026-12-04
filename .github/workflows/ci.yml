@@ -133,6 +133,12 @@ jobs:
             exit 1
           fi
 
+      - name: Launch Stepwise Local offline on Android
+        timeout-minutes: 12
+        run: |
+          apk=(app/build/outputs/apk/dev/debug/*.apk)
+          bash .github/scripts/check-offline-launch.sh "${apk[0]}"
+
       - name: Upload offline test APK
         if: success()
         uses: actions/upload-artifact@v4
