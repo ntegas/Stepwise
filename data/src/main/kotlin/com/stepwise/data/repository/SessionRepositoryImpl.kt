@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private const val HISTORY_PAGE_SIZE = 20
+
 // Leave space for the owner parameter below SQLite's legacy 999-variable limit.
 private const val METRIC_SESSION_BATCH_SIZE = 900
 
