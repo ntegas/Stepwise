@@ -1870,3 +1870,7 @@ DEV-006 is closed (see findings above) — four real CI iterations, no owner-lev
 ## Phone testing after DEV-030
 
 PR #1 configures the dev APK from the test backend's public Actions variables. Phone sign-up, confirmation and sign-in await verification with a configured backend. An Android build can pass while APK distribution is skipped.
+
+## Offline phone build
+
+The owner deferred server setup and synchronization for phone testing. The dev variant opens a device-local profile using the normal Room-backed flows. It has a separate application ID and excludes Internet permission. Staging and production retain the cloud authentication binding. Device data transfer to a future cloud account requires a separate decision.

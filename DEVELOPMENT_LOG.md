@@ -889,3 +889,7 @@ Proceeding into DEV-031 (Offline & Conflict Hardening) under continuous autonomo
 ## Dev APK authentication follow-up
 
 A tester reached the sign-in form and reported an error. CI previously accepted missing dev backend settings and distributed the resulting APK. PR #1 passes the public dev configuration to Gradle, gates APK distribution on both values and explains skipped distribution in the run summary. The phone's exact error and a successful account creation still require device verification.
+
+## Offline-first phone testing decision
+
+Supersedes this PR's initial plan to require Supabase variables before distributing the APK. The dev build now uses a local owner without constructing Supabase Auth. Account and cloud sync controls are hidden for that variant. CI checks the packaged application ID and Internet permission before distributing the APK.

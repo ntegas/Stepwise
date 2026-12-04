@@ -34,6 +34,7 @@ import com.stepwise.app.R
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.network.BuildConfig
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
 import com.stepwise.feature.activities.ActivityFormRoute
@@ -254,7 +255,9 @@ private fun StepwiseNavGraph(
         composable(ROUTE_SIGN_IN) { SignInRoute() }
         composable(ROUTE_TODAY) { TodayRoute(onSettingsClick = { navController.navigate(ROUTE_SETTINGS) }) }
         composable(ROUTE_PLAN) { PlanRoute() }
-        composable(ROUTE_SETTINGS) { SettingsRoute(onBack = { navController.popBackStack() }) }
+        composable(ROUTE_SETTINGS) {
+            SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = BuildConfig.FLAVOR != "dev")
+        }
         composable(ROUTE_GOALS) {
             GoalsRoute(
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
