@@ -781,3 +781,7 @@ Panel". Ключевое ограничение, которое нельзя у�
 (человеческую или отдельную от исполнителя) проверку, требуемую
 `AI_CODE_SECURITY.md` для S3-кода — только дополнительный внутренний
 фильтр качества.
+
+
+# Functional Beta coding sequence (2026-12-04)
+The authoritative FB-W00–14 implementation work packages are in `/ROADMAP.md` under Functional Beta implementation work packages. Follow the per-package engineering contract there, with `/ARCHITECTURE.md` R-AC1–10 and P1–12 as acceptance/test mapping. The old DEV sequence remains historical/production continuation; current status is `/PROJECT_STATE.md`, not the dated header above. No mandatory detailed logging or gamification. Read current code before selecting physical schema.

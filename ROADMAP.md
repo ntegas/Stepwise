@@ -81,6 +81,39 @@ Owner direction: retain a Lifetime Progress map of accumulated practice time by 
 
 Deferred enhancement, not a Functional Beta acceptance gate: motivational milestones (e.g. 100/1,000/10,000 practice hours), visual journey, optional skill levels and achievements. Hours are effort, not proof of proficiency. No XP, ranking or reward economy approved. Revisit after core daily planning/execution is usable. This backlog entry does not authorize implementation or change existing runtime semantics.
 
+## Functional Beta implementation work packages (2026-12-04)
+
+This is the detailed coding sequence for the existing FB-01–06 / FB-R01 / FB-P01–04 roadmap, not a second roadmap. No existing DEV closure is revoked. Each package has one implementation owner, a small reviewable diff and recorded evidence. Before coding read ANTI_ERROR_STANDARD.md in full, DEVELOPMENT_PROTOCOL.md, relevant canon/ADR/security docs, current source and tests; reconcile PR #3 with current base, record branch and CI baseline. Continue independent work when a semantic gate blocks only one package.
+
+| Package | Dependency / implementation scope | Exit evidence |
+|---|---|---|
+| FB-W00 | Reconcile branches, inspect current CI and full source tree; assign owner per package | Baseline SHA, actual CI run, no overlapping edits |
+| FB-W01 | FB-01–04: trace all canon sections to source/routes/tests; inspect GetTodayAgendaUseCase, GetPlanRangeUseCase, ResolveOccurrencesUseCase, CompleteOccurrenceUseCase, GoalProgressCalculator, history and widget. Reproduce verified gaps; prioritize daily loop | Evidence matrix, affected consumers, test mapping; no speculative rewrite |
+| FB-W02 | FB-05 foundation: fix independently verified existing execution/navigation/calculation defects in isolated changes. Descending target-value formula needs owner decision before changing approved semantics | Reproduction/regression tests, existing tests intact, CI |
+| FB-W03 | FB-R01/P01 design checkpoint: compare composition alternatives against existing Activity/Task/Habit, schedule, occurrence and SessionIdentity. ADR for historical membership, parent Partial, bulk atomicity, ownership and migration | Approved semantic decisions where required; canonical/derived/local/sync classification, migration plan, R/P test mapping |
+| FB-W04 | Shared model/persistence: extend core:model, core:database, domain and data only as justified by W03; repositories, mappers, transaction/outbox, indexes, migration, export/delete and sync compatibility | R-AC2/7, P1/2/12 (relevant layers), migration and restart evidence |
+| FB-W05 | Shared domain: extend recurrence/occurrence resolution and canonical completion, bulk idempotency, standalone and on-demand execution, derived group status. No UI writes directly to Room | R-AC2–7/9, P1/2/4/5/12 (domain/integration evidence) |
+| FB-W06 | Routine vertical slice: editor, ordered children and independent recurrence, expandable Today/Plan row, simple Done/Partial/Missed, no mandatory detailed input | R-AC1–4/10, P4/11; usable local flow |
+| FB-W07 | Programme/library vertical slice: reusable activity, life-area grouping, dated/staged content for week/month/year, optional time/duration, on-demand access; reviewed import after format decision, validation/rollback | P1–4/11; programme editor and import evidence |
+| FB-W08 | FB-P02: preview move-one versus shift remaining; preserve occurrence identity, rest days and history; no unrelated schedule shift. Decide period attribution and conflict semantics first | P7; schedule and notification regression |
+| FB-W09 | FB-P02: period counts and drill-down, adherence versus actual effort versus goal progress; global history and edit/delete recomputation; no parent/child double-count | R-AC5/6, P5/6/10; cross-screen calculation parity |
+| FB-W10 | FB-P03: optional duration/timer/correction via existing timer and session pipeline; decide provenance/default policy; lifetime map in secondary Progress, no gamification | P10/11, R-AC9; cumulative targets and correction regression |
+| FB-W11 | FB-P03: extend existing Glance widget and notifications; same projection/commands, deep links, refresh and idempotency | R-AC8, P9; device widget verification |
+| FB-W12 | FB-06 local APK checkpoint: clean install/upgrade, offline restart, full daily flow, migration, accessibility, localization, physical phone checks | All applicable R-AC1–10/P1–7/P9–12 evidence, CI and device results; calendar explicitly pending if not verified |
+| FB-W13 | FB-P04 calendar design and implementation: provider choice, permissions, external identity, bidirectional schedule edits, loop suppression, conflict/deletion/revocation/timezone/retry, privacy. Existing security controls mandatory | P8; provider/device round-trip and permission tests; no completion inference |
+| FB-W14 | Final integrated regression and retrospective; close verification debt only on evidence; resume DEV-034, remaining DEV-035–037 production gates | Full R/P matrix, CI, device evidence, security gates before public release |
+
+W12 is a local APK milestone, not final sign-off of the expanded scope; W13 may be developed earlier once W08 is stable if environment and ownership permit. W14 requires calendar evidence or an explicit owner-approved deferral. No live Supabase project currently documented; local beta must not depend on cloud login. Detailed workout logging, AI import, gamification and new RPG state are not authorized work packages.
+
+### Per-package engineering contract
+
+1. Preflight: fresh source/branch/ADR/test reads, anti-duplication search, requirements and consumer inventory; identify canonical data owner and unresolved semantics. Do not invent interfaces or physical tables in this plan.
+2. Implementation: smallest coherent vertical change, existing design system and EN/RU strings, no parallel engines or stored derived totals, offline-first transactions, stable IDs, no destructive migration without approval.
+3. Verification: map existing R-AC/P criteria to the named strategies in ARCHITECTURE.md (multiple packages may contribute evidence to one strategy; do not create duplicate tests just for the package). Add regression only for a stated criterion/finding/bug. Run relevant unit/integration/migration/UI tests and full applicable CI. No skipped/weakened tests; report actual results and SHA/run links.
+4. Mechanical sweep: ANTI_ERROR_STANDARD §15 on every Kotlin change and review fix; 120-char lines, imports, OptIn, detekt function/method/return counts, lambda chains, exception types, sibling consistency. Verify real APIs/dependencies and JDK/Robolectric settings. Do not repeat known blocked SDK workarounds without evidence.
+5. Review: existing roadmap review panel at required checkpoints, independent security review where required; resolve blockers, inspect full diff, no scope drift. Retrospective/process audit at checkpoints per §§10/16.
+6. Closeout: update PROJECT_STATE with package owner, SHA, criteria/evidence, blockers and next package; DEVELOPMENT_LOG for meaningful changes/retrospectives; update canonical docs if approved decisions change. Commit coherently, no force push, no unapproved merge. Advance automatically only within approved semantics; continue independent packages if one is blocked. READY requires evidence, not a green build alone.
+
 ## Development Roadmap
 
 ### DEV-000 — Repository & Architecture Preflight

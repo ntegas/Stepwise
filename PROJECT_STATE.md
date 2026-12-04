@@ -2034,3 +2034,7 @@ Owner approved expandable daily routines with independently scheduled child acti
 
 ## FB-P01–FB-P04 — owner direction 2026-12-04
 Canon §79 records programme, flexible/on-demand activities, outcomes, drill-down, adaptive reschedule, calendar, widget and lifetime map. Implementation not started. Open gates: parent-only Partial, duration attribution, shift/reporting semantics, import formats, calendar provider/conflicts/deletion/permissions, navigation. No runtime/schema changes or tests. NOT READY for beta sign-off. Claude to reconcile PR #3 before overlapping work.
+
+
+## Functional Beta coding plan handoff
+FB-W00–14 now specify implementation order in ROADMAP.md. Next: W00 reconcile PR #3 and current base/CI, then W01 complete existing source audit (FB-01–04 remain incomplete). No package newly completed; no runtime edits/tests. Existing semantic gates remain open. Local APK checkpoint W12 precedes final integrated calendar/production gates. NOT READY.

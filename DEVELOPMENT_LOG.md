@@ -954,3 +954,7 @@ Owner approved the morning-routine example and universal grouping proposal. Upda
 
 ## 2026-12-04 — Programme owner handoff
 Recorded canon §79, architecture test mapping, model design gate, roadmap, state, Claude instructions and supporting scope/analysis. Existing timer/session/history/widget candidates confirmed by tree. Calendar new boundary; unresolved semantics documented. No runtime edits or tests. PR #3.
+
+
+## 2026-12-04 — Functional Beta coding plan
+Added FB-W00–14 dependency-ordered work packages and per-package verification contract; mapped existing R/P criteria without duplicating test strategies. Synced Claude instructions, detailed playbook and state. No runtime or schema edits. Calendar is a separate integration gate; existing security and anti-error rules retained. No tests run.
