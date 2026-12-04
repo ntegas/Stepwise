@@ -596,6 +596,23 @@ class CompleteOccurrenceUseCaseTest {
         }
 
     @Test
+    fun `a recurring completion cannot attach a different source to an owned rule`() =
+        runTest {
+            val task = seedTask()
+            taskRepository.seed(task.copy(id = TaskId("task-2")))
+            val ruleId = RecurrenceRuleId("rule-1")
+            seedRule(ruleId)
+            val target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-2", DATE, ruleId)
+
+            val result = useCase.execute(CompleteOccurrenceCommand(USER, target, ExecutionStatus.DONE))
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Validation)
+            assertEquals(0, sessionRepository.sessionCount)
+            assertEquals(null, occurrenceRepository.get(OccurrenceIdentity.deterministicId(ruleId, DATE)))
+        }
+
+    @Test
     fun `a recurring completion is rejected when the rule does not exist`() =
         runTest {
             seedTask()
