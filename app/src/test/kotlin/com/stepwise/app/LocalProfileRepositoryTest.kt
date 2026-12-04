@@ -1,6 +1,7 @@
 package com.stepwise.app
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,7 +12,7 @@ class LocalProfileRepositoryTest {
     @Test
     fun `local sessions keep the same owner without remote account operations`() =
         runTest {
-            val repository = LocalProfileRepository
+            val repository: AuthRepository = LocalProfileRepository
             val owner = repository.observeUserId().first()
             assertTrue(repository.refreshSessionIfNeeded() is AppResult.Success)
             assertTrue(repository.deleteAccount() is AppResult.Failure)

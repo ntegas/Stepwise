@@ -177,11 +177,13 @@ private fun SettingsContent(
             },
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
             {
-                if (showCloudSettings) AccountSection(
-                    isDeletingAccount = state.isDeletingAccount,
-                    onSignOutClick = onSignOutClick,
-                    onDeleteAccountClick = onDeleteAccountClick,
-                )
+                if (showCloudSettings) {
+                    AccountSection(
+                        isDeletingAccount = state.isDeletingAccount,
+                        onSignOutClick = onSignOutClick,
+                        onDeleteAccountClick = onDeleteAccountClick,
+                    )
+                }
             },
             { PrivacySection() },
             { if (showCloudSettings) BackupSyncSection() },
