@@ -75,6 +75,12 @@ Acceptance gate: the canonical daily loop works offline, survives restart, recor
 
 After FB-01 inventory, design composition against existing executable types and recurrence; implement as part of FB-05 before FB-06. Trace §§78,24,33,59–62. First reconcile ownership, grouping, historical membership and bulk-command atomicity with DATA_MODEL.md and ARCHITECTURE.md; then domain/persistence/migrations, Today/Plan expandable row and editor, analytics/history/widget regression, local APK. No second recurrence or execution engine. All Routine acceptance tests in ARCHITECTURE.md must pass before beta sign-off. Do not mark complete on documentation alone.
 
+### Product backlog — personal development map and optional motivation (2026-12-04)
+
+Owner direction: retain a Lifetime Progress map of accumulated practice time by activity/skill, accessible through Progress rather than adding daily-screen clutter. Timer and optional corrections belong in activity details/history; ordinary execution remains one-tap. Reuse existing duration, session, goal and milestone mechanisms; do not introduce a parallel counter. Exact navigation and duration attribution remain design decisions.
+
+Deferred enhancement, not a Functional Beta acceptance gate: motivational milestones (e.g. 100/1,000/10,000 practice hours), visual journey, optional skill levels and achievements. Hours are effort, not proof of proficiency. No XP, ranking or reward economy approved. Revisit after core daily planning/execution is usable. This backlog entry does not authorize implementation or change existing runtime semantics.
+
 ## Development Roadmap
 
 ### DEV-000 — Repository & Architecture Preflight
