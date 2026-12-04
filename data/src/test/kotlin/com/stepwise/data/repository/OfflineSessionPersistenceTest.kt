@@ -43,6 +43,15 @@ class OfflineSessionPersistenceTest {
     private fun openDatabase(): StepwiseDatabase =
         Room.databaseBuilder(context, StepwiseDatabase::class.java, databaseName).allowMainThreadQueries().build()
 
+    private suspend fun withDatabase(block: suspend (StepwiseDatabase) -> Unit) {
+        val database = openDatabase()
+        try {
+            block(database)
+        } finally {
+            database.close()
+        }
+    }
+
     @After
     fun removeTestDatabase() {
         context.deleteDatabase(databaseName)
@@ -53,13 +62,13 @@ class OfflineSessionPersistenceTest {
         runTest {
             val edited = session.copy(notes = "Corrected distance")
             val independent = session.copy(id = SessionId("session-b"), clientEventId = "event-b")
-            openDatabase().use { database ->
+            withDatabase { database ->
                 val repository = SessionRepositoryImpl(database, FakeClock(now))
                 for (entry in listOf(session, independent, edited)) {
                     assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(entry, emptyList()))
                 }
             }
-            openDatabase().use { database ->
+            withDatabase { database ->
                 val repository = SessionRepositoryImpl(database, FakeClock(now))
                 assertEquals(AppResult.Success(edited), repository.getByClientEventId(session.clientEventId))
                 assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(edited, emptyList()))
@@ -72,13 +81,13 @@ class OfflineSessionPersistenceTest {
     fun `deleted completion stays out of history after reopen`() =
         runTest {
             val deleted = session.copy(sync = session.sync.copy(deletedAt = now))
-            openDatabase().use { database ->
+            withDatabase { database ->
                 val repository = SessionRepositoryImpl(database, FakeClock(now))
                 for (entry in listOf(session, deleted)) {
                     assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(entry, emptyList()))
                 }
             }
-            openDatabase().use { database ->
+            withDatabase { database ->
                 val repository = SessionRepositoryImpl(database, FakeClock(now))
                 assertEquals(emptyList<Session>(), repository.observeAll(session.userId).first())
                 assertEquals(AppResult.Success(deleted), repository.getById(session.id))
