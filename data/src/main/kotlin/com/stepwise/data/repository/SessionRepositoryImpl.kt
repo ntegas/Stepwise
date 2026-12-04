@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private const val HISTORY_PAGE_SIZE = 20
+// Leave space for the owner parameter below SQLite's legacy 999-variable limit.
+private const val METRIC_SESSION_BATCH_SIZE = 900
 
 /**
  * The first (and so far only — DEV-008, `/PROJECT_STATE.md`'s findings) repository that enqueues
@@ -99,6 +101,21 @@ class SessionRepositoryImpl(
     override suspend fun getMetricValuesForSession(sessionId: SessionId): AppResult<List<SessionMetricValue>> =
         runCatchingDatabaseCall { dao.getMetricValuesForSession(sessionId.value).map { it.toDomain() } }
 
+    override suspend fun getMetricValuesForSessions(
+        userId: UserId,
+        sessionIds: Set<SessionId>,
+    ): AppResult<Map<SessionId, List<SessionMetricValue>>> =
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                sessionIds
+                    .map { it.value }
+                    .chunked(METRIC_SESSION_BATCH_SIZE)
+                    .flatMap { database.sessionAnalyticsDao().getMetricValues(userId.value, it) }
+                    .map { it.toDomain() }
+                    .groupBy { it.sessionId }
+            }
+        }
+
     override suspend fun upsertSessionWithMetricValues(
         session: Session,
         metricValues: List<SessionMetricValue>,
@@ -159,3 +176,4 @@ class SessionRepositoryImpl(
             }
         }
 }
+

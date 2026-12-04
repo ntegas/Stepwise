@@ -86,6 +86,15 @@ class FakeSessionRepository : SessionRepository {
     override suspend fun getMetricValuesForSession(sessionId: SessionId): AppResult<List<SessionMetricValue>> =
         AppResult.Success(metricValues.value.values.filter { it.sessionId == sessionId })
 
+    override suspend fun getMetricValuesForSessions(
+        userId: UserId,
+        sessionIds: Set<SessionId>,
+    ): AppResult<Map<SessionId, List<SessionMetricValue>>> {
+        val ownedIds = sessions.value.values.filter { it.userId == userId && !it.sync.isDeleted }.map { it.id }.toSet()
+        val values = metricValues.value.values.filter { it.sessionId in sessionIds && it.sessionId in ownedIds }
+        return AppResult.Success(values.filterNot { it.sync.isDeleted }.groupBy { it.sessionId })
+    }
+
     override suspend fun upsertSessionWithMetricValues(
         session: Session,
         metricValues: List<SessionMetricValue>,

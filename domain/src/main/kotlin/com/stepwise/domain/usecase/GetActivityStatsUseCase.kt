@@ -31,35 +31,17 @@ class GetActivityStatsUseCase(
         period: PeriodRange,
     ): AppResult<ActivityStats> =
         getSessionHistoryUseCase.execute(userId, sourceType, sourceId).first().andThen { allSessions ->
-            inputsFor(allSessions, period).andThen { currentInputs ->
-                previousInputsFor(allSessions, period).map { previousInputs ->
-                    activityStats(currentInputs, previousInputs)
-                }
+            val current = allSessions.filter { it.date in period }
+            val previousPeriod = period.previous()
+            val previous = if (previousPeriod == null) emptyList() else allSessions.filter { it.date in previousPeriod }
+            val sessionIds = (current + previous).map { it.id }.toSet()
+            sessionRepository.getMetricValuesForSessions(userId, sessionIds).map { values ->
+                activityStats(
+                    current.map { it.toStatsInput(values[it.id].orEmpty()) },
+                    previous.map { it.toStatsInput(values[it.id].orEmpty()) },
+                )
             }
         }
-
-    private suspend fun previousInputsFor(
-        allSessions: List<Session>,
-        period: PeriodRange,
-    ): AppResult<List<ActivityStatsSessionInput>> {
-        val previousPeriod = period.previous() ?: return AppResult.Success(emptyList())
-        return inputsFor(allSessions, previousPeriod)
-    }
-
-    private suspend fun inputsFor(
-        sessions: List<Session>,
-        period: PeriodRange,
-    ): AppResult<List<ActivityStatsSessionInput>> {
-        val inputs = mutableListOf<ActivityStatsSessionInput>()
-        for (session in sessions) {
-            if (session.date !in period) continue
-            val metricValuesResult = sessionRepository.getMetricValuesForSession(session.id)
-            if (metricValuesResult is AppResult.Failure) return metricValuesResult
-            check(metricValuesResult is AppResult.Success)
-            inputs += session.toStatsInput(metricValuesResult.value)
-        }
-        return AppResult.Success(inputs)
-    }
 }
 
 // internal, not private: GetLifeBalanceUseCase (DEV-022) reuses this exact Session+metric-values

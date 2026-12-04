@@ -215,3 +215,19 @@ interface SessionSyncDao {
         version: Int,
     )
 }
+
+@Dao
+interface SessionAnalyticsDao {
+    @Query(
+        """
+        SELECT metrics.* FROM session_metric_values AS metrics
+        JOIN sessions ON sessions.id = metrics.sessionId
+        WHERE sessions.userId = :userId AND sessions.deletedAt IS NULL
+        AND metrics.sessionId IN (:sessionIds) AND metrics.deletedAt IS NULL
+        """,
+    )
+    suspend fun getMetricValues(
+        userId: String,
+        sessionIds: List<String>,
+    ): List<SessionMetricValueEntity>
+}

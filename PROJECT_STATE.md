@@ -1884,3 +1884,5 @@ DEV-031 now covers a failed offline edit during outbox insertion, followed by da
 ## DEV-032 performance baseline
 
 History date filtering now uses the date range of the existing Room index. A desktop SQLite 3.53.1 benchmark used 250,000 synthetic sessions, 100 rows per date, a 30-row limit, and the median of five batches of ten queries. An older seven-day window went from 9.548 ms to 0.058 ms per query. All dates measured 0.056 ms in both versions. Twenty comparisons returned identical ordered rows across optional date and source filters. Device profiling of startup, Today, analytics, widget refresh and Compose recomposition remains open. Cloud sync profiling is deferred with the server.
+
+DEV-032 activity stats now loads current and previous period readings in batches of up to 900 session IDs per query. A desktop SQLite comparison with 5,000 sessions and three readings each returned identical rows in 13.11 ms rather than 22.74 ms, with 6 metric queries rather than 5,000. Goal progress, Life Balance and export still have per-session reads. Device timings remain open.

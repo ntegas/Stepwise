@@ -149,6 +149,16 @@ class RepositoryTest {
             val metricValueEntry = outboxEntries.single { it.tableName == "session_metric_values" }
             assertEquals("smv-duration", metricValueEntry.entityId)
             assertTrue(metricValueEntry.isProgressAffecting)
+
+            val requestedIds = (List(900) { SessionId("missing-$it") } + session.id).toSet()
+            assertEquals(
+                AppResult.Success(mapOf(session.id to listOf(metricValue))),
+                repository.getMetricValuesForSessions(session.userId, requestedIds),
+            )
+            assertEquals(
+                AppResult.Success(emptyMap<SessionId, List<SessionMetricValue>>()),
+                repository.getMetricValuesForSessions(UserId("another-owner"), requestedIds),
+            )
         }
 
     @Test

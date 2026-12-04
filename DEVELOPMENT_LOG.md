@@ -905,3 +905,7 @@ Inspection found that formatting already displayed zero for a negative interval 
 ## DEV-032 indexed History dates
 
 EXPLAIN QUERY PLAN showed that the optional OR date predicates sought only by user ID. Replacing the date predicates with inclusive comparisons against COALESCE bounds allowed SQLite to seek by user and date. The existing stable order and nullable filter contract are covered by a Room paging regression test. This SQL change uses the current schema and requires no migration. See PROJECT_STATE.md for the synthetic baseline.
+
+## DEV-032 activity metrics in batches
+
+Activity stats called Room once for each selected session across its two periods. It now reuses the History ownership check and reads both periods through the same owner-scoped batch query, using the existing sessionId index. The repository test covers a batch larger than the SQLite parameter limit and filters out rows belonging to another owner. The database schema version stays the same.
