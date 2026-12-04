@@ -2042,3 +2042,7 @@ FB-W00–14 now specify implementation order in ROADMAP.md. Next: W00 reconcile 
 
 ## FB-W01/W02 — recurrence source identity fix
 Baseline cb33061 CI run 47419053040 green. PR #3 open, base 6214d25. Eight Claude agent definitions present; independent agents unavailable in this chat. Source audit confirms coarse TodayItem status, mandatory actual metric for metric-bearing Partial, separate occurrence/session writes, and recurrence-only scheduled activities. Semantic changes deferred to W03. Mechanical defect: CompleteOccurrenceUseCase verified rule ownership but not rule ownerType/ownerId against command target. Commit 13667f5 adds validation before writes and regression in CompleteOccurrenceUseCaseTest (mismatched source, no session or occurrence). No new interfaces/schema/dependencies. Affected: domain execution, recurring Today/Plan, widget/notifications, session/history/analytics and sync indirectly by rejecting invalid writes; other consumers unchanged. CI for fix not yet confirmed; independent review and device verification pending. W01 incomplete, W02 first fix pending verification. NOT READY.
+
+
+### FB-W02 CI iteration 2
+Run 47419905694 failed ktlintMainSourceSetCheck at CompleteOccurrenceUseCase.kt:131:36 (Expected newline before '.'). Previous pre-push sweep missed first dot in multiline chain; existing §14/15 applies, no new rule needed. Commit 299d345 corrects wrapping only; validation and regression unchanged. Diff checked. Await CI, no independent review or device verification. NOT READY.
