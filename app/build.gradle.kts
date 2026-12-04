@@ -28,7 +28,10 @@ android {
     // determines which real Supabase backend an install talks to.
     flavorDimensions += "environment"
     productFlavors {
-        create("dev") { dimension = "environment" }
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".local"
+        }
         create("staging") { dimension = "environment" }
         create("prod") { dimension = "environment" }
     }

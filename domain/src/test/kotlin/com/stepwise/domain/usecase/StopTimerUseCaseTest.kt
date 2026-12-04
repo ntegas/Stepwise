@@ -92,6 +92,16 @@ class StopTimerUseCaseTest {
         StopTimerCommand(userId = USER, sessionId = SESSION_ID, durationMetricId = DURATION_METRIC)
 
     @Test
+    fun `saving after the clock moves before start never records negative minutes`() =
+        runTest {
+            seedRunningSession()
+            clock.advanceTo(Instant.fromEpochMilliseconds(-1))
+            val saved = (useCase.execute(stopCommand()) as AppResult.Success).value
+            val values = (sessionRepository.getMetricValuesForSession(saved.id) as AppResult.Success).value
+            assertEquals(0.0, values.single().actualValue)
+        }
+
+    @Test
     fun `stopping a Timer finalizes the same Session via CompleteOccurrenceUseCase, clearing startedAt`() =
         runTest {
             seedRunningSession()

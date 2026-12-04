@@ -11,6 +11,7 @@ import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.UserId
@@ -92,10 +93,6 @@ class GetLifeBalanceUseCase(
         return AppResult.Success(LifeBalanceOverview(period, balances + buildUnmappedBalance(context)))
     }
 
-    // One AppResult-chaining expression, not a block of early-return failure checks - detekt's
-    // ReturnCount already caught a case of exactly this shape once (AppResult.andThen's own KDoc
-    // cites DEV-008's SyncEngine.pushProgressAffecting), and two sequential fallible steps here
-    // (enrich current, enrich previous) would have repeated it.
     private suspend fun loadContext(
         userId: UserId,
         period: PeriodRange,
@@ -110,31 +107,25 @@ class GetLifeBalanceUseCase(
         val durationMetric = allMetrics.firstOrNull { it.key == DURATION_MINUTES_METRIC_KEY }
         val durationMetricId = durationMetric?.id
         val allSessions = sessionRepository.observeAll(userId).first()
+        val current = allSessions.filter { it.date in period }
         val previousPeriod = period.previous()
-        val previousSessions = previousPeriod?.let { prev -> allSessions.filter { it.date in prev } } ?: emptyList()
+        val previous = if (previousPeriod == null) emptyList() else allSessions.filter { it.date in previousPeriod }
+        val ids = (current + previous).map { it.id }.toSet()
 
-        return enrich(allSessions.filter { it.date in period }).andThen { current ->
-            enrich(previousSessions).map { previous ->
-                LifeBalanceContext(
-                    durationMetricId = durationMetricId,
-                    currentGrouped = current.groupBy { it.lifeAreaId(lifeAreaIndex) },
-                    previousGrouped = previous.groupBy { it.lifeAreaId(lifeAreaIndex) },
-                    lifeAreas = lifeAreaRepository.observeAll(userId).first().filterNot { it.archived },
-                )
-            }
+        return sessionRepository.getMetricValuesForSessions(userId, ids).map { values ->
+            LifeBalanceContext(
+                durationMetricId = durationMetricId,
+                currentGrouped = enrich(current, values).groupBy { it.lifeAreaId(lifeAreaIndex) },
+                previousGrouped = enrich(previous, values).groupBy { it.lifeAreaId(lifeAreaIndex) },
+                lifeAreas = lifeAreaRepository.observeAll(userId).first().filterNot { it.archived },
+            )
         }
     }
 
-    private suspend fun enrich(sessions: List<Session>): AppResult<List<EnrichedSession>> {
-        val enriched = mutableListOf<EnrichedSession>()
-        for (session in sessions) {
-            val result = sessionRepository.getMetricValuesForSession(session.id)
-            if (result is AppResult.Failure) return result
-            check(result is AppResult.Success)
-            enriched += EnrichedSession(session, result.value)
-        }
-        return AppResult.Success(enriched)
-    }
+    private fun enrich(
+        sessions: List<Session>,
+        values: Map<SessionId, List<SessionMetricValue>>,
+    ): List<EnrichedSession> = sessions.map { EnrichedSession(it, values[it.id].orEmpty()) }
 
     private fun buildAreaBalance(
         area: LifeArea,

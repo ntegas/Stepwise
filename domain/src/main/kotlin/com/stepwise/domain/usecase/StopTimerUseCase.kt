@@ -8,6 +8,7 @@ import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.elapsedTimerDuration
 import com.stepwise.domain.repository.SessionRepository
 import kotlin.time.DurationUnit
 
@@ -78,7 +79,7 @@ class StopTimerUseCase(
         command: StopTimerCommand,
     ): AppResult<Session> {
         val startedAt = requireNotNull(session.startedAt) { "An IN_PROGRESS Session must have startedAt" }
-        val elapsed = (session.pausedAt ?: clock.now()) - startedAt
+        val elapsed = elapsedTimerDuration(startedAt, session.pausedAt ?: clock.now())
         val metricValues = mergeDurationEntry(command, elapsed.toDouble(DurationUnit.MINUTES))
         val target = CompletionTarget.OneOff(session.sourceType, session.sourceId, session.date)
         val completionCommand =

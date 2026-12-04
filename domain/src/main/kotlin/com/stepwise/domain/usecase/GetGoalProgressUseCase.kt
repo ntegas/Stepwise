@@ -69,12 +69,18 @@ class GetGoalProgressUseCase(
 
     private suspend fun metricResult(goal: Goal): AppResult<GoalProgressResult> {
         val target = goal.targetValue ?: return invalidTargetError()
-        return actualValuesForGoal(goal.id).map { metricProgress(target, it) }
+        return readingsForGoal(goal).map { readings -> metricProgress(target, readings.map { it.second }) }
     }
 
     private suspend fun targetValueResult(goal: Goal): AppResult<GoalProgressResult> {
         val target = goal.targetValue ?: return invalidTargetError()
-        return mostRecentActualValueForGoal(goal.id).map { targetValueProgress(target, it) }
+        return readingsForGoal(goal).map { readings ->
+            val latest =
+                readings.fold(null as Pair<Session, Double>?) { current, candidate ->
+                    if (current == null || candidate.first.isMoreRecentThan(current.first)) candidate else current
+                }
+            targetValueProgress(target, latest?.second)
+        }
     }
 
     private suspend fun frequencyResult(
@@ -130,32 +136,14 @@ class GetGoalProgressUseCase(
                     .map { session -> link.metricId to session }
             }
 
-    private suspend fun actualValuesForGoal(goalId: GoalId): AppResult<List<Double>> {
-        val values = mutableListOf<Double>()
-        for ((metricId, session) in sessionsForGoal(goalId)) {
-            val metricValues = sessionRepository.getMetricValuesForSession(session.id)
-            if (metricValues is AppResult.Failure) return metricValues
-            if (metricValues is AppResult.Success) {
-                values += metricValues.value.filter { it.metricId == metricId }.map { it.actualValue }
+    private suspend fun readingsForGoal(goal: Goal): AppResult<List<Pair<Session, Double>>> {
+        val pairs = sessionsForGoal(goal.id)
+        val ids = pairs.map { (_, session) -> session.id }.toSet()
+        return sessionRepository.getMetricValuesForSessions(goal.userId, ids).map { values ->
+            pairs.flatMap { (metricId, session) ->
+                values[session.id].orEmpty().filter { it.metricId == metricId }.map { session to it.actualValue }
             }
         }
-        return AppResult.Success(values)
-    }
-
-    private suspend fun mostRecentActualValueForGoal(goalId: GoalId): AppResult<Double?> {
-        val readings = mutableListOf<Pair<Session, Double>>()
-        for ((metricId, session) in sessionsForGoal(goalId)) {
-            val metricValues = sessionRepository.getMetricValuesForSession(session.id)
-            if (metricValues is AppResult.Failure) return metricValues
-            if (metricValues is AppResult.Success) {
-                readings += metricValues.value.filter { it.metricId == metricId }.map { session to it.actualValue }
-            }
-        }
-        val mostRecent =
-            readings.fold(null as Pair<Session, Double>?) { latest, candidate ->
-                if (latest == null || candidate.first.isMoreRecentThan(latest.first)) candidate else latest
-            }
-        return AppResult.Success(mostRecent?.second)
     }
 
     private suspend fun qualifyingSessionCountForGoal(

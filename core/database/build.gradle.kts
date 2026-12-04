@@ -56,6 +56,12 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Both variants export to the same Room schema directory. Run their KSP tasks in order
+// so one processor cannot read a schema file while the other is still writing it.
+tasks.matching { it.name == "kspReleaseKotlin" }.configureEach {
+    mustRunAfter("kspDebugKotlin")
+}
+
 dependencies {
     implementation(project(":core:model"))
 

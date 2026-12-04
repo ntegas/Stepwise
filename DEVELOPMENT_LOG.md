@@ -885,3 +885,29 @@ Full findings live in `/PROJECT_STATE.md`'s DEV-030 section — this entry is th
 **The standing S3 independent-review disclosure held exactly as written, for the fourth time since DEV-007 — and this task's own review-administrator synthesis made explicit something worth naming directly.** The security reviewer's single CRITICAL this round was not a code defect at all: every artifact offered as proof of this S3 change's safety — the `delete-account` Edge Function and its unit test, the `settings` table's RLS policy and its adversarial SQL test, `ExportUserDataUseCase` and its unit test — was authored in the same session as the implementation it was certifying. The review-administrator's synthesis, asked to adjudicate severity across all six reports, kept that finding separate from the ordinary fix-or-disclose triage applied to everything else: not something this session could resolve by reviewing more carefully, writing a better test, or running the adversarial suite again, because the gap is *who* wrote the proof, not *what* the proof covers. Restated to the product owner directly, outside this autonomous cycle, rather than quietly filed alongside the rest of VERIFICATION DEBT as if it were the same category of gap.
 
 Proceeding into DEV-031 (Offline & Conflict Hardening) under continuous autonomous mode.
+
+## Dev APK authentication follow-up
+
+A tester reached the sign-in form and reported an error. CI previously accepted missing dev backend settings and distributed the resulting APK. PR #1 passes the public dev configuration to Gradle, gates APK distribution on both values and explains skipped distribution in the run summary. The phone's exact error and a successful account creation still require device verification.
+
+## Offline-first phone testing decision
+
+Supersedes this PR's initial plan to require Supabase variables before distributing the APK. The dev build now uses a local owner without constructing Supabase Auth. Account and cloud sync controls are hidden for that variant. CI checks the packaged application ID and Internet permission before distributing the APK.
+
+## DEV-031 offline restart and retry checks
+
+The dev graph previously opened Sign In before reacting to the local profile and reset the navigation stack on initial collection. Changed the dev start destination to Today and confined auth redirects to cloud variants. Added repository tests with two connections opened sequentially against the same Room file, including replay with an unchanged clock. See the commit CI for executed results.
+
+## DEV-031 failed edits and clock rollback
+
+Inspection found that formatting already displayed zero for a negative interval while Stop could record a negative duration. Centralized the elapsed-time calculation used by display, resume and save. Added stop/resume regression tests and an on-disk Room test that aborts the outbox insert after the session edit, checks rollback, reopens the database, and retries. The simulated SQLite failure exercises transaction rollback rather than OS process termination.
+
+## DEV-032 indexed History dates
+
+EXPLAIN QUERY PLAN showed that the optional OR date predicates sought only by user ID. Replacing the date predicates with inclusive comparisons against COALESCE bounds allowed SQLite to seek by user and date. The existing stable order and nullable filter contract are covered by a Room paging regression test. This SQL change uses the current schema and requires no migration. See PROJECT_STATE.md for the synthetic baseline.
+
+## DEV-032 activity metrics in batches
+
+Activity stats called Room once for each selected session across its two periods. It now reuses the History ownership check and reads both periods through the same owner-scoped batch query, using the existing sessionId index. The repository test covers a batch larger than the SQLite parameter limit and filters out rows belonging to another owner. The database schema version stays the same.
+
+The same owner-scoped metric lookup now serves Goal metric progress and pace, Life Balance, and export. Existing calculations, period selection and export ordering provide regression coverage. Session details and edits still use a single-session lookup.

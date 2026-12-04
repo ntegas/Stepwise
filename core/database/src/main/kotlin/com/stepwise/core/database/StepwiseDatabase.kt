@@ -70,6 +70,8 @@ abstract class StepwiseDatabase : RoomDatabase() {
 
     abstract fun sessionSyncDao(): SessionSyncDao
 
+    abstract fun sessionAnalyticsDao(): SessionAnalyticsDao
+
     abstract fun outboxDao(): OutboxDao
 
     abstract fun reminderDao(): ReminderDao

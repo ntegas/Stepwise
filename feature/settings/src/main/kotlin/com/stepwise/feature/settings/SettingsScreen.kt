@@ -40,6 +40,7 @@ import java.io.File
 fun SettingsRoute(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    showCloudSettings: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -73,6 +74,7 @@ fun SettingsRoute(
         SettingsScreen(
             state = state,
             modifier = Modifier.padding(padding),
+            showCloudSettings = showCloudSettings,
             onLanguageChanged = viewModel::onLanguageChanged,
             onUnitsChanged = viewModel::onUnitsChanged,
             onCurrencyChanged = viewModel::onCurrencyChanged,
@@ -105,6 +107,7 @@ fun SettingsScreen(
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    showCloudSettings: Boolean = true,
 ) {
     when (state) {
         is SettingsUiState.Loading ->
@@ -115,6 +118,7 @@ fun SettingsScreen(
             SettingsContent(
                 state = state,
                 modifier = modifier,
+                showCloudSettings = showCloudSettings,
                 onLanguageChanged = onLanguageChanged,
                 onUnitsChanged = onUnitsChanged,
                 onCurrencyChanged = onCurrencyChanged,
@@ -147,6 +151,7 @@ private fun SettingsContent(
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    showCloudSettings: Boolean = true,
 ) {
     // DEV-030 review fix (user-flow reviewer, MEDIUM): isDeletingAccount previously only
     // disabled AccountSection's own two buttons, leaving Preferences/Data fully interactive
@@ -172,14 +177,16 @@ private fun SettingsContent(
             },
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
             {
-                AccountSection(
-                    isDeletingAccount = state.isDeletingAccount,
-                    onSignOutClick = onSignOutClick,
-                    onDeleteAccountClick = onDeleteAccountClick,
-                )
+                if (showCloudSettings) {
+                    AccountSection(
+                        isDeletingAccount = state.isDeletingAccount,
+                        onSignOutClick = onSignOutClick,
+                        onDeleteAccountClick = onDeleteAccountClick,
+                    )
+                }
             },
             { PrivacySection() },
-            { BackupSyncSection() },
+            { if (showCloudSettings) BackupSyncSection() },
         )
 
     LazyColumn(modifier = modifier.fillMaxWidth().padding(StepwiseSpacing.medium)) {

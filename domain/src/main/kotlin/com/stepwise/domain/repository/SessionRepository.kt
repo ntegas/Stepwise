@@ -59,6 +59,11 @@ interface SessionRepository {
 
     suspend fun getMetricValuesForSession(sessionId: SessionId): AppResult<List<SessionMetricValue>>
 
+    suspend fun getMetricValuesForSessions(
+        userId: UserId,
+        sessionIds: Set<SessionId>,
+    ): AppResult<Map<SessionId, List<SessionMetricValue>>>
+
     /**
      * The one multi-entity write this layer demonstrates (`/ROADMAP.md` DEV-006's
      * "transaction coordination") — delegates straight to `SessionDao`'s own `@Transaction`
