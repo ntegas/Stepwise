@@ -80,8 +80,30 @@ tap_label() {
   adb shell input tap "$x" "$y"
 }
 
-adb shell wm size 1080x2200
-adb shell wm density 280
+scroll_task_form_to_end() {
+  local bounds x bottom top
+  # The field checks have just captured the form after the keyboard closed.
+  bounds=$(python3 - "$window" <<'PY'
+import re
+import sys
+from xml.etree import ElementTree
+
+for node in ElementTree.parse(sys.argv[1]).iter("node"):
+    if node.get("package") != "com.stepwise.app.local" or node.get("scrollable") != "true":
+        continue
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    inset = (bottom - top) // 8
+    print((left + right) // 2, bottom - inset, top + inset)
+    break
+PY
+  )
+  [[ -n "$bounds" ]] || return 0
+  read -r x bottom top <<< "$bounds"
+  adb shell input swipe "$x" "$bottom" "$x" "$top" 350
+  adb shell input swipe "$x" "$bottom" "$x" "$top" 350
+}
+
+adb shell wm density 240
 adb shell settings put secure show_ime_with_hard_keyboard 1
 launch_app
 wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
@@ -96,6 +118,7 @@ adb shell input text "$today"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$today" > /dev/null
 wait_for_label 'Offline test task' > /dev/null
+scroll_task_form_to_end
 tap_label Save
 
 wait_for_label 'Offline test task' > /dev/null
