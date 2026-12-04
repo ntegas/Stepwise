@@ -901,3 +901,7 @@ The dev graph previously opened Sign In before reacting to the local profile and
 ## DEV-031 failed edits and clock rollback
 
 Inspection found that formatting already displayed zero for a negative interval while Stop could record a negative duration. Centralized the elapsed-time calculation used by display, resume and save. Added stop/resume regression tests and an on-disk Room test that aborts the outbox insert after the session edit, checks rollback, reopens the database, and retries. The simulated SQLite failure exercises transaction rollback rather than OS process termination.
+
+## DEV-032 indexed History dates
+
+EXPLAIN QUERY PLAN showed that the optional OR date predicates sought only by user ID. Replacing the date predicates with inclusive comparisons against COALESCE bounds allowed SQLite to seek by user and date. The existing stable order and nullable filter contract are covered by a Room paging regression test. This SQL change uses the current schema and requires no migration. See PROJECT_STATE.md for the synthetic baseline.

@@ -1880,3 +1880,7 @@ The owner deferred server setup and synchronization for phone testing. The dev v
 Stepwise Local starts its navigation graph at Today and leaves restored navigation to Android. File-backed Room regression cases exercise a repeated completion, an independent completion of the same activity, an offline edit, and a tombstone across database reopen. These cases cover durable local state. Abrupt process termination and physical-device navigation still require separate verification. Server synchronization remains deferred.
 
 DEV-031 now covers a failed offline edit during outbox insertion, followed by database reopen and retry. Timer display, resume and save use the same zero lower bound when a wall-clock correction puts the end before the start. Actual elapsed time lost to a wall-clock adjustment cannot be reconstructed from the two timestamps. Remote convergence remains deferred.
+
+## DEV-032 performance baseline
+
+History date filtering now uses the date range of the existing Room index. A desktop SQLite 3.53.1 benchmark used 250,000 synthetic sessions, 100 rows per date, a 30-row limit, and the median of five batches of ten queries. An older seven-day window went from 9.548 ms to 0.058 ms per query. All dates measured 0.056 ms in both versions. Twenty comparisons returned identical ordered rows across optional date and source filters. Device profiling of startup, Today, analytics, widget refresh and Compose recomposition remains open. Cloud sync profiling is deferred with the server.

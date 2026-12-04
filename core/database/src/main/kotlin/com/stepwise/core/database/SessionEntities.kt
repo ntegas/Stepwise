@@ -153,14 +153,9 @@ interface SessionDao {
     /**
      * DEV-024's History list — the one query this task adds, per `/ARCHITECTURE.md` §22's own
      * "Paging 3 (via Room) for History/Session lists" rule rather than loading full history into
-     * memory. One static query with the standard Room "(:param IS NULL OR col = :param)" idiom
-     * for each optional filter, rather than four near-duplicate queries or a `RawQuery` - every
-     * filter here is independently optional (a plain History view passes all four null; a
-     * drill-down into one Activity/Habit/Task passes [sourceType]/[sourceId]; a Progress-tab
-     * period passes [fromDate]/[toDate]), and Room applies the same registered [Converters] to a
-     * bind parameter as to a column, so passing `null` through `executableKindToString`/
-     * `localDateToEpochDay` round-trips correctly. Reverse-chronological - the one order a History
-     * list is ever read in.
+     * memory. The date column is a non-null epoch day. The full SQLite INTEGER range represents
+     * open date bounds so SQLite can seek into the existing (userId, date) index. Source filters
+     * are independently optional. Results remain reverse-chronological with an ID tie-breaker.
      */
     @Query(
         """
@@ -168,8 +163,8 @@ interface SessionDao {
         WHERE userId = :userId AND deletedAt IS NULL
         AND (:sourceType IS NULL OR sourceType = :sourceType)
         AND (:sourceId IS NULL OR sourceId = :sourceId)
-        AND (:fromDate IS NULL OR date >= :fromDate)
-        AND (:toDate IS NULL OR date <= :toDate)
+        AND date >= COALESCE(:fromDate, -9223372036854775808)
+        AND date <= COALESCE(:toDate, 9223372036854775807)
         ORDER BY date DESC, id DESC
         """,
     )
