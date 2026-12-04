@@ -97,9 +97,11 @@ import kotlinx.datetime.TimeZone
  * not "is its status specifically DONE." Nothing downstream needs a PARTIAL/MISSED distinction
  * yet (no UI exists before DEV-015), and threading that through this aggregator ahead of an
  * actual product requirement for it would be exactly the kind of speculative complexity
- * `/DEVELOPMENT_PROTOCOL.md` warns against. The one place this type *is* distinguished precisely
- * is Overdue inclusion, because `/DATA_MODEL.md` states that rule in exact terms
+ * `/DEVELOPMENT_PROTOCOL.md` warns against. Overdue inclusion applies a separate status filter
+ * because `/DATA_MODEL.md` states that rule in exact terms
  * (`status NOT IN (done, cancelled)`) rather than leaving it to a coarser approximation.
+ *
+ * A recurring `RESCHEDULED` Session also leaves its moved occurrence actionable.
  *
  * **`IN_PROGRESS` is excluded from `isCompleted`, not folded into the coarser approximation
  * above** — a real bug found and fixed while scoping DEV-026 (Timer Engine): before DEV-026,
@@ -109,7 +111,7 @@ import kotlinx.datetime.TimeZone
  * first real producer of an `IN_PROGRESS` Session — without this fix, starting a Timer would
  * immediately mark that Today item "completed," hiding a Timer that is actively running from
  * [TodayAgenda.focus] and `completedCount`, the exact opposite of what a running Timer should
- * show. This is the one case `isCompleted` genuinely needs [ExecutionStatus]-awareness for, since
+ * show. This case genuinely needs [ExecutionStatus]-awareness, since
  * "a Session row exists" stops meaning "nothing left to do here" once a Session can exist for a
  * task that's still actively in progress.
  *
@@ -266,7 +268,7 @@ class GetTodayAgendaUseCase(
         private const val NO_IMPACT_SCORE_RANK = -1
         private val TODAY_ITEM_ORDER =
             compareByDescending<TodayItem> { it.goalImpactScore ?: NO_IMPACT_SCORE_RANK }
-                .thenBy { it.time ?: LocalTime(hour = 23, minute = 59) }
+                .thenBy(nullsLast<LocalTime>()) { it.time }
                 .thenBy { it.title }
     }
 }

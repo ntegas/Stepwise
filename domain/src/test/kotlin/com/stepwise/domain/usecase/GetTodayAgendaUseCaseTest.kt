@@ -461,6 +461,17 @@ class GetTodayAgendaUseCaseTest {
         }
 
     @Test
+    fun `ranking puts a task timed at 23 59 before an untimed task at the same impact`() =
+        runTest {
+            taskRepository.seed(task(id = "untimed", title = "A untimed"))
+            taskRepository.seed(task(id = "timed", title = "Z timed").copy(time = LocalTime(23, 59)))
+
+            val result = agenda()
+
+            assertEquals(listOf("Z timed", "A untimed"), result.items.map { it.title })
+        }
+
+    @Test
     fun `an archived Activity with a RecurrenceRule never appears on the agenda`() =
         runTest {
             activityRepository.seed(activity().copy(archived = true))
@@ -560,6 +571,35 @@ class GetTodayAgendaUseCaseTest {
             assertEquals(rule.id, item.recurrenceRuleId)
             assertEquals(YESTERDAY, item.occurrenceDate)
             assertEquals(TODAY, item.date)
+        }
+
+    @Test
+    fun `a recurring occurrence linked to a reschedule remains actionable on its new date`() =
+        runTest {
+            habitRepository.seed(habit())
+            val rule = recurrenceRule(ExecutableKind.HABIT, "habit-1").copy(endsOn = YESTERDAY)
+            ruleRepository.seed(rule)
+            val occurrenceId = OccurrenceIdentity.deterministicId(rule.id, YESTERDAY)
+            val sessionId = SessionIdentity.deterministicId(occurrenceId)
+            val session = oneOffSession(ExecutableKind.HABIT, "habit-1", YESTERDAY, ExecutionStatus.RESCHEDULED)
+            sessionRepository.upsertSessionWithMetricValues(session.copy(id = sessionId), emptyList())
+            occurrenceRepository.seed(
+                RecurrenceOccurrence(
+                    id = occurrenceId,
+                    recurrenceRuleId = rule.id,
+                    occurrenceDate = YESTERDAY,
+                    rescheduledToDate = TODAY,
+                    skipped = false,
+                    sessionId = sessionId,
+                    sync = SYNC,
+                ),
+            )
+
+            val result = agenda()
+
+            val item = result.items.single()
+            assertEquals(item, result.focus)
+            assertEquals(0, result.completedCount)
         }
 
     @Test
