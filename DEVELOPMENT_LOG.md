@@ -945,3 +945,23 @@ A research fork did the actual audit before any code was written, specifically t
 **One recommendation deliberately left unbuilt, not abandoned.** Adaptive UI (window size classes) has zero existing infrastructure — a from-scratch build the roadmap line itself anticipates, not a gap introduced here. A quick check of the current `material3-adaptive` library found its main entry point mid-migration (a V1→V2 API transition as of late 2025/2026) — adding an unfamiliar dependency and API surface this sandbox cannot compile-verify, for a feature with no existing defect driving it, was judged a worse trade than naming the exact next step in `DESIGN_SYSTEM.md` and leaving it there. This is the same calculus DEV-018/DEV-030 already applied to "would this fix swap one undisclosed gap for another, just hidden behind a passing build" — a guessed API call that happens to compile but behaves wrong is worse than an honest "not done yet."
 
 Proceeding into DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode, once CI confirms this merge green.
+
+## DEV-034 takeover and build separation
+
+The remote default branch at 6214d25 already contained the Codex changes and Claude's DEV-033 closeout. Started a new review branch from that commit. SW-034-01 follows the repository rule that local test authentication belongs in variant-specific sources. The DEV-033 interface and the ADR-022 local app identity are preserved. The audit remains open pending further controls and verification.
+
+## DEV-034 and DEV-035 verification
+
+Android transport hardening now uses an explicit Network Security Configuration. The packaged manifests are parsed for the policy, backup and export-provider constraints. DEV-035 adds a regression for a goal changing from 80 to 60 to 20 after one session is corrected and deleted. The previous green CI run produced no Room schema artifact, despite the upload step being scheduled, so CI regenerates missing schema output and requires the artifact.
+
+## DEV-035 migration and DEV-036 packaging
+
+Compared the source schema at the original 7 to 8 migration. Settings was the only schema addition. The regression fixture reconstructs version seven and verifies data retention through the actual Room migration. The production bundle is built and its DEX read in CI, while the corresponding release APK is checked for its debuggable flag. Release signing and store submission remain owner-controlled.
+
+## DEV-037 readiness review started
+
+Compared signing certificate fingerprints from four distributed Stepwise Local APKs. All four differed. Android therefore cannot install one over another under the same package name. Release and update readiness remain open. Preserved Room schema version eight byte for byte from the successful run 47358994739 artifact after verifying the archive checksum.
+
+## DEV-037 offline launch check
+
+Added a packaged-APK smoke test using only Android SDK tools already supported by the GitHub runner. The check must reach the Today content twice before CI distributes the APK. This covers startup and process restart on one Android version.

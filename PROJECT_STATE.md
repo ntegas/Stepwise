@@ -1994,3 +1994,21 @@ A research fork audited every mechanically-checkable property across the whole a
 **CI-confirmed green after 2 iterations** (run [47326229494](https://github.com/ntegas/Stepwise/actions/runs/47326229494), commit `0e437de`) — iteration 1 (commit `d8566fa`) hit two genuine detekt findings: `TopBar.kt`'s `MatchingDeclarationName` (the file held two top-level declarations — the new `StepwiseTopBarAction` data class and the `StepwiseTopBar` composable — and detekt matches the file name against the single top-level *class*, not the function, so the data class moved to its own file), and `ActivityDetailScreen.kt`'s `LongMethod` (`StepwiseTopBarAction`'s bundled construction added 3 lines over the three flat parameters it replaced, pushing `ActivityDetailRoute` from a pre-existing 58-line margin to 61 against a 60-line limit — fixed with the same extract-a-helper-composable pattern this project has used for this exact rule since DEV-021).
 
 Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode.
+
+## DEV-034 — Defensive audit in progress
+
+- SW-034-01 (MEDIUM, Android build separation). The local-auth implementation lived in shared sources. Cloud variants relied on flavor selection to keep that implementation unreachable. No runtime exposure was observed. The fix scopes the local binding and its test to dev and supplies one cloud binding shared by staging and prod. CI checks the class descriptors in the three packaged debug variants and still checks the offline APK's package and network permission.
+- Account removal still clears the shared cloud Room cache. Cross-account pending data retention and lost-response cleanup remain open. The local APK uses a separate package and database.
+- Reviewed the source manifest and the export provider path. The app-declared provider is non-exported, points to the exports cache directory and shares a read grant. Merged-manifest review, physical-device checks, live S3 verification and the rest of the checkpoint remain open.
+
+DEV-034 transport policy now explicitly denies cleartext connections in Android's Network Security Configuration. CI checks the packaged security-policy reference, backup setting and FileProvider export/grant flags. DEV-035 adds a goal-progress regression through the real edit and delete use cases and makes missing Room schema artifacts fail visibly. Cloud end-to-end testing and independent S3 acceptance remain open.
+
+DEV-035 migration coverage now includes a reconstructed version-seven fixture. The test removes the sole version-eight addition from the current schema, reopens through the production migration list and verifies existing sessions and pending writes. Opening an actual database from an older installed APK remains a device check. DEV-036 CI builds the unsigned prod bundle and verifies its separation from local authentication.
+
+## DEV-037 release readiness — open
+
+- BLOCKER — Installation over earlier Stepwise Local APKs is unresolved. Four delivered debug APKs have distinct signing certificates. Existing installs need a data-preserving transition plan, and future updates need one separately managed local-test signer.
+- BLOCKER — A public release still needs a confirmed production identity and environment, protected signing, a real privacy policy URL and the applicable account-deletion URL. Server synchronization remains deferred by product decision.
+- HIGH — Physical-device acceptance and independent S3 verification are outstanding. The migration test uses a reconstructed version-seven fixture. The authentic version-eight schema is now recorded for future migration tests.
+
+DEV-037 now includes an Android API 35 emulator check in CI. It installs the packaged Stepwise Local APK, activates airplane mode, disables Wi-Fi, and looks for the Today empty state after initial launch and after force-stop. Physical-device acceptance and cross-build signing remain open.

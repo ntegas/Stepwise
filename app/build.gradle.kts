@@ -48,6 +48,8 @@ android {
 
 kotlin {
     jvmToolchain(21)
+    sourceSets.named("staging") { kotlin.srcDir("src/cloud/kotlin") }
+    sourceSets.named("prod") { kotlin.srcDir("src/cloud/kotlin") }
 }
 
 // DEV-030 review fix: app/src/test's first-ever test file (AppSettingsViewModelTest, JUnit5)

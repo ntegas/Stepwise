@@ -18,6 +18,8 @@ Verified against Google's currently published policy (checked live, since these 
 - Missing the deadline blocks publishing updates entirely.
 - Source: [Target API level requirements for Google Play apps](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)
 
+**DEV-036 repository check (2026-12-04).** The phone app targets API 37 and clears the current API 36 submission floor. CI builds the unsigned production App Bundle and checks the corresponding APK is non-debuggable. It also checks the bundle excludes the local test profile. The production package ID, protected signing, production environment configuration, published privacy and account deletion URLs, and device acceptance still need release verification.
+
 ## Closed testing (new personal developer accounts)
 
 - Accounts created after **November 13, 2023** must run a closed test with **at least 12 testers**, opted in **continuously for 14 days**, with genuine engagement (installs that go unused don't count; emulators/bots don't count) — before production access is granted.

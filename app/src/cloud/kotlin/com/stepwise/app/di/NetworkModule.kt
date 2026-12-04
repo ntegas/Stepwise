@@ -5,6 +5,8 @@ import com.stepwise.core.network.BuildConfig
 import com.stepwise.core.network.SupabaseAccountDeletionClient
 import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.core.network.SupabaseClientFactory
+import com.stepwise.data.repository.AuthRepositoryImpl
+import com.stepwise.domain.repository.AuthRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,4 +38,10 @@ object NetworkModule {
     @Singleton
     fun provideSupabaseAccountDeletionClient(client: SupabaseClient): SupabaseAccountDeletionClient =
         SupabaseAccountDeletionClient(client)
+
+    @Provides
+    fun provideAuthRepository(
+        authClient: SupabaseAuthClient,
+        accountDeletionClient: SupabaseAccountDeletionClient,
+    ): AuthRepository = AuthRepositoryImpl(authClient, accountDeletionClient)
 }
