@@ -127,3 +127,7 @@ Networking/CRM полностью исключены: ни контактов, �
 ## Routine scope addition (§78)
 
 Functional Beta includes routine creation/editing, ordered child actions with independent recurrence, expandable Today/Plan group, individual and bulk completion, derived status, history and regression checks. Implementation sequence and gate: ROADMAP.md FB-R01; acceptance tests: ARCHITECTURE.md Routine extension. Existing full product scope remains unchanged.
+
+
+## Programme scope (§79)
+Week/month/year programmes, reusable activity library, timed/date-only/recurring/on-demand scheduling, simple outcomes, history, adaptive reschedule, bidirectional calendar, existing widget, optional timer and lifetime map. Detailed logging and gamification deferred. See canon §79, roadmap FB-P01–04 and architecture P1–12.
