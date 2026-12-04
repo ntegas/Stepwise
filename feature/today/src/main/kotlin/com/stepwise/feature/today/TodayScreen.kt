@@ -42,6 +42,7 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
@@ -77,9 +78,12 @@ fun TodayRoute(
             // own ManageRow for a reason that doesn't apply to an account-wide concern).
             StepwiseTopBar(
                 title = stringResource(R.string.today_title),
-                actionIcon = Icons.Filled.Settings,
-                actionIconContentDescription = stringResource(R.string.today_settings_content_description),
-                onActionClick = onSettingsClick,
+                action =
+                    StepwiseTopBarAction(
+                        icon = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.today_settings_content_description),
+                        onClick = onSettingsClick,
+                    ),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

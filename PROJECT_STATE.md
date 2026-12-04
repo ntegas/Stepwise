@@ -1942,3 +1942,53 @@ The user connected a separate AI tool (Codex/ChatGPT) directly to this GitHub re
 This merge's own review-fix commit is **CI-confirmed green on the first push** (run [47321095308](https://github.com/ntegas/Stepwise/actions/runs/47321095308), commit `db7c9f7`) — no iteration needed, the first time that has been true for a commit following a full review-panel fix pass since this project started tracking CI-iteration counts at DEV-006.
 
 DEV-031 is now closed (3 of 9 named scenarios, owner-confirmed scope). Proceeding to DEV-033 (Accessibility / Adaptive UI / Localization) under continuous autonomous mode — DEV-032 was already closed above.
+
+## DEV-033 — Accessibility / Adaptive UI / Localization findings
+
+A research fork audited every mechanically-checkable property across the whole app before writing any code, rather than guessing which screens needed attention — this is the first DEV-0XX task where that systematic grep-based approach found most of the codebase already clean, confirming prior tasks' own stated discipline held rather than drifted.
+
+**Fixed — a real, pre-named defect, not a new finding.** `StepwiseTopBar`'s `navigationIconContentDescription`/`actionIconContentDescription` were independently-nullable `String?` parameters next to their matching icon/`onClick` params — DESIGN_SYSTEM.md's own Accessibility section already asserted these were "required... never defaulted to null," a claim that had drifted from the actual signature (flagged for this task at DEV-030's own closeout). Every one of the 17 real call sites across `:feature:*` already passed all three together in practice, so the drift was never user-visible, but the *type* allowed it. Fixed by replacing the three independently-nullable parameters with one `StepwiseTopBarAction(icon, contentDescription, onClick)` value class — a compile-time guarantee instead of a convention a future caller could still violate. All 17 call sites (`activities`, `goals`, `progress`, `search`, `settings`, `tasks-inbox`, `vision`, `today`) migrated in the same pass; DESIGN_SYSTEM.md's own claim corrected to describe what's actually now true.
+
+**Confirmed clean — real, mechanical verification, not an assumption.** DEV-015's string-resource discipline ("no component contains a string literal") held through every one of DEV-016–032's later modules: zero raw hardcoded strings in any `Text()` call anywhere in `:feature:*`/`:core:designsystem`. `Type.kt`'s eight Material3 type styles use `.sp` consistently for `fontSize`/`lineHeight`/`letterSpacing` — no `.dp`-for-text misuse anywhere (dynamic text-size support depends on this). No icon anywhere lacks a content description or an explicit decorative `null` (18 `Icon()` calls checked; the 2 nulls are both genuinely decorative illustrations in `StatusStates.kt`). No sub-48dp touch target found on any clickable element. `values-ru/strings.xml` has zero drift from `values/strings.xml` across all 15 modules with string resources — a per-file string-count comparison matched exactly.
+
+**Disclosed, not fixed this pass — each for a specific, stated reason:**
+```
+- Real TalkBack traversal order/announcement correctness, measured
+  contrast ratios, actual 200%-dynamic-text rendering, and real
+  orientation-change state survival cannot be verified in this
+  sandbox - no device/emulator, the same standing limitation
+  disclosed at every prior UI task since DEV-015.
+- Adaptive UI (window size classes, tablet/foldable layouts) remains
+  a from-scratch build, not a touch-up - zero WindowSizeClass/
+  BoxWithConstraints/orientation-handling infrastructure exists
+  anywhere. Not added speculatively this pass: the current
+  material3-adaptive API (currentWindowAdaptiveInfo) has an in-flight
+  V1->V2 migration as of late 2025/2026, and this sandbox cannot
+  compile-verify a new dependency + unfamiliar API surface before it
+  reaches CI. Concrete next step recorded in DESIGN_SYSTEM.md rather
+  than guessed at: add material3-adaptive, call
+  currentWindowAdaptiveInfo() at the :app composition root, apply one
+  real breakpoint to a list screen (Plan/Progress) rather than
+  retrofitting every screen at once.
+- The reschedule icon's semantic overlap with the Plan tab's own nav
+  icon (disclosed since DEV-017/DEV-030) re-disclosed as-is - each has
+  a correct, distinct content description, not a strict accessibility
+  defect.
+- The notification tap destination (disclosed since DEV-027) stays
+  open - which specific screen a tapped reminder should land on is a
+  navigation/product-scope decision, not a mechanical a11y fix, and
+  picking one unilaterally would be exactly the kind of silent
+  product decision CLAUDE.md's override rule asks to be surfaced
+  instead.
+- No Compose UI test suite exists anywhere in the repo (standing
+  debt since DEV-015) - this is also why TalkBack/semantics-tree-
+  based verification of today's fix can't go further than a code
+  read even for the one thing actually fixed this pass.
+- Localization architecture itself (beyond string-resource/values-ru
+  parity, already confirmed clean above) - RTL layout mirroring,
+  per-locale date/number formatting beyond kotlinx-datetime's
+  defaults - not audited this pass; no evidence of a problem, simply
+  not checked.
+```
+
+Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode, once CI confirms this merge green.

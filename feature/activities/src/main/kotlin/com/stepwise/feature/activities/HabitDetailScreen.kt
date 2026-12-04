@@ -29,6 +29,7 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.GoalActivityLinkId
@@ -58,9 +59,12 @@ fun HabitDetailRoute(
         topBar = {
             StepwiseTopBar(
                 title = (state as? HabitDetailUiState.Content)?.habit?.title ?: stringResource(R.string.habits_title),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.activity_form_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.activity_form_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

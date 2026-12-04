@@ -24,6 +24,7 @@ import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 @Composable
@@ -67,9 +68,12 @@ fun LifeAreaFormScreen(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(titleRes),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.life_area_form_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.life_area_form_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
     ) { padding ->

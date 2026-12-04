@@ -31,6 +31,7 @@ import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
@@ -48,9 +49,12 @@ fun HistoryRoute(
         topBar = {
             StepwiseTopBar(
                 title = title,
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.history_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.history_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
     ) { padding ->

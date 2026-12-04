@@ -25,6 +25,7 @@ import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.ProjectId
@@ -76,9 +77,12 @@ fun TaskFormScreen(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(titleRes),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.task_form_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.task_form_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
     ) { padding ->

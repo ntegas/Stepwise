@@ -11,6 +11,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
+ * An icon-only [StepwiseTopBar] affordance. Bundling the icon, its content description, and its
+ * `onClick` into one value (DEV-033 review, a11y audit) replaces three independently-nullable
+ * parameters that could, in principle, disagree (an icon supplied with no content description) —
+ * DESIGN_SYSTEM.md's own accessibility requirement ("every icon-only control gets a real content
+ * description") is now a compile-time guarantee instead of a comment next to a nullable default.
+ */
+data class StepwiseTopBarAction(
+    val icon: ImageVector,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+)
+
+/**
  * The one top bar every screen uses (DEVELOPMENT_PROTOCOL.md rule 20) — a
  * screen never assembles its own `TopAppBar` with ad hoc styling.
  */
@@ -19,27 +32,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 fun StepwiseTopBar(
     title: String,
     modifier: Modifier = Modifier,
-    navigationIcon: ImageVector? = null,
-    navigationIconContentDescription: String? = null,
-    onNavigationClick: (() -> Unit)? = null,
-    actionIcon: ImageVector? = null,
-    actionIconContentDescription: String? = null,
-    onActionClick: (() -> Unit)? = null,
+    navigationAction: StepwiseTopBarAction? = null,
+    action: StepwiseTopBarAction? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     CenterAlignedTopAppBar(
         title = { Text(title) },
         modifier = modifier,
         navigationIcon = {
-            if (navigationIcon != null && onNavigationClick != null) {
-                IconButton(onClick = onNavigationClick) {
-                    Icon(
-                        imageVector = navigationIcon,
-                        // Every icon-only control gets a real content description
-                        // (DESIGN_SYSTEM.md accessibility requirement) — never null
-                        // when the icon is the only affordance for the action.
-                        contentDescription = navigationIconContentDescription,
-                    )
+            navigationAction?.let { nav ->
+                IconButton(onClick = nav.onClick) {
+                    Icon(imageVector = nav.icon, contentDescription = nav.contentDescription)
                 }
             }
         },
@@ -48,9 +51,9 @@ fun StepwiseTopBar(
             // entry point from the Today screen) - not Settings-specific, so any future screen
             // needing one trailing icon reuses this instead of assembling its own TopAppBar
             // (this file's own "the one top bar every screen uses" rule).
-            if (actionIcon != null && onActionClick != null) {
-                IconButton(onClick = onActionClick) {
-                    Icon(imageVector = actionIcon, contentDescription = actionIconContentDescription)
+            action?.let { act ->
+                IconButton(onClick = act.onClick) {
+                    Icon(imageVector = act.icon, contentDescription = act.contentDescription)
                 }
             }
         },

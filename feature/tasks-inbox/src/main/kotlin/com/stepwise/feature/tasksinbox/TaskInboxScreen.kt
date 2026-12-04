@@ -34,6 +34,7 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -50,9 +51,12 @@ fun TaskInboxRoute(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(R.string.inbox_title),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.inbox_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.inbox_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
         floatingActionButton = {

@@ -41,6 +41,7 @@ import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
@@ -105,9 +106,12 @@ fun GoalDetailScreen(
         topBar = {
             StepwiseTopBar(
                 title = (state as? GoalDetailUiState.Content)?.goal?.title ?: stringResource(R.string.goals_title),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.goal_form_back_content_description),
-                onNavigationClick = onBack,
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.goal_form_back_content_description),
+                        onClick = onBack,
+                    ),
             )
         },
     ) { padding ->

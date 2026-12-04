@@ -28,6 +28,7 @@ import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.UnitSystem
@@ -65,9 +66,12 @@ fun SettingsRoute(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(R.string.settings_title),
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationIconContentDescription = stringResource(R.string.settings_back_content_description),
-                onNavigationClick = { if (!isDeletingAccount) onBack() },
+                navigationAction =
+                    StepwiseTopBarAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.settings_back_content_description),
+                        onClick = { if (!isDeletingAccount) onBack() },
+                    ),
             )
         },
     ) { padding ->
