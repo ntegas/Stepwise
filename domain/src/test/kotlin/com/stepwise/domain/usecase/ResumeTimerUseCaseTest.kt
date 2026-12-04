@@ -63,13 +63,38 @@ class ResumeTimerUseCaseTest {
         }
 
     @Test
-    fun `resuming after a pause timestamp before start begins at zero elapsed`() =
+    fun `resuming after a clock rollback below startedAt leaves startedAt untouched`() =
         runTest {
+            // DEV-031 review fix (adversarial reviewer, HIGH): a pausedAt before startedAt only
+            // happens when the device clock jumped backward between Start and Pause, so the
+            // recorded Pause instant isn't trustworthy. Anchoring the shift at `now` here (the
+            // pre-fix behavior) would discard every second already elapsed since startedAt -
+            // leaving startedAt unchanged instead makes the untrustworthy Pause a no-op, matching
+            // what an unpaused Timer already does when the same clock glitch self-corrects.
             val beforeStart = Instant.fromEpochMilliseconds(0)
             sessionRepository.upsertSessionWithMetricValues(pausedSession().copy(pausedAt = beforeStart), emptyList())
             val resumed = (useCase.execute(USER, SESSION_ID) as AppResult.Success).value
-            assertEquals(NOW, resumed.startedAt)
+            assertEquals(STARTED_AT, resumed.startedAt)
             assertNull(resumed.pausedAt)
+        }
+
+    @Test
+    fun `a clock rollback during Pause reports the same elapsed time as never pausing at all`() =
+        runTest {
+            // DEV-031 review fix (adversarial reviewer, HIGH): Path A (never pauses through a
+            // backward-then-forward clock glitch) and Path B (pauses mid-glitch, then resumes
+            // once the clock has self-corrected) must report the same elapsed time for the same
+            // real Start/Stop instants - the pre-fix formula silently zeroed out everything
+            // elapsed before a Pause tapped during the glitch, making Path B report far less.
+            val beforeStart = Instant.fromEpochMilliseconds(0) // the backward-glitch Pause reading
+            sessionRepository.upsertSessionWithMetricValues(pausedSession().copy(pausedAt = beforeStart), emptyList())
+
+            val resumed = (useCase.execute(USER, SESSION_ID) as AppResult.Success).value
+
+            val laterStop = NOW + kotlin.time.Duration.parse("PT100S")
+            val pathBElapsed = laterStop - requireNotNull(resumed.startedAt)
+            val pathAElapsed = laterStop - STARTED_AT // never paused: elapsed is just stop - start
+            assertEquals(pathAElapsed, pathBElapsed)
         }
 
     @Test

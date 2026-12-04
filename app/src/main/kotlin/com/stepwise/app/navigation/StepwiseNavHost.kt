@@ -31,10 +31,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
+import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
 import com.stepwise.core.model.GoalId
-import com.stepwise.core.network.BuildConfig
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
 import com.stepwise.feature.activities.ActivityFormRoute
@@ -146,7 +146,7 @@ private val QUICK_ADD_FAB_ROUTES = TAB_ROUTES - ROUTE_GOALS
 @Composable
 fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
     val navController = rememberNavController()
-    if (BuildConfig.FLAVOR != "dev") {
+    if (!isLocalOnlyBuild) {
         val userId by sessionViewModel.userId.collectAsStateWithLifecycle()
         LaunchedEffect(userId) {
             val destination = if (userId != null) ROUTE_TODAY else ROUTE_SIGN_IN
@@ -250,14 +250,14 @@ private fun StepwiseNavGraph(
 ) {
     NavHost(
         navController = navController,
-        startDestination = if (BuildConfig.FLAVOR == "dev") ROUTE_TODAY else ROUTE_SIGN_IN,
+        startDestination = if (isLocalOnlyBuild) ROUTE_TODAY else ROUTE_SIGN_IN,
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
         composable(ROUTE_TODAY) { TodayRoute(onSettingsClick = { navController.navigate(ROUTE_SETTINGS) }) }
         composable(ROUTE_PLAN) { PlanRoute() }
         composable(ROUTE_SETTINGS) {
-            SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = BuildConfig.FLAVOR != "dev")
+            SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
         }
         composable(ROUTE_GOALS) {
             GoalsRoute(

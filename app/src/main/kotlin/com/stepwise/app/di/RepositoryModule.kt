@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.app.LocalProfileRepository
+import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DispatcherProvider
 import com.stepwise.core.database.ActivityDao
@@ -10,7 +11,6 @@ import com.stepwise.core.database.ReminderDao
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.TaskDao
 import com.stepwise.core.database.WidgetConfigurationDao
-import com.stepwise.core.network.BuildConfig
 import com.stepwise.core.network.SupabaseAccountDeletionClient
 import com.stepwise.core.network.SupabaseAuthClient
 import com.stepwise.data.repository.ActivityRepositoryImpl
@@ -75,7 +75,7 @@ object RepositoryModule {
         authClient: Provider<SupabaseAuthClient>,
         accountDeletionClient: Provider<SupabaseAccountDeletionClient>,
     ): AuthRepository =
-        if (BuildConfig.FLAVOR == "dev") {
+        if (isLocalOnlyBuild) {
             LocalProfileRepository
         } else {
             AuthRepositoryImpl(authClient.get(), accountDeletionClient.get())

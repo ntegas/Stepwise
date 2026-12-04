@@ -9,7 +9,6 @@ import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
-import com.stepwise.core.model.elapsedTimerDuration
 import com.stepwise.domain.repository.SessionRepository
 
 /**
@@ -20,6 +19,16 @@ import com.stepwise.domain.repository.SessionRepository
  *
  * **Idempotent**: resuming a Timer that isn't actually paused is a no-op returning the unchanged
  * [Session], never shifting `startedAt` a second time for the same pause.
+ *
+ * **Clock-rollback guard (DEV-031 review, adversarial reviewer, HIGH)**: `pausedAt < startedAt`
+ * only happens when the device clock jumped backward between Start and Pause, so the recorded
+ * Pause instant can't be trusted as a real wall-clock reading. Anchoring the shift at
+ * [Clock.now] in that case (`now - elapsedTimerDuration(startedAt, pausedAt)`, which clamps to
+ * `now - 0 = now`) would silently discard every second already genuinely elapsed between
+ * [Session.startedAt] and this Resume — up to the entire pre-Pause run. Leaving `startedAt`
+ * untouched instead makes the untrustworthy Pause a no-op for duration-accounting purposes,
+ * which is exactly how an unpaused Timer already self-heals from the same clock glitch (elapsed
+ * is read once, directly from `startedAt`, at whatever instant Stop is eventually called).
  */
 class ResumeTimerUseCase(
     private val sessionRepository: SessionRepository,
@@ -51,7 +60,7 @@ class ResumeTimerUseCase(
         val pausedAt = session.pausedAt ?: return AppResult.Success(session)
         val startedAt = requireNotNull(session.startedAt) { "An IN_PROGRESS Session must have startedAt" }
         val now = clock.now()
-        val shiftedStartedAt = now - elapsedTimerDuration(startedAt, pausedAt)
+        val shiftedStartedAt = if (pausedAt < startedAt) startedAt else startedAt + (now - pausedAt)
         val updated =
             session.copy(
                 startedAt = shiftedStartedAt,
