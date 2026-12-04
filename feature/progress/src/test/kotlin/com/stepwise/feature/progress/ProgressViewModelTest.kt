@@ -1,18 +1,30 @@
 package com.stepwise.feature.progress
 
+import androidx.lifecycle.viewModelScope
 import com.stepwise.core.calculation.PeriodKind
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
+import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
+import com.stepwise.core.model.GoalActivityLink
+import com.stepwise.core.model.GoalActivityLinkId
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.ProgressSourceKind
+import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
@@ -25,6 +37,7 @@ import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetActivityStatsUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
@@ -33,10 +46,12 @@ import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetLifeBalanceUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -129,6 +144,8 @@ class ProgressViewModelTest {
     private val lifeAreaRepository = FakeLifeAreaRepository()
     private val metricRepository = FakeMetricRepository()
     private val clock = FakeClock(NOW)
+    private val domainEventBus = DomainEventBusImpl()
+    private var createdViewModel: ProgressViewModel? = null
 
     @BeforeEach
     fun setUp() {
@@ -137,6 +154,7 @@ class ProgressViewModelTest {
 
     @AfterEach
     fun tearDown() {
+        createdViewModel?.viewModelScope?.cancel()
         Dispatchers.resetMain()
     }
 
@@ -167,7 +185,8 @@ class ProgressViewModelTest {
                     metricRepository,
                 ),
             clock = clock,
-        )
+            domainEventBus = domainEventBus,
+        ).also { createdViewModel = it }
     }
 
     @Test
@@ -227,6 +246,58 @@ class ProgressViewModelTest {
             check(state is ProgressUiState.Content)
             assertEquals(PeriodKind.MONTH, state.period)
             assertEquals(0.0, state.goals.single().percent)
+        }
+
+    @Test
+    fun `deleting a linked session refreshes open Goals progress in the selected period`() =
+        runTest {
+            val goal = goal("goal-1", "Run").copy(progressMode = GoalProgressMode.METRIC, targetValue = 100.0)
+            goalRepository.seed(goal)
+            val metricId = MetricId("duration_minutes")
+            goalActivityLinkRepository.seed(
+                GoalActivityLink(
+                    id = GoalActivityLinkId("link-1"),
+                    sourceType = ProgressSourceKind.ACTIVITY,
+                    sourceId = "activity-1",
+                    goalId = goal.id,
+                    metricId = metricId,
+                    sync = SYNC,
+                ),
+            )
+            val sessionId = SessionId("session-1")
+            val session =
+                Session(
+                    id = sessionId,
+                    userId = OWNER,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = "activity-1",
+                    date = LocalDate(2026, 11, 20),
+                    status = ExecutionStatus.DONE,
+                    clientEventId = "event-1",
+                    notes = null,
+                    sync = SYNC,
+                )
+            val metric =
+                SessionMetricValue(
+                    id = SessionIdentity.deterministicMetricValueId(sessionId, metricId),
+                    sessionId = sessionId,
+                    metricId = metricId,
+                    plannedValue = null,
+                    actualValue = 60.0,
+                    sync = SYNC,
+                )
+            sessionRepository.upsertSessionWithMetricValues(session, listOf(metric))
+            val viewModel = viewModel()
+            viewModel.onPeriodChanged(PeriodKind.MONTH)
+            val before = viewModel.state.value as ProgressUiState.Content
+            assertEquals(60.0, before.goals.single().percent)
+
+            DeleteSessionUseCase(sessionRepository, clock, domainEventBus).execute(OWNER, sessionId)
+            testScheduler.runCurrent()
+
+            val after = viewModel.state.value as ProgressUiState.Content
+            assertEquals(0.0, after.goals.single().percent)
+            assertEquals(PeriodKind.MONTH, after.period)
         }
 
     @Test
