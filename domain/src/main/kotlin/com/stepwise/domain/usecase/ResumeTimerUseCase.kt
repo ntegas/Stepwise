@@ -9,6 +9,7 @@ import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.elapsedTimerDuration
 import com.stepwise.domain.repository.SessionRepository
 
 /**
@@ -49,12 +50,13 @@ class ResumeTimerUseCase(
     private suspend fun resume(session: Session): AppResult<Session> {
         val pausedAt = session.pausedAt ?: return AppResult.Success(session)
         val startedAt = requireNotNull(session.startedAt) { "An IN_PROGRESS Session must have startedAt" }
-        val shiftedStartedAt = startedAt + (clock.now() - pausedAt)
+        val now = clock.now()
+        val shiftedStartedAt = now - elapsedTimerDuration(startedAt, pausedAt)
         val updated =
             session.copy(
                 startedAt = shiftedStartedAt,
                 pausedAt = null,
-                sync = session.sync.copy(updatedAt = clock.now()),
+                sync = session.sync.copy(updatedAt = now),
             )
         return sessionRepository
             .upsertSessionWithMetricValues(updated, metricValues = emptyList())

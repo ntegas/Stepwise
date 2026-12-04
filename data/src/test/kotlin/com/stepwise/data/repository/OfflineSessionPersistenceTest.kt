@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,6 +75,30 @@ class OfflineSessionPersistenceTest {
                 assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(edited, emptyList()))
                 assertEquals(setOf(edited, independent), repository.observeAll(session.userId).first().toSet())
                 assertEquals(2, database.outboxDao().count())
+            }
+        }
+
+    @Test
+    fun `failure during queue write rolls back the edit and permits retry after reopen`() =
+        runTest {
+            val edited = session.copy(notes = "Updated offline")
+            withDatabase { database ->
+                val repository = SessionRepositoryImpl(database, FakeClock(now))
+                assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(session, emptyList()))
+                val queuedBeforeEdit = database.outboxDao().getAll()
+                database.openHelper.writableDatabase.execSQL(
+                    "CREATE TEMP TRIGGER fail_queue BEFORE INSERT ON outbox " +
+                        "BEGIN SELECT RAISE(ABORT, 'simulated queue write failure'); END",
+                )
+                assertTrue(repository.upsertSessionWithMetricValues(edited, emptyList()) is AppResult.Failure)
+                assertEquals(queuedBeforeEdit, database.outboxDao().getAll())
+            }
+            withDatabase { database ->
+                val repository = SessionRepositoryImpl(database, FakeClock(now))
+                assertEquals(AppResult.Success(session), repository.getById(session.id))
+                assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(edited, emptyList()))
+                assertEquals(listOf(edited), repository.observeAll(session.userId).first())
+                assertEquals(1, database.outboxDao().count())
             }
         }
 

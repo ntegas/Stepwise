@@ -63,6 +63,16 @@ class ResumeTimerUseCaseTest {
         }
 
     @Test
+    fun `resuming after a pause timestamp before start begins at zero elapsed`() =
+        runTest {
+            val beforeStart = Instant.fromEpochMilliseconds(0)
+            sessionRepository.upsertSessionWithMetricValues(pausedSession().copy(pausedAt = beforeStart), emptyList())
+            val resumed = (useCase.execute(USER, SESSION_ID) as AppResult.Success).value
+            assertEquals(NOW, resumed.startedAt)
+            assertNull(resumed.pausedAt)
+        }
+
+    @Test
     fun `resuming a Timer that is not paused is a no-op`() =
         runTest {
             sessionRepository.upsertSessionWithMetricValues(pausedSession().copy(pausedAt = null), emptyList())

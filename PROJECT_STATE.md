@@ -1878,3 +1878,5 @@ The owner deferred server setup and synchronization for phone testing. The dev v
 ## DEV-031 offline checks in progress
 
 Stepwise Local starts its navigation graph at Today and leaves restored navigation to Android. File-backed Room regression cases exercise a repeated completion, an independent completion of the same activity, an offline edit, and a tombstone across database reopen. These cases cover durable local state. Abrupt process termination and physical-device navigation still require separate verification. Server synchronization remains deferred.
+
+DEV-031 now covers a failed offline edit during outbox insertion, followed by database reopen and retry. Timer display, resume and save use the same zero lower bound when a wall-clock correction puts the end before the start. Actual elapsed time lost to a wall-clock adjustment cannot be reconstructed from the two timestamps. Remote convergence remains deferred.

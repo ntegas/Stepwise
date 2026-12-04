@@ -22,5 +22,11 @@ data class ActiveTimer(
 ) {
     val isPaused: Boolean get() = pausedAt != null
 
-    fun elapsedAt(now: Instant): Duration = (pausedAt ?: now) - startedAt
+    fun elapsedAt(now: Instant): Duration = elapsedTimerDuration(startedAt, pausedAt ?: now)
 }
+
+/** A wall-clock correction can put the end instant before the recorded start. */
+fun elapsedTimerDuration(
+    startedAt: Instant,
+    endedAt: Instant,
+): Duration = (endedAt - startedAt).coerceAtLeast(Duration.ZERO)

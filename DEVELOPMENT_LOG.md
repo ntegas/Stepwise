@@ -897,3 +897,7 @@ Supersedes this PR's initial plan to require Supabase variables before distribut
 ## DEV-031 offline restart and retry checks
 
 The dev graph previously opened Sign In before reacting to the local profile and reset the navigation stack on initial collection. Changed the dev start destination to Today and confined auth redirects to cloud variants. Added repository tests with two connections opened sequentially against the same Room file, including replay with an unchanged clock. See the commit CI for executed results.
+
+## DEV-031 failed edits and clock rollback
+
+Inspection found that formatting already displayed zero for a negative interval while Stop could record a negative duration. Centralized the elapsed-time calculation used by display, resume and save. Added stop/resume regression tests and an on-disk Room test that aborts the outbox insert after the session edit, checks rollback, reopens the database, and retries. The simulated SQLite failure exercises transaction rollback rather than OS process termination.
