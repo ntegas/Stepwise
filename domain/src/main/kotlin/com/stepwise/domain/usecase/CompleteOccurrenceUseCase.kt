@@ -128,7 +128,8 @@ class CompleteOccurrenceUseCase(
         if (target !is CompletionTarget.Recurring) {
             return AppResult.Success(Unit)
         }
-        return RecurrenceRuleAccess.verifyOwnedRule(recurrenceRuleRepository, userId, target.recurrenceRuleId)
+        return RecurrenceRuleAccess
+            .verifyOwnedRule(recurrenceRuleRepository, userId, target.recurrenceRuleId)
             .andThen { rule ->
                 if (rule.ownerType != target.sourceType || rule.ownerId != target.sourceId) {
                     AppResult.Failure(
