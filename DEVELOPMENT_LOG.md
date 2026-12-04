@@ -950,3 +950,7 @@ Proceeding into DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous 
 ## 2026-12-04 — Owner-approved Routine concept extension
 
 Owner approved the morning-routine example and universal grouping proposal. Updated product canon §78, roadmap FB-R01, state, data-model design gate, architecture acceptance mapping and supporting scope/analysis. Reuse candidates found in baseline source inventory; no new execution engine, schema or runtime code introduced. Physical model and migration require preflight; no tests executed. Documentation handoff via PR #3.
+
+
+## 2026-12-04 — Programme owner handoff
+Recorded canon §79, architecture test mapping, model design gate, roadmap, state, Claude instructions and supporting scope/analysis. Existing timer/session/history/widget candidates confirmed by tree. Calendar new boundary; unresolved semantics documented. No runtime edits or tests. PR #3.
