@@ -5,9 +5,13 @@ apk=$1
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-35;google_apis;x86_64'
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/stepwise-avds"
+mkdir -p "$ANDROID_AVD_HOME"
 
 "$tools/sdkmanager" "emulator" "$image"
-printf 'no\n' | "$tools/avdmanager" create avd --name stepwise-smoke --package "$image"
+printf 'no\n' | "$tools/avdmanager" create avd --name stepwise-smoke --package "$image" \
+  --path "$ANDROID_AVD_HOME/stepwise-smoke.avd"
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx stepwise-smoke
 sudo chown "$(id -u)" /dev/kvm
 "$ANDROID_HOME/emulator/emulator" -avd stepwise-smoke -no-window -no-audio -no-snapshot -no-boot-anim \
   -gpu swiftshader > "$RUNNER_TEMP/stepwise-emulator.log" 2>&1 &
