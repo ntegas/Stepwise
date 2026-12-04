@@ -893,3 +893,7 @@ A tester reached the sign-in form and reported an error. CI previously accepted 
 ## Offline-first phone testing decision
 
 Supersedes this PR's initial plan to require Supabase variables before distributing the APK. The dev build now uses a local owner without constructing Supabase Auth. Account and cloud sync controls are hidden for that variant. CI checks the packaged application ID and Internet permission before distributing the APK.
+
+## DEV-031 offline restart and retry checks
+
+The dev graph previously opened Sign In before reacting to the local profile and reset the navigation stack on initial collection. Changed the dev start destination to Today and confined auth redirects to cloud variants. Added repository tests with two connections opened sequentially against the same Room file, including replay with an unchanged clock. See the commit CI for executed results.

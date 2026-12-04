@@ -1874,3 +1874,7 @@ PR #1 configures the dev APK from the test backend's public Actions variables. P
 ## Offline phone build
 
 The owner deferred server setup and synchronization for phone testing. The dev variant opens a device-local profile using the normal Room-backed flows. It has a separate application ID and excludes Internet permission. Staging and production retain the cloud authentication binding. Device data transfer to a future cloud account requires a separate decision.
+
+## DEV-031 offline checks in progress
+
+Stepwise Local starts its navigation graph at Today and leaves restored navigation to Android. File-backed Room regression cases exercise a repeated completion, an independent completion of the same activity, an offline edit, and a tombstone across database reopen. These cases cover durable local state. Abrupt process termination and physical-device navigation still require separate verification. Server synchronization remains deferred.
