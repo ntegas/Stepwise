@@ -76,7 +76,11 @@ jobs:
         with:
           name: stepwise-dev-debug-apk
           path: app/build/outputs/apk/dev/debug/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
+
+      - name: Explain missing test APK
+        if: success() && (vars.STEPWISE_DEV_SUPABASE_URL == '' || vars.STEPWISE_DEV_SUPABASE_ANON_KEY == '')
+        run: echo "Test APK withheld. Set both STEPWISE_DEV_SUPABASE_URL and STEPWISE_DEV_SUPABASE_ANON_KEY in Actions variables and rerun CI." >> "$GITHUB_STEP_SUMMARY"
 
   dependency-review:
     name: Dependency review
