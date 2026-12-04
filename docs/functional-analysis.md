@@ -102,3 +102,8 @@ Loop: `MY VISION → LIFE AREAS → GOALS → PLAN → TODAY → DO → TRACK �
 ## Change discipline (§77)
 
 Binding on all future implementation work — restated in full in `/PRODUCT_CANON.md`. In short: no feature from the concept is cut or reinterpreted without first explaining the problem, naming affected entities/consumers, proposing options, and getting the user's choice.
+
+
+## Routine functional addition (§78)
+
+One daily group contains independently scheduled actions; show only due actions, allow individual or bulk completion, derive group status and preserve child history without double-counting. See PRODUCT_CANON.md §78 and ARCHITECTURE.md Routine extension for binding requirements and acceptance criteria.

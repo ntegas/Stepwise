@@ -2025,3 +2025,8 @@ Recovered complete recursive Git tree at baseline 6214d25 (1024 entries, not tru
 - FB-02-01 HIGH (§11): GoalProgressCalculator.targetValueProgress returns current/target*100. For descending goal 92→85 kg, 92 yields 108.24%, 88 yields 103.53%, 85 yields 100%; progress moves backwards numerically as goal approaches. Existing test explicitly asserts 63/70=90%, so this is a semantic conflict, not a failing test. Do not silently change approved calculation or weaken test. Recommend baseline-to-target directional progress, with baseline source and overshoot policy decided explicitly. Consumers to trace: Goal detail/list, Progress, Life Balance, pace/forecast, SQL calculation views, widget if displaying goal progress. No runtime edits yet.
 
 FB-01 remains incomplete; FB-02 finding requires product semantics resolution but independent work may continue. No Android tests run. No new dependencies or runtime changes.
+
+
+## FB-R01 — Routine requirement approved (2026-12-04)
+
+Owner approved expandable daily routines with independently scheduled child actions and the proposed completion rules. Product canon §78 and roadmap FB-R01 are authoritative. Status: requirements recorded; implementation not started. Existing RecurrenceRule, ResolveOccurrencesUseCase, CompleteOccurrenceUseCase, EditSessionUseCase, DeleteSessionUseCase and SessionIdentity are reuse candidates (confirmed in baseline Git tree); no dedicated Routine source found in that inventory. Architecture/schema choice remains pending implementation preflight; no migration or runtime change made. Claude should integrate this PR before implementing FB-R01. NOT READY for beta sign-off.

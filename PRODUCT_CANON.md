@@ -439,6 +439,11 @@ Calendar: «Boxing 19:00.» Stepwise: «Boxing 19:00 → Actual Session → Goal
 
 Главный критерий: Stepwise может быть сложным внутри, но для пользователя должен оставаться простым, быстрым и логичным каждый день.
 
+
+### 78. ROUTINES / СОСТАВНЫЕ РИТУАЛЫ (approved 2026-12-04)
+
+Routine — один раскрываемый пункт Today/Plan, объединяющий упорядоченные действия с независимым расписанием. Пример: утренний ритуал в 07:00, зубы ежедневно, очищение через день, бритьё каждые три дня. Сегодня видны только запланированные действия; завтра состав меняется автоматически. Настройка заранее, отдельные галочки и общая галочка для всех сегодняшних действий. Все выполнены — Done; часть — Partial; ни одного к концу дня — Missed. Незапланированные действия не входят в знаменатель. Пустой день не считается пропуском. История каждого действия сохраняется. Общая галочка не создаёт дубликаты уже выполненных действий. Ритуал универсален: уход, работа, дом, обучение, тренировки. Принципы §§24,33,59–62,68,77 сохраняются. Родительская сводка не является дополнительным фактом выполнения и не удваивает время, метрики или прогресс целей. Редактирование и удаление пересчитывают сводку. Технический контракт и критерии приёмки: ARCHITECTURE.md, Routine extension; порядок: ROADMAP.md.
+
 ## Product/engineering decisions made so far (outside the concept text)
 
 - **Primary client: native Android — Kotlin + Jetpack Compose — released on Google Play; iOS built later, path TBD (likely Kotlin Multiplatform sharing the domain/data layer — kept deliberately open, see `/ARCHITECTURE.md` §27 dependency rules).** This supersedes the earlier React Native/Expo decision (`/docs/android-stack.md`, `/docs/android-architecture.md` — kept for history only). The full technical architecture is `/ARCHITECTURE.md`. The Next.js web app from Phase 0 stays in the repo but is parked, not the active development focus.

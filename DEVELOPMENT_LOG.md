@@ -945,3 +945,8 @@ A research fork did the actual audit before any code was written, specifically t
 **One recommendation deliberately left unbuilt, not abandoned.** Adaptive UI (window size classes) has zero existing infrastructure — a from-scratch build the roadmap line itself anticipates, not a gap introduced here. A quick check of the current `material3-adaptive` library found its main entry point mid-migration (a V1→V2 API transition as of late 2025/2026) — adding an unfamiliar dependency and API surface this sandbox cannot compile-verify, for a feature with no existing defect driving it, was judged a worse trade than naming the exact next step in `DESIGN_SYSTEM.md` and leaving it there. This is the same calculus DEV-018/DEV-030 already applied to "would this fix swap one undisclosed gap for another, just hidden behind a passing build" — a guessed API call that happens to compile but behaves wrong is worse than an honest "not done yet."
 
 Proceeding into DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode, once CI confirms this merge green.
+
+
+## 2026-12-04 — Owner-approved Routine concept extension
+
+Owner approved the morning-routine example and universal grouping proposal. Updated product canon §78, roadmap FB-R01, state, data-model design gate, architecture acceptance mapping and supporting scope/analysis. Reuse candidates found in baseline source inventory; no new execution engine, schema or runtime code introduced. Physical model and migration require preflight; no tests executed. Documentation handoff via PR #3.

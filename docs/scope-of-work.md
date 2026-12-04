@@ -122,3 +122,8 @@ Networking/CRM полностью исключены: ни контактов, �
 ## Как проверять этот документ
 
 Пройдись по разделам 1–16 и отметь, что упущено или нужно поменять. Раздел 17 (порядок) — только последовательность написания кода, обсуждается отдельно от того, что войдёт в приложение.
+
+
+## Routine scope addition (§78)
+
+Functional Beta includes routine creation/editing, ordered child actions with independent recurrence, expandable Today/Plan group, individual and bulk completion, derived status, history and regression checks. Implementation sequence and gate: ROADMAP.md FB-R01; acceptance tests: ARCHITECTURE.md Routine extension. Existing full product scope remains unchanged.

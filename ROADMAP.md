@@ -70,6 +70,11 @@ Work sequence:
 
 Acceptance gate: the canonical daily loop works offline, survives restart, records one execution fact per action, and updates all linked progress without manual duplication. A green build alone is insufficient. Track evidence and unresolved gaps in PROJECT_STATE.md. No production security certification is implied.
 
+
+### FB-R01 — Routines (owner-approved Functional Beta scope)
+
+After FB-01 inventory, design composition against existing executable types and recurrence; implement as part of FB-05 before FB-06. Trace §§78,24,33,59–62. First reconcile ownership, grouping, historical membership and bulk-command atomicity with DATA_MODEL.md and ARCHITECTURE.md; then domain/persistence/migrations, Today/Plan expandable row and editor, analytics/history/widget regression, local APK. No second recurrence or execution engine. All Routine acceptance tests in ARCHITECTURE.md must pass before beta sign-off. Do not mark complete on documentation alone.
+
 ## Development Roadmap
 
 ### DEV-000 — Repository & Architecture Preflight
