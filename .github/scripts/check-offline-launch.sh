@@ -80,7 +80,8 @@ tap_label() {
   adb shell input tap "$x" "$y"
 }
 
-adb shell wm density 240
+adb shell wm size 1080x2200
+adb shell wm density 280
 adb shell settings put secure show_ime_with_hard_keyboard 1
 launch_app
 wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
@@ -88,10 +89,13 @@ tap_label Add
 tap_label Task
 tap_label 'Task title'
 adb shell input text 'Offline%stest%stask'
+adb shell input keyevent KEYCODE_BACK
 tap_label 'Date (YYYY-MM-DD)'
 today=$(adb shell date +%F | tr -d '\r')
 adb shell input text "$today"
 adb shell input keyevent KEYCODE_BACK
+wait_for_label "$today" > /dev/null
+wait_for_label 'Offline test task' > /dev/null
 tap_label Save
 
 wait_for_label 'Offline test task' > /dev/null
