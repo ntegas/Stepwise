@@ -953,3 +953,7 @@ The remote default branch at 6214d25 already contained the Codex changes and Cla
 ## DEV-034 and DEV-035 verification
 
 Android transport hardening now uses an explicit Network Security Configuration. The packaged manifests are parsed for the policy, backup and export-provider constraints. DEV-035 adds a regression for a goal changing from 80 to 60 to 20 after one session is corrected and deleted. The previous green CI run produced no Room schema artifact, despite the upload step being scheduled, so CI regenerates missing schema output and requires the artifact.
+
+## DEV-035 migration and DEV-036 packaging
+
+Compared the source schema at the original 7 to 8 migration. Settings was the only schema addition. The regression fixture reconstructs version seven and verifies data retention through the actual Room migration. The production bundle is built and its DEX read in CI, while the corresponding release APK is checked for its debuggable flag. Release signing and store submission remain owner-controlled.

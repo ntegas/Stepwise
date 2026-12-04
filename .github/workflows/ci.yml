@@ -47,7 +47,7 @@ jobs:
       # wired into the `check` lifecycle task (build.gradle.kts), so one command
       # is the single source of truth for "does this pass," locally and in CI.
       - name: Build
-        run: ./gradlew build
+        run: ./gradlew build :app:bundleProdRelease
 
       # Gradle can restore compiled KSP output without restoring Room's schema side effect.
       - name: Generate Room schema when missing
@@ -115,6 +115,19 @@ jobs:
               assert providers[0].get(namespace + "exported") == "false", flavor
               assert providers[0].get(namespace + "grantUriPermissions") == "true", flavor
           PY
+
+      - name: Verify production bundle is non-debuggable and excludes local auth
+        run: |
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          apk=(app/build/outputs/apk/prod/release/*.apk)
+          bundle=(app/build/outputs/bundle/prodRelease/*.aab)
+          test -s "${bundle[0]}"
+          test "$("$analyzer" manifest debuggable "${apk[0]}")" = false
+          unzip -p "${bundle[0]}" 'base/dex/classes*.dex' > "$RUNNER_TEMP/stepwise-prod-bundle.dex"
+          grep -aqF 'Lcom/stepwise/app/di/NetworkModule;' "$RUNNER_TEMP/stepwise-prod-bundle.dex"
+          if grep -aqF 'Lcom/stepwise/app/LocalProfileRepository;' "$RUNNER_TEMP/stepwise-prod-bundle.dex"; then
+            exit 1
+          fi
 
       - name: Upload offline test APK
         if: success()
