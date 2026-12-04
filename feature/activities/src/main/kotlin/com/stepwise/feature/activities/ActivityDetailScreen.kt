@@ -54,19 +54,7 @@ fun ActivityDetailRoute(
     }
 
     Scaffold(
-        topBar = {
-            StepwiseTopBar(
-                title =
-                    (state as? ActivityDetailUiState.Content)?.activity?.title
-                        ?: stringResource(R.string.activities_title),
-                navigationAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.activity_form_back_content_description),
-                        onClick = onBack,
-                    ),
-            )
-        },
+        topBar = { ActivityDetailTopBar(state = state, onBack = onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         ActivityDetailContent(
@@ -102,6 +90,26 @@ fun ActivityDetailRoute(
             onConfirmSaveTimerWarning = viewModel::onConfirmSaveTimerWarning,
         )
     }
+}
+
+// Split out of ActivityDetailRoute (DEV-033 detekt LongMethod - StepwiseTopBarAction's bundled
+// icon/description/onClick took 3 more lines than the three flat parameters it replaced).
+@Composable
+private fun ActivityDetailTopBar(
+    state: ActivityDetailUiState,
+    onBack: () -> Unit,
+) {
+    StepwiseTopBar(
+        title =
+            (state as? ActivityDetailUiState.Content)?.activity?.title
+                ?: stringResource(R.string.activities_title),
+        navigationAction =
+            StepwiseTopBarAction(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.activity_form_back_content_description),
+                onClick = onBack,
+            ),
+    )
 }
 
 @Suppress("LongParameterList") // One callback per lifecycle action/dialog field - this screen's genuine surface.
