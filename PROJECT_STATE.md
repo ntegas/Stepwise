@@ -1994,3 +1994,21 @@ A research fork audited every mechanically-checkable property across the whole a
 **CI-confirmed green after 2 iterations** (run [47326229494](https://github.com/ntegas/Stepwise/actions/runs/47326229494), commit `0e437de`) — iteration 1 (commit `d8566fa`) hit two genuine detekt findings: `TopBar.kt`'s `MatchingDeclarationName` (the file held two top-level declarations — the new `StepwiseTopBarAction` data class and the `StepwiseTopBar` composable — and detekt matches the file name against the single top-level *class*, not the function, so the data class moved to its own file), and `ActivityDetailScreen.kt`'s `LongMethod` (`StepwiseTopBarAction`'s bundled construction added 3 lines over the three flat parameters it replaced, pushing `ActivityDetailRoute` from a pre-existing 58-line margin to 61 against a 60-line limit — fixed with the same extract-a-helper-composable pattern this project has used for this exact rule since DEV-021).
 
 Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode.
+
+
+## FB-01 — Functional Beta audit started (2026-12-04)
+
+Owner-approved sequencing in ROADMAP.md (PR #3): local functional beta before DEV-034. Baseline 6214d25. Preliminary evidence inventory, not a completed source audit:
+
+| Canon | Evidence | Status / acceptance check |
+|---|---|---|
+| §§4,9,35,40,70 | settings.gradle.kts includes today/goals/plan/progress modules | Module presence confirmed; verify actual navigation and daily flow on APK |
+| §§5–8,63 | vision module; DEV-021/022 historical findings | Reported implemented; verify independent Attention/Execution/Goal Progress/Trend |
+| §§20–34,60–62 | DEV-009/031 records CompleteOccurrence/EditSession/DeleteSession and local Room regression | Reported tested; verify one action, multi-goal/metric, partial, edit/delete, recurrence and restart |
+| §§40–49 | DEV-019/020/032 records calculation engine and analytics | Reported implemented; independently trace formula inputs and compare across screens |
+| §§16–18,36–39,56 | tasks-inbox/search/quickadd modules present | Verify actual forms, search, overdue and natural-language scope |
+| §58 | DEV-030 findings | Partial: language/units/currency write-only; verify settings persistence and effect |
+| §59 | DEV-031 findings | Local beta only; remote pull/merge deferred by owner |
+| §§51–55,57,70 | No direct implementation evidence collected in this pass | Unknown; do not infer missing or complete |
+
+Connector code search returned no matches even for documented symbols; attempted navigation file path returned 404. Full checkout/tree and executable Android test environment not established. No runtime tests executed. Next: obtain actual source inventory, trace routes/use cases/tests against all canon sections, then prioritize verified gaps. No code, schema, security controls or product semantics changed; all runtime consumers unaffected. NOT READY (FB-01 incomplete). Existing CI status is historical, not a new verification.
