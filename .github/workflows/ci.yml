@@ -52,10 +52,14 @@ jobs:
       # Gradle can restore compiled KSP output without restoring Room's schema side effect.
       - name: Generate Room schema when missing
         run: |
-          schema_dir=core/database/schemas/com.stepwise.core.database.StepwiseDatabase
-          if ! compgen -G "$schema_dir/*.json" > /dev/null; then
+          database=core/database/src/main/kotlin/com/stepwise/core/database/StepwiseDatabase.kt
+          version=$(sed -nE 's/^ +version = ([0-9]+),$/\1/p' "$database")
+          test -n "$version"
+          schema="core/database/schemas/com.stepwise.core.database.StepwiseDatabase/$version.json"
+          if [[ ! -s "$schema" ]]; then
             ./gradlew :core:database:kspDebugKotlin --rerun
           fi
+          test -s "$schema"
 
       - name: Upload Room schema exports
         uses: actions/upload-artifact@v4

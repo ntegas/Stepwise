@@ -957,3 +957,7 @@ Android transport hardening now uses an explicit Network Security Configuration.
 ## DEV-035 migration and DEV-036 packaging
 
 Compared the source schema at the original 7 to 8 migration. Settings was the only schema addition. The regression fixture reconstructs version seven and verifies data retention through the actual Room migration. The production bundle is built and its DEX read in CI, while the corresponding release APK is checked for its debuggable flag. Release signing and store submission remain owner-controlled.
+
+## DEV-037 readiness review started
+
+Compared signing certificate fingerprints from four distributed Stepwise Local APKs. All four differed. Android therefore cannot install one over another under the same package name. Release and update readiness remain open. Preserved Room schema version eight byte for byte from the successful run 47358994739 artifact after verifying the archive checksum.

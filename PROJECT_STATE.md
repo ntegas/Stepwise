@@ -2004,3 +2004,9 @@ Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous au
 DEV-034 transport policy now explicitly denies cleartext connections in Android's Network Security Configuration. CI checks the packaged security-policy reference, backup setting and FileProvider export/grant flags. DEV-035 adds a goal-progress regression through the real edit and delete use cases and makes missing Room schema artifacts fail visibly. Cloud end-to-end testing and independent S3 acceptance remain open.
 
 DEV-035 migration coverage now includes a reconstructed version-seven fixture. The test removes the sole version-eight addition from the current schema, reopens through the production migration list and verifies existing sessions and pending writes. Opening an actual database from an older installed APK remains a device check. DEV-036 CI builds the unsigned prod bundle and verifies its separation from local authentication.
+
+## DEV-037 release readiness — open
+
+- BLOCKER — Installation over earlier Stepwise Local APKs is unresolved. Four delivered debug APKs have distinct signing certificates. Existing installs need a data-preserving transition plan, and future updates need one separately managed local-test signer.
+- BLOCKER — A public release still needs a confirmed production identity and environment, protected signing, a real privacy policy URL and the applicable account-deletion URL. Server synchronization remains deferred by product decision.
+- HIGH — Physical-device acceptance and independent S3 verification are outstanding. The migration test uses a reconstructed version-seven fixture. The authentic version-eight schema is now recorded for future migration tests.
