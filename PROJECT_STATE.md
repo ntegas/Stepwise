@@ -2030,3 +2030,7 @@ FB-01 remains incomplete; FB-02 finding requires product semantics resolution bu
 ## FB-R01 — Routine requirement approved (2026-12-04)
 
 Owner approved expandable daily routines with independently scheduled child actions and the proposed completion rules. Product canon §78 and roadmap FB-R01 are authoritative. Status: requirements recorded; implementation not started. Existing RecurrenceRule, ResolveOccurrencesUseCase, CompleteOccurrenceUseCase, EditSessionUseCase, DeleteSessionUseCase and SessionIdentity are reuse candidates (confirmed in baseline Git tree); no dedicated Routine source found in that inventory. Architecture/schema choice remains pending implementation preflight; no migration or runtime change made. Claude should integrate this PR before implementing FB-R01. NOT READY for beta sign-off.
+
+
+## FB-P01–FB-P04 — owner direction 2026-12-04
+Canon §79 records programme, flexible/on-demand activities, outcomes, drill-down, adaptive reschedule, calendar, widget and lifetime map. Implementation not started. Open gates: parent-only Partial, duration attribution, shift/reporting semantics, import formats, calendar provider/conflicts/deletion/permissions, navigation. No runtime/schema changes or tests. NOT READY for beta sign-off. Claude to reconcile PR #3 before overlapping work.
