@@ -96,11 +96,12 @@ class CompleteOccurrenceUseCaseTest {
     private fun seedRule(
         ruleId: RecurrenceRuleId,
         owner: UserId = USER,
+        ownerType: ExecutableKind = ExecutableKind.TASK,
     ): RecurrenceRule =
         RecurrenceRule(
             id = ruleId,
             userId = owner,
-            ownerType = ExecutableKind.TASK,
+            ownerType = ownerType,
             ownerId = "task-1",
             pattern = RecurrencePattern.Daily,
             time = null,
@@ -603,6 +604,22 @@ class CompleteOccurrenceUseCaseTest {
             val ruleId = RecurrenceRuleId("rule-1")
             seedRule(ruleId)
             val target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-2", DATE, ruleId)
+
+            val result = useCase.execute(CompleteOccurrenceCommand(USER, target, ExecutionStatus.DONE))
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Validation)
+            assertEquals(0, sessionRepository.sessionCount)
+            assertEquals(null, occurrenceRepository.get(OccurrenceIdentity.deterministicId(ruleId, DATE)))
+        }
+
+    @Test
+    fun `a recurring completion rejects a different source kind even when the IDs match`() =
+        runTest {
+            seedTask()
+            val ruleId = RecurrenceRuleId("activity-rule")
+            seedRule(ruleId, ownerType = ExecutableKind.ACTIVITY)
+            val target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-1", DATE, ruleId)
 
             val result = useCase.execute(CompleteOccurrenceCommand(USER, target, ExecutionStatus.DONE))
 
