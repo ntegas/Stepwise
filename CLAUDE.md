@@ -26,3 +26,7 @@ This file is auto-loaded at the start of every Claude Code session opened agains
 ## The one rule that overrides convenience
 
 Per `/ANTI_ERROR_STANDARD.md` and `/PRODUCT_CANON.md`'s concept-change process: if implementing something requires changing an already-decided piece of product concept or architecture, **do not change it silently**. Show the conflict, the affected consumers, the options, and wait for a decision.
+
+
+## Functional Beta owner handoff
+Read PRODUCT_CANON.md §§78–79, ARCHITECTURE.md Routine/Programme extensions, ROADMAP.md FB-R01 and FB-P01–FB-P04 and PROJECT_STATE.md before related work. Plan once, follow daily. No mandatory detailed daily logging. Reuse execution, timer, recurrence and widget; separate adherence, effort and goal progress. No deferred gamification. Resolve design gates per ANTI_ERROR_STANDARD.md; integrate reviewed PR #3 before overlapping implementation.
