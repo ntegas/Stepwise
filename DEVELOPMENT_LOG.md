@@ -958,3 +958,7 @@ Recorded canon §79, architecture test mapping, model design gate, roadmap, stat
 
 ## 2026-12-04 — Functional Beta coding plan
 Added FB-W00–14 dependency-ordered work packages and per-package verification contract; mapped existing R/P criteria without duplicating test strategies. Synced Claude instructions, detailed playbook and state. No runtime or schema edits. Calendar is a separate integration gate; existing security and anti-error rules retained. No tests run.
+
+## FB-W01 — Android daily-loop evidence
+
+Reused the tested emulator setup from PR #2 on the Functional Beta branch. Added a packaged-APK check that creates a task for today, marks it complete and checks the task and its progress after restart. Device coverage is Android API 35 on an emulator. This work does not close the product inventory or the phone acceptance gate.

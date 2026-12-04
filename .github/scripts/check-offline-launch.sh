@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+apk=$1
+tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+image='system-images;android-35;google_apis;x86_64'
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/stepwise-avds"
+mkdir -p "$ANDROID_AVD_HOME"
+
+"$tools/sdkmanager" "emulator" "$image"
+printf 'no\n' | "$tools/avdmanager" create avd --name stepwise-smoke --package "$image" \
+  --path "$ANDROID_AVD_HOME/stepwise-smoke.avd"
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx stepwise-smoke
+sudo chown "$(id -u)" /dev/kvm
+"$ANDROID_HOME/emulator/emulator" -avd stepwise-smoke -no-window -no-audio -no-snapshot -no-boot-anim \
+  -gpu swiftshader > "$RUNNER_TEMP/stepwise-emulator.log" 2>&1 &
+emulator_pid=$!
+trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+
+if ! timeout 180 bash -c '
+  adb wait-for-device
+  until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done
+'; then
+  tail -80 "$RUNNER_TEMP/stepwise-emulator.log"
+  exit 1
+fi
+
+adb shell wm dismiss-keyguard
+adb shell cmd connectivity airplane-mode enable
+adb shell svc wifi disable
+test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+adb install "$apk"
+
+package=com.stepwise.app.local
+window="$RUNNER_TEMP/stepwise-window.xml"
+
+launch_app() {
+  adb shell am force-stop "$package"
+  adb shell am start -W -n "$package/com.stepwise.app.MainActivity"
+}
+
+wait_for_label() {
+  local label=$1 point
+  for attempt in {1..10}; do
+    adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
+    adb pull /sdcard/stepwise-window.xml "$window" > /dev/null
+    if point=$(python3 - "$window" "$label" <<'PY'
+import re
+import sys
+from xml.etree import ElementTree
+
+for node in ElementTree.parse(sys.argv[1]).iter("node"):
+    if node.get("package") != "com.stepwise.app.local":
+        continue
+    if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
+        continue
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    if right > left and bottom > top:
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+else:
+    sys.exit(1)
+PY
+    ); then
+      printf '%s\n' "$point"
+      return
+    fi
+  done
+  echo "Timed out waiting for: $label" >&2
+  cat "$window" >&2 || true
+  adb logcat -d -b crash >&2
+  return 1
+}
+
+tap_label() {
+  local point x y
+  point=$(wait_for_label "$1")
+  read -r x y <<< "$point"
+  adb shell input tap "$x" "$y"
+}
+
+adb shell wm density 240
+adb shell settings put secure show_ime_with_hard_keyboard 1
+launch_app
+wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
+tap_label Add
+tap_label Task
+tap_label 'Task title'
+adb shell input text 'Offline%stest%stask'
+tap_label 'Date (YYYY-MM-DD)'
+today=$(adb shell date +%F | tr -d '\r')
+adb shell input text "$today"
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+
+wait_for_label 'Offline test task' > /dev/null
+tap_label 'Mark done'
+wait_for_label 'Progress: 1/1' > /dev/null
+launch_app
+wait_for_label 'Offline test task' > /dev/null
+wait_for_label 'Progress: 1/1' > /dev/null
+echo 'Stepwise created and completed a task offline, then restored it after restart'

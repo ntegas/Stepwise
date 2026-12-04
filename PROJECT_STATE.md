@@ -2046,3 +2046,7 @@ Baseline cb33061 CI run 47419053040 green. PR #3 open, base 6214d25. Eight Claud
 
 ### FB-W02 CI iteration 2
 Run 47419905694 failed ktlintMainSourceSetCheck at CompleteOccurrenceUseCase.kt:131:36 (Expected newline before '.'). Previous pre-push sweep missed first dot in multiline chain; existing §14/15 applies, no new rule needed. Commit 299d345 corrects wrapping only; validation and regression unchanged. Diff checked. Await CI, no independent review or device verification. NOT READY.
+
+## FB-W00/W01 — branch reconciliation and offline daily-loop check
+
+Reconciled the owner-approved Functional Beta in PR #3 against default branch 6214d25 and the parallel release checks in PR #2. The recurrence validation and its test passed on ce02b90 in CI run 47420930398. PR #2's Android startup harness is reused here for a new daily-loop test covering quick add, scheduling, completion and restart in airplane mode. This gate still needs a successful run. Design and synchronization remain deferred, with the approved Routine and Programme scope and W03 semantic decisions tracked in ROADMAP.md.
