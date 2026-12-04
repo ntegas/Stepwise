@@ -80,15 +80,16 @@ class ProgressViewModel
                         reload(current.category, current.period)
                     }
             }
-            reloadJob = viewModelScope.launch {
-                val userId = authRepository.observeUserId().first()
-                if (userId == null) {
-                    _state.value = ProgressUiState.SignedOut
-                    return@launch
+            reloadJob =
+                viewModelScope.launch {
+                    val userId = authRepository.observeUserId().first()
+                    if (userId == null) {
+                        _state.value = ProgressUiState.SignedOut
+                        return@launch
+                    }
+                    _state.value = ProgressUiState.Content()
+                    loadCategory(userId, PeriodKind.WEEK, ProgressCategory.GOALS)
                 }
-                _state.value = ProgressUiState.Content()
-                loadCategory(userId, PeriodKind.WEEK, ProgressCategory.GOALS)
-            }
         }
 
         fun onPeriodChanged(period: PeriodKind) {
