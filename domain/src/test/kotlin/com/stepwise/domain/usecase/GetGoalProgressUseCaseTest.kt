@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.minusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -19,8 +21,8 @@ import com.stepwise.core.model.MilestoneId
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SessionMetricValue
-import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -116,7 +118,7 @@ class GetGoalProgressUseCaseTest {
         date: LocalDate,
         status: ExecutionStatus = ExecutionStatus.DONE,
         vararg metricValues: Pair<MetricId, Double>,
-    ) {
+    ): SessionId {
         val sessionId = SessionId("session-${nextSessionSuffix++}")
         sessionRepository.upsertSessionWithMetricValues(
             Session(
@@ -130,9 +132,9 @@ class GetGoalProgressUseCaseTest {
                 notes = null,
                 sync = SYNC,
             ),
-            metricValues.mapIndexed { index, (metricId, actualValue) ->
+            metricValues.map { (metricId, actualValue) ->
                 SessionMetricValue(
-                    id = SessionMetricValueId("${sessionId.value}-metric-$index"),
+                    id = SessionIdentity.deterministicMetricValueId(sessionId, metricId),
                     sessionId = sessionId,
                     metricId = metricId,
                     plannedValue = null,
@@ -141,6 +143,34 @@ class GetGoalProgressUseCaseTest {
                 )
             },
         )
+        return sessionId
+    }
+
+    @Test
+    fun `editing and deleting one session recalculates goal progress without changing another session`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.METRIC))
+            seedLink()
+            val editedId = seedSessionWithMetric(DATE, actualValue = 60.0)
+            seedSessionWithMetric(DATE, actualValue = 20.0)
+            val clock = FakeClock(NOW)
+            val events = DomainEventBusImpl()
+            val edit = EditSessionUseCase(sessionRepository, clock, events)
+            val delete = DeleteSessionUseCase(sessionRepository, clock, events)
+            val period = PeriodRange.allTime(DATE)
+
+            assertEquals(80.0, goalValue(period))
+            val command =
+                EditSessionCommand(USER, editedId, metricValues = listOf(MetricEntry(DURATION_METRIC, null, 40.0)))
+            assertTrue(edit.execute(command) is AppResult.Success)
+            assertEquals(60.0, goalValue(period))
+            assertEquals(AppResult.Success(Unit), delete.execute(USER, editedId))
+            assertEquals(20.0, goalValue(period))
+        }
+
+    private suspend fun goalValue(period: PeriodRange): Double? {
+        val result = useCase.execute(USER, GOAL_ID, period)
+        return (result as AppResult.Success).value.currentValue
     }
 
     @Test

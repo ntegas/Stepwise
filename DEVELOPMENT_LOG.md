@@ -949,3 +949,7 @@ Proceeding into DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous 
 ## DEV-034 takeover and build separation
 
 The remote default branch at 6214d25 already contained the Codex changes and Claude's DEV-033 closeout. Started a new review branch from that commit. SW-034-01 follows the repository rule that local test authentication belongs in variant-specific sources. The DEV-033 interface and the ADR-022 local app identity are preserved. The audit remains open pending further controls and verification.
+
+## DEV-034 and DEV-035 verification
+
+Android transport hardening now uses an explicit Network Security Configuration. The packaged manifests are parsed for the policy, backup and export-provider constraints. DEV-035 adds a regression for a goal changing from 80 to 60 to 20 after one session is corrected and deleted. The previous green CI run produced no Room schema artifact, despite the upload step being scheduled, so CI regenerates missing schema output and requires the artifact.

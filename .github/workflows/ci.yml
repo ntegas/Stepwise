@@ -49,19 +49,20 @@ jobs:
       - name: Build
         run: ./gradlew build
 
-      # DEV-008: Room's exportSchema writes core/database/schemas/<version>.json as a build-time
-      # side effect (never committed automatically by CI) — this sandbox can't run KSP locally
-      # (dl.google.com blocked) to generate it either, so a real MigrationTestHelper test has had
-      # no prior-version schema to test against since the very first migration. Uploading it here
-      # is how that schema actually reaches a place this session can download and commit it from,
-      # closing the gap once rather than leaving every future migration to rediscover it.
+      # Gradle can restore compiled KSP output without restoring Room's schema side effect.
+      - name: Generate Room schema when missing
+        run: |
+          schema_dir=core/database/schemas/com.stepwise.core.database.StepwiseDatabase
+          if ! compgen -G "$schema_dir/*.json" > /dev/null; then
+            ./gradlew :core:database:kspDebugKotlin --rerun
+          fi
+
       - name: Upload Room schema exports
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: room-schemas
           path: core/database/schemas/
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Verify offline package and permissions
         run: |
@@ -87,6 +88,33 @@ jobs:
               if grep -aqF "$local_profile" "$dex"; then exit 1; fi
             fi
           done
+
+      - name: Verify packaged Android privacy controls
+        run: |
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          for flavor in dev staging prod; do
+            apk=(app/build/outputs/apk/"$flavor"/debug/*.apk)
+            "$analyzer" manifest print "${apk[0]}" > "$RUNNER_TEMP/stepwise-$flavor.xml"
+          done
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          namespace = "{http://schemas.android.com/apk/res/android}"
+          for flavor in ("dev", "staging", "prod"):
+              manifest = ElementTree.parse(Path(sys.argv[1]) / f"stepwise-{flavor}.xml")
+              app = manifest.find("application")
+              assert app.get(namespace + "allowBackup") == "false", flavor
+              assert app.get(namespace + "networkSecurityConfig"), flavor
+              providers = [
+                  item for item in app.findall("provider")
+                  if item.get(namespace + "name") == "androidx.core.content.FileProvider"
+              ]
+              assert len(providers) == 1, flavor
+              assert providers[0].get(namespace + "exported") == "false", flavor
+              assert providers[0].get(namespace + "grantUriPermissions") == "true", flavor
+          PY
 
       - name: Upload offline test APK
         if: success()
