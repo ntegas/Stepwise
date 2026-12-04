@@ -107,3 +107,7 @@ Binding on all future implementation work — restated in full in `/PRODUCT_CANO
 ## Routine functional addition (§78)
 
 One daily group contains independently scheduled actions; show only due actions, allow individual or bulk completion, derive group status and preserve child history without double-counting. See PRODUCT_CANON.md §78 and ARCHITECTURE.md Routine extension for binding requirements and acceptance criteria.
+
+
+## Programme functional addition (§79)
+Plan once, follow daily. Standalone/composite/date-varying content independent of schedule. On-demand effort is not a missed obligation. Three outcomes, expandable detail, period drill-down, explicit rescheduling scope, bidirectional calendar and shared widget commands. Lifetime hours separate from adherence and goal progress. Optional controls in details; gamification deferred. See canon §79.
