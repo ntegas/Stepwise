@@ -240,3 +240,7 @@ Claude is currently the primary implementation engineer. Other agents (e.g. Code
 ## Product Owner Interaction
 
 Do not overwhelm the product owner with implementation details that don't require a decision. At meaningful milestones, summarize: COMPLETED, WHAT USER CAN NOW DO, IMPORTANT ARCHITECTURE DECISIONS, RISKS / BLOCKERS, TEST STATUS, NEXT DEV TASK. Keep detailed engineering state in the repository, not in chat.
+
+
+## FB-P01–FB-P04 — Programme extension (§79)
+Coordinate with FB-R01 after inventory. P01 library/programme editor/import and flexible scheduling/outcomes; P02 adaptive reschedule and history/adherence drill-down; P03 widget, optional timer/correction and lifetime map; P04 bidirectional calendar after identity stable, provider/security/device gate. P01–03 prioritized in FB-05 before FB-06; calendar remains approved scope, separate integration checkpoint if necessary. P1–12 tests in ARCHITECTURE.md. No mandatory detailed logging or gamification. Resolve design gates before affected implementation.
