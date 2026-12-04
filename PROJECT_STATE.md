@@ -2012,3 +2012,16 @@ Owner-approved sequencing in ROADMAP.md (PR #3): local functional beta before DE
 | §§51–55,57,70 | No direct implementation evidence collected in this pass | Unknown; do not infer missing or complete |
 
 Connector code search returned no matches even for documented symbols; attempted navigation file path returned 404. Full checkout/tree and executable Android test environment not established. No runtime tests executed. Next: obtain actual source inventory, trace routes/use cases/tests against all canon sections, then prioritize verified gaps. No code, schema, security controls or product semantics changed; all runtime consumers unaffected. NOT READY (FB-01 incomplete). Existing CI status is historical, not a new verification.
+
+### FB-01 follow-up / FB-02 initial finding
+
+Recovered complete recursive Git tree at baseline 6214d25 (1024 entries, not truncated) via GitHub Git data API. Direct clone failed DNS; individual source reads work. Correct navigation path: app/src/main/kotlin/com/stepwise/app/navigation/StepwiseNavHost.kt.
+
+- FB-01-01 HIGH (§36–39): QuickAddType contains only Task/Goal/Activity/Habit/Project; Session, Note/Idea, contextual and natural-language entry absent by explicit v1 scope. Global FAB only Today/Plan/Progress; Goals has own Add Goal. Verify existing manual Session flow before extending; Note/Idea needs owner-approved data model.
+- FB-01-02 HIGH (§45,70): navigation registers source-filtered History only; no global History route. Reuse existing history use cases and screen, no second execution path.
+- FB-01-03 HIGH (§41,72): ProgressCategory has four categories, missing Overall and Tasks; inspect existing aggregate definitions before adding.
+- FB-01-04 MEDIUM (§51–55,70): no dedicated Skills/Weekly Review/Personal Progress History routes in inspected graph. Full implementation trace still required.
+- FB-01-05 HIGH (§58): AppSettingsViewModel explicitly confirms language/units/currency write-only.
+- FB-02-01 HIGH (§11): GoalProgressCalculator.targetValueProgress returns current/target*100. For descending goal 92→85 kg, 92 yields 108.24%, 88 yields 103.53%, 85 yields 100%; progress moves backwards numerically as goal approaches. Existing test explicitly asserts 63/70=90%, so this is a semantic conflict, not a failing test. Do not silently change approved calculation or weaken test. Recommend baseline-to-target directional progress, with baseline source and overshoot policy decided explicitly. Consumers to trace: Goal detail/list, Progress, Life Balance, pace/forecast, SQL calculation views, widget if displaying goal progress. No runtime edits yet.
+
+FB-01 remains incomplete; FB-02 finding requires product semantics resolution but independent work may continue. No Android tests run. No new dependencies or runtime changes.
