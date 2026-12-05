@@ -104,13 +104,16 @@ class CompleteOccurrenceUseCase(
     // occurrence, so publishing here covers the Widget's Today view AND StopTimerUseCase (which
     // delegates here per this class's own "one entry point" KDoc) with one publish call, not two.
     suspend fun execute(command: CompleteOccurrenceCommand): AppResult<Session> =
+        executeWithoutEvent(command)
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
+
+    internal suspend fun executeWithoutEvent(command: CompleteOccurrenceCommand): AppResult<Session> =
         validateCommand(command)
             .andThen { verifyRecurrenceRuleOwnership(command.userId, command.target) }
             .andThen { metricResolver.resolve(command.userId, command.target, command.status, command.metricValues) }
             .andThen { resolvedMetrics -> writeSession(command, resolvedMetrics) }
             .andThen { session -> linkOccurrenceIfRecurring(command, session).map { session } }
             .andThen { session -> rescheduleOneOffTaskIfNeeded(command).map { session } }
-            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
 
     private fun validateCommand(command: CompleteOccurrenceCommand): AppResult<Unit> {
         if (command.status == ExecutionStatus.RESCHEDULED && command.rescheduledToDate == null) {

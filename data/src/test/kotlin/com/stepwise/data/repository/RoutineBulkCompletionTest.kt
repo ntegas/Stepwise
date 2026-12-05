@@ -1,0 +1,195 @@
+package com.stepwise.data.repository
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
+import com.stepwise.core.common.FakeClock
+import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.database.ActivityEntity
+import com.stepwise.core.database.RecurrenceRuleEntity
+import com.stepwise.core.database.StepwiseDatabase
+import com.stepwise.core.database.SyncColumns
+import com.stepwise.core.model.CompositionKind
+import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.OccurrenceIdentity
+import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.SaveCompositionRevisionCommand
+import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
+import com.stepwise.domain.usecase.CompleteOccurrenceCommand
+import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.GetCompositionDayUseCase
+import com.stepwise.domain.usecase.MetricResolver
+import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import kotlin.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+class RoutineBulkCompletionTest {
+    private val savedAt = Instant.parse("2026-12-04T12:00:00Z")
+    private val date = LocalDate(2026, 12, 5)
+    private val clock = FakeClock(savedAt)
+    private val owner = UserId("owner")
+    private val ruleId = RecurrenceRuleId("walking-rule")
+    private val database =
+        Room
+            .inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), StepwiseDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+    private val sessions = SessionRepositoryImpl(database, clock)
+    private val compositions = CompositionRepositoryImpl(database, clock)
+    private val rules = RecurrenceRuleRepositoryImpl(database.recurrenceRuleDao())
+    private val occurrences = RecurrenceOccurrenceRepositoryImpl(database)
+    private val tasks = TaskRepositoryImpl(database.taskDao())
+    private val events = RecordingEventBus()
+    private val completion =
+        CompleteOccurrenceUseCase(
+            metricResolver =
+                MetricResolver(
+                    tasks,
+                    ActivityRepositoryImpl(database.activityDao()),
+                    HabitRepositoryImpl(database.habitDao()),
+                ),
+            recurrenceRuleRepository = rules,
+            recurrenceOccurrenceRepository = occurrences,
+            sessionRepository = sessions,
+            taskRepository = tasks,
+            idGenerator = FakeIdGenerator(),
+            clock = clock,
+            domainEventBus = events,
+        )
+    private val batch =
+        CompleteCompositionDayUseCase(
+            GetCompositionDayUseCase(compositions, ResolveOccurrencesUseCase(rules, occurrences)),
+            completion,
+            sessions,
+            RoomCompositionBatchTransaction(database),
+            clock,
+            events,
+        )
+
+    @After
+    fun closeDatabase() = database.close()
+
+    @Test
+    fun `bulk done preserves partial and missed facts and retry creates nothing`() =
+        runTest {
+            seedRoutine(listOf(dated("reading"), dated("stretching"), dated("walking")))
+            record("reading", ExecutionStatus.PARTIAL)
+            record("stretching", ExecutionStatus.MISSED)
+            val newId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "walking", date)
+
+            val first = batch.execute(owner, "routine", TimeZone.UTC)
+            val retry = batch.execute(owner, "routine", TimeZone.UTC)
+
+            check(first is AppResult.Success && retry is AppResult.Success)
+            assertEquals(listOf(newId), first.value.created)
+            assertEquals(2, first.value.preserved.size)
+            assertTrue(retry.value.created.isEmpty())
+            val statusBySource = sessions.observeAll(owner).first().associate { it.sourceId to it.status }
+            assertEquals(
+                mapOf(
+                    "reading" to ExecutionStatus.PARTIAL,
+                    "stretching" to ExecutionStatus.MISSED,
+                    "walking" to ExecutionStatus.DONE,
+                ),
+                statusBySource,
+            )
+            assertEquals(3, database.outboxDao().count())
+            assertEquals(3, events.published)
+        }
+
+    @Test
+    fun `a late outbox error rolls back an earlier session and its occurrence association`() =
+        runTest {
+            val recurring = dated("walking").copy(ruleId = ruleId, pattern = RecurrencePattern.Daily)
+            seedRoutine(listOf(recurring, dated("reading")))
+            val secondId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "reading", date)
+            database.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER fail_second_composition_child BEFORE INSERT ON outbox
+                WHEN NEW.entityId = '${secondId.value}'
+                BEGIN SELECT RAISE(ABORT, 'fixture outbox failure'); END
+                """.trimIndent(),
+            )
+
+            val result = batch.execute(owner, "routine", TimeZone.UTC)
+
+            assertTrue(result is AppResult.Failure)
+            assertTrue(sessions.observeAll(owner).first().isEmpty())
+            val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, date)
+            assertEquals(AppResult.Success(null), occurrences.getById(occurrenceId))
+            assertEquals(0, database.outboxDao().count())
+            assertEquals(0, events.published)
+        }
+
+    private fun dated(id: String): CompositionPlacement =
+        CompositionPlacement("placement-$id", ExecutableKind.ACTIVITY, id, null, null, date, null, null)
+
+    private suspend fun seedRoutine(placements: List<CompositionPlacement>) {
+        val sync = SyncColumns(savedAt, 1, null)
+        for (placement in placements) {
+            val id = placement.sourceId
+            database.activityDao().upsert(ActivityEntity(id, owner.value, null, id, null, false, sync))
+        }
+        database.recurrenceRuleDao().upsert(
+            RecurrenceRuleEntity(
+                ruleId.value,
+                owner.value,
+                ExecutableKind.ACTIVITY,
+                "walking",
+                RecurrencePattern.Daily,
+                null,
+                date,
+                null,
+                sync,
+            ),
+        )
+        val command =
+            SaveCompositionRevisionCommand(
+                owner,
+                "routine",
+                CompositionKind.ROUTINE,
+                "Morning",
+                placements,
+                TimeZone.UTC,
+            )
+        check(compositions.saveNextRevision(command) is AppResult.Success)
+        clock.advanceTo(Instant.parse("2026-12-05T12:00:00Z"))
+    }
+
+    private suspend fun record(
+        sourceId: String,
+        status: ExecutionStatus,
+    ) {
+        val target = CompletionTarget.OneOff(ExecutableKind.ACTIVITY, sourceId, date)
+        check(completion.execute(CompleteOccurrenceCommand(owner, target, status)) is AppResult.Success)
+    }
+
+    private class RecordingEventBus : DomainEventBus {
+        override val events = MutableSharedFlow<DomainEvent>()
+        var published: Int = 0
+            private set
+
+        override suspend fun publish(event: DomainEvent) {
+            published++
+        }
+    }
+}

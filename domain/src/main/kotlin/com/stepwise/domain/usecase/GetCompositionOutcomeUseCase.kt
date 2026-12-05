@@ -82,5 +82,5 @@ class GetCompositionOutcomeUseCase(
         }
 }
 
-private fun Session.matches(target: CompletionTarget): Boolean =
+internal fun Session.matches(target: CompletionTarget): Boolean =
     sourceType == target.sourceType && sourceId == target.sourceId && date == target.date
