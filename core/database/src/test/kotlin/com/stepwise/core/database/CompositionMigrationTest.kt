@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class CompositionMigrationTest {
@@ -140,8 +141,8 @@ class CompositionMigrationTest {
         )
 
     private fun createV8Database() {
-        val schemaPath = "/com.stepwise.core.database.StepwiseDatabase/8.json"
-        val schemaText = checkNotNull(javaClass.getResourceAsStream(schemaPath)).bufferedReader().use { it.readText() }
+        val schemaPath = checkNotNull(System.getProperty("stepwise.roomV8Fixture"))
+        val schemaText = File(schemaPath).readText()
         val schema = JSONObject(schemaText).getJSONObject("database")
         val file = context.getDatabasePath(databaseName)
         file.parentFile?.mkdirs()
