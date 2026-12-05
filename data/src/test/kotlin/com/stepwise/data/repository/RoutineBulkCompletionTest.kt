@@ -84,9 +84,10 @@ class RoutineBulkCompletionTest {
             clock = clock,
             domainEventBus = events,
         )
+    private val compositionDay = GetCompositionDayUseCase(compositions, ResolveOccurrencesUseCase(rules, occurrences))
     private val batch =
         CompleteCompositionDayUseCase(
-            GetCompositionDayUseCase(compositions, ResolveOccurrencesUseCase(rules, occurrences)),
+            compositionDay,
             completion,
             sessions,
             transaction,
@@ -177,6 +178,29 @@ class RoutineBulkCompletionTest {
             assertEquals(prior.copy(sync = prior.sync.copy(updatedAt = clock.now())), restored.value)
             assertEquals(listOf(edited.value), sessions.observeAll(owner).first())
             assertEquals(3, events.published)
+        }
+
+    @Test
+    fun `on-demand completion reuses the standalone fact and is excluded from bulk done`() =
+        runTest {
+            val optional = dated("reading").copy(startsOn = null)
+            seedRoutine(listOf(dated("walking"), optional))
+            val completed = batch.execute(owner, "routine", TimeZone.UTC)
+            check(completed is AppResult.Success)
+            assertEquals(1, completed.value.created.size)
+            assertEquals(listOf("walking"), sessions.observeAll(owner).first().map { it.sourceId })
+
+            val day = compositionDay.execute(owner, "routine", date)
+            check(day is AppResult.Success)
+            val optionalChild = checkNotNull(day.value).onDemandChildren.single()
+            assertEquals(optional, optionalChild.placement)
+            val command = CompleteOccurrenceCommand(owner, optionalChild.target, ExecutionStatus.DONE)
+            assertTrue(completion.execute(command) is AppResult.Success)
+            record("reading", ExecutionStatus.DONE)
+            val facts = sessions.observeAll(owner).first()
+            assertEquals(2, facts.size)
+            val reading = facts.single { it.sourceId == "reading" }
+            assertEquals(SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "reading", date), reading.id)
         }
 
     @Test

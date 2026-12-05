@@ -15,6 +15,7 @@ data class CompositionDay(
     val title: String,
     val date: LocalDate,
     val scheduledChildren: List<ScheduledChild>,
+    val onDemandChildren: List<OnDemandChild>,
 )
 
 data class ScheduledChild(
@@ -22,6 +23,11 @@ data class ScheduledChild(
     val target: CompletionTarget,
     val skipped: Boolean,
     val linkedSessionId: SessionId?,
+)
+
+data class OnDemandChild(
+    val placement: CompositionPlacement,
+    val target: CompletionTarget.OneOff,
 )
 
 class GetCompositionDayUseCase(
@@ -39,10 +45,25 @@ class GetCompositionDayUseCase(
             } else {
                 val revision = composition.revision
                 resolveChildren(userId, revision.placements, date).map { children ->
-                    CompositionDay(composition.compositionId, composition.kind, revision.title, date, children)
+                    CompositionDay(
+                        composition.compositionId,
+                        composition.kind,
+                        revision.title,
+                        date,
+                        children,
+                        onDemandChildren(revision.placements, date),
+                    )
                 }
             }
         }
+
+    private fun onDemandChildren(
+        placements: List<CompositionPlacement>,
+        date: LocalDate,
+    ): List<OnDemandChild> =
+        placements
+            .filter { it.ruleId == null && it.startsOn == null }
+            .map { OnDemandChild(it, CompletionTarget.OneOff(it.sourceType, it.sourceId, date)) }
 
     private suspend fun resolveChildren(
         userId: UserId,

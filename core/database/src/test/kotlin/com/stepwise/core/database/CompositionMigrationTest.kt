@@ -64,6 +64,28 @@ class CompositionMigrationTest {
         }
 
     @Test
+    fun `undo receipt survives reopening and stays scoped to its owner`() =
+        runTest {
+            createV8Database()
+            val receipt = CompositionUndoEntity("owner", "batch", "session-1", null, false, false)
+            withDatabase { database ->
+                database.compositionUndoDao().insert(listOf(receipt))
+            }
+            withDatabase { database ->
+                val dao = database.compositionUndoDao()
+                assertEquals(listOf(receipt), dao.entries("owner", "batch"))
+                assertTrue(dao.entries("another-owner", "batch").isEmpty())
+                dao.consume("owner", "batch", "session-1")
+            }
+            withDatabase { database ->
+                val dao = database.compositionUndoDao()
+                assertTrue(dao.entries("owner", "batch").isEmpty())
+                assertTrue(dao.wasUndone("owner", "session-1"))
+                assertTrue(!dao.wasUndone("another-owner", "session-1"))
+            }
+        }
+
+    @Test
     fun `a failed pending replacement rolls back its title and placements`() =
         runTest {
             val today = LocalDate(2026, 12, 4)

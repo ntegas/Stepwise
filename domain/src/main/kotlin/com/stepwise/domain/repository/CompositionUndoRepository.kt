@@ -24,7 +24,10 @@ interface CompositionUndoRepository {
         batchId: String,
     ): AppResult<List<CompositionUndoEntry>>
 
-    suspend fun wasUndone(userId: UserId, sessionId: SessionId): AppResult<Boolean>
+    suspend fun wasUndone(
+        userId: UserId,
+        sessionId: SessionId,
+    ): AppResult<Boolean>
 
     suspend fun consume(
         userId: UserId,

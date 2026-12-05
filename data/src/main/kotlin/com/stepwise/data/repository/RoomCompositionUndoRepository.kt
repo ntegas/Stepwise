@@ -48,7 +48,10 @@ class RoomCompositionUndoRepository(
             }
         }
 
-    override suspend fun wasUndone(userId: UserId, sessionId: SessionId): AppResult<Boolean> =
+    override suspend fun wasUndone(
+        userId: UserId,
+        sessionId: SessionId,
+    ): AppResult<Boolean> =
         runCatchingDatabaseCall { dao.wasUndone(userId.value, sessionId.value) }
 
     override suspend fun consume(
