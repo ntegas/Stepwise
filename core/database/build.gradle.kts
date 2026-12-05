@@ -31,8 +31,6 @@ android {
             isIncludeAndroidResources = true
         }
     }
-
-    sourceSets.getByName("test").resources.srcDir("schemas")
 }
 
 // JDK 21, matching :core:model (the project's other genuinely-run-locally-and-in-CI
@@ -101,6 +99,7 @@ dependencies {
 // This full list matches Robolectric's own documented JDK 17+ configuration,
 // not something specific to this project.
 tasks.withType<Test>().configureEach {
+    classpath += files(layout.projectDirectory.dir("schemas"))
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
