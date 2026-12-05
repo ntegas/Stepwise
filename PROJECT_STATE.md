@@ -1994,3 +1994,59 @@ A research fork audited every mechanically-checkable property across the whole a
 **CI-confirmed green after 2 iterations** (run [47326229494](https://github.com/ntegas/Stepwise/actions/runs/47326229494), commit `0e437de`) — iteration 1 (commit `d8566fa`) hit two genuine detekt findings: `TopBar.kt`'s `MatchingDeclarationName` (the file held two top-level declarations — the new `StepwiseTopBarAction` data class and the `StepwiseTopBar` composable — and detekt matches the file name against the single top-level *class*, not the function, so the data class moved to its own file), and `ActivityDetailScreen.kt`'s `LongMethod` (`StepwiseTopBarAction`'s bundled construction added 3 lines over the three flat parameters it replaced, pushing `ActivityDetailRoute` from a pre-existing 58-line margin to 61 against a 60-line limit — fixed with the same extract-a-helper-composable pattern this project has used for this exact rule since DEV-021).
 
 Proceeding to DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode.
+
+
+## FB-01 — Functional Beta audit started (2026-12-04)
+
+Owner-approved sequencing in ROADMAP.md (PR #3): local functional beta before DEV-034. Baseline 6214d25. Preliminary evidence inventory, not a completed source audit:
+
+| Canon | Evidence | Status / acceptance check |
+|---|---|---|
+| §§4,9,35,40,70 | settings.gradle.kts includes today/goals/plan/progress modules | Module presence confirmed; verify actual navigation and daily flow on APK |
+| §§5–8,63 | vision module; DEV-021/022 historical findings | Reported implemented; verify independent Attention/Execution/Goal Progress/Trend |
+| §§20–34,60–62 | DEV-009/031 records CompleteOccurrence/EditSession/DeleteSession and local Room regression | Reported tested; verify one action, multi-goal/metric, partial, edit/delete, recurrence and restart |
+| §§40–49 | DEV-019/020/032 records calculation engine and analytics | Reported implemented; independently trace formula inputs and compare across screens |
+| §§16–18,36–39,56 | tasks-inbox/search/quickadd modules present | Verify actual forms, search, overdue and natural-language scope |
+| §58 | DEV-030 findings | Partial: language/units/currency write-only; verify settings persistence and effect |
+| §59 | DEV-031 findings | Local beta only; remote pull/merge deferred by owner |
+| §§51–55,57,70 | No direct implementation evidence collected in this pass | Unknown; do not infer missing or complete |
+
+Connector code search returned no matches even for documented symbols; attempted navigation file path returned 404. Full checkout/tree and executable Android test environment not established. No runtime tests executed. Next: obtain actual source inventory, trace routes/use cases/tests against all canon sections, then prioritize verified gaps. No code, schema, security controls or product semantics changed; all runtime consumers unaffected. NOT READY (FB-01 incomplete). Existing CI status is historical, not a new verification.
+
+### FB-01 follow-up / FB-02 initial finding
+
+Recovered complete recursive Git tree at baseline 6214d25 (1024 entries, not truncated) via GitHub Git data API. Direct clone failed DNS; individual source reads work. Correct navigation path: app/src/main/kotlin/com/stepwise/app/navigation/StepwiseNavHost.kt.
+
+- FB-01-01 HIGH (§36–39): QuickAddType contains only Task/Goal/Activity/Habit/Project; Session, Note/Idea, contextual and natural-language entry absent by explicit v1 scope. Global FAB only Today/Plan/Progress; Goals has own Add Goal. Verify existing manual Session flow before extending; Note/Idea needs owner-approved data model.
+- FB-01-02 HIGH (§45,70): navigation registers source-filtered History only; no global History route. Reuse existing history use cases and screen, no second execution path.
+- FB-01-03 HIGH (§41,72): ProgressCategory has four categories, missing Overall and Tasks; inspect existing aggregate definitions before adding.
+- FB-01-04 MEDIUM (§51–55,70): no dedicated Skills/Weekly Review/Personal Progress History routes in inspected graph. Full implementation trace still required.
+- FB-01-05 HIGH (§58): AppSettingsViewModel explicitly confirms language/units/currency write-only.
+- FB-02-01 HIGH (§11): GoalProgressCalculator.targetValueProgress returns current/target*100. For descending goal 92→85 kg, 92 yields 108.24%, 88 yields 103.53%, 85 yields 100%; progress moves backwards numerically as goal approaches. Existing test explicitly asserts 63/70=90%, so this is a semantic conflict, not a failing test. Do not silently change approved calculation or weaken test. Recommend baseline-to-target directional progress, with baseline source and overshoot policy decided explicitly. Consumers to trace: Goal detail/list, Progress, Life Balance, pace/forecast, SQL calculation views, widget if displaying goal progress. No runtime edits yet.
+
+FB-01 remains incomplete; FB-02 finding requires product semantics resolution but independent work may continue. No Android tests run. No new dependencies or runtime changes.
+
+
+## FB-R01 — Routine requirement approved (2026-12-04)
+
+Owner approved expandable daily routines with independently scheduled child actions and the proposed completion rules. Product canon §78 and roadmap FB-R01 are authoritative. Status: requirements recorded; implementation not started. Existing RecurrenceRule, ResolveOccurrencesUseCase, CompleteOccurrenceUseCase, EditSessionUseCase, DeleteSessionUseCase and SessionIdentity are reuse candidates (confirmed in baseline Git tree); no dedicated Routine source found in that inventory. Architecture/schema choice remains pending implementation preflight; no migration or runtime change made. Claude should integrate this PR before implementing FB-R01. NOT READY for beta sign-off.
+
+
+## FB-P01–FB-P04 — owner direction 2026-12-04
+Canon §79 records programme, flexible/on-demand activities, outcomes, drill-down, adaptive reschedule, calendar, widget and lifetime map. Implementation not started. Open gates: parent-only Partial, duration attribution, shift/reporting semantics, import formats, calendar provider/conflicts/deletion/permissions, navigation. No runtime/schema changes or tests. NOT READY for beta sign-off. Claude to reconcile PR #3 before overlapping work.
+
+
+## Functional Beta coding plan handoff
+FB-W00–14 now specify implementation order in ROADMAP.md. Next: W00 reconcile PR #3 and current base/CI, then W01 complete existing source audit (FB-01–04 remain incomplete). No package newly completed; no runtime edits/tests. Existing semantic gates remain open. Local APK checkpoint W12 precedes final integrated calendar/production gates. NOT READY.
+
+
+## FB-W01/W02 — recurrence source identity fix
+Baseline cb33061 CI run 47419053040 green. PR #3 open, base 6214d25. Eight Claude agent definitions present; independent agents unavailable in this chat. Source audit confirms coarse TodayItem status, mandatory actual metric for metric-bearing Partial, separate occurrence/session writes, and recurrence-only scheduled activities. Semantic changes deferred to W03. Mechanical defect: CompleteOccurrenceUseCase verified rule ownership but not rule ownerType/ownerId against command target. Commit 13667f5 adds validation before writes and regression in CompleteOccurrenceUseCaseTest (mismatched source, no session or occurrence). No new interfaces/schema/dependencies. Affected: domain execution, recurring Today/Plan, widget/notifications, session/history/analytics and sync indirectly by rejecting invalid writes; other consumers unchanged. CI for fix not yet confirmed; independent review and device verification pending. W01 incomplete, W02 first fix pending verification. NOT READY.
+
+
+### FB-W02 CI iteration 2
+Run 47419905694 failed ktlintMainSourceSetCheck at CompleteOccurrenceUseCase.kt:131:36 (Expected newline before '.'). Previous pre-push sweep missed first dot in multiline chain; existing §14/15 applies, no new rule needed. Commit 299d345 corrects wrapping only; validation and regression unchanged. Diff checked. Await CI, no independent review or device verification. NOT READY.
+
+## FB-W00/W01 — branch reconciliation and offline daily-loop check
+
+Reconciled the owner-approved Functional Beta in PR #3 against default branch 6214d25 and the parallel release checks in PR #2. The recurrence validation and its test passed on ce02b90 in CI run 47420930398. PR #2's Android startup harness is reused here for a new daily-loop test covering quick add, scheduling, completion and restart in airplane mode. This gate still needs a successful run. Design and synchronization remain deferred, with the approved Routine and Programme scope and W03 semantic decisions tracked in ROADMAP.md.

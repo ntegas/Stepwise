@@ -23,6 +23,7 @@ import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -93,6 +94,17 @@ class GetPlanRangeUseCaseTest {
             assertEquals(1, day.items.size)
             assertEquals(TodayItemKind.TASK, day.items.single().kind)
             assertTrue(result.days.filter { it.date != LocalDate(2026, 11, 18) }.all { it.items.isEmpty() })
+        }
+
+    @Test
+    fun `calendar puts a task timed at 23 59 before an untimed task`() =
+        runTest {
+            taskRepository.seed(task("a-untimed", date = MONDAY))
+            taskRepository.seed(task("z-timed", date = MONDAY).copy(time = LocalTime(23, 59)))
+
+            val day = plan().days.single { it.date == MONDAY }
+
+            assertEquals(listOf("z-timed", "a-untimed"), day.items.map { it.sourceId })
         }
 
     @Test

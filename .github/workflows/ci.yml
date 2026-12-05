@@ -49,12 +49,19 @@ jobs:
       - name: Build
         run: ./gradlew build
 
-      # DEV-008: Room's exportSchema writes core/database/schemas/<version>.json as a build-time
-      # side effect (never committed automatically by CI) — this sandbox can't run KSP locally
-      # (dl.google.com blocked) to generate it either, so a real MigrationTestHelper test has had
-      # no prior-version schema to test against since the very first migration. Uploading it here
-      # is how that schema actually reaches a place this session can download and commit it from,
-      # closing the gap once rather than leaving every future migration to rediscover it.
+      # Room writes schema JSON outside the restored KSP task outputs. A cache hit can leave
+      # the schema directory empty even when the APK and Room tests built successfully.
+      - name: Ensure the current Room schema was exported
+        run: |
+          schema_version=$(sed -nE 's/^[[:space:]]*version = ([0-9]+),$/\1/p' \
+            core/database/src/main/kotlin/com/stepwise/core/database/StepwiseDatabase.kt)
+          test -n "$schema_version"
+          schema="core/database/schemas/com.stepwise.core.database.StepwiseDatabase/$schema_version.json"
+          if [[ ! -s "$schema" ]]; then
+            ./gradlew :core:database:kspDebugKotlin --rerun-tasks --no-build-cache
+          fi
+          test -s "$schema"
+
       - name: Upload Room schema exports
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,6 +77,12 @@ jobs:
           "$aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/stepwise-badging"
           grep -q "^package: name='com.stepwise.app.local'" "$RUNNER_TEMP/stepwise-badging"
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/stepwise-badging"; then exit 1; fi
+
+      - name: Verify the offline daily loop on Android
+        timeout-minutes: 12
+        run: |
+          apk=(app/build/outputs/apk/dev/debug/*.apk)
+          bash .github/scripts/check-offline-launch.sh "${apk[0]}"
 
       - name: Upload offline test APK
         if: success()

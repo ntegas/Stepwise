@@ -75,9 +75,8 @@ internal suspend fun <T> resolveScheduledItems(
 }
 
 /**
- * IN_PROGRESS is excluded, not just "a Session exists" - a running Timer (DEV-026) must not
- * read as completed; see [GetTodayAgendaUseCase]'s own KDoc for the matching one-off-Task fix
- * and the full reasoning. Extracted to a top-level function (rather than inline in
+ * A running Timer and an occurrence moved to another day still need action. Extracted
+ * to a top-level function (rather than inline in
  * [resolveScheduledItems]'s own already-nested loop) so detekt's `NestedBlockDepth` doesn't flag
  * this file's deepest callback for a lambda that has nothing to do with the loop structure itself.
  */
@@ -87,7 +86,7 @@ private fun isScheduledItemCompleted(
     sessionsById: Map<SessionId, Session>,
 ): Boolean {
     val session = sessionId?.let { sessionsById[it] }
-    return skipped || isOneOffSessionCompleted(session)
+    return skipped || (isOneOffSessionCompleted(session) && session?.status != ExecutionStatus.RESCHEDULED)
 }
 
 /**

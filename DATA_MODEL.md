@@ -142,3 +142,12 @@ sessions 1─* session_metric_values
 session_metric_values *─* goals   via goal_activity_links, joined live on read (fan-out per linked goal, no stored progress_events row — B8)
 skills *─* activities/goals   via skill_sources
 ```
+
+
+## Routine composition extension (§78; design gate, not deployed schema)
+
+Routine requires durable ordered membership of existing executable actions, independent child schedules, and stable historical association to the relevant routine occurrence. Reuse existing Task/Activity/Habit and schedule/session identities where compatible. A grouping relationship and historical association may require new fields or entities; choose after inspecting existing model and documenting ADR, ownership constraints, migration/backfill, export/delete and sync effects. No independent mutable routine completion, aggregate duration or progress column. Derive parent status from eligible child execution facts; preserve historical membership/schedule semantics after edits. No physical schema is approved by this note alone.
+
+
+## Programme extension (§79; design gate)
+Reusable ordered content, date/stage mapping, optional time/duration, on-demand execution and historical association required. Reuse existing activity/schedule/session/goal links. Preserve occurrence identity across moves. Parent-only Partial and duration provenance require ADR; no fabricated child facts. Calendar mappings scoped to owner/provider/calendar/event/occurrence, not execution truth. No physical schema or gamification state approved.

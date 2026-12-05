@@ -29,11 +29,17 @@ class DeleteSessionUseCase(
         userId: UserId,
         sessionId: SessionId,
     ): AppResult<Unit> =
+        executeWithoutEvent(userId, sessionId)
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
+
+    internal suspend fun executeWithoutEvent(
+        userId: UserId,
+        sessionId: SessionId,
+    ): AppResult<Unit> =
         sessionRepository
             .getById(sessionId)
             .andThen { existing -> verifyDeletable(existing, userId) }
             .andThen { session -> tombstone(session) }
-            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
 
     private fun verifyDeletable(
         session: Session?,

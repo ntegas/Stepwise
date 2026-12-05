@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.AppTheme
+import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
@@ -21,6 +23,7 @@ import com.stepwise.core.model.Vision
 import com.stepwise.core.model.VisionId
 import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.domain.fake.FakeActivityRepository
+import com.stepwise.domain.fake.FakeCompositionRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
@@ -59,6 +62,8 @@ class ExportUserDataUseCaseTest {
     private val reminderRepository = FakeReminderRepository()
     private val settingsRepository = FakeSettingsRepository()
     private val clock = FakeClock(NOW)
+    private val compositions = listOf(Composition("routine", CompositionKind.ROUTINE, emptyList()))
+    private val compositionRepository = FakeCompositionRepository(mapOf(USER to compositions))
     private val useCase =
         ExportUserDataUseCase(
             visionRepository,
@@ -76,12 +81,24 @@ class ExportUserDataUseCaseTest {
             reminderRepository,
             settingsRepository,
             clock,
+            compositionRepository,
         )
+
+    @Test
+    fun `export includes compositions for the requested owner`() =
+        runTest {
+            val result = useCase.execute(USER)
+            check(result is AppResult.Success)
+            assertEquals(compositions, result.value.compositions)
+            val other = useCase.execute(UserId("another-owner"))
+            check(other is AppResult.Success)
+            assertEquals(emptyList<Composition>(), other.value.compositions)
+        }
 
     @Test
     fun `a brand-new user with nothing stored anywhere exports every list empty and null settings`() =
         runTest {
-            val result = useCase.execute(USER)
+            val result = useCase.execute(UserId("new-owner"))
 
             check(result is AppResult.Success)
             assertEquals(emptyList<Any>(), result.value.visions)

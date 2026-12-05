@@ -177,7 +177,7 @@ class GetPlanRangeUseCase(
         // natural order, deliberately not GetTodayAgendaUseCase's goalImpactScore-first ranking:
         // Plan shows a day's full shape as scheduled, not a "what matters most" priority list.
         private val PLAN_ITEM_ORDER =
-            compareBy<TodayItem> { it.time ?: LocalTime(hour = 23, minute = 59) }
+            compareBy<TodayItem, LocalTime?>(nullsLast()) { it.time }
                 .thenBy { it.title }
     }
 }

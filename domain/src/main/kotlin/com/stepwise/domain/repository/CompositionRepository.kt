@@ -1,0 +1,34 @@
+package com.stepwise.domain.repository
+
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
+import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.CompositionRevision
+import com.stepwise.core.model.CompositionRevisionAtDate
+import com.stepwise.core.model.UserId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+interface CompositionRepository {
+    suspend fun getAll(userId: UserId): AppResult<List<Composition>>
+
+    suspend fun getRoutineIds(userId: UserId): AppResult<List<String>>
+
+    suspend fun getRevisionAtDate(
+        userId: UserId,
+        compositionId: String,
+        date: LocalDate,
+    ): AppResult<CompositionRevisionAtDate?>
+
+    suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision>
+}
+
+data class SaveCompositionRevisionCommand(
+    val userId: UserId,
+    val compositionId: String,
+    val kind: CompositionKind,
+    val title: String,
+    val placements: List<CompositionPlacement>,
+    val timeZone: TimeZone,
+)

@@ -6,6 +6,8 @@ import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
@@ -23,6 +25,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -55,6 +59,7 @@ class ProgressViewModel
         private val getActivityStatsUseCase: GetActivityStatsUseCase,
         private val getLifeBalanceUseCase: GetLifeBalanceUseCase,
         private val clock: Clock,
+        domainEventBus: DomainEventBus,
     ) : ViewModel() {
         private val _state = MutableStateFlow<ProgressUiState>(ProgressUiState.Loading)
         val state: StateFlow<ProgressUiState> = _state.asStateFlow()
@@ -67,14 +72,24 @@ class ProgressViewModel
 
         init {
             viewModelScope.launch {
-                val userId = authRepository.observeUserId().first()
-                if (userId == null) {
-                    _state.value = ProgressUiState.SignedOut
-                    return@launch
-                }
-                _state.value = ProgressUiState.Content()
-                loadCategory(userId, PeriodKind.WEEK, ProgressCategory.GOALS)
+                domainEventBus.events
+                    .filterIsInstance<DomainEvent.DataChanged>()
+                    .filter { it.entityKind == "Session" }
+                    .collect {
+                        val current = _state.value as? ProgressUiState.Content ?: return@collect
+                        reload(current.category, current.period)
+                    }
             }
+            reloadJob =
+                viewModelScope.launch {
+                    val userId = authRepository.observeUserId().first()
+                    if (userId == null) {
+                        _state.value = ProgressUiState.SignedOut
+                        return@launch
+                    }
+                    _state.value = ProgressUiState.Content()
+                    loadCategory(userId, PeriodKind.WEEK, ProgressCategory.GOALS)
+                }
         }
 
         fun onPeriodChanged(period: PeriodKind) {

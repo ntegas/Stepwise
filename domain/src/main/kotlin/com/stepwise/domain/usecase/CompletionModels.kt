@@ -3,7 +3,10 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.OccurrenceIdentity
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import kotlinx.datetime.LocalDate
@@ -58,6 +61,15 @@ sealed class CompletionTarget {
             }
     }
 }
+
+internal fun CompletionTarget.sessionId(): SessionId =
+    when (this) {
+        is CompletionTarget.OneOff -> SessionIdentity.deterministicId(sourceType, sourceId, date)
+        is CompletionTarget.Recurring -> {
+            val occurrenceId = OccurrenceIdentity.deterministicId(recurrenceRuleId, date)
+            SessionIdentity.deterministicId(occurrenceId)
+        }
+    }
 
 /**
  * One metric reading to record against the Session being written. [actualValue] is nullable so

@@ -1,0 +1,33 @@
+package com.stepwise.core.model
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+data class Composition(
+    val id: String,
+    val kind: CompositionKind,
+    val revisions: List<CompositionRevision>,
+)
+
+data class CompositionRevision(
+    val effectiveOn: LocalDate,
+    val title: String,
+    val placements: List<CompositionPlacement>,
+)
+
+data class CompositionRevisionAtDate(
+    val compositionId: String,
+    val kind: CompositionKind,
+    val revision: CompositionRevision,
+)
+
+data class CompositionPlacement(
+    val id: String,
+    val sourceType: ExecutableKind,
+    val sourceId: String,
+    val ruleId: RecurrenceRuleId?,
+    val pattern: RecurrencePattern?,
+    val startsOn: LocalDate?,
+    val endsOn: LocalDate?,
+    val time: LocalTime?,
+)

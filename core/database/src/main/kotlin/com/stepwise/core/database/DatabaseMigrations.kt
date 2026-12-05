@@ -188,6 +188,91 @@ val MIGRATION_7_8 =
         }
     }
 
+/** Adds local composition history without rewriting any existing execution data (ADR-023). */
+val MIGRATION_8_9 =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `compositions` (
+                    `userId` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    PRIMARY KEY(`userId`, `id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_revisions` (
+                    `userId` TEXT NOT NULL,
+                    `compositionId` TEXT NOT NULL,
+                    `effectiveOn` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    PRIMARY KEY(`userId`, `compositionId`, `effectiveOn`),
+                    FOREIGN KEY(`userId`, `compositionId`) REFERENCES `compositions`(`userId`, `id`) ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_placements` (
+                    `userId` TEXT NOT NULL,
+                    `compositionId` TEXT NOT NULL,
+                    `effectiveOn` INTEGER NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `position` INTEGER NOT NULL,
+                    `sourceType` TEXT NOT NULL,
+                    `sourceId` TEXT NOT NULL,
+                    `recurrenceRuleId` TEXT,
+                    `pattern` TEXT,
+                    `startsOn` INTEGER,
+                    `endsOn` INTEGER,
+                    `time` INTEGER,
+                    PRIMARY KEY(`userId`, `compositionId`, `effectiveOn`, `id`),
+                    FOREIGN KEY(`userId`, `compositionId`, `effectiveOn`)
+                        REFERENCES `composition_revisions`(`userId`, `compositionId`, `effectiveOn`) ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS `index_composition_placement_order`
+                ON `composition_placements` (`userId`, `compositionId`, `effectiveOn`, `position`)
+                """.trimIndent(),
+            )
+        }
+    }
+
+/** Records local bulk undo eligibility without changing existing Session or occurrence rows. */
+val MIGRATION_9_10 =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_undo` (
+                    `userId` TEXT NOT NULL,
+                    `batchId` TEXT NOT NULL,
+                    `sessionId` TEXT NOT NULL,
+                    `occurrenceId` TEXT,
+                    `occurrenceExisted` INTEGER NOT NULL,
+                    `invalidated` INTEGER NOT NULL,
+                    `undone` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `batchId`, `sessionId`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_userId_sessionId` " +
+                    "ON `composition_undo` (`userId`, `sessionId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_occurrenceId` " +
+                    "ON `composition_undo` (`occurrenceId`)",
+            )
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -204,4 +289,6 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
+        MIGRATION_9_10,
     )
