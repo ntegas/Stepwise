@@ -244,6 +244,35 @@ val MIGRATION_8_9 =
         }
     }
 
+/** Records local bulk undo eligibility without changing existing Session or occurrence rows. */
+val MIGRATION_9_10 =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_undo` (
+                    `userId` TEXT NOT NULL,
+                    `batchId` TEXT NOT NULL,
+                    `sessionId` TEXT NOT NULL,
+                    `occurrenceId` TEXT,
+                    `occurrenceExisted` INTEGER NOT NULL,
+                    `invalidated` INTEGER NOT NULL,
+                    `undone` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `batchId`, `sessionId`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_userId_sessionId` " +
+                    "ON `composition_undo` (`userId`, `sessionId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_occurrenceId` " +
+                    "ON `composition_undo` (`occurrenceId`)",
+            )
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -261,4 +290,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_6_7,
         MIGRATION_7_8,
         MIGRATION_8_9,
+        MIGRATION_9_10,
     )

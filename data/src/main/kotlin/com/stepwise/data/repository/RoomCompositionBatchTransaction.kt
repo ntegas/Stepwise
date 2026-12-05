@@ -23,5 +23,7 @@ class RoomCompositionBatchTransaction(
             }
         }.andThen { it }
 
-    private class BatchAborted(val failure: AppResult.Failure) : IllegalStateException(failure.error.message)
+    private class BatchAborted(
+        val failure: AppResult.Failure,
+    ) : IllegalStateException(failure.error.message)
 }

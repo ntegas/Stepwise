@@ -52,7 +52,7 @@ class CompositionMigrationTest {
             createV8Database()
 
             withDatabase { database ->
-                assertEquals(9, database.openHelper.writableDatabase.version)
+                assertEquals(10, database.openHelper.writableDatabase.version)
                 assertEquals("standalone", database.sessionSyncDao().getById("session-1")?.sourceId)
                 val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
                 assertEquals(40.0, metric.actualValue, 0.0)

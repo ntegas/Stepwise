@@ -16,18 +16,24 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.OccurrenceIdentity
+import com.stepwise.core.model.RecurrenceOccurrence
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.DeleteSessionUseCase
+import com.stepwise.domain.usecase.EditSessionCommand
+import com.stepwise.domain.usecase.EditSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -59,6 +65,9 @@ class RoutineBulkCompletionTest {
     private val occurrences = RecurrenceOccurrenceRepositoryImpl(database)
     private val tasks = TaskRepositoryImpl(database.taskDao())
     private val events = RecordingEventBus()
+    private val transaction = RoomCompositionBatchTransaction(database)
+    private val receipts = RoomCompositionUndoRepository(database.compositionUndoDao())
+    private val ids = FakeIdGenerator()
     private val completion =
         CompleteOccurrenceUseCase(
             metricResolver =
@@ -71,7 +80,7 @@ class RoutineBulkCompletionTest {
             recurrenceOccurrenceRepository = occurrences,
             sessionRepository = sessions,
             taskRepository = tasks,
-            idGenerator = FakeIdGenerator(),
+            idGenerator = ids,
             clock = clock,
             domainEventBus = events,
         )
@@ -80,7 +89,20 @@ class RoutineBulkCompletionTest {
             GetCompositionDayUseCase(compositions, ResolveOccurrencesUseCase(rules, occurrences)),
             completion,
             sessions,
-            RoomCompositionBatchTransaction(database),
+            transaction,
+            clock,
+            events,
+            occurrences,
+            receipts,
+            ids,
+        )
+    private val undo =
+        UndoCompositionCompletionUseCase(
+            receipts,
+            DeleteSessionUseCase(sessions, clock, events),
+            sessions,
+            occurrences,
+            transaction,
             clock,
             events,
         )
@@ -113,6 +135,77 @@ class RoutineBulkCompletionTest {
                 statusBySource,
             )
             assertEquals(3, database.outboxDao().count())
+            assertEquals(3, events.published)
+        }
+
+    @Test
+    fun `undo restores a prior occurrence association and preserves a later session edit`() =
+        runTest {
+            val recurring = dated("walking").copy(ruleId = ruleId, pattern = RecurrencePattern.Daily)
+            seedRoutine(listOf(recurring, dated("reading")))
+            val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, date)
+            val prior =
+                RecurrenceOccurrence(
+                    id = occurrenceId,
+                    recurrenceRuleId = ruleId,
+                    occurrenceDate = date,
+                    rescheduledToDate = null,
+                    skipped = false,
+                    sessionId = null,
+                    sync = SyncMetadata(savedAt, 1, null),
+                )
+            assertEquals(AppResult.Success(Unit), occurrences.upsert(prior))
+            val completed = batch.execute(owner, "routine", TimeZone.UTC)
+            check(completed is AppResult.Success)
+            val batchId = checkNotNull(completed.value.undoBatchId)
+            val reading = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "reading", date)
+            val edit = EditSessionUseCase(sessions, clock, events)
+            val edited = edit.execute(EditSessionCommand(owner, reading, notes = "Later edit"))
+            check(edited is AppResult.Success)
+
+            val foreign = undo.execute(UserId("another-owner"), batchId)
+            val result = undo.execute(owner, batchId)
+            val retry = undo.execute(owner, batchId)
+
+            check(foreign is AppResult.Success && result is AppResult.Success && retry is AppResult.Success)
+            assertTrue(foreign.value.undone.isEmpty())
+            assertEquals(listOf(SessionIdentity.deterministicId(occurrenceId)), result.value.undone)
+            assertEquals(listOf(reading), result.value.preserved)
+            assertTrue(retry.value.undone.isEmpty())
+            val restored = occurrences.getById(occurrenceId)
+            check(restored is AppResult.Success)
+            assertEquals(prior.copy(sync = prior.sync.copy(updatedAt = clock.now())), restored.value)
+            assertEquals(listOf(edited.value), sessions.observeAll(owner).first())
+            assertEquals(3, events.published)
+        }
+
+    @Test
+    fun `dated and recurring actions can be completed again after Undo`() =
+        runTest {
+            val recurring = dated("walking").copy(ruleId = ruleId, pattern = RecurrencePattern.Daily)
+            seedRoutine(listOf(recurring, dated("reading")))
+            val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, date)
+            val first = batch.execute(owner, "routine", TimeZone.UTC)
+            check(first is AppResult.Success)
+            val batchId = checkNotNull(first.value.undoBatchId)
+
+            val reverted = undo.execute(owner, batchId)
+            check(reverted is AppResult.Success)
+            assertEquals(first.value.created.toSet(), reverted.value.undone.toSet())
+            assertTrue(sessions.observeAll(owner).first().isEmpty())
+            val deleted = occurrences.getById(occurrenceId)
+            check(deleted is AppResult.Success)
+            assertTrue(checkNotNull(deleted.value).sync.isDeleted)
+
+            val repeated = batch.execute(owner, "routine", TimeZone.UTC)
+            check(repeated is AppResult.Success)
+            assertEquals(first.value.created.toSet(), repeated.value.created.toSet())
+            assertEquals(2, sessions.observeAll(owner).first().size)
+            val restored = occurrences.getById(occurrenceId)
+            check(restored is AppResult.Success)
+            val occurrence = checkNotNull(restored.value)
+            assertTrue(!occurrence.sync.isDeleted)
+            assertEquals(SessionIdentity.deterministicId(occurrenceId), occurrence.sessionId)
             assertEquals(3, events.published)
         }
 
