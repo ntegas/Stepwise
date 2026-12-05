@@ -2,6 +2,7 @@ package com.stepwise.domain.fake
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.UserId
@@ -14,6 +15,9 @@ class FakeCompositionRepository(
 ) : CompositionRepository {
     override suspend fun getAll(userId: UserId): AppResult<List<Composition>> =
         AppResult.Success(byOwner[userId].orEmpty())
+
+    override suspend fun getRoutineIds(userId: UserId): AppResult<List<String>> =
+        AppResult.Success(byOwner[userId].orEmpty().filter { it.kind == CompositionKind.ROUTINE }.map { it.id })
 
     override suspend fun getRevisionAtDate(
         userId: UserId,

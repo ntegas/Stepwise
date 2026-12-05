@@ -9,6 +9,12 @@ import kotlinx.datetime.LocalDate
 
 @Dao
 abstract class CompositionDao {
+    @Query("SELECT id FROM compositions WHERE userId = :userId AND kind = :kind ORDER BY id")
+    abstract suspend fun idsForKind(
+        userId: String,
+        kind: String,
+    ): List<String>
+
     @Insert
     abstract suspend fun insertComposition(composition: CompositionEntity)
 

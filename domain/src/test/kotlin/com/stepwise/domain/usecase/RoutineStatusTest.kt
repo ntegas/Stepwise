@@ -58,6 +58,34 @@ class RoutineStatusTest {
         }
 
     @Test
+    fun `routine list loads the active revision and keeps child outcomes in order`() =
+        runTest {
+            val walking = placement("walking")
+            val reading = placement("reading")
+            val revision = CompositionRevision(date, "Morning", listOf(walking, reading))
+            val tomorrow = LocalDate(2026, 12, 6)
+            val future = CompositionRevision(tomorrow, "Tomorrow", emptyList())
+            val routine = Composition("routine", CompositionKind.ROUTINE, listOf(revision, future))
+            val programme = Composition("programme", CompositionKind.PROGRAMME, listOf(revision))
+            val repository = FakeCompositionRepository(mapOf(owner to listOf(routine, programme)))
+            val resolver =
+                ResolveOccurrencesUseCase(FakeRecurrenceRuleRepository(), FakeRecurrenceOccurrenceRepository())
+            val days = GetCompositionDayUseCase(repository, resolver)
+            val useCase =
+                GetRoutineDaysUseCase(repository, days, GetCompositionOutcomeUseCase(days, sessions, clock), clock)
+            saveSession("walking", ExecutionStatus.PARTIAL)
+
+            val result = useCase.execute(owner, date, TimeZone.UTC)
+
+            check(result is AppResult.Success)
+            val today = result.value.single()
+            assertEquals("Morning", today.day.title)
+            assertEquals(CompositionOutcome.PARTIAL, today.outcome)
+            assertEquals(listOf(walking, reading), today.children.map { it.child.placement })
+            assertEquals(listOf(ExecutionStatus.PARTIAL, null), today.children.map { it.status })
+        }
+
+    @Test
     fun `only an elapsed nonempty scheduled day with no execution is missed`() =
         runTest {
             val scheduled = useCase(placement("walking"))

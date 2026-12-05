@@ -16,6 +16,7 @@ import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
 import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
+import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import dagger.Module
@@ -84,4 +85,12 @@ object CompositionUseCaseModule {
         sessionRepository: SessionRepository,
         clock: Clock,
     ): GetCompositionOutcomeUseCase = GetCompositionOutcomeUseCase(getCompositionDay, sessionRepository, clock)
+
+    @Provides
+    fun provideGetRoutineDaysUseCase(
+        repository: CompositionRepository,
+        days: GetCompositionDayUseCase,
+        outcomes: GetCompositionOutcomeUseCase,
+        clock: Clock,
+    ): GetRoutineDaysUseCase = GetRoutineDaysUseCase(repository, days, outcomes, clock)
 }

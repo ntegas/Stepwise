@@ -11,6 +11,7 @@ import com.stepwise.core.database.CompositionRevisionEntity
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.SyncColumns
 import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
@@ -37,6 +38,9 @@ class CompositionRepositoryImpl(
                 }
             }
         }
+
+    override suspend fun getRoutineIds(userId: UserId): AppResult<List<String>> =
+        runCatchingDatabaseCall { database.compositionDao().idsForKind(userId.value, CompositionKind.ROUTINE.name) }
 
     override suspend fun getRevisionAtDate(
         userId: UserId,

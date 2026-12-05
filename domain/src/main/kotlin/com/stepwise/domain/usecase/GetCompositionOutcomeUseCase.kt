@@ -33,24 +33,29 @@ class GetCompositionOutcomeUseCase(
             if (day == null) {
                 AppResult.Success(null)
             } else {
-                readOutcomes(userId, day.scheduledChildren).map { outcomes ->
-                    summarize(outcomes, date < clock.todayIn(timeZone))
-                }
+                readDay(userId, day, date < clock.todayIn(timeZone)).map { it.outcome }
             }
         }
 
-    private suspend fun readOutcomes(
+    internal suspend fun readDay(
         userId: UserId,
-        children: List<ScheduledChild>,
-    ): AppResult<List<ExecutionStatus?>> {
-        val outcomes = mutableListOf<ExecutionStatus?>()
-        for (child in children.filterNot { it.skipped }) {
+        day: CompositionDay,
+        pastDay: Boolean,
+    ): AppResult<RoutineDay> {
+        val children = mutableListOf<RoutineChildOutcome>()
+        for (child in day.scheduledChildren.filterNot { it.skipped }) {
             when (val result = readOutcome(userId, child)) {
                 is AppResult.Failure -> return result
-                is AppResult.Success -> if (result.value != ExecutionStatus.CANCELLED) outcomes += result.value
+                is AppResult.Success ->
+                    if (result.value !=
+                        ExecutionStatus.CANCELLED
+                    ) {
+                        children.add(RoutineChildOutcome(child, result.value))
+                    }
             }
         }
-        return AppResult.Success(outcomes)
+        val outcome = summarize(children.map { it.status }, pastDay)
+        return AppResult.Success(RoutineDay(day, outcome, children))
     }
 
     private suspend fun readOutcome(

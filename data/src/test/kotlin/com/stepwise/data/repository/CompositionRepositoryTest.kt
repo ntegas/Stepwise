@@ -82,6 +82,12 @@ class CompositionRepositoryTest {
             assertEquals(AppResult.Success(null), repository.getRevisionAtDate(owner, "routine", queriedDay))
             val otherRevision = CompositionRevisionAtDate("routine", CompositionKind.ROUTINE, otherSaved.value)
             assertEquals(AppResult.Success(otherRevision), repository.getRevisionAtDate(other, "routine", queriedDay))
+            val programme = command.copy(compositionId = "programme", kind = CompositionKind.PROGRAMME)
+            check(repository.saveNextRevision(programme) is AppResult.Success)
+            val privateRoutine = otherCommand.copy(compositionId = "private-routine")
+            check(repository.saveNextRevision(privateRoutine) is AppResult.Success)
+            assertEquals(AppResult.Success(listOf("routine")), repository.getRoutineIds(owner))
+            assertEquals(AppResult.Success(listOf("private-routine", "routine")), repository.getRoutineIds(other))
         }
 
     @Test

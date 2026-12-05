@@ -13,6 +13,8 @@ import kotlinx.datetime.TimeZone
 interface CompositionRepository {
     suspend fun getAll(userId: UserId): AppResult<List<Composition>>
 
+    suspend fun getRoutineIds(userId: UserId): AppResult<List<String>>
+
     suspend fun getRevisionAtDate(
         userId: UserId,
         compositionId: String,
