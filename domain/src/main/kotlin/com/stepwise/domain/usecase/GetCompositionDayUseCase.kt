@@ -33,14 +33,13 @@ class GetCompositionDayUseCase(
         compositionId: String,
         date: LocalDate,
     ): AppResult<CompositionDay?> =
-        compositionRepository.getAll(userId).andThen { compositions ->
-            val composition = compositions.firstOrNull { it.id == compositionId }
-            val revision = composition?.revisions?.filter { it.effectiveOn <= date }?.maxByOrNull { it.effectiveOn }
-            if (composition == null || revision == null) {
+        compositionRepository.getRevisionAtDate(userId, compositionId, date).andThen { composition ->
+            if (composition == null) {
                 AppResult.Success(null)
             } else {
+                val revision = composition.revision
                 resolveChildren(userId, revision.placements, date).map { children ->
-                    CompositionDay(composition.id, composition.kind, revision.title, date, children)
+                    CompositionDay(composition.compositionId, composition.kind, revision.title, date, children)
                 }
             }
         }

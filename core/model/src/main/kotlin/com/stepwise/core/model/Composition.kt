@@ -15,6 +15,12 @@ data class CompositionRevision(
     val placements: List<CompositionPlacement>,
 )
 
+data class CompositionRevisionAtDate(
+    val compositionId: String,
+    val kind: CompositionKind,
+    val revision: CompositionRevision,
+)
+
 data class CompositionPlacement(
     val id: String,
     val sourceType: ExecutableKind,

@@ -12,6 +12,7 @@ import com.stepwise.core.database.SyncColumns
 import com.stepwise.core.model.Composition
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
@@ -77,6 +78,10 @@ class CompositionRepositoryTest {
             val otherExpected = Composition("routine", CompositionKind.ROUTINE, listOf(otherSaved.value))
             assertEquals(AppResult.Success(listOf(expected)), repository.getAll(owner))
             assertEquals(AppResult.Success(listOf(otherExpected)), repository.getAll(other))
+            val queriedDay = LocalDate(2026, 12, 5)
+            assertEquals(AppResult.Success(null), repository.getRevisionAtDate(owner, "routine", queriedDay))
+            val otherRevision = CompositionRevisionAtDate("routine", CompositionKind.ROUTINE, otherSaved.value)
+            assertEquals(AppResult.Success(otherRevision), repository.getRevisionAtDate(other, "routine", queriedDay))
         }
 
     @Test

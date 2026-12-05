@@ -13,6 +13,7 @@ import com.stepwise.core.database.SyncColumns
 import com.stepwise.core.model.Composition
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
+import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
@@ -34,6 +35,22 @@ class CompositionRepositoryImpl(
                 dao.compositionsFor(userId.value).map { composition ->
                     composition.toDomain(revisions[composition.id].orEmpty(), placements)
                 }
+            }
+        }
+
+    override suspend fun getRevisionAtDate(
+        userId: UserId,
+        compositionId: String,
+        date: LocalDate,
+    ): AppResult<CompositionRevisionAtDate?> =
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                val dao = database.compositionDao()
+                val ownerId = userId.value
+                val composition = dao.compositionFor(ownerId, compositionId) ?: return@withTransaction null
+                val revision = dao.revisionFor(ownerId, compositionId, date) ?: return@withTransaction null
+                val placements = dao.placementsFor(ownerId, compositionId, revision.effectiveOn)
+                CompositionRevisionAtDate(compositionId, composition.kind, revision.toDomain(placements))
             }
         }
 
@@ -111,9 +128,12 @@ private fun CompositionEntity.toDomain(
         kind,
         revisions.map { revision ->
             val entries = placements[id to revision.effectiveOn].orEmpty()
-            CompositionRevision(revision.effectiveOn, revision.title, entries.map { it.toDomain() })
+            revision.toDomain(entries)
         },
     )
+
+private fun CompositionRevisionEntity.toDomain(placements: List<CompositionPlacementEntity>): CompositionRevision =
+    CompositionRevision(effectiveOn, title, placements.map { it.toDomain() })
 
 private fun CompositionPlacementEntity.toDomain(): CompositionPlacement =
     CompositionPlacement(
