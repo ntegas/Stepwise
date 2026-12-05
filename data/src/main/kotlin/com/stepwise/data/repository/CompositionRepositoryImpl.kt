@@ -1,0 +1,148 @@
+package com.stepwise.data.repository
+
+import androidx.room.withTransaction
+import com.stepwise.core.common.AppError
+import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.Clock
+import com.stepwise.core.common.plusDays
+import com.stepwise.core.database.CompositionEntity
+import com.stepwise.core.database.CompositionPlacementEntity
+import com.stepwise.core.database.CompositionRevisionEntity
+import com.stepwise.core.database.StepwiseDatabase
+import com.stepwise.core.database.SyncColumns
+import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
+import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.CompositionRevision
+import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.UserId
+import com.stepwise.data.runCatchingDatabaseCall
+import com.stepwise.domain.repository.CompositionRepository
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+class CompositionRepositoryImpl(
+    private val database: StepwiseDatabase,
+    private val clock: Clock,
+) : CompositionRepository {
+    override suspend fun getAll(userId: UserId): AppResult<List<Composition>> =
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                val dao = database.compositionExportDao()
+                val placements = dao.placementsFor(userId.value).groupBy { it.compositionId to it.effectiveOn }
+                val revisions = dao.revisionsFor(userId.value).groupBy { it.compositionId }
+                dao.compositionsFor(userId.value).map { composition ->
+                    composition.toDomain(revisions[composition.id].orEmpty(), placements)
+                }
+            }
+        }
+
+    override suspend fun saveNextRevision(
+        userId: UserId,
+        compositionId: String,
+        kind: CompositionKind,
+        title: String,
+        placements: List<CompositionPlacement>,
+        timeZone: TimeZone,
+    ): AppResult<CompositionRevision> =
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                val dao = database.compositionDao()
+                val existing = dao.compositionFor(userId.value, compositionId)
+                val unavailable = placements.any { !isOwnedPlacement(userId, it) }
+                when {
+                    unavailable -> AppResult.Failure(AppError.Auth("Composition placement is unavailable"))
+                    existing != null && existing.kind != kind ->
+                        AppResult.Failure(AppError.Validation("Composition kind cannot change", "kind"))
+                    else -> {
+                        val today = clock.todayIn(timeZone)
+                        val revision = CompositionRevisionEntity(userId.value, compositionId, today.plusDays(1), title)
+                        val rows = placements.mapIndexed { index, placement -> placement.toEntity(revision, index) }
+                        if (existing == null) {
+                            dao.insertComposition(CompositionEntity(userId.value, compositionId, kind))
+                        }
+                        dao.savePendingRevision(today, revision, rows)
+                        AppResult.Success(CompositionRevision(revision.effectiveOn, title, placements))
+                    }
+                }
+            }
+        }.andThen { it }
+
+    private suspend fun isOwnedPlacement(
+        userId: UserId,
+        placement: CompositionPlacement,
+    ): Boolean {
+        val sourceId = placement.sourceId
+        val sourceOwner =
+            when (placement.sourceType) {
+                ExecutableKind.TASK ->
+                    database.taskDao().getById(sourceId)?.let { liveOwner(it.userId, it.sync) }
+                ExecutableKind.ACTIVITY ->
+                    database.activityDao().getById(sourceId)?.let { liveOwner(it.userId, it.sync) }
+                ExecutableKind.HABIT ->
+                    database.habitDao().getById(sourceId)?.let { liveOwner(it.userId, it.sync) }
+            }
+        val ruleId = placement.ruleId
+        return sourceOwner == userId.value && (ruleId == null || ruleMatches(userId, placement, ruleId))
+    }
+
+    private suspend fun ruleMatches(
+        userId: UserId,
+        placement: CompositionPlacement,
+        ruleId: RecurrenceRuleId,
+    ): Boolean {
+        val rule = database.recurrenceRuleDao().getById(ruleId.value) ?: return false
+        return rule.userId == userId.value && rule.sync.deletedAt == null &&
+            rule.ownerType == placement.sourceType && rule.ownerId == placement.sourceId &&
+            rule.pattern == placement.pattern && rule.startsOn == placement.startsOn &&
+            rule.endsOn == placement.endsOn && rule.time == placement.time
+    }
+}
+
+private fun liveOwner(userId: String, sync: SyncColumns): String? =
+    userId.takeIf { sync.deletedAt == null }
+
+private fun CompositionEntity.toDomain(
+    revisions: List<CompositionRevisionEntity>,
+    placements: Map<Pair<String, LocalDate>, List<CompositionPlacementEntity>>,
+): Composition =
+    Composition(
+        id,
+        kind,
+        revisions.map { revision ->
+            val entries = placements[id to revision.effectiveOn].orEmpty()
+            CompositionRevision(revision.effectiveOn, revision.title, entries.map { it.toDomain() })
+        },
+    )
+
+private fun CompositionPlacementEntity.toDomain(): CompositionPlacement =
+    CompositionPlacement(
+        id,
+        sourceType,
+        sourceId,
+        recurrenceRuleId?.let(::RecurrenceRuleId),
+        pattern,
+        startsOn,
+        endsOn,
+        time,
+    )
+
+private fun CompositionPlacement.toEntity(
+    revision: CompositionRevisionEntity,
+    position: Int,
+): CompositionPlacementEntity =
+    CompositionPlacementEntity(
+        userId = revision.userId,
+        compositionId = revision.compositionId,
+        effectiveOn = revision.effectiveOn,
+        id = id,
+        position = position,
+        sourceType = sourceType,
+        sourceId = sourceId,
+        recurrenceRuleId = ruleId?.value,
+        pattern = pattern,
+        startsOn = startsOn,
+        endsOn = endsOn,
+        time = time,
+    )

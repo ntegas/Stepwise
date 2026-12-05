@@ -12,6 +12,12 @@ abstract class CompositionDao {
     @Insert
     abstract suspend fun insertComposition(composition: CompositionEntity)
 
+    @Query("SELECT * FROM compositions WHERE userId = :userId AND id = :id")
+    abstract suspend fun compositionFor(
+        userId: String,
+        id: String,
+    ): CompositionEntity?
+
     @Query(
         """
         SELECT * FROM composition_revisions

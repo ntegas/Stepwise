@@ -85,6 +85,8 @@ abstract class StepwiseDatabase : RoomDatabase() {
 
     abstract fun compositionDao(): CompositionDao
 
+    abstract fun compositionExportDao(): CompositionExportDao
+
     companion object {
         const val DATABASE_NAME = "stepwise.db"
     }

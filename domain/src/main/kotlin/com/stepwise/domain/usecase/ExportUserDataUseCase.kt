@@ -4,6 +4,7 @@ import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Activity
+import com.stepwise.core.model.Composition
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalActivityLink
 import com.stepwise.core.model.Habit
@@ -20,6 +21,7 @@ import com.stepwise.core.model.Task
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
 import com.stepwise.domain.repository.ActivityRepository
+import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.HabitRepository
@@ -69,6 +71,7 @@ data class UserDataExport(
     val goalActivityLinks: List<GoalActivityLink>,
     val reminders: List<Reminder>,
     val settings: Settings?,
+    val compositions: List<Composition> = emptyList(),
 )
 
 private class ExportStepFailed(
@@ -93,6 +96,7 @@ class ExportUserDataUseCase(
     private val reminderRepository: ReminderRepository,
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
+    private val compositionRepository: CompositionRepository,
 ) {
     @Suppress("TooGenericExceptionCaught") // Same catch-all shape as runCatchingNetworkCall/runCatchingDatabaseCall.
     suspend fun execute(userId: UserId): AppResult<UserDataExport> =
@@ -129,6 +133,11 @@ class ExportUserDataUseCase(
             goalActivityLinks = goals.flatMap { goalActivityLinkRepository.observeForGoal(it.id).first() },
             reminders = reminderRepository.observeAll(userId).first(),
             settings = settingsOrFail(userId),
+            compositions =
+                when (val result = compositionRepository.getAll(userId)) {
+                    is AppResult.Success -> result.value
+                    is AppResult.Failure -> throw ExportStepFailed(result.error)
+                },
         )
     }
 
