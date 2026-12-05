@@ -97,7 +97,10 @@ class CompositionRepositoryImpl(
     }
 }
 
-private fun liveOwner(userId: String, sync: SyncColumns): String? = userId.takeIf { sync.deletedAt == null }
+private fun liveOwner(
+    userId: String,
+    sync: SyncColumns,
+): String? = userId.takeIf { sync.deletedAt == null }
 
 private fun CompositionEntity.toDomain(
     revisions: List<CompositionRevisionEntity>,
