@@ -145,7 +145,7 @@ class CompleteOccurrenceUseCase(
         command: CompleteOccurrenceCommand,
         resolvedMetrics: List<MetricEntry>,
     ): AppResult<Session> {
-        val sessionId = sessionIdFor(command.target)
+        val sessionId = command.target.sessionId()
         return sessionRepository.getById(sessionId).andThen { existing ->
             verifySessionOwnership(existing, command.userId).andThen {
                 sessionRepository.getMetricValuesForSession(sessionId).andThen { existingMetricValues ->
@@ -242,16 +242,6 @@ class CompleteOccurrenceUseCase(
             }
         return current + tombstoned
     }
-
-    private fun sessionIdFor(target: CompletionTarget): SessionId =
-        when (target) {
-            is CompletionTarget.OneOff ->
-                SessionIdentity.deterministicId(target.sourceType, target.sourceId, target.date)
-            is CompletionTarget.Recurring -> {
-                val occurrenceId = OccurrenceIdentity.deterministicId(target.recurrenceRuleId, target.date)
-                SessionIdentity.deterministicId(occurrenceId)
-            }
-        }
 
     /**
      * [RecurrenceOccurrence.sessionId] is "set once this occurrence has been executed"

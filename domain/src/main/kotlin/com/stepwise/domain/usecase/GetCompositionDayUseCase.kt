@@ -4,6 +4,7 @@ import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.CompositionRepository
 import kotlinx.datetime.LocalDate
@@ -20,6 +21,7 @@ data class ScheduledChild(
     val placement: CompositionPlacement,
     val target: CompletionTarget,
     val skipped: Boolean,
+    val linkedSessionId: SessionId?,
 )
 
 class GetCompositionDayUseCase(
@@ -75,7 +77,7 @@ class GetCompositionDayUseCase(
         return resolveOccurrences.executeSnapshot(userId, placement, date..date).map { occurrences ->
             occurrences
                 .filter { it.displayDate == date }
-                .map { placement.child(it.occurrenceDate, it.skipped) }
+                .map { placement.child(it.occurrenceDate, it.skipped, it.sessionId) }
         }
     }
 }
@@ -83,5 +85,6 @@ class GetCompositionDayUseCase(
 private fun CompositionPlacement.child(
     originalDate: LocalDate,
     skipped: Boolean,
+    linkedSessionId: SessionId? = null,
 ): ScheduledChild =
-    ScheduledChild(this, CompletionTarget.from(sourceType, sourceId, originalDate, ruleId), skipped)
+    ScheduledChild(this, CompletionTarget.from(sourceType, sourceId, originalDate, ruleId), skipped, linkedSessionId)

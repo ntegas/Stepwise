@@ -1,7 +1,10 @@
 package com.stepwise.app.di
 
+import com.stepwise.core.common.Clock
 import com.stepwise.domain.repository.CompositionRepository
+import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
+import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import dagger.Module
 import dagger.Provides
@@ -16,4 +19,11 @@ object CompositionUseCaseModule {
         repository: CompositionRepository,
         resolveOccurrences: ResolveOccurrencesUseCase,
     ): GetCompositionDayUseCase = GetCompositionDayUseCase(repository, resolveOccurrences)
+
+    @Provides
+    fun provideGetCompositionOutcomeUseCase(
+        getCompositionDay: GetCompositionDayUseCase,
+        sessionRepository: SessionRepository,
+        clock: Clock,
+    ): GetCompositionOutcomeUseCase = GetCompositionOutcomeUseCase(getCompositionDay, sessionRepository, clock)
 }
