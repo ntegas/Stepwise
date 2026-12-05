@@ -64,7 +64,12 @@ class CompositionRepositoryTest {
             seedActivity("reading", other)
             val otherSaved =
                 repository.saveNextRevision(
-                    other, "routine", CompositionKind.ROUTINE, "Evening", listOf(onDemand("reading")), TimeZone.UTC,
+                    other,
+                    "routine",
+                    CompositionKind.ROUTINE,
+                    "Evening",
+                    listOf(onDemand("reading")),
+                    TimeZone.UTC,
                 )
             check(otherSaved is AppResult.Success)
             val expected = Composition("routine", CompositionKind.ROUTINE, listOf(saved.value))

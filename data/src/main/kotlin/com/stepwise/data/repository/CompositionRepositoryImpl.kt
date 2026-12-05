@@ -93,15 +93,15 @@ class CompositionRepositoryImpl(
         ruleId: RecurrenceRuleId,
     ): Boolean {
         val rule = database.recurrenceRuleDao().getById(ruleId.value) ?: return false
-        return rule.userId == userId.value && rule.sync.deletedAt == null &&
-            rule.ownerType == placement.sourceType && rule.ownerId == placement.sourceId &&
-            rule.pattern == placement.pattern && rule.startsOn == placement.startsOn &&
-            rule.endsOn == placement.endsOn && rule.time == placement.time
+        val owned = rule.userId == userId.value && rule.sync.deletedAt == null
+        val sameSource = rule.ownerType == placement.sourceType && rule.ownerId == placement.sourceId
+        val sameDates = rule.startsOn == placement.startsOn && rule.endsOn == placement.endsOn
+        val sameSchedule = rule.pattern == placement.pattern && rule.time == placement.time
+        return owned && sameSource && sameDates && sameSchedule
     }
 }
 
-private fun liveOwner(userId: String, sync: SyncColumns): String? =
-    userId.takeIf { sync.deletedAt == null }
+private fun liveOwner(userId: String, sync: SyncColumns): String? = userId.takeIf { sync.deletedAt == null }
 
 private fun CompositionEntity.toDomain(
     revisions: List<CompositionRevisionEntity>,
