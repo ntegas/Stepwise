@@ -86,13 +86,14 @@ class CompleteCompositionDayUseCase(
                     AppResult.Failure(AppError.Auth("Composition execution is unavailable"))
                 !existing.matches(child.target) ->
                     AppResult.Failure(AppError.Validation("Session belongs to another action", "sessionId"))
-                existing.sync.isDeleted -> undo.wasUndone(userId, sessionId).andThen { wasUndone ->
-                    if (wasUndone) {
-                        completeNewChild(userId, child.target, sessionId, restoreUndone = true)
-                    } else {
-                        AppResult.Success(sessionId to null)
+                existing.sync.isDeleted ->
+                    undo.wasUndone(userId, sessionId).andThen { wasUndone ->
+                        if (wasUndone) {
+                            completeNewChild(userId, child.target, sessionId, restoreUndone = true)
+                        } else {
+                            AppResult.Success(sessionId to null)
+                        }
                     }
-                }
                 else -> AppResult.Success(existing.id to null)
             }
         }
@@ -106,7 +107,8 @@ class CompleteCompositionDayUseCase(
     ): AppResult<Pair<SessionId, CompositionUndoEntry>> =
         prepareUndoEntry(target, sessionId, restoreUndone).andThen { entry ->
             val command = CompleteOccurrenceCommand(userId, target, ExecutionStatus.DONE)
-            completeOccurrence.executeWithoutEvent(command, restoreUndone)
+            completeOccurrence
+                .executeWithoutEvent(command, restoreUndone)
                 .map { session -> session.id to entry.copy(sessionId = session.id) }
         }
 
