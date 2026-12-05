@@ -31,6 +31,8 @@ android {
             isIncludeAndroidResources = true
         }
     }
+
+    sourceSets.getByName("test").resources.srcDir("schemas")
 }
 
 // JDK 21, matching :core:model (the project's other genuinely-run-locally-and-in-CI
