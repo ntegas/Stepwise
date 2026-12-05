@@ -11,12 +11,14 @@ import kotlinx.datetime.TimeZone
 interface CompositionRepository {
     suspend fun getAll(userId: UserId): AppResult<List<Composition>>
 
-    suspend fun saveNextRevision(
-        userId: UserId,
-        compositionId: String,
-        kind: CompositionKind,
-        title: String,
-        placements: List<CompositionPlacement>,
-        timeZone: TimeZone,
-    ): AppResult<CompositionRevision>
+    suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision>
 }
+
+data class SaveCompositionRevisionCommand(
+    val userId: UserId,
+    val compositionId: String,
+    val kind: CompositionKind,
+    val title: String,
+    val placements: List<CompositionPlacement>,
+    val timeZone: TimeZone,
+)

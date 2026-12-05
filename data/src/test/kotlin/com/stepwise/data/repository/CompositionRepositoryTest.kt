@@ -16,6 +16,7 @@ import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -50,8 +51,8 @@ class CompositionRepositoryTest {
         runTest {
             seedActivity("walking", owner)
             val placement = onDemand("walking")
-            val saved =
-                repository.saveNextRevision(
+            val command =
+                SaveCompositionRevisionCommand(
                     owner,
                     "routine",
                     CompositionKind.ROUTINE,
@@ -59,18 +60,18 @@ class CompositionRepositoryTest {
                     listOf(placement),
                     TimeZone.of("Europe/Athens"),
                 )
+            val saved = repository.saveNextRevision(command)
             check(saved is AppResult.Success)
             assertEquals(LocalDate(2026, 12, 6), saved.value.effectiveOn)
             seedActivity("reading", other)
-            val otherSaved =
-                repository.saveNextRevision(
-                    other,
-                    "routine",
-                    CompositionKind.ROUTINE,
-                    "Evening",
-                    listOf(onDemand("reading")),
-                    TimeZone.UTC,
+            val otherCommand =
+                command.copy(
+                    userId = other,
+                    title = "Evening",
+                    placements = listOf(onDemand("reading")),
+                    timeZone = TimeZone.UTC,
                 )
+            val otherSaved = repository.saveNextRevision(otherCommand)
             check(otherSaved is AppResult.Success)
             val expected = Composition("routine", CompositionKind.ROUTINE, listOf(saved.value))
             val otherExpected = Composition("routine", CompositionKind.ROUTINE, listOf(otherSaved.value))
@@ -105,8 +106,8 @@ class CompositionRepositoryTest {
                     startsOn = start,
                 )
             for (placement in listOf(onDemand("foreign"), mismatchedRule)) {
-                val result =
-                    repository.saveNextRevision(
+                val command =
+                    SaveCompositionRevisionCommand(
                         owner,
                         "routine",
                         CompositionKind.ROUTINE,
@@ -114,6 +115,7 @@ class CompositionRepositoryTest {
                         listOf(placement),
                         TimeZone.UTC,
                     )
+                val result = repository.saveNextRevision(command)
                 check(result is AppResult.Failure)
                 assertTrue(result.error is AppError.Auth)
             }

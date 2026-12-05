@@ -11,7 +11,6 @@ import com.stepwise.core.database.CompositionRevisionEntity
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.SyncColumns
 import com.stepwise.core.model.Composition
-import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
@@ -19,8 +18,8 @@ import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
 import com.stepwise.data.runCatchingDatabaseCall
 import com.stepwise.domain.repository.CompositionRepository
+import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 
 class CompositionRepositoryImpl(
     private val database: StepwiseDatabase,
@@ -38,29 +37,26 @@ class CompositionRepositoryImpl(
             }
         }
 
-    override suspend fun saveNextRevision(
-        userId: UserId,
-        compositionId: String,
-        kind: CompositionKind,
-        title: String,
-        placements: List<CompositionPlacement>,
-        timeZone: TimeZone,
-    ): AppResult<CompositionRevision> =
+    override suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision> =
         runCatchingDatabaseCall {
             database.withTransaction {
                 val dao = database.compositionDao()
-                val existing = dao.compositionFor(userId.value, compositionId)
-                val unavailable = placements.any { !isOwnedPlacement(userId, it) }
+                val ownerId = command.userId.value
+                val compositionId = command.compositionId
+                val placements = command.placements
+                val existing = dao.compositionFor(ownerId, compositionId)
+                val unavailable = placements.any { !isOwnedPlacement(command.userId, it) }
                 when {
                     unavailable -> AppResult.Failure(AppError.Auth("Composition placement is unavailable"))
-                    existing != null && existing.kind != kind ->
+                    existing != null && existing.kind != command.kind ->
                         AppResult.Failure(AppError.Validation("Composition kind cannot change", "kind"))
                     else -> {
-                        val today = clock.todayIn(timeZone)
-                        val revision = CompositionRevisionEntity(userId.value, compositionId, today.plusDays(1), title)
+                        val today = clock.todayIn(command.timeZone)
+                        val title = command.title
+                        val revision = CompositionRevisionEntity(ownerId, compositionId, today.plusDays(1), title)
                         val rows = placements.mapIndexed { index, placement -> placement.toEntity(revision, index) }
                         if (existing == null) {
-                            dao.insertComposition(CompositionEntity(userId.value, compositionId, kind))
+                            dao.insertComposition(CompositionEntity(ownerId, compositionId, command.kind))
                         }
                         dao.savePendingRevision(today, revision, rows)
                         AppResult.Success(CompositionRevision(revision.effectiveOn, title, placements))
