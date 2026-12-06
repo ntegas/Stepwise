@@ -38,14 +38,24 @@ internal data class RoutineEditorState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
-)
+) {
+    val canSave: Boolean
+        get() {
+            val hasDraft = title.isNotBlank() && ordered.isNotEmpty()
+            val available = ordered.all { id -> activities.any { it.id == id } }
+            val ready = !saving && !saved
+            return hasDraft && available && ready
+        }
+}
+
+private const val THREE_DAYS = 3
 
 internal enum class RoutineInterval(
     val days: Int,
 ) {
     DAILY(1),
     ALTERNATE(2),
-    EVERY_THIRD(3),
+    EVERY_THIRD(THREE_DAYS),
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -141,7 +151,7 @@ internal class RoutineEditorViewModel
         fun save() {
             val draft = mutable.value
             val owner = draft.owner ?: return
-            if (draft.saving || draft.saved || draft.title.isBlank() || draft.ordered.isEmpty()) return
+            if (!draft.canSave) return
             val zone = TimeZone.currentSystemDefault()
             val firstDay = clock.todayIn(zone).plusDays(1)
             val children =

@@ -107,13 +107,13 @@ class GetCompositionDayUseCase(
     ): AppResult<List<ScheduledChild>> {
         val starts = placement.startsOn ?: return AppResult.Success(emptyList())
         val schedule = placement.pattern
-        val occurs =
-            try {
+        return try {
+            val occurs =
                 schedule?.occurrenceDatesIn(starts, placement.endsOn, date..date)?.isNotEmpty() ?: (starts == date)
-            } catch (_: IllegalArgumentException) {
-                return AppResult.Failure(AppError.Validation("Invalid routine schedule", "placements"))
-            }
-        return AppResult.Success(if (occurs) listOf(placement.child(date, skipped = false)) else emptyList())
+            AppResult.Success(if (occurs) listOf(placement.child(date, skipped = false)) else emptyList())
+        } catch (_: IllegalArgumentException) {
+            AppResult.Failure(AppError.Validation("Invalid routine schedule", "placements"))
+        }
     }
 }
 

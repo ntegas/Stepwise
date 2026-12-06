@@ -72,27 +72,30 @@ internal fun RoutineEditorRoute(
                 RoutineEditorChild(title, id, index > 0, state, viewModel)
             }
             item {
-                Column {
-                    val available = state.activities.filterNot { it.id in state.ordered }
-                    if (state.activities.isEmpty() && state.owner != null) {
-                        Text(stringResource(R.string.routine_editor_no_activities))
-                    }
-                    available.forEach { activity ->
-                        TextButton(onClick = { viewModel.toggle(activity.id) }) {
-                            Text(stringResource(R.string.routine_add_activity, activity.title))
-                        }
-                    }
-                    if (state.failed) Text(stringResource(R.string.routine_error))
-                    Button(
-                        onClick = viewModel::save,
-                        enabled =
-                            !state.saving &&
-                                state.title.isNotBlank() &&
-                                state.ordered.isNotEmpty() &&
-                                state.ordered.all { id -> state.activities.any { it.id == id } },
-                    ) { Text(stringResource(R.string.routine_save)) }
-                }
+                RoutineEditorFooter(state, viewModel)
             }
+        }
+    }
+}
+
+@Composable
+private fun RoutineEditorFooter(
+    state: RoutineEditorState,
+    viewModel: RoutineEditorViewModel,
+) {
+    Column {
+        val available = state.activities.filterNot { it.id in state.ordered }
+        if (state.activities.isEmpty() && state.owner != null) {
+            Text(stringResource(R.string.routine_editor_no_activities))
+        }
+        available.forEach { activity ->
+            TextButton(onClick = { viewModel.toggle(activity.id) }) {
+                Text(stringResource(R.string.routine_add_activity, activity.title))
+            }
+        }
+        if (state.failed) Text(stringResource(R.string.routine_error))
+        Button(onClick = viewModel::save, enabled = state.canSave) {
+            Text(stringResource(R.string.routine_save))
         }
     }
 }

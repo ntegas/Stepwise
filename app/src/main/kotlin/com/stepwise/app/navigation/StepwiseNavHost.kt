@@ -32,8 +32,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
 import com.stepwise.app.isLocalOnlyBuild
-import com.stepwise.app.routine.PlanWithRoutines
-import com.stepwise.app.routine.TodayWithRoutines
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
 import com.stepwise.core.model.GoalId
@@ -59,9 +57,9 @@ import com.stepwise.feature.vision.LifePlanRoute
 import com.stepwise.feature.vision.VisionFormRoute
 
 private const val ROUTE_SIGN_IN = "signIn"
-private const val ROUTE_TODAY = "today"
+internal const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
-private const val ROUTE_PLAN = "plan"
+internal const val ROUTE_PLAN = "plan"
 internal const val ROUTE_GOAL_CREATE = "goalCreate" // internal: TasksSearchNavGraph.kt's routeForQuickAddType too
 private const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
@@ -123,7 +121,7 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 
 // DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
 // reasoning as every other drill-down destination above.
-private const val ROUTE_SETTINGS = "settings"
+internal const val ROUTE_SETTINGS = "settings"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
@@ -254,13 +252,6 @@ private fun StepwiseNavGraph(
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
-        composable(ROUTE_TODAY) {
-            TodayWithRoutines(
-                onSettings = { navController.navigate(ROUTE_SETTINGS) },
-                edit = { id -> navController.navigate(routineEditRoute(id)) },
-            )
-        }
-        composable(ROUTE_PLAN) { PlanWithRoutines(edit = { id -> navController.navigate(routineEditRoute(id)) }) }
         composable(ROUTE_SETTINGS) {
             SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
         }

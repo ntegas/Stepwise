@@ -42,11 +42,9 @@ class MarkRoutineChildUseCase(
             val child = day?.scheduledChildren?.singleOrNull { it.target == command.target && !it.skipped }
             val validStatus = command.status in quickStatuses
             val linked = child?.linkedSessionId
-            if (!validStatus ||
-                day?.kind != CompositionKind.ROUTINE ||
-                child == null ||
-                (linked != null && linked != command.target.sessionId())
-            ) {
+            val eligible = day?.kind == CompositionKind.ROUTINE && child != null
+            val linkMatches = linked == null || linked == command.target.sessionId()
+            if (!validStatus || !eligible || !linkMatches) {
                 AppResult.Failure(AppError.Validation("Routine action is unavailable", "status"))
             } else {
                 AppResult.Success(Unit)
