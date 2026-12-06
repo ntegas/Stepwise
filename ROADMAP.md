@@ -70,6 +70,8 @@ Work sequence:
 
 Acceptance gate: the canonical daily loop works offline, survives restart, records one execution fact per action, and updates all linked progress without manual duplication. A green build alone is insufficient. Track evidence and unresolved gaps in PROJECT_STATE.md. No production security certification is implied.
 
+**Owner sequencing instruction (2026-12-06): security work moves to dead last, after design AND the app itself are both finished, not merely after the local beta.** This extends the deferral above, not replaces it — DEV-034's own existing security controls (RLS, auth checks, ownership verification already shipped across DEV-007–030) stay in place and keep running in CI exactly as before; what's deferred is *starting the full audit pass and any further dedicated security-review work*, including the standing S3 independent-review gate restated at every checkpoint since DEV-007. The already-disclosed backstop is unchanged: DEV-034 and all applicable production gates must still be completed before public release - this instruction reorders when that work starts, not whether it happens.
+
 
 ### FB-R01 — Routines (owner-approved Functional Beta scope)
 
