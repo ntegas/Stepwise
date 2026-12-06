@@ -156,7 +156,7 @@ private fun PlanContent(
             onNextWeek = onNextWeek,
             onJumpToToday = onJumpToToday,
         )
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
             items(state.agenda.days, key = { it.date.toString() }) { day ->
                 PlanDayRow(
                     day = day,
@@ -187,28 +187,34 @@ private fun WeekHeader(
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(onClick = onPreviousWeek) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.plan_previous_week_content_description),
-            )
-        }
         Text(
             text = "${agenda.range.start.toDisplayString()} – ${agenda.range.endInclusive.toDisplayString()}",
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
-        IconButton(onClick = onNextWeek) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.plan_next_week_content_description),
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onPreviousWeek) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.plan_previous_week_content_description),
+                )
+            }
+            StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
+            IconButton(onClick = onNextWeek) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.plan_next_week_content_description),
+                )
+            }
         }
     }
 }
