@@ -5,6 +5,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SessionRepository
 import kotlinx.datetime.LocalDate
@@ -44,7 +45,7 @@ class GetCompositionOutcomeUseCase(
     ): AppResult<RoutineDay> {
         val children = mutableListOf<RoutineChildOutcome>()
         for (child in day.scheduledChildren.filterNot { it.skipped }) {
-            when (val result = readOutcome(userId, child)) {
+            when (val result = readOutcome(userId, child.target, child.linkedSessionId ?: child.target.sessionId())) {
                 is AppResult.Failure -> return result
                 is AppResult.Success ->
                     if (result.value !=
@@ -58,21 +59,20 @@ class GetCompositionOutcomeUseCase(
         return AppResult.Success(RoutineDay(day, outcome, children))
     }
 
-    private suspend fun readOutcome(
+    internal suspend fun readOutcome(
         userId: UserId,
-        child: ScheduledChild,
-    ): AppResult<ExecutionStatus?> {
-        val sessionId = child.linkedSessionId ?: child.target.sessionId()
-        return sessionRepository.getById(sessionId).andThen { session ->
+        target: CompletionTarget,
+        sessionId: SessionId = target.sessionId(),
+    ): AppResult<ExecutionStatus?> =
+        sessionRepository.getById(sessionId).andThen { session ->
             when {
                 session == null || session.sync.isDeleted -> AppResult.Success(null)
                 session.userId != userId -> AppResult.Failure(AppError.Auth("Composition execution is unavailable"))
-                !session.matches(child.target) ->
+                !session.matches(target) ->
                     AppResult.Failure(AppError.Validation("Session belongs to another action", "sessionId"))
                 else -> AppResult.Success(session.status)
             }
         }
-    }
 
     private fun summarize(
         outcomes: List<ExecutionStatus?>,

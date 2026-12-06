@@ -217,6 +217,48 @@ class ProgrammeProjectionTest {
             assertEquals(original, sessions.getById(target.sessionId()))
         }
 
+    @Test
+    fun `period history separates optional work from planned adherence and reflects deletion`() =
+        runTest {
+            val first = revision(onDemand)
+            val next = CompositionRevision(weekTwoDay, "Next stage", listOf(weekTwoOnly, onDemand))
+            val programme = Composition("programme", CompositionKind.PROGRAMME, listOf(first, next))
+            val compositions = FakeCompositionRepository(mapOf(owner to listOf(programme)))
+            val sessions = FakeSessionRepository()
+            val days = daysUseCase(onDemand, compositions)
+            val clock = FakeClock(Instant.parse("2026-12-14T12:00:00Z"))
+            val outcomes = GetCompositionOutcomeUseCase(days, sessions, clock)
+            val history = GetCompositionPeriodHistoryUseCase(days, outcomes, clock)
+            val target = CompletionTarget.OneOff(ExecutableKind.ACTIVITY, onDemand.sourceId, weekOneDay)
+            val marked = MarkProgrammeChildCommand(owner, programme.id, weekOneDay, target, ExecutionStatus.DONE)
+            check(markUseCase(compositions, sessions).execute(marked) is AppResult.Success)
+
+            val range = weekOneDay..weekTwoDay
+            val before = history.execute(owner, programme.id, range, TimeZone.UTC)
+            check(before is AppResult.Success)
+            assertEquals(
+                "Programme",
+                before.value.days
+                    .first()
+                    .title,
+            )
+            assertEquals(
+                "Next stage",
+                before.value.days
+                    .last()
+                    .title,
+            )
+            assertEquals(CompositionAdherence(done = 0, partial = 0, missed = 0, pending = 1), before.value.adherence)
+            assertEquals(setOf(target.sessionId()), before.value.recordedExecutionIds)
+
+            val delete = DeleteSessionUseCase(sessions, clock, DomainEventBusImpl())
+            check(delete.execute(owner, target.sessionId()) is AppResult.Success)
+            val after = history.execute(owner, programme.id, range, TimeZone.UTC)
+            check(after is AppResult.Success)
+            assertEquals(before.value.adherence, after.value.adherence)
+            assertTrue(after.value.recordedExecutionIds.isEmpty())
+        }
+
     private fun revision(vararg placements: CompositionPlacement) =
         CompositionRevision(weekOneDay, "Programme", placements.toList())
 
