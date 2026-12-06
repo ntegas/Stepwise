@@ -148,9 +148,10 @@ private fun CompositionPlacement.firstRemainingDate(cutover: LocalDate): LocalDa
             // never reimplemented separately) - a window of exactly intervalDays days starting at
             // `earliest` always contains precisely one occurrence, by the same periodicity the
             // generator itself relies on.
-            is RecurrencePattern.EveryNDays ->
-                recurrence.occurrenceDatesIn(start, endsOn, earliest..earliest.plusDays(recurrence.intervalDays))
-                    .firstOrNull()
+            is RecurrencePattern.EveryNDays -> {
+                val window = earliest..earliest.plusDays(recurrence.intervalDays)
+                recurrence.occurrenceDatesIn(start, endsOn, window).firstOrNull()
+            }
             else -> earliest
         }
     val end = endsOn
