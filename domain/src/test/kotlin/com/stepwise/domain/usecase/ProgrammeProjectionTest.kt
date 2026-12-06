@@ -1,5 +1,6 @@
 package com.stepwise.domain.usecase
 
+import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
@@ -194,6 +195,26 @@ class ProgrammeProjectionTest {
             val stored = sessions.getById(target.sessionId())
             check(stored is AppResult.Success)
             assertEquals(ExecutionStatus.DONE, checkNotNull(stored.value).status)
+        }
+
+    @Test
+    fun `another owner cannot replace an existing on-demand execution at the same target`() =
+        runTest {
+            val other = UserId("other")
+            val programme = Composition("programme", CompositionKind.PROGRAMME, listOf(revision(onDemand)))
+            val compositions = FakeCompositionRepository(mapOf(owner to listOf(programme), other to listOf(programme)))
+            val sessions = FakeSessionRepository()
+            val mark = markUseCase(compositions, sessions)
+            val target = CompletionTarget.OneOff(ExecutableKind.ACTIVITY, onDemand.sourceId, weekOneDay)
+            val command = MarkProgrammeChildCommand(owner, programme.id, weekOneDay, target, ExecutionStatus.DONE)
+            check(mark.execute(command) is AppResult.Success)
+            val original = sessions.getById(target.sessionId())
+
+            val result = mark.execute(command.copy(userId = other, status = ExecutionStatus.MISSED))
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Auth)
+            assertEquals(original, sessions.getById(target.sessionId()))
         }
 
     private fun revision(vararg placements: CompositionPlacement) =
