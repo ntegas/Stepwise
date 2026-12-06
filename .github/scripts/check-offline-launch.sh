@@ -41,7 +41,7 @@ launch_app() {
 }
 
 wait_for_label() {
-  local label=$1 point
+  local label=$1 scroll=${2:-false} point previous=''
   for attempt in {1..10}; do
     adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
     adb pull /sdcard/stepwise-window.xml "$window" > /dev/null
@@ -63,8 +63,15 @@ else:
     sys.exit(1)
 PY
     ); then
-      printf '%s\n' "$point"
-      return
+      # A visible label can still be moving while a sheet or navigation transition settles.
+      if [[ "$point" == "$previous" ]]; then
+        printf '%s\n' "$point"
+        return
+      fi
+      previous=$point
+    else
+      previous=''
+      if [[ "$scroll" == true ]]; then scroll_visible_content; fi
     fi
   done
   echo "Timed out waiting for: $label" >&2
@@ -75,14 +82,14 @@ PY
 
 tap_label() {
   local point x y
-  point=$(wait_for_label "$1")
+  point=$(wait_for_label "$1" "${2:-false}")
   read -r x y <<< "$point"
   adb shell input tap "$x" "$y"
 }
 
-scroll_task_form_to_end() {
+scroll_visible_content() {
   local bounds x bottom top
-  # The field checks have just captured the form after the keyboard closed.
+  # Use the scrollable bounds from the current accessibility snapshot.
   bounds=$(python3 - "$window" <<'PY'
 import re
 import sys
@@ -99,7 +106,6 @@ PY
   )
   [[ -n "$bounds" ]] || return 0
   read -r x bottom top <<< "$bounds"
-  adb shell input swipe "$x" "$bottom" "$x" "$top" 350
   adb shell input swipe "$x" "$bottom" "$x" "$top" 350
 }
 
@@ -118,7 +124,8 @@ adb shell input text "$today"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$today" > /dev/null
 wait_for_label 'Offline test task' > /dev/null
-scroll_task_form_to_end
+scroll_visible_content
+scroll_visible_content
 tap_label Save
 
 wait_for_label 'Offline test task' > /dev/null
@@ -137,13 +144,13 @@ adb shell input keyevent KEYCODE_BACK
 tap_label Save
 
 tap_label Add
-tap_label Routine
+tap_label Routine true
 tap_label 'Routine name'
 adb shell input text 'Offline%sroutine'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Add Offline routine activity'
-tap_label 'Every other day'
-tap_label Save
+tap_label 'Every other day' true
+tap_label Save true
 wait_for_label 'Offline test task' > /dev/null
 
 # Advance the disposable emulator's clock to exercise the actual next-day cutover.
@@ -157,14 +164,14 @@ test "$(adb shell date +%F | tr -d '\r')" = "$tomorrow"
 test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
 
 launch_app
-tap_label 'Offline routine ▾'
+tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' > /dev/null
 tap_label Partial
 tap_label 'Offline routine ▴'
 wait_for_label Partial > /dev/null
 
 tap_label Plan
-tap_label 'Offline routine ▾'
+tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' > /dev/null
 tap_label Done
 tap_label 'Offline routine ▴'

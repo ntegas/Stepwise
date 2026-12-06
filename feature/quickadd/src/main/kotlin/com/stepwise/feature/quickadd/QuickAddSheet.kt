@@ -5,6 +5,8 @@ package com.stepwise.feature.quickadd
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -23,9 +25,7 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
  * route, so this sheet hands back a plain [QuickAddType] rather than importing five Create
  * routes and duplicating that routing table here.
  *
- * `skipPartiallyExpanded = true` - this sheet's content is a short, fixed-height list of
- * buttons, never tall/scrollable, so the half-open `PartiallyExpanded` state a default
- * [rememberModalBottomSheetState] can get stuck in has no reason to exist here.
+ * The sheet opens directly and scrolls inside the available height on compact screens.
  */
 @Composable
 fun QuickAddSheet(
@@ -44,7 +44,7 @@ fun QuickAddSheet(
 
 @Composable
 private fun QuickAddOptions(onTypeSelected: (QuickAddType) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium)) {
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(StepwiseSpacing.medium)) {
         Text(text = stringResource(R.string.quickadd_title), style = MaterialTheme.typography.titleMedium)
         QuickAddType.entries.forEach { type ->
             StepwiseOutlinedButton(
