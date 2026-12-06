@@ -301,6 +301,7 @@ private fun StepwiseNavGraph(
         // file's top-level function count past detekt's per-file TooManyFunctions threshold.
         tasksInboxNavGraph(navController)
         routineNavGraph(navController)
+        programmeNavGraph(navController)
         searchNavGraph(navController)
     }
 }

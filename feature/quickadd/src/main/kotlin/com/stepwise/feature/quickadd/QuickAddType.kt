@@ -21,4 +21,5 @@ enum class QuickAddType {
     HABIT,
     PROJECT,
     ROUTINE,
+    PROGRAMME,
 }

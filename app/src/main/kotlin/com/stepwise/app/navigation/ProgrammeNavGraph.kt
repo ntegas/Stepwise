@@ -1,0 +1,30 @@
+package com.stepwise.app.navigation
+
+import android.net.Uri
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.stepwise.app.programme.ProgrammeEditorRoute
+
+internal const val ROUTE_PROGRAMME_CREATE = "programmeCreate"
+
+internal fun programmeEditRoute(id: String): String = "programmeEdit/${Uri.encode(id)}"
+
+/**
+ * [routineNavGraph]'s own sibling for Programme (FB-W07): create/edit only, same as Routine - a
+ * Library/browse-by-life-area concept lives inside [ProgrammeEditorRoute] itself (the same
+ * "pick activities + configure" one-screen shape Routine's own editor already uses), not a
+ * separate list screen. Deliberately does not touch [ROUTE_TODAY]/[ROUTE_PLAN] the way
+ * [routineNavGraph] does - Programme's Today/Plan agenda projection is a later package
+ * (ROADMAP.md's FB-W09/P5-P6), not part of this one's own scoped acceptance criteria (P1/P2/P4/P11).
+ */
+internal fun NavGraphBuilder.programmeNavGraph(navController: NavHostController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    composable(ROUTE_PROGRAMME_CREATE) { ProgrammeEditorRoute(onBack = back) }
+    composable(
+        route = "programmeEdit/{programmeId}",
+        arguments = listOf(navArgument("programmeId") { type = NavType.StringType }),
+    ) { ProgrammeEditorRoute(onBack = back) }
+}

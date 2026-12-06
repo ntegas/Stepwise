@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="programme_editor">Programme editor</string>
+    <string name="programme_back">Back</string>
+    <string name="programme_title">Programme name</string>
+    <string name="programme_next_day">Changes take effect tomorrow.</string>
+    <string name="programme_editor_no_activities">Create an activity first using Add.</string>
+    <string name="programme_add_activity">Add %1$s</string>
+    <string name="programme_activity_unavailable">Unavailable activity</string>
+    <string name="programme_error">Could not update the programme.</string>
+    <string name="programme_save">Save</string>
+    <string name="programme_move_up">Move up</string>
+    <string name="programme_remove">Remove</string>
+    <string name="programme_on_demand">On-demand</string>
+    <string name="programme_scheduled">Scheduled</string>
+    <string name="programme_ungrouped_life_area">Ungrouped</string>
+</resources>
