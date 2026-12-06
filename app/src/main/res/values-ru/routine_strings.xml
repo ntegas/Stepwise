@@ -6,6 +6,7 @@
     <string name="routine_next_day">Изменения вступят в силу завтра.</string>
     <string name="routine_editor_no_activities">Сначала создай действие через «Добавить».</string>
     <string name="routine_add_activity">Добавить «%1$s»</string>
+    <string name="routine_activity_unavailable">Недоступное действие</string>
     <string name="routine_error">Не удалось обновить рутину.</string>
     <string name="routine_save">Сохранить</string>
     <string name="routine_move_up">Переместить выше</string>

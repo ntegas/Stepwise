@@ -97,11 +97,14 @@ internal class RoutineEditorViewModel
             val date = clock.todayIn(TimeZone.currentSystemDefault()).plusDays(1)
             val result = compositions.getRevisionAtDate(owner, id, date)
             val revision = (result as? AppResult.Success)?.value?.revision
-            if (revision == null || revision.placements.any { it.sourceType != ExecutableKind.ACTIVITY }) {
+            val placements = revision?.placements.orEmpty()
+            val editable = placements.all { it.sourceType == ExecutableKind.ACTIVITY }
+            val unique = placements.distinctBy { it.sourceId }.size == placements.size
+            if (revision == null || !editable || !unique) {
                 mutable.value = draft.copy(failed = true)
                 return
             }
-            original = revision.placements.associateBy { ActivityId(it.sourceId) }
+            original = placements.associateBy { ActivityId(it.sourceId) }
             val intervals = original.mapValues { (_, placement) -> placement.interval() }
             mutable.value = draft.copy(title = revision.title, ordered = original.keys.toList(), schedules = intervals)
         }

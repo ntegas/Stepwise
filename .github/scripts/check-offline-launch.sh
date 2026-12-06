@@ -128,3 +128,48 @@ launch_app
 wait_for_label 'Offline test task' > /dev/null
 wait_for_label 'Progress: 1/1' > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
+
+tap_label Add
+tap_label Activity
+tap_label 'Activity name'
+adb shell input text 'Offline%sroutine%sactivity'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+
+tap_label Add
+tap_label Routine
+tap_label 'Routine name'
+adb shell input text 'Offline%sroutine'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add Offline routine activity'
+tap_label 'Every other day'
+tap_label Save
+wait_for_label 'Offline test task' > /dev/null
+
+# Advance the disposable emulator's clock to exercise the actual next-day cutover.
+adb root
+adb wait-for-device
+adb shell settings put global auto_time 0
+tomorrow=$(date -u -d "$today +1 day" +%F)
+fixture_time=$(date -u -d "$tomorrow 12:00:00 UTC" +%m%d%H%M%Y.00)
+adb shell date -u "$fixture_time"
+test "$(adb shell date +%F | tr -d '\r')" = "$tomorrow"
+test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+
+launch_app
+tap_label 'Offline routine ▾'
+wait_for_label 'Offline routine activity' > /dev/null
+tap_label Partial
+tap_label 'Offline routine ▴'
+wait_for_label Partial > /dev/null
+
+tap_label Plan
+tap_label 'Offline routine ▾'
+wait_for_label 'Offline routine activity' > /dev/null
+tap_label Done
+tap_label 'Offline routine ▴'
+wait_for_label Done > /dev/null
+launch_app
+wait_for_label 'Offline routine ▾' > /dev/null
+wait_for_label Done > /dev/null
+echo 'Stepwise created an offline routine and shared its saved mark between Today and Plan after restart'

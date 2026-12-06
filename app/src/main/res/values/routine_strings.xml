@@ -6,6 +6,7 @@
     <string name="routine_next_day">Changes take effect tomorrow.</string>
     <string name="routine_editor_no_activities">Create an activity first using Add.</string>
     <string name="routine_add_activity">Add %1$s</string>
+    <string name="routine_activity_unavailable">Unavailable activity</string>
     <string name="routine_error">Could not update the routine.</string>
     <string name="routine_save">Save</string>
     <string name="routine_move_up">Move up</string>

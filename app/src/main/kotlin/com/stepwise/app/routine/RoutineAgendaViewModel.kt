@@ -143,6 +143,7 @@ internal class RoutineAgendaViewModel
             target: CompletionTarget,
             status: ExecutionStatus,
         ) = submit { owner ->
+            if (date != today()) return@submit AppResult.Success(state.value.undo)
             markChild.execute(MarkRoutineChildCommand(owner, id, date, target, status)).map { state.value.undo }
         }
 

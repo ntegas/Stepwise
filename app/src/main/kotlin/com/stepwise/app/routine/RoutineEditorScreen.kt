@@ -66,9 +66,8 @@ internal fun RoutineEditorRoute(
             }
             itemsIndexed(state.ordered, key = { _, id -> id.value }) { index, id ->
                 val activity = state.activities.firstOrNull { it.id == id }
-                if (activity != null) {
-                    RoutineEditorChild(activity.title, id, index > 0, state, viewModel)
-                }
+                val title = activity?.title ?: stringResource(R.string.routine_activity_unavailable)
+                RoutineEditorChild(title, id, index > 0, state, viewModel)
             }
             item {
                 Column {
@@ -84,7 +83,11 @@ internal fun RoutineEditorRoute(
                     if (state.failed) Text(stringResource(R.string.routine_error))
                     Button(
                         onClick = viewModel::save,
-                        enabled = !state.saving && state.title.isNotBlank() && state.ordered.isNotEmpty(),
+                        enabled =
+                            !state.saving &&
+                                state.title.isNotBlank() &&
+                                state.ordered.isNotEmpty() &&
+                                state.ordered.all { id -> state.activities.any { it.id == id } },
                     ) { Text(stringResource(R.string.routine_save)) }
                 }
             }
