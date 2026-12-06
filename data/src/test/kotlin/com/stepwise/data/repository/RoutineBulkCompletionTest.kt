@@ -33,6 +33,8 @@ import com.stepwise.domain.usecase.EditSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
 import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
+import com.stepwise.domain.usecase.MarkRoutineChildCommand
+import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.SaveRoutineCommand
@@ -142,11 +144,11 @@ class RoutineBulkCompletionTest {
                     .children
                     .single()
                     .child.target
-            assertTrue(
-                completion.execute(
-                    CompleteOccurrenceCommand(owner, target, ExecutionStatus.PARTIAL),
-                ) is AppResult.Success,
-            )
+            val mark = MarkRoutineChildUseCase(compositionDay, completion, sessions, receipts, transaction, events)
+            val command = MarkRoutineChildCommand(owner, saved.value.id, date, target, ExecutionStatus.PARTIAL)
+            assertEquals(AppResult.Success(Unit), mark.execute(command))
+            assertEquals(AppResult.Success(Unit), mark.execute(command))
+            assertEquals(2, events.published)
             val marked = agenda.execute(owner, date, TimeZone.UTC)
             check(marked is AppResult.Success)
             assertEquals(
@@ -174,7 +176,13 @@ class RoutineBulkCompletionTest {
                     .single()
                     .child.placement,
             )
-            assertEquals(1, sessions.observeAll(owner).first().size)
+            val fact = sessions.observeAll(owner).first().single()
+            val detailed = EditSessionUseCase(sessions, clock, events)
+            check(detailed.execute(EditSessionCommand(owner, fact.id, notes = "Actual detail")) is AppResult.Success)
+            assertTrue(mark.execute(command.copy(status = ExecutionStatus.MISSED)) is AppResult.Failure)
+            val retained = sessions.observeAll(owner).first().single()
+            assertEquals(ExecutionStatus.PARTIAL, retained.status)
+            assertEquals("Actual detail", retained.notes)
         }
 
     @Test

@@ -17,10 +17,10 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
-import com.stepwise.domain.usecase.CompleteOccurrenceCommand
-import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
+import com.stepwise.domain.usecase.MarkRoutineChildCommand
+import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,7 +57,7 @@ internal class RoutineAgendaViewModel
         events: DomainEventBus,
         private val clock: Clock,
         private val routines: GetRoutineDaysUseCase,
-        private val complete: CompleteOccurrenceUseCase,
+        private val markChild: MarkRoutineChildUseCase,
         private val bulk: CompleteCompositionDayUseCase,
         private val undo: UndoCompositionCompletionUseCase,
         private val activities: ActivityRepository,
@@ -96,16 +96,23 @@ internal class RoutineAgendaViewModel
                     is AppResult.Failure -> failed = true
                     is AppResult.Success -> {
                         days[date] = result.value
-                        for (row in result.value) {
-                            for ((child, _) in row.children) {
-                                val title = title(owner, child.target)
-                                if (title != null) titles[child.target] = title
-                            }
-                        }
+                        titles.putAll(readTitles(owner, result.value))
                     }
                 }
             }
             mutable.update { it.copy(days = days, titles = titles, readFailed = failed) }
+        }
+
+        private suspend fun readTitles(
+            owner: UserId,
+            rows: List<RoutineDay>,
+        ): Map<CompletionTarget, String> {
+            val targets = rows.flatMap { row -> row.children.map { it.child.target } }.distinct()
+            val titles = mutableMapOf<CompletionTarget, String>()
+            for (target in targets) {
+                title(owner, target)?.let { titles[target] = it }
+            }
+            return titles
         }
 
         private suspend fun title(
@@ -131,10 +138,12 @@ internal class RoutineAgendaViewModel
             }
 
         fun mark(
+            id: String,
+            date: LocalDate,
             target: CompletionTarget,
             status: ExecutionStatus,
         ) = submit { owner ->
-            complete.execute(CompleteOccurrenceCommand(owner, target, status)).map { state.value.undo }
+            markChild.execute(MarkRoutineChildCommand(owner, id, date, target, status)).map { state.value.undo }
         }
 
         fun completeAll(

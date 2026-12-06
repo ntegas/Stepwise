@@ -111,7 +111,7 @@ private fun RoutineRow(
                     val title = state.titles[scheduled.target] ?: continue
                     Text(title)
                     if (canMark) {
-                        RoutineMarks(status, enabled = !state.busy) { model.mark(scheduled.target, it) }
+                        RoutineMarks(status, enabled = !state.busy) { model.mark(id, date, scheduled.target, it) }
                     } else {
                         Text(stringResource(status.label()))
                     }
@@ -144,8 +144,8 @@ private fun RoutineMarks(
     FlowRow {
         for (choice in listOf(ExecutionStatus.DONE, ExecutionStatus.MISSED, ExecutionStatus.PARTIAL)) {
             FilterChip(
-                selected = choice.label() == status.label(),
-                onClick = { mark(choice) },
+                selected = choice == status,
+                onClick = { if (choice != status) mark(choice) },
                 enabled = enabled,
                 label = { Text(stringResource(choice.label())) },
             )

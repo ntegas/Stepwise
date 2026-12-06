@@ -17,6 +17,7 @@ import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
 import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
+import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
@@ -101,4 +102,15 @@ object CompositionUseCaseModule {
         ids: IdGenerator,
         events: DomainEventBus,
     ): SaveRoutineUseCase = SaveRoutineUseCase(repository, ids, events)
+
+    @Provides
+    @Suppress("LongParameterList")
+    fun provideMarkRoutineChildUseCase(
+        days: GetCompositionDayUseCase,
+        complete: CompleteOccurrenceUseCase,
+        sessions: SessionRepository,
+        undo: CompositionUndoRepository,
+        transaction: CompositionBatchTransaction,
+        events: DomainEventBus,
+    ): MarkRoutineChildUseCase = MarkRoutineChildUseCase(days, complete, sessions, undo, transaction, events)
 }
