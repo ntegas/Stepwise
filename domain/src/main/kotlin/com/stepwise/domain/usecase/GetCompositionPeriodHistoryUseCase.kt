@@ -113,7 +113,7 @@ private fun countAdherence(
         history
             .flatMap { day ->
                 day.children.map { row ->
-                    val status = row.status ?: ExecutionStatus.MISSED.takeIf { day.date < today }
+                    val status = adherenceStatus(row.status, day.date < today)
                     row.child.executionId() to status
                 }
             }.distinctBy { it.first }
@@ -122,19 +122,19 @@ private fun countAdherence(
         done = counts[ExecutionStatus.DONE] ?: 0,
         partial = counts[ExecutionStatus.PARTIAL] ?: 0,
         missed = counts[ExecutionStatus.MISSED] ?: 0,
-        pending =
-            counts.entries.sumOf { (status, count) ->
-                if (status == null ||
-                    status == ExecutionStatus.IN_PROGRESS ||
-                    status == ExecutionStatus.RESCHEDULED
-                ) {
-                    count
-                } else {
-                    0
-                }
-            },
+        pending = counts[null] ?: 0,
     )
 }
+
+private fun adherenceStatus(
+    status: ExecutionStatus?,
+    pastDay: Boolean,
+): ExecutionStatus? =
+    when {
+        status.isRecordedWork() || status == ExecutionStatus.MISSED -> status
+        pastDay -> ExecutionStatus.MISSED
+        else -> null
+    }
 
 private fun ExecutionStatus?.isRecordedWork(): Boolean = this == ExecutionStatus.DONE || this == ExecutionStatus.PARTIAL
 

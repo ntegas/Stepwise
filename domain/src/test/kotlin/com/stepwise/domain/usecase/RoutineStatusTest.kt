@@ -99,12 +99,44 @@ class RoutineStatusTest {
             assertEquals(CompositionOutcome.EMPTY, outcome(scheduled))
         }
 
-    private fun useCase(vararg placements: CompositionPlacement): GetCompositionOutcomeUseCase {
+    @Test
+    fun `elapsed unresolved actions follow the same missed rule as the day outcome`() =
+        runTest {
+            val days = dayUseCase(placement("walking"))
+            val outcomes = GetCompositionOutcomeUseCase(days, sessions, clock)
+            val history = GetCompositionPeriodHistoryUseCase(days, outcomes, clock)
+            saveSession("walking", ExecutionStatus.IN_PROGRESS)
+            clock.advanceTo(Instant.parse("2026-12-06T12:00:00Z"))
+
+            val result = history.execute(owner, "routine", date..date, TimeZone.UTC)
+
+            check(result is AppResult.Success)
+            assertEquals(
+                CompositionOutcome.MISSED,
+                result.value.days
+                    .single()
+                    .outcome,
+            )
+            assertEquals(CompositionAdherence(done = 0, partial = 0, missed = 1, pending = 0), result.value.adherence)
+            assertEquals(
+                ExecutionStatus.IN_PROGRESS,
+                result.value.days
+                    .single()
+                    .children
+                    .single()
+                    .status,
+            )
+        }
+
+    private fun useCase(vararg placements: CompositionPlacement): GetCompositionOutcomeUseCase =
+        GetCompositionOutcomeUseCase(dayUseCase(*placements), sessions, clock)
+
+    private fun dayUseCase(vararg placements: CompositionPlacement): GetCompositionDayUseCase {
         val revision = CompositionRevision(date, "Routine", placements.toList())
         val composition = Composition("routine", CompositionKind.ROUTINE, listOf(revision))
         val repository = FakeCompositionRepository(mapOf(owner to listOf(composition)))
         val resolver = ResolveOccurrencesUseCase(FakeRecurrenceRuleRepository(), FakeRecurrenceOccurrenceRepository())
-        return GetCompositionOutcomeUseCase(GetCompositionDayUseCase(repository, resolver), sessions, clock)
+        return GetCompositionDayUseCase(repository, resolver)
     }
 
     private fun placement(sourceId: String): CompositionPlacement =
