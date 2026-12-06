@@ -22,4 +22,6 @@
     <string name="programme_list_error">Could not load your programmes.</string>
     <string name="programme_choose_date">Choose date</string>
     <string name="programme_cancel_date">Cancel</string>
+    <string name="programme_date_minimum">No earlier than %1$s</string>
+    <string name="programme_linked_schedule">Set by its own recurrence - edit the schedule to move it</string>
 </resources>

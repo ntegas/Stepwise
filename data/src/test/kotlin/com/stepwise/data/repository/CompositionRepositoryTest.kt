@@ -138,6 +138,32 @@ class CompositionRepositoryTest {
             assertEquals(AppResult.Success(emptyList<Composition>()), repository.getAll(owner))
         }
 
+    @Test
+    fun `a stale expected date together with a foreign-owned placement never partially writes`() =
+        runTest {
+            // FB-W08/W09 security review (MEDIUM, advisory): the optimistic-concurrency check
+            // (`changedDate`) is tested on its own and the ownership check (`unavailable`) is
+            // tested on its own, but never together - this pins down that whichever the `when`
+            // picks first, the other failure mode still blocks the write; there is no path where
+            // a stale-date command sneaks past because it also happens to be foreign-owned, or
+            // vice versa.
+            seedActivity("foreign", other)
+            val staleDate = LocalDate(2026, 12, 6)
+            val command =
+                SaveCompositionRevisionCommand(
+                    owner,
+                    "routine",
+                    CompositionKind.ROUTINE,
+                    "Morning",
+                    listOf(onDemand("foreign")),
+                    TimeZone.UTC,
+                    expectedEffectiveOn = staleDate,
+                )
+            val result = repository.saveNextRevision(command)
+            check(result is AppResult.Failure)
+            assertEquals(AppResult.Success(emptyList<Composition>()), repository.getAll(owner))
+        }
+
     private suspend fun seedActivity(
         id: String,
         userId: UserId,

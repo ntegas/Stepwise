@@ -22,4 +22,6 @@
     <string name="programme_list_error">Не удалось загрузить программы.</string>
     <string name="programme_choose_date">Выбрать дату</string>
     <string name="programme_cancel_date">Отмена</string>
+    <string name="programme_date_minimum">Не раньше %1$s</string>
+    <string name="programme_linked_schedule">Задаётся своей периодичностью — измени её, чтобы перенести</string>
 </resources>

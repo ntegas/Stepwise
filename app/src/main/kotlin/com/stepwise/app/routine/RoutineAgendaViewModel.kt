@@ -41,6 +41,12 @@ internal data class RoutineAgendaState(
     val failed: Boolean = false,
     val readFailed: Boolean = false,
     val undo: Pair<String, String>? = null,
+    // FB-W08/W09 user-flow review (MEDIUM): [failed] above is shared across every action on every
+    // routine for the day, and a shift only ever changes a *future* day - a user who shifts
+    // Morning Routine saw no change on Today either way, success or failure, and on failure
+    // couldn't tell which of possibly several routines on screen it was that failed. Scoped to the
+    // one routine the shift targeted, so [RoutineShiftButton] can show its own result instead.
+    val shiftResult: Pair<String, Boolean>? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -144,7 +150,22 @@ internal class RoutineAgendaViewModel
         fun shiftRemaining(
             id: String,
             preview: RoutineShiftPreview,
-        ) = submit { owner -> shift.execute(owner, id, zone, preview).map { state.value.undo } }
+        ) {
+            val owner = state.value.owner ?: return
+            if (state.value.busy) return
+            mutable.update { it.copy(busy = true, shiftResult = null) }
+            viewModelScope.launch {
+                val result = shift.execute(owner, id, zone, preview)
+                val success = result is AppResult.Success
+                mutable.update {
+                    if (it.owner != owner) it else it.copy(busy = false, shiftResult = id to success)
+                }
+            }
+        }
+
+        fun dismissShiftResult() {
+            mutable.update { it.copy(shiftResult = null) }
+        }
 
         private fun submit(write: suspend (UserId) -> AppResult<Pair<String, String>?>) {
             val owner = state.value.owner ?: return

@@ -11,6 +11,7 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
@@ -92,10 +93,15 @@ internal fun shiftRoutinePlacements(
         return AppResult.Failure(AppError.Validation("This routine schedule cannot be shifted", "schedule"))
     }
     val remaining = placements.mapNotNull { it.firstRemainingDate(cutover)?.let { first -> it to first } }
+    // FB-W08/W09 logic review (HIGH): this previously only checked "every remaining placement
+    // looks alike" (same first date + same endsOn across all of them), which is true - and wrongly
+    // rejects a real shift - for a single *bounded* daily placement too, since "distinct().size == 1"
+    // is trivially true for one element regardless of its own endsOn. The actual no-op condition is
+    // narrower: a daily/EveryNDays(1) placement with no endsOn covers every day forever, so shifting
+    // it changes nothing; one with an endsOn slides its whole window and is a real, different shift.
     val sameDailyPlan =
         remaining.isNotEmpty() &&
-            remaining.all { (placement, _) -> placement.isDaily() } &&
-            remaining.map { (placement, first) -> first to placement.endsOn }.distinct().size == 1
+            remaining.all { (placement, _) -> placement.isDaily() && placement.endsOn == null }
     return if (remaining.isEmpty() || sameDailyPlan) {
         AppResult.Failure(AppError.Validation("This routine has no changing schedule to shift", "schedule"))
     } else {
@@ -136,12 +142,15 @@ private fun CompositionPlacement.firstRemainingDate(cutover: LocalDate): LocalDa
     val first =
         when (val recurrence = pattern) {
             null -> start.takeIf { it >= cutover }
-            is RecurrencePattern.EveryNDays -> {
-                val interval = recurrence.intervalDays.toLong()
-                val elapsed = earliest.toEpochDays() - start.toEpochDays()
-                val offset = (interval - elapsed.mod(interval)).mod(interval)
-                LocalDate.fromEpochDays(earliest.toEpochDays() + offset)
-            }
+            // FB-W08/W09 architecture review (HIGH): this used to hand-roll the same modular-
+            // arithmetic "next date satisfying (date - anchor) % interval == 0" RecurrenceDateGenerator
+            // already owns (DEVELOPMENT_PROTOCOL.md rule A7: one component owns recurrence-date math,
+            // never reimplemented separately) - a window of exactly intervalDays days starting at
+            // `earliest` always contains precisely one occurrence, by the same periodicity the
+            // generator itself relies on.
+            is RecurrencePattern.EveryNDays ->
+                recurrence.occurrenceDatesIn(start, endsOn, earliest..earliest.plusDays(recurrence.intervalDays))
+                    .firstOrNull()
             else -> earliest
         }
     val end = endsOn

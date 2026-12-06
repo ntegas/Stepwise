@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,7 +31,9 @@ import com.stepwise.app.R
 import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -64,7 +65,7 @@ internal fun CompositionHistoryRoute(
             CompositionHistoryState.Loading ->
                 StepwiseLoadingState(modifier = modifier, label = stringResource(R.string.composition_history_loading))
             CompositionHistoryState.Unavailable ->
-                Text(stringResource(R.string.composition_history_error), modifier.padding(StepwiseSpacing.medium))
+                StepwiseErrorState(message = stringResource(R.string.composition_history_error), modifier = modifier)
             is CompositionHistoryState.Content -> HistoryContent(current, model, modifier)
         }
     }
@@ -93,15 +94,15 @@ private fun HistoryHeader(
     state: CompositionHistoryState.Content,
     model: CompositionHistoryViewModel,
 ) {
-    FlowRow {
-        for (kind in listOf(PeriodKind.WEEK, PeriodKind.MONTH, PeriodKind.YEAR)) {
-            FilterChip(
-                selected = kind == state.range.kind,
-                onClick = { model.select(kind) },
-                label = { Text(stringResource(kind.label())) },
-            )
-        }
-    }
+    val periods = listOf(PeriodKind.WEEK, PeriodKind.MONTH, PeriodKind.YEAR)
+    val labels = periods.associateWith { stringResource(it.label()) }
+    StepwiseSingleSelectChipRow(
+        items = periods,
+        selectedId = state.range.kind.name,
+        itemId = { it.name },
+        itemLabel = { checkNotNull(labels[it]) },
+        onSelectedChange = { id -> id?.let { PeriodKind.valueOf(it) }?.let(model::select) },
+    )
     val start = checkNotNull(state.range.start).toDisplayString()
     Text(stringResource(R.string.composition_history_range, start, state.range.end.toDisplayString()))
     FlowRow {
@@ -110,17 +111,24 @@ private fun HistoryHeader(
             Text(stringResource(R.string.composition_history_next))
         }
     }
-    val counts = state.history.adherence
-    Text(
-        stringResource(
-            R.string.composition_history_adherence,
-            counts.done,
-            counts.partial,
-            counts.missed,
-            counts.pending,
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    // FB-W08/W09 user-flow review (HIGH): a composition with only on-demand children (no dated
+    // placements at all in the period) always showed "Done 0 · Partial 0 · Not done 0 · Pending 0"
+    // here - reading as "you did nothing" even when the Recorded executions line right below counts
+    // real completed work. Only shown when there's actually something scheduled to report on.
+    val hasScheduled = state.history.days.any { it.children.isNotEmpty() }
+    if (hasScheduled) {
+        val counts = state.history.adherence
+        Text(
+            stringResource(
+                R.string.composition_history_adherence,
+                counts.done,
+                counts.partial,
+                counts.missed,
+                counts.pending,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
     Text(stringResource(R.string.composition_history_actual, state.history.recordedExecutionIds.size))
 }
 
@@ -135,6 +143,10 @@ private fun HistoryDay(
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(R.string.composition_history_day, day.date.toDisplayString(), day.title))
             }
+            // FB-W08/W09 design review (HIGH): shown unconditionally, matching RoutineRow's own
+            // same-outcome line on Today/Plan - a history screen's whole point is scanning a
+            // period's adherence at a glance, which expanding every single day to learn defeats.
+            Text(stringResource(day.outcome.label()))
             if (expanded) {
                 day.children.forEach { row ->
                     HistoryAction(row.child.target, day.plannedStatus(row), state, optional = false)

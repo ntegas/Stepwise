@@ -200,6 +200,10 @@ private fun ProgrammeScheduledDate(
         }
     } else {
         Text(label)
+        // FB-W08/W09 user-flow review (LOW): the plain, non-button Text above is the only signal
+        // that this one is different from every other scheduled child's own tappable date - this
+        // names the actual reason, rather than leaving the user to infer "recurrence" unexplained.
+        Text(stringResource(R.string.programme_linked_schedule), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -238,7 +242,20 @@ private fun ProgrammeDatePicker(
         dismissButton = {
             StepwiseTextButton(text = stringResource(R.string.programme_cancel_date), onClick = onDismiss)
         },
-    ) { DatePicker(state = state) }
+    ) {
+        DatePicker(
+            state = state,
+            // FB-W08/W09 design/user-flow review (MEDIUM): earlier dates were only disabled by
+            // Material3's own default greyed-out styling, with no explanation anywhere in the
+            // dialog for why - this names the constraint instead of leaving it to be inferred.
+            title = {
+                Text(
+                    text = stringResource(R.string.programme_date_minimum, minimum.toDisplayString()),
+                    modifier = Modifier.padding(StepwiseSpacing.medium),
+                )
+            },
+        )
+    }
 }
 
 private fun ProgrammeSchedule.label(): Int =

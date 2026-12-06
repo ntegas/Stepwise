@@ -20,17 +20,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
+import com.stepwise.app.composition.label
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.domain.usecase.CompletionTarget
-import com.stepwise.domain.usecase.CompositionOutcome
 import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.domain.usecase.RoutineShiftPreview
 import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.today.TodayRoute
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 
 @Composable
@@ -132,7 +133,12 @@ private fun RoutineRow(
                     }
                     val preview = row.shiftPreview
                     if (canMark && preview != null) {
-                        RoutineShiftButton(preview, enabled = !state.busy) { model.shiftRemaining(id, preview) }
+                        RoutineShiftButton(
+                            preview = preview,
+                            enabled = !state.busy,
+                            result = state.shiftResult?.takeIf { it.first == id }?.second,
+                            onDismissResult = model::dismissShiftResult,
+                        ) { model.shiftRemaining(id, preview) }
                     }
                     TextButton(onClick = { links.edit(id) }) { Text(stringResource(R.string.routine_edit)) }
                     TextButton(
@@ -148,14 +154,20 @@ private fun RoutineRow(
 private fun RoutineShiftButton(
     preview: RoutineShiftPreview,
     enabled: Boolean,
+    result: Boolean?,
+    onDismissResult: () -> Unit,
     confirm: () -> Unit,
 ) {
     var showPreview by rememberSaveable { mutableStateOf(false) }
-    val title = stringResource(R.string.routine_shift_remaining)
-    TextButton(onClick = { showPreview = true }, enabled = enabled) { Text(title) }
+    TextButton(onClick = { showPreview = true }, enabled = enabled) {
+        Text(stringResource(R.string.routine_shift_remaining))
+    }
     if (showPreview) {
+        // FB-W08/W09 design review (MEDIUM): a distinct, question-phrased title - every other
+        // confirm dialog in this app asks a question ("Discard this Timer?", "Delete this task?");
+        // reusing the trigger button's own statement-form label here was the only one that didn't.
         StepwiseDialog(
-            title = title,
+            title = stringResource(R.string.routine_shift_confirm_title),
             text =
                 stringResource(
                     R.string.routine_shift_preview,
@@ -171,7 +183,21 @@ private fun RoutineShiftButton(
             dismissLabel = stringResource(R.string.routine_shift_cancel),
         )
     }
+    // FB-W08/W09 user-flow review (MEDIUM): a shift only ever changes a *future* day, so Today's
+    // own row showed no visible change either way - a successful shift looked identical to a
+    // silently-ignored tap, and a failure fell back to the whole day's shared, unscoped error
+    // banner. This result is specific to the one routine this button belongs to.
+    if (result != null) {
+        val label = stringResource(if (result) R.string.routine_shift_done else R.string.routine_shift_failed)
+        Text(label)
+        LaunchedEffect(result) {
+            delay(SHIFT_RESULT_VISIBLE_MS)
+            onDismissResult()
+        }
+    }
 }
+
+private const val SHIFT_RESULT_VISIBLE_MS = 4000L
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -191,13 +217,6 @@ private fun RoutineMarks(
         }
     }
 }
-
-private fun CompositionOutcome.label(): Int =
-    when (this) {
-        CompositionOutcome.DONE -> R.string.routine_done
-        CompositionOutcome.PARTIAL -> R.string.routine_partial
-        else -> R.string.routine_not_done
-    }
 
 private fun ExecutionStatus?.label(): Int =
     when (this) {
