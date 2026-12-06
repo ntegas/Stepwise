@@ -36,7 +36,7 @@ import kotlinx.datetime.LocalDate
 @Composable
 internal fun TodayWithRoutines(
     onSettings: () -> Unit,
-    edit: (String) -> Unit,
+    links: RoutineRowLinks,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -47,14 +47,14 @@ internal fun TodayWithRoutines(
         if (rows.isEmpty() && !state.failed && !state.readFailed) {
             null
         } else {
-            { RoutineRows(date, rows, state, model, edit) }
+            { RoutineRows(date, rows, state, model, links) }
         }
     TodayRoute(onSettingsClick = onSettings, routineTargets = state.targets(rows), routineRows = content)
 }
 
 @Composable
 internal fun PlanWithRoutines(
-    edit: (String) -> Unit,
+    links: RoutineRowLinks,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -67,7 +67,7 @@ internal fun PlanWithRoutines(
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (errorDate == null) visible else visible + errorDate,
-        routineRows = { date -> RoutineRows(date, days[date].orEmpty(), state, model, edit) },
+        routineRows = { date -> RoutineRows(date, days[date].orEmpty(), state, model, links) },
     )
 }
 
@@ -80,12 +80,12 @@ private fun RoutineRows(
     rows: List<RoutineDay>,
     state: RoutineAgendaState,
     model: RoutineAgendaViewModel,
-    edit: (String) -> Unit,
+    links: RoutineRowLinks,
 ) {
     if (state.failed || state.readFailed) Text(stringResource(R.string.routine_error))
     for (row in rows) {
         key(row.day.compositionId, date) {
-            RoutineRow(date, row, state, model, edit)
+            RoutineRow(date, row, state, model, links)
         }
     }
 }
@@ -97,7 +97,7 @@ private fun RoutineRow(
     row: RoutineDay,
     state: RoutineAgendaState,
     model: RoutineAgendaViewModel,
-    edit: (String) -> Unit,
+    links: RoutineRowLinks,
 ) {
     val id = row.day.compositionId
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -134,7 +134,10 @@ private fun RoutineRow(
                     if (canMark && preview != null) {
                         RoutineShiftButton(preview, enabled = !state.busy) { model.shiftRemaining(id, preview) }
                     }
-                    TextButton(onClick = { edit(id) }) { Text(stringResource(R.string.routine_edit)) }
+                    TextButton(onClick = { links.edit(id) }) { Text(stringResource(R.string.routine_edit)) }
+                    TextButton(
+                        onClick = { links.history(id) },
+                    ) { Text(stringResource(R.string.composition_history_title)) }
                 }
             }
         }

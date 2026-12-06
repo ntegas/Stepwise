@@ -20,6 +20,15 @@ data class CompositionPeriodDay(
     val title: String,
     val outcome: CompositionOutcome,
     val children: List<RoutineChildOutcome>,
+    val onDemand: List<RecordedOnDemandAction>,
+    private val past: Boolean,
+) {
+    fun plannedStatus(row: RoutineChildOutcome): ExecutionStatus? = adherenceStatus(row.status, past)
+}
+
+data class RecordedOnDemandAction(
+    val target: CompletionTarget.OneOff,
+    val status: ExecutionStatus,
 )
 
 data class CompositionAdherence(
@@ -60,12 +69,16 @@ class GetCompositionPeriodHistoryUseCase(
         val recorded = mutableSetOf<SessionId>()
         for (epochDay in range.start.toEpochDays()..range.endInclusive.toEpochDays()) {
             val date = LocalDate.fromEpochDays(epochDay)
-            when (val result = readDay(userId, compositionId, date, today, recorded)) {
+            when (val result = readDay(userId, compositionId, date, today)) {
                 is AppResult.Failure -> return result
-                is AppResult.Success -> result.value?.let(history::add)
+                is AppResult.Success ->
+                    result.value?.let { day ->
+                        history += day
+                        recorded += day.workIds()
+                    }
             }
         }
-        return AppResult.Success(CompositionPeriodHistory(history, countAdherence(history, today), recorded))
+        return AppResult.Success(CompositionPeriodHistory(history, countAdherence(history), recorded))
     }
 
     private suspend fun readDay(
@@ -73,47 +86,55 @@ class GetCompositionPeriodHistoryUseCase(
         compositionId: String,
         date: LocalDate,
         today: LocalDate,
-        recorded: MutableSet<SessionId>,
     ): AppResult<CompositionPeriodDay?> =
         days.execute(userId, compositionId, date).andThen { day ->
             if (day == null) {
                 AppResult.Success(null)
             } else {
                 outcomes.readDay(userId, day, date < today).andThen { routine ->
-                    val periodDay = CompositionPeriodDay(date, day.title, routine.outcome, routine.children)
-                    recordExecutions(userId, day, routine.children, recorded).map { periodDay }
+                    readOnDemand(userId, day).map { onDemand ->
+                        CompositionPeriodDay(date, day.title, routine.outcome, routine.children, onDemand, date < today)
+                    }
                 }
             }
         }
 
-    private suspend fun recordExecutions(
+    private suspend fun readOnDemand(
         userId: UserId,
         day: CompositionDay,
-        scheduled: List<RoutineChildOutcome>,
-        recorded: MutableSet<SessionId>,
-    ): AppResult<Unit> {
-        for (row in scheduled) {
-            if (row.status.isRecordedWork()) recorded += row.child.executionId()
-        }
+    ): AppResult<List<RecordedOnDemandAction>> {
+        val recorded = mutableListOf<RecordedOnDemandAction>()
         for (child in day.onDemandChildren) {
             when (val result = outcomes.readOutcome(userId, child.target)) {
                 is AppResult.Failure -> return result
-                is AppResult.Success -> if (result.value.isRecordedWork()) recorded += child.target.sessionId()
+                is AppResult.Success -> {
+                    val status = result.value
+                    if (status != null &&
+                        status.isRecordedWork()
+                    ) {
+                        recorded += RecordedOnDemandAction(child.target, status)
+                    }
+                }
             }
         }
-        return AppResult.Success(Unit)
+        return AppResult.Success(recorded)
     }
 }
 
-private fun countAdherence(
-    history: List<CompositionPeriodDay>,
-    today: LocalDate,
-): CompositionAdherence {
+private fun CompositionPeriodDay.workIds(): Set<SessionId> =
+    buildSet {
+        for (row in children) {
+            if (row.status.isRecordedWork()) add(row.child.executionId())
+        }
+        onDemand.forEach { add(it.target.sessionId()) }
+    }
+
+private fun countAdherence(history: List<CompositionPeriodDay>): CompositionAdherence {
     val entries =
         history
             .flatMap { day ->
                 day.children.map { row ->
-                    val status = adherenceStatus(row.status, day.date < today)
+                    val status = day.plannedStatus(row)
                     row.child.executionId() to status
                 }
             }.distinctBy { it.first }

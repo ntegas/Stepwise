@@ -230,3 +230,13 @@ launch_app
 tap_label 'Offline routine ▾'
 wait_for_label 'Offline routine activity' > /dev/null
 echo 'Stepwise confirmed the offline routine shift, preserved the prior mark, and showed the action only on its new date'
+
+tap_label History true
+wait_for_label Week > /dev/null
+tap_label "$new_label · Offline routine" true
+wait_for_label 'Offline routine activity · Pending' true > /dev/null
+tap_label Month up
+recorded=0
+if [[ "${tomorrow:0:7}" == "${new_due:0:7}" ]]; then recorded=1; fi
+wait_for_label "Recorded executions · $recorded" > /dev/null
+echo 'Stepwise opened offline routine history and showed scheduled pending work separately from recorded executions'

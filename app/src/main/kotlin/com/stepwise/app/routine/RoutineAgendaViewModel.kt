@@ -2,20 +2,14 @@ package com.stepwise.app.routine
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stepwise.app.composition.ExecutableTitles
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
-import com.stepwise.core.model.ActivityId
-import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
-import com.stepwise.core.model.HabitId
-import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
-import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.AuthRepository
-import com.stepwise.domain.repository.HabitRepository
-import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
@@ -63,9 +57,7 @@ internal class RoutineAgendaViewModel
         private val bulk: CompleteCompositionDayUseCase,
         private val undo: UndoCompositionCompletionUseCase,
         private val shift: ShiftRoutineScheduleUseCase,
-        private val activities: ActivityRepository,
-        private val habits: HabitRepository,
-        private val tasks: TaskRepository,
+        private val executableTitles: ExecutableTitles,
     ) : ViewModel() {
         private val zone = TimeZone.currentSystemDefault()
         private val selected = MutableStateFlow<Set<LocalDate>>(emptySet())
@@ -113,32 +105,10 @@ internal class RoutineAgendaViewModel
             val targets = rows.flatMap { row -> row.children.map { it.child.target } }.distinct()
             val titles = mutableMapOf<CompletionTarget, String>()
             for (target in targets) {
-                title(owner, target)?.let { titles[target] = it }
+                executableTitles.title(owner, target.sourceType, target.sourceId)?.let { titles[target] = it }
             }
             return titles
         }
-
-        private suspend fun title(
-            owner: UserId,
-            target: CompletionTarget,
-        ): String? =
-            when (target.sourceType) {
-                ExecutableKind.ACTIVITY ->
-                    (activities.getById(ActivityId(target.sourceId)) as? AppResult.Success)
-                        ?.value
-                        ?.takeIf { it.userId == owner && !it.sync.isDeleted }
-                        ?.title
-                ExecutableKind.HABIT ->
-                    (habits.getById(HabitId(target.sourceId)) as? AppResult.Success)
-                        ?.value
-                        ?.takeIf { it.userId == owner && !it.sync.isDeleted }
-                        ?.title
-                ExecutableKind.TASK ->
-                    (tasks.getById(TaskId(target.sourceId)) as? AppResult.Success)
-                        ?.value
-                        ?.takeIf { it.userId == owner && !it.sync.isDeleted }
-                        ?.title
-            }
 
         fun mark(
             id: String,

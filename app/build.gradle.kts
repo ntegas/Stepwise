@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":core:model"))
     implementation(project(":core:common"))
+    implementation(project(":core:calculation"))
     implementation(project(":core:database"))
     implementation(project(":core:network"))
     implementation(project(":core:designsystem"))

@@ -33,6 +33,7 @@ internal fun NavGraphBuilder.programmeNavGraph(navController: NavHostController)
             onBack = back,
             onCreate = { navController.navigate(ROUTE_PROGRAMME_CREATE) },
             onEdit = { id -> navController.navigate(programmeEditRoute(id)) },
+            onHistory = { id -> navController.navigate(compositionHistoryRoute(id)) },
         )
     }
     composable(ROUTE_PROGRAMME_CREATE) { ProgrammeEditorRoute(onBack = back) }
