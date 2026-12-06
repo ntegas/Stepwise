@@ -63,4 +63,5 @@ private fun QuickAddType.labelRes(): Int =
         QuickAddType.ACTIVITY -> R.string.quickadd_type_activity
         QuickAddType.HABIT -> R.string.quickadd_type_habit
         QuickAddType.PROJECT -> R.string.quickadd_type_project
+        QuickAddType.ROUTINE -> R.string.quickadd_type_routine
     }

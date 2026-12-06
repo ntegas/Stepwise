@@ -31,8 +31,12 @@ import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditSessionCommand
 import com.stepwise.domain.usecase.EditSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
+import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
+import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.SaveRoutineCommand
+import com.stepwise.domain.usecase.SaveRoutineUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -110,6 +114,68 @@ class RoutineBulkCompletionTest {
 
     @After
     fun closeDatabase() = database.close()
+
+    @Test
+    fun `editor schedule appears on both dates and marks use the shared execution fact`() =
+        runTest {
+            val activity =
+                ActivityEntity("walking", owner.value, null, "Walking", null, false, SyncColumns(savedAt, 1, null))
+            database.activityDao().upsert(activity)
+            val local = dated("walking").copy(pattern = RecurrencePattern.EveryNDays(2))
+            val editor = SaveRoutineUseCase(compositions, ids, events)
+            val saved = editor.execute(SaveRoutineCommand(owner, null, "Morning", listOf(local), TimeZone.UTC))
+            check(saved is AppResult.Success)
+            assertEquals(date, saved.value.revision.effectiveOn)
+
+            val agenda =
+                GetRoutineDaysUseCase(
+                    compositions,
+                    compositionDay,
+                    GetCompositionOutcomeUseCase(compositionDay, sessions, clock),
+                    clock,
+                )
+            val due = agenda.execute(owner, date, TimeZone.UTC)
+            check(due is AppResult.Success)
+            val target =
+                due.value
+                    .single()
+                    .children
+                    .single()
+                    .child.target
+            assertTrue(
+                completion.execute(
+                    CompleteOccurrenceCommand(owner, target, ExecutionStatus.PARTIAL),
+                ) is AppResult.Success,
+            )
+            val marked = agenda.execute(owner, date, TimeZone.UTC)
+            check(marked is AppResult.Success)
+            assertEquals(
+                ExecutionStatus.PARTIAL,
+                marked.value
+                    .single()
+                    .children
+                    .single()
+                    .status,
+            )
+            val offDay = agenda.execute(owner, LocalDate(2026, 12, 6), TimeZone.UTC)
+            val later = agenda.execute(owner, LocalDate(2026, 12, 7), TimeZone.UTC)
+            check(offDay is AppResult.Success && later is AppResult.Success)
+            assertTrue(
+                offDay.value
+                    .single()
+                    .children
+                    .isEmpty(),
+            )
+            assertEquals(
+                local,
+                later.value
+                    .single()
+                    .children
+                    .single()
+                    .child.placement,
+            )
+            assertEquals(1, sessions.observeAll(owner).first().size)
+        }
 
     @Test
     fun `bulk done preserves partial and missed facts and retry creates nothing`() =

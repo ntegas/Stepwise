@@ -46,16 +46,28 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TodayItem
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.time.Instant
 import java.time.ZoneOffset
 
 @Composable
-fun PlanRoute(viewModel: PlanViewModel = hiltViewModel()) {
+fun PlanRoute(
+    viewModel: PlanViewModel = hiltViewModel(),
+    onVisibleDates: (Set<LocalDate>) -> Unit = {},
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
+    routineDates: Set<LocalDate> = emptySet(),
+    routineRows: @Composable (LocalDate) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
+    val visible = (state as? PlanUiState.Content)?.agenda?.days
+    LaunchedEffect(visible?.map { it.date }) {
+        onVisibleDates(visible?.mapTo(mutableSetOf()) { it.date }.orEmpty())
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -78,6 +90,9 @@ fun PlanRoute(viewModel: PlanViewModel = hiltViewModel()) {
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
+            routineTargets = routineTargets,
+            routineDates = routineDates,
+            routineRows = routineRows,
         )
     }
 }
@@ -92,6 +107,9 @@ fun PlanScreen(
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
+    routineDates: Set<LocalDate> = emptySet(),
+    routineRows: @Composable (LocalDate) -> Unit = {},
 ) {
     when (state) {
         is PlanUiState.Loading -> {
@@ -109,6 +127,9 @@ fun PlanScreen(
                 onRescheduleClicked = onRescheduleClicked,
                 onRescheduleDialogDismissed = onRescheduleDialogDismissed,
                 onRescheduleDateSelected = onRescheduleDateSelected,
+                routineTargets = routineTargets,
+                routineDates = routineDates,
+                routineRows = routineRows,
             )
         }
     }
@@ -124,6 +145,9 @@ private fun PlanContent(
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    routineTargets: Map<LocalDate, Set<CompletionTarget>>,
+    routineDates: Set<LocalDate>,
+    routineRows: @Composable (LocalDate) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         WeekHeader(
@@ -134,7 +158,14 @@ private fun PlanContent(
         )
         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
             items(state.agenda.days, key = { it.date.toString() }) { day ->
-                PlanDayRow(day = day, today = state.today, onRescheduleClicked = onRescheduleClicked)
+                PlanDayRow(
+                    day = day,
+                    today = state.today,
+                    onRescheduleClicked = onRescheduleClicked,
+                    routineTargets = routineTargets[day.date].orEmpty(),
+                    hasRoutines = day.date in routineDates,
+                    routineRows = routineRows,
+                )
             }
         }
     }
@@ -187,6 +218,9 @@ private fun PlanDayRow(
     day: PlanDay,
     today: LocalDate,
     onRescheduleClicked: (TodayItem) -> Unit,
+    routineTargets: Set<CompletionTarget>,
+    hasRoutines: Boolean,
+    routineRows: @Composable (LocalDate) -> Unit,
 ) {
     val isToday = day.date == today
     val dayLabel = day.date.toDisplayString()
@@ -196,14 +230,16 @@ private fun PlanDayRow(
         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
-    if (day.items.isEmpty()) {
+    if (hasRoutines) routineRows(day.date)
+    val standalone = day.items.filterNot { it.toCompletionTarget() in routineTargets }
+    if (standalone.isEmpty() && !hasRoutines) {
         Text(
             text = stringResource(R.string.plan_day_empty),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = StepwiseSpacing.small),
         )
     } else {
-        day.items.forEach { item -> PlanItemRow(item = item, onRescheduleClicked = onRescheduleClicked) }
+        standalone.forEach { item -> PlanItemRow(item = item, onRescheduleClicked = onRescheduleClicked) }
     }
 }
 

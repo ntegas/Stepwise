@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_editor">Редактор рутины</string>
+    <string name="routine_back">Назад</string>
+    <string name="routine_title">Название рутины</string>
+    <string name="routine_next_day">Изменения вступят в силу завтра.</string>
+    <string name="routine_editor_no_activities">Сначала создай действие через «Добавить».</string>
+    <string name="routine_add_activity">Добавить «%1$s»</string>
+    <string name="routine_error">Не удалось обновить рутину.</string>
+    <string name="routine_save">Сохранить</string>
+    <string name="routine_move_up">Переместить выше</string>
+    <string name="routine_remove">Убрать</string>
+    <string name="routine_daily">Каждый день</string>
+    <string name="routine_alternate">Через день</string>
+    <string name="routine_every_third">Каждые три дня</string>
+    <string name="routine_collapse">%1$s ▴</string>
+    <string name="routine_expand">%1$s ▾</string>
+    <string name="routine_bulk_done">Выполнить всё</string>
+    <string name="routine_undo">Отменить</string>
+    <string name="routine_edit">Изменить рутину</string>
+    <string name="routine_done">Выполнено</string>
+    <string name="routine_not_done">Не выполнено</string>
+    <string name="routine_partial">Частично</string>
+</resources>

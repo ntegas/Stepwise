@@ -47,7 +47,7 @@ data class CompositionPlacementEntity(
         val validSchedule =
             when {
                 pattern != null ->
-                    recurrenceRuleId != null && startsOn != null && (endsOn == null || endsOn >= startsOn)
+                    startsOn != null && (endsOn == null || endsOn >= startsOn)
                 startsOn != null -> recurrenceRuleId == null && endsOn == null
                 else -> recurrenceRuleId == null && endsOn == null && time == null
             }

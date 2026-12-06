@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_editor">Routine editor</string>
+    <string name="routine_back">Back</string>
+    <string name="routine_title">Routine name</string>
+    <string name="routine_next_day">Changes take effect tomorrow.</string>
+    <string name="routine_editor_no_activities">Create an activity first using Add.</string>
+    <string name="routine_add_activity">Add %1$s</string>
+    <string name="routine_error">Could not update the routine.</string>
+    <string name="routine_save">Save</string>
+    <string name="routine_move_up">Move up</string>
+    <string name="routine_remove">Remove</string>
+    <string name="routine_daily">Daily</string>
+    <string name="routine_alternate">Every other day</string>
+    <string name="routine_every_third">Every three days</string>
+    <string name="routine_collapse">%1$s ▴</string>
+    <string name="routine_expand">%1$s ▾</string>
+    <string name="routine_bulk_done">Complete all</string>
+    <string name="routine_undo">Undo</string>
+    <string name="routine_edit">Edit routine</string>
+    <string name="routine_done">Done</string>
+    <string name="routine_not_done">Not done</string>
+    <string name="routine_partial">Partial</string>
+</resources>

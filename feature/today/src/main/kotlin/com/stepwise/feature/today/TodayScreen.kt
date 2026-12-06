@@ -46,6 +46,8 @@ import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalTime
 
 /** Matches the icon size `IconButton`'s default content occupies, so the pending swap doesn't shift the row. */
@@ -55,6 +57,8 @@ private val PendingIndicatorSize = 24.dp
 fun TodayRoute(
     onSettingsClick: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
+    routineTargets: Set<CompletionTarget> = emptySet(),
+    routineRows: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
@@ -93,6 +97,8 @@ fun TodayRoute(
             pendingItemKeys = pendingItemKeys,
             onQuickDone = viewModel::onQuickDone,
             modifier = Modifier.padding(padding),
+            routineTargets = routineTargets,
+            routineRows = routineRows,
         )
     }
 }
@@ -103,6 +109,8 @@ fun TodayScreen(
     pendingItemKeys: Set<String>,
     onQuickDone: (TodayItem) -> Unit,
     modifier: Modifier = Modifier,
+    routineTargets: Set<CompletionTarget> = emptySet(),
+    routineRows: (@Composable () -> Unit)? = null,
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -116,6 +124,8 @@ fun TodayScreen(
                 agenda = state.agenda,
                 pendingItemKeys = pendingItemKeys,
                 onQuickDone = onQuickDone,
+                routineTargets = routineTargets,
+                routineRows = routineRows,
             )
         }
     }
@@ -126,9 +136,11 @@ private fun TodayAgendaContent(
     agenda: TodayAgenda,
     pendingItemKeys: Set<String>,
     onQuickDone: (TodayItem) -> Unit,
+    routineTargets: Set<CompletionTarget>,
+    routineRows: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    if (agenda.items.isEmpty() && agenda.overdue.isEmpty()) {
+    if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
         StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.today_empty))
         return
     }
@@ -136,14 +148,16 @@ private fun TodayAgendaContent(
     // Progress as a trailing summary - an earlier draft showed Progress before the list it
     // summarizes (DEV-015 review, design reviewer, MEDIUM).
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-        agenda.focus?.let { focus ->
+        agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
             item {
                 val text = stringResource(R.string.today_focus, focus.title)
                 Text(text = text, style = MaterialTheme.typography.titleMedium)
             }
             item { Spacer(modifier = Modifier.height(StepwiseSpacing.small)) }
         }
-        items(agenda.items, key = { it.stableKey() }) { todayItem ->
+        routineRows?.let { rows -> item { rows() } }
+        val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
+        items(standalone, key = { it.stableKey() }) { todayItem ->
             val isPending = todayItem.stableKey() in pendingItemKeys
             TodayItemRow(item = todayItem, isPending = isPending, onQuickDone = onQuickDone)
         }

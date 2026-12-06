@@ -32,6 +32,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
 import com.stepwise.app.isLocalOnlyBuild
+import com.stepwise.app.routine.PlanWithRoutines
+import com.stepwise.app.routine.TodayWithRoutines
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
 import com.stepwise.core.model.GoalId
@@ -47,12 +49,10 @@ import com.stepwise.feature.goals.GoalsRoute
 import com.stepwise.feature.goals.ProjectFormRoute
 import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
-import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.settings.SettingsRoute
-import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
 import com.stepwise.feature.vision.LifePlanRoute
@@ -254,8 +254,13 @@ private fun StepwiseNavGraph(
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
-        composable(ROUTE_TODAY) { TodayRoute(onSettingsClick = { navController.navigate(ROUTE_SETTINGS) }) }
-        composable(ROUTE_PLAN) { PlanRoute() }
+        composable(ROUTE_TODAY) {
+            TodayWithRoutines(
+                onSettings = { navController.navigate(ROUTE_SETTINGS) },
+                edit = { id -> navController.navigate(routineEditRoute(id)) },
+            )
+        }
+        composable(ROUTE_PLAN) { PlanWithRoutines(edit = { id -> navController.navigate(routineEditRoute(id)) }) }
         composable(ROUTE_SETTINGS) {
             SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
         }
@@ -304,6 +309,7 @@ private fun StepwiseNavGraph(
         // Defined in TasksSearchNavGraph.kt, not this file - DEV-025's own additions pushed this
         // file's top-level function count past detekt's per-file TooManyFunctions threshold.
         tasksInboxNavGraph(navController)
+        routineNavGraph(navController)
         searchNavGraph(navController)
     }
 }

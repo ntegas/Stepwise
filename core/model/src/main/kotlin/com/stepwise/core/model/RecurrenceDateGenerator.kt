@@ -26,17 +26,24 @@ import kotlinx.datetime.LocalDate
  *   dependencies by design, see `build.gradle.kts`), so a caller at the `:domain` layer catches
  *   this at the boundary, the same pattern `SyncEngine` already uses for a comparable reason.
  */
-fun RecurrenceRule.occurrenceDatesIn(range: ClosedRange<LocalDate>): List<LocalDate> {
+fun RecurrenceRule.occurrenceDatesIn(range: ClosedRange<LocalDate>): List<LocalDate> =
+    pattern.occurrenceDatesIn(startsOn, endsOn, range)
+
+fun RecurrencePattern.occurrenceDatesIn(
+    startsOn: LocalDate,
+    endsOn: LocalDate?,
+    range: ClosedRange<LocalDate>,
+): List<LocalDate> {
     val clampedStart = maxOf(range.start, startsOn)
     val clampedEnd = endsOn?.let { minOf(range.endInclusive, it) } ?: range.endInclusive
     if (clampedStart > clampedEnd) return emptyList()
     val effectiveRange = clampedStart..clampedEnd
-    return when (pattern) {
+    return when (this) {
         is RecurrencePattern.Daily -> dailyDates(effectiveRange)
-        is RecurrencePattern.Weekly -> weeklyDates(effectiveRange, pattern.daysOfWeek)
-        is RecurrencePattern.EveryNDays -> everyNDaysDates(effectiveRange, startsOn, pattern.intervalDays)
-        is RecurrencePattern.Monthly -> monthlyDates(effectiveRange, pattern.dayOfMonth)
-        is RecurrencePattern.Custom -> customDates(effectiveRange, pattern.rrule)
+        is RecurrencePattern.Weekly -> weeklyDates(effectiveRange, daysOfWeek)
+        is RecurrencePattern.EveryNDays -> everyNDaysDates(effectiveRange, startsOn, intervalDays)
+        is RecurrencePattern.Monthly -> monthlyDates(effectiveRange, dayOfMonth)
+        is RecurrencePattern.Custom -> customDates(effectiveRange, rrule)
     }
 }
 

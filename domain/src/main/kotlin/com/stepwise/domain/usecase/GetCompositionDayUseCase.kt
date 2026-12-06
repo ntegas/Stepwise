@@ -6,6 +6,7 @@ import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.domain.repository.CompositionRepository
 import kotlinx.datetime.LocalDate
 
@@ -91,14 +92,28 @@ class GetCompositionDayUseCase(
         date: LocalDate,
     ): AppResult<List<ScheduledChild>> {
         if (placement.ruleId == null) {
-            val child = placement.takeIf { it.startsOn == date }?.let { it.child(date, skipped = false) }
-            return AppResult.Success(listOfNotNull(child))
+            return resolveLocalPlacement(placement, date)
         }
         return resolveOccurrences.executeSnapshot(userId, placement, date..date).map { occurrences ->
             occurrences
                 .filter { it.displayDate == date }
                 .map { placement.child(it.occurrenceDate, it.skipped, it.sessionId) }
         }
+    }
+
+    private fun resolveLocalPlacement(
+        placement: CompositionPlacement,
+        date: LocalDate,
+    ): AppResult<List<ScheduledChild>> {
+        val starts = placement.startsOn ?: return AppResult.Success(emptyList())
+        val schedule = placement.pattern
+        val occurs =
+            try {
+                schedule?.occurrenceDatesIn(starts, placement.endsOn, date..date)?.isNotEmpty() ?: (starts == date)
+            } catch (_: IllegalArgumentException) {
+                return AppResult.Failure(AppError.Validation("Invalid routine schedule", "placements"))
+            }
+        return AppResult.Success(if (occurs) listOf(placement.child(date, skipped = false)) else emptyList())
     }
 }
 
