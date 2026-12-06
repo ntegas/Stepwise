@@ -12,27 +12,40 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
 import com.stepwise.core.common.toDisplayString
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActivityId
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 @Composable
 internal fun ProgrammeEditorRoute(
@@ -156,13 +169,76 @@ private fun ProgrammeEditorChild(
         // FB-W07 user-flow review (HIGH): shown right next to the chip it describes, not only in
         // the one banner at the top of the screen a user may have already scrolled past.
         if (selected == ProgrammeSchedule.SCHEDULED) {
-            Text(stringResource(R.string.programme_starts_on, scheduledStartsOn.toDisplayString()))
+            val date = state.dates[id] ?: scheduledStartsOn
+            ProgrammeScheduledDate(date, scheduledStartsOn, id !in state.linkedSchedules) {
+                viewModel.date(id, it)
+            }
         }
         if (canMove) {
             TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.programme_move_up)) }
         }
         TextButton(onClick = { viewModel.toggle(id) }) { Text(stringResource(R.string.programme_remove)) }
     }
+}
+
+@Composable
+private fun ProgrammeScheduledDate(
+    date: LocalDate,
+    minimum: LocalDate,
+    editable: Boolean,
+    onDate: (LocalDate) -> Unit,
+) {
+    val label = stringResource(R.string.programme_starts_on, date.toDisplayString())
+    if (editable) {
+        var picking by rememberSaveable { mutableStateOf(false) }
+        StepwiseTextButton(text = label, onClick = { picking = true })
+        if (picking) {
+            ProgrammeDatePicker(date, minimum, onDismiss = { picking = false }) {
+                onDate(it)
+                picking = false
+            }
+        }
+    } else {
+        Text(label)
+    }
+}
+
+@Composable
+private fun ProgrammeDatePicker(
+    date: LocalDate,
+    minimum: LocalDate,
+    onDismiss: () -> Unit,
+    onDate: (LocalDate) -> Unit,
+) {
+    val first = minimum.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+    val selectable =
+        remember(first) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= first
+            }
+        }
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = maxOf(date, minimum).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            selectableDates = selectable,
+        )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            StepwiseTextButton(
+                text = stringResource(R.string.programme_choose_date),
+                enabled = state.selectedDateMillis != null,
+                onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onDate(Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date)
+                    }
+                },
+            )
+        },
+        dismissButton = {
+            StepwiseTextButton(text = stringResource(R.string.programme_cancel_date), onClick = onDismiss)
+        },
+    ) { DatePicker(state = state) }
 }
 
 private fun ProgrammeSchedule.label(): Int =

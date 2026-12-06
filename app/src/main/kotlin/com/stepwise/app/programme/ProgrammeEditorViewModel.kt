@@ -34,10 +34,7 @@ import javax.inject.Inject
 /**
  * [com.stepwise.app.routine.RoutineInterval]'s own sibling for Programme (FB-W07): only two
  * choices rather than three, since Programme's own defining difference is on-demand access
- * (§79), not a choice of recurrence cadence. [SCHEDULED] is deliberately a single calendar date
- * (the same "effective tomorrow" convention Routine already uses, ADR-023's own cutover rule) -
- * not a week/month/year date-range picker. Full staged-range UI remains open UI/design work, not
- * invented here without one; see [com.stepwise.domain.usecase.SaveProgrammeUseCase]'s own KDoc
+ * (§79), independent of a dated placement. Each scheduled action can choose its own date.
  * and ADR-023 for the underlying model already supporting a wider range once that UI exists.
  */
 internal enum class ProgrammeSchedule {
@@ -52,6 +49,8 @@ internal data class ProgrammeEditorState(
     val lifeAreas: List<LifeArea> = emptyList(),
     val ordered: List<ActivityId> = emptyList(),
     val schedules: Map<ActivityId, ProgrammeSchedule> = emptyMap(),
+    val dates: Map<ActivityId, LocalDate> = emptyMap(),
+    val linkedSchedules: Set<ActivityId> = emptySet(),
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
@@ -112,10 +111,7 @@ internal class ProgrammeEditorViewModel
         private val programmeId = handle.get<String>("programmeId")
         private var original = emptyMap<ActivityId, CompositionPlacement>()
 
-        // FB-W07 user-flow review (HIGH): the resolved date a "Scheduled" child's own FilterChip
-        // silently means - shown next to the chip itself (ProgrammeEditorScreen), not only once in
-        // a banner at the top of the screen, since a user scrolled past that banner has no other
-        // way to learn "Scheduled" means "starts tomorrow" rather than a date they get to pick.
+        // A newly selected date cannot be earlier than the new revision's effective day.
         val scheduledStartsOn: LocalDate
             get() = clock.todayIn(TimeZone.currentSystemDefault()).plusDays(1)
 
@@ -160,7 +156,16 @@ internal class ProgrammeEditorViewModel
             }
             original = placements.associateBy { ActivityId(it.sourceId) }
             val schedules = original.mapValues { (_, placement) -> placement.schedule() }
-            mutable.value = draft.copy(title = revision.title, ordered = original.keys.toList(), schedules = schedules)
+            val dates = original.mapNotNull { (id, placement) -> placement.startsOn?.let { id to it } }.toMap()
+            val linkedSchedules = original.filterValues { it.ruleId != null || it.pattern != null }.keys
+            mutable.value =
+                draft.copy(
+                    title = revision.title,
+                    ordered = original.keys.toList(),
+                    schedules = schedules,
+                    dates = dates,
+                    linkedSchedules = linkedSchedules,
+                )
         }
 
         fun title(value: String) {
@@ -192,6 +197,14 @@ internal class ProgrammeEditorViewModel
             mutable.update { it.copy(schedules = it.schedules + (id to schedule)) }
         }
 
+        fun date(
+            id: ActivityId,
+            date: LocalDate,
+        ) {
+            if (date < scheduledStartsOn) return
+            mutable.update { it.copy(dates = it.dates + (id to date)) }
+        }
+
         fun save() {
             val draft = mutable.value
             val owner = draft.owner ?: return
@@ -202,19 +215,20 @@ internal class ProgrammeEditorViewModel
                 draft.ordered.map { id ->
                     val schedule = draft.schedules[id] ?: ProgrammeSchedule.ON_DEMAND
                     val previous = original[id]
-                    if (previous != null && previous.schedule() == schedule) {
+                    val startsOn =
+                        if (schedule == ProgrammeSchedule.ON_DEMAND) null else draft.dates[id] ?: firstDay
+                    if (previous != null && previous.schedule() == schedule && startsOn == previous.startsOn) {
                         previous
                     } else {
-                        val startsOn = if (schedule == ProgrammeSchedule.ON_DEMAND) null else firstDay
                         CompositionPlacement(
-                            id = id.value,
+                            id = previous?.id ?: id.value,
                             sourceType = ExecutableKind.ACTIVITY,
                             sourceId = id.value,
                             ruleId = null,
                             pattern = null,
                             startsOn = startsOn,
                             endsOn = null,
-                            time = null,
+                            time = previous?.time?.takeIf { startsOn != null },
                         )
                     }
                 }

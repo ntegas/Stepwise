@@ -20,4 +20,6 @@
     <string name="programme_add">Новая программа</string>
     <string name="programme_list_empty">Пока нет программ. Нажми +, чтобы создать.</string>
     <string name="programme_list_error">Не удалось загрузить программы.</string>
+    <string name="programme_choose_date">Выбрать дату</string>
+    <string name="programme_cancel_date">Отмена</string>
 </resources>

@@ -20,4 +20,6 @@
     <string name="programme_add">New programme</string>
     <string name="programme_list_empty">No programmes yet. Tap + to create one.</string>
     <string name="programme_list_error">Could not load your programmes.</string>
+    <string name="programme_choose_date">Choose date</string>
+    <string name="programme_cancel_date">Cancel</string>
 </resources>
