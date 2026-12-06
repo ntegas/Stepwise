@@ -71,7 +71,10 @@ PY
       previous=$point
     else
       previous=''
-      if [[ "$scroll" == true ]]; then scroll_visible_content; fi
+      case "$scroll" in
+        true) scroll_visible_content ;;
+        up) scroll_visible_content up ;;
+      esac
     fi
   done
   echo "Timed out waiting for: $label" >&2
@@ -88,7 +91,7 @@ tap_label() {
 }
 
 scroll_visible_content() {
-  local bounds x bottom top
+  local direction=${1:-down} bounds x bottom top
   # Use the scrollable bounds from the current accessibility snapshot.
   bounds=$(python3 - "$window" <<'PY'
 import re
@@ -106,7 +109,11 @@ PY
   )
   [[ -n "$bounds" ]] || return 0
   read -r x bottom top <<< "$bounds"
-  adb shell input swipe "$x" "$bottom" "$x" "$top" 350
+  if [[ "$direction" == up ]]; then
+    adb shell input swipe "$x" "$top" "$x" "$bottom" 350
+  else
+    adb shell input swipe "$x" "$bottom" "$x" "$top" 350
+  fi
 }
 
 adb shell wm density 240
@@ -166,15 +173,15 @@ test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
 launch_app
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' > /dev/null
-tap_label Partial
-tap_label 'Offline routine ▴'
-wait_for_label Partial > /dev/null
+tap_label Partial true
 
 tap_label Plan
+# The collapsed Plan group exposes only its persisted outcome.
+wait_for_label Partial true > /dev/null
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' > /dev/null
-tap_label Done
-tap_label 'Offline routine ▴'
+tap_label Done true
+tap_label 'Offline routine ▴' up
 wait_for_label Done > /dev/null
 launch_app
 wait_for_label 'Offline routine ▾' > /dev/null
