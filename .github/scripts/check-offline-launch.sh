@@ -90,6 +90,27 @@ tap_label() {
   adb shell input tap "$x" "$y"
 }
 
+assert_label_absent() {
+  python3 - "$window" "$1" <<'PY'
+import sys
+from xml.etree import ElementTree
+
+for node in ElementTree.parse(sys.argv[1]).iter("node"):
+    if node.get("package") != "com.stepwise.app.local":
+        continue
+    if sys.argv[2] in (node.get("text"), node.get("content-desc")):
+        raise SystemExit(f"Unexpected label: {sys.argv[2]}")
+PY
+}
+
+set_fixture_date() {
+  local day=$1 fixture_time
+  fixture_time=$(date -u -d "$day 12:00:00 UTC" +%m%d%H%M%Y.00)
+  adb shell date -u "$fixture_time"
+  test "$(adb shell date +%F | tr -d '\r')" = "$day"
+  test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+}
+
 scroll_visible_content() {
   local direction=${1:-down} bounds x bottom top
   # Use the scrollable bounds from the current accessibility snapshot.
@@ -165,10 +186,7 @@ adb root
 adb wait-for-device
 adb shell settings put global auto_time 0
 tomorrow=$(date -u -d "$today +1 day" +%F)
-fixture_time=$(date -u -d "$tomorrow 12:00:00 UTC" +%m%d%H%M%Y.00)
-adb shell date -u "$fixture_time"
-test "$(adb shell date +%F | tr -d '\r')" = "$tomorrow"
-test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+set_fixture_date "$tomorrow"
 
 launch_app
 tap_label 'Offline routine ▾' true
@@ -187,3 +205,28 @@ launch_app
 wait_for_label 'Offline routine ▾' > /dev/null
 wait_for_label Done > /dev/null
 echo 'Stepwise created an offline routine and shared its saved mark between Today and Plan after restart'
+
+# The earlier flows cover the compact display. Give this dialog and its entire row one viewport.
+adb shell wm size 600x980
+old_due=$(date -u -d "$tomorrow +2 days" +%F)
+new_due=$(date -u -d "$tomorrow +3 days" +%F)
+old_label=$(LC_ALL=C date -u -d "$old_due" '+%-d %B %Y')
+new_label=$(LC_ALL=C date -u -d "$new_due" '+%-d %B %Y')
+tap_label 'Offline routine ▾'
+tap_label 'Move remaining days by one day' true
+wait_for_label "The next action moves from $old_label to $new_label. The remaining days move together. Past marks stay in place." > /dev/null
+tap_label Move
+tap_label 'Offline routine ▴' up
+wait_for_label Done > /dev/null
+
+set_fixture_date "$old_due"
+launch_app
+tap_label 'Offline routine ▾'
+wait_for_label 'Edit routine' > /dev/null
+assert_label_absent 'Offline routine activity'
+
+set_fixture_date "$new_due"
+launch_app
+tap_label 'Offline routine ▾'
+wait_for_label 'Offline routine activity' > /dev/null
+echo 'Stepwise confirmed the offline routine shift, preserved the prior mark, and showed the action only on its new date'
