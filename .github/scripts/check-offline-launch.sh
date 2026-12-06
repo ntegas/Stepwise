@@ -179,10 +179,10 @@ tap_label Plan
 # The collapsed Plan group exposes only its persisted outcome.
 wait_for_label Partial true > /dev/null
 tap_label 'Offline routine ▾' true
-wait_for_label 'Offline routine activity' > /dev/null
+wait_for_label 'Offline routine activity' true > /dev/null
 tap_label Done true
 tap_label 'Offline routine ▴' up
-wait_for_label Done > /dev/null
+wait_for_label Done up > /dev/null
 launch_app
 wait_for_label 'Offline routine ▾' > /dev/null
 wait_for_label Done > /dev/null
