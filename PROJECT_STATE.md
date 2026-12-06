@@ -2102,6 +2102,8 @@ Open question surfaced rather than decided unilaterally, per the project's anti-
 
 FB-W10 is BLOCKED pending the owner's answer. Per the "Coding sequence" instruction, FB-W11 (extends the same timer/widget pipeline FB-W10 would add to) and FB-W12 (checkpoint requiring FB-W10 evidence) cannot proceed ahead of it. FB-W13 (calendar) is explicitly independent per ROADMAP.md line 108 ("W13 may be developed earlier once W08 is stable") but is its own large design-gated package (provider choice, permissions, external identity) - not started without its own preflight and, likely, its own owner-facing design review per ROADMAP's own instruction for that package.
 
+**CI-confirmed green** (docs-only commit), run [47687804732](https://github.com/ntegas/Stepwise/actions/runs/47687804732) (commit `6e4396e`).
+
 ## FB-W13 — preflight complete; escalating to owner for a design conversation, not a routine gate
 
 Scoped as the next independent package while FB-W10/W11/W12 are blocked (ROADMAP.md line 108: "W13 may be developed earlier once W08 is stable" - FB-W08 is now stable: ADR-024 written, Codex's implementation reviewed by the full panel, fixed, CI green). Traced FB-P04 against PRODUCT_CANON §79, ARCHITECTURE.md §614, DATA_MODEL.md §153, ROADMAP.md line 281, and the codebase (no external-calendar scaffolding exists anywhere: no `READ_CALENDAR`/`WRITE_CALENDAR` manifest permission, no calendar-provider dependency, no calendar ADR - the "calendar" hits under ADR-023/ADR-024/ADR-005 are all the internal Plan/Calendar *screen*, unrelated to external sync).
@@ -2121,6 +2123,8 @@ Unlike FB-W08/FB-W10 (each one narrow, implementation-detail gate inside already
 **Not treating this as a routine preflight-blocked note** the way FB-W08/FB-W10 were, because deciding it unilaterally - or even narrowing the question list myself - risks picking a provider/identity model the owner would reject outright, with real security/privacy consequences attached (new OAuth scope, third-party data sharing, new permission). Escalating items 1-6 to the owner as a design conversation per ANTI_ERROR_STANDARD.md/PRODUCT_CANON.md's concept-change process, rather than proceeding further. No implementation, schema, dependency, or provider choice invented ahead of that conversation.
 
 **Current state of the Functional Beta sequence**: every currently-available independent FB-W0X package is now blocked pending an owner decision - FB-W10/W11/W12 on duration provenance, FB-W13 on the calendar design conversation above. No further FB-W0X code work can proceed autonomously until one of these is answered.
+
+**CI-confirmed green** (docs-only commit), run [47688165881](https://github.com/ntegas/Stepwise/actions/runs/47688165881) (commit `b3a136e`).
 
 ## FB-W08/FB-W09 — Codex implemented the decision; verified, documented in ADR-024
 
