@@ -236,6 +236,10 @@ wait_for_label Week > /dev/null
 tap_label "$new_label · Offline routine" true
 wait_for_label 'Offline routine activity · Pending' true > /dev/null
 tap_label Month up
+month_start="${new_due:0:7}-01"
+month_first=$(LC_ALL=C date -u -d "$month_start" '+%-d %B %Y')
+month_last=$(LC_ALL=C date -u -d "$month_start +1 month -1 day" '+%-d %B %Y')
+wait_for_label "$month_first – $month_last" > /dev/null
 recorded=0
 if [[ "${tomorrow:0:7}" == "${new_due:0:7}" ]]; then recorded=1; fi
 wait_for_label "Recorded executions · $recorded" > /dev/null

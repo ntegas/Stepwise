@@ -62,7 +62,11 @@ internal class CompositionHistoryViewModel
                 .transformLatest { (owner, range) ->
                     emit(CompositionHistoryState.Loading)
                     emit(load(owner, range))
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), CompositionHistoryState.Loading)
+                }.stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                    CompositionHistoryState.Loading,
+                )
 
         fun select(kind: PeriodKind) {
             val current = selection.value
