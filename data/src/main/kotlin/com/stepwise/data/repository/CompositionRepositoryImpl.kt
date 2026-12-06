@@ -40,7 +40,16 @@ class CompositionRepositoryImpl(
         }
 
     override suspend fun getRoutineIds(userId: UserId): AppResult<List<String>> =
-        runCatchingDatabaseCall { database.compositionDao().idsForKind(userId.value, CompositionKind.ROUTINE.name) }
+        idsForKind(userId, CompositionKind.ROUTINE)
+
+    override suspend fun getProgrammeIds(userId: UserId): AppResult<List<String>> =
+        idsForKind(userId, CompositionKind.PROGRAMME)
+
+    private suspend fun idsForKind(
+        userId: UserId,
+        kind: CompositionKind,
+    ): AppResult<List<String>> =
+        runCatchingDatabaseCall { database.compositionDao().idsForKind(userId.value, kind.name) }
 
     override suspend fun getRevisionAtDate(
         userId: UserId,

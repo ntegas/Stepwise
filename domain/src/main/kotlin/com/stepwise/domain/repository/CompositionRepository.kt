@@ -15,6 +15,8 @@ interface CompositionRepository {
 
     suspend fun getRoutineIds(userId: UserId): AppResult<List<String>>
 
+    suspend fun getProgrammeIds(userId: UserId): AppResult<List<String>>
+
     suspend fun getRevisionAtDate(
         userId: UserId,
         compositionId: String,
