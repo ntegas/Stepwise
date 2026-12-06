@@ -1,5 +1,6 @@
 package com.stepwise.domain.fake
 
+import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Composition
 import com.stepwise.core.model.CompositionKind
@@ -48,10 +49,22 @@ class FakeCompositionRepository(
     // own cutover rule, which needs a Clock this fixture doesn't have). Effective immediately
     // (a far-past date) instead, so a test can read its own write back at any date it queries -
     // every existing caller here only ever reads, so nothing relies on the cutover delay.
+    //
+    // Disclosed fidelity gap vs. CompositionRepositoryImpl.saveNextRevision (FB-W07 security
+    // review): the real implementation also rejects a placement whose source entity the caller
+    // doesn't own (isOwnedPlacement) - this fixture has no FakeActivityRepository/
+    // FakeTaskRepository/FakeHabitRepository/FakeRecurrenceRuleRepository wiring to replicate
+    // that cross-repository check, so it accepts any placement a command supplies. No existing
+    // test here constructs a command with a placement it doesn't own, so nothing is masked
+    // today, but a future test asserting that specific rejection must do so against the real
+    // Room-backed repository (data/src/test), not this fake.
     override suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision> {
-        val revision = CompositionRevision(EFFECTIVE_IMMEDIATELY, command.title, command.placements)
         val owned = byOwner.getOrPut(command.userId) { mutableListOf() }
         val existing = owned.firstOrNull { it.id == command.compositionId }
+        if (existing != null && existing.kind != command.kind) {
+            return AppResult.Failure(AppError.Validation("Composition kind cannot change", "kind"))
+        }
+        val revision = CompositionRevision(EFFECTIVE_IMMEDIATELY, command.title, command.placements)
         if (existing == null) {
             owned.add(Composition(command.compositionId, command.kind, listOf(revision)))
         } else {

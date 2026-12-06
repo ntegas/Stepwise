@@ -126,6 +126,58 @@ class ProgrammeProjectionTest {
         }
 
     @Test
+    fun `a Programme with both a scheduled and an on-demand child resolves each independently`() =
+        runTest {
+            val composition =
+                Composition("programme", CompositionKind.PROGRAMME, listOf(revision(weekTwoOnly, onDemand)))
+            val compositions = FakeCompositionRepository(mapOf(owner to listOf(composition)))
+            val days = daysUseCase(weekTwoOnly, compositions)
+
+            val weekOne = checkNotNull(scheduledDay(days, weekOneDay))
+            val weekTwo = checkNotNull(scheduledDay(days, weekTwoDay))
+
+            // Week one: the scheduled child isn't due yet, but the on-demand child is still there
+            // regardless - one placement's own eligibility never depends on the other's.
+            assertEquals(emptyList<String>(), weekOne.scheduledChildren.map { it.placement.id })
+            assertEquals(listOf("stretching"), weekOne.onDemandChildren.map { it.placement.id })
+            // Week two: the scheduled child is now due, and the on-demand child is unaffected.
+            assertEquals(listOf("week-two-strength"), weekTwo.scheduledChildren.map { it.placement.id })
+            assertEquals(listOf("stretching"), weekTwo.onDemandChildren.map { it.placement.id })
+        }
+
+    @Test
+    fun `GetProgrammeDaysUseCase reports the outcome ADR-023's own P4 criterion names`() =
+        runTest {
+            val composition = Composition("programme", CompositionKind.PROGRAMME, listOf(revision(weekTwoOnly)))
+            val compositions = FakeCompositionRepository(mapOf(owner to listOf(composition)))
+            val sessions = FakeSessionRepository()
+            // Epoch 0 is long before weekTwoDay, so `date < clock.todayIn(timeZone)` is false -
+            // the same way to get a non-past day this file already uses in markUseCase below.
+            val clock = FakeClock(Instant.fromEpochMilliseconds(0))
+            val days = daysUseCase(weekTwoOnly, compositions)
+            val outcomes = GetCompositionOutcomeUseCase(days, sessions, clock)
+            val programmeDays = GetProgrammeDaysUseCase(compositions, days, outcomes, clock)
+
+            val beforeMarking = programmeDays.execute(owner, weekTwoDay, TimeZone.UTC)
+            check(beforeMarking is AppResult.Success)
+            val dayBefore = checkNotNull(beforeMarking.value.singleOrNull { it.day.compositionId == "programme" })
+            assertEquals(CompositionOutcome.PENDING, dayBefore.outcome)
+
+            val mark = markUseCase(compositions, sessions)
+            val targetDay = checkNotNull(scheduledDay(days, weekTwoDay))
+            val target = targetDay.scheduledChildren.single().target
+            val marked =
+                mark.execute(MarkProgrammeChildCommand(owner, "programme", weekTwoDay, target, ExecutionStatus.DONE))
+            check(marked is AppResult.Success)
+
+            val afterMarking = programmeDays.execute(owner, weekTwoDay, TimeZone.UTC)
+            check(afterMarking is AppResult.Success)
+            val dayAfter = checkNotNull(afterMarking.value.singleOrNull { it.day.compositionId == "programme" })
+            assertEquals(CompositionOutcome.DONE, dayAfter.outcome)
+            assertEquals(listOf(ExecutionStatus.DONE), dayAfter.children.map { it.status })
+        }
+
+    @Test
     fun `marking an on-demand child Done records a real Session through the canonical path`() =
         runTest {
             val composition = Composition("programme", CompositionKind.PROGRAMME, listOf(revision(onDemand)))
@@ -177,17 +229,19 @@ class ProgrammeProjectionTest {
     ): MarkProgrammeChildUseCase {
         val taskRepository = FakeTaskRepository()
         val activityRepository = FakeActivityRepository()
-        activityRepository.seed(
-            Activity(
-                id = ActivityId("stretching"),
-                userId = owner,
-                lifeAreaId = null,
-                title = "Stretching",
-                icon = null,
-                archived = false,
-                sync = SyncMetadata(Instant.fromEpochMilliseconds(0), 1, null),
-            ),
-        )
+        listOf("stretching", "strength").forEach { id ->
+            activityRepository.seed(
+                Activity(
+                    id = ActivityId(id),
+                    userId = owner,
+                    lifeAreaId = null,
+                    title = id,
+                    icon = null,
+                    archived = false,
+                    sync = SyncMetadata(Instant.fromEpochMilliseconds(0), 1, null),
+                ),
+            )
+        }
         val habitRepository = FakeHabitRepository()
         val events = DomainEventBusImpl()
         val complete =

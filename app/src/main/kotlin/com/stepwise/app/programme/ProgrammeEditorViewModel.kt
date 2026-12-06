@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -54,6 +55,11 @@ internal data class ProgrammeEditorState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
+    // FB-W07 user-flow review (LOW): distinct from [failed] (a save failure) - this Programme's
+    // own revision couldn't be loaded for editing (unsupported placement, or the composition
+    // isn't found), so "Could not update" would mislead the user into thinking they tried and
+    // failed to save, when nothing was saved at all.
+    val loadFailed: Boolean = false,
 ) {
     val canSave: Boolean
         get() {
@@ -63,12 +69,27 @@ internal data class ProgrammeEditorState(
             return hasDraft && available && ready
         }
 
-    // Life Area name (or null for "Ungrouped") -> that group's own activities, in the repository's
-    // own order - the Library grouping §79 names, read-only display logic kept out of the
-    // Composable itself (/DEVELOPMENT_PROTOCOL.md's own "no business logic in UI" rule).
+    // Life Area name (or null for "Ungrouped") -> that group's own activities - the Library
+    // grouping §79 names, read-only display logic kept out of the Composable itself
+    // (/DEVELOPMENT_PROTOCOL.md's own "no business logic in UI" rule).
+    //
+    // FB-W07 design review (MEDIUM): groups are ordered by each Life Area's own [LifeArea.sortOrder]
+    // (the user's own arrangement, the same convention LifeAreaListViewModel/
+    // GetLifePlanOverviewUseCase already follow), not raw groupBy iteration order, which depended
+    // on activity-creation order and could land "Ungrouped" anywhere. "Ungrouped" is placed last,
+    // deterministically, and only when non-empty.
+    //
+    // FB-W07 design review (LOW): an activity whose Life Area is archived (so absent from [byId],
+    // since [lifeAreas] is already filtered to non-archived in this ViewModel's init) is excluded
+    // from the Library entirely rather than silently reclassified as "Ungrouped" - a conscious
+    // choice, not an accident of the lookup.
     fun activitiesByLifeArea(): List<Pair<LifeArea?, List<Activity>>> {
         val byId = lifeAreas.associateBy { it.id }
-        return activities.groupBy { it.lifeAreaId?.let(byId::get) }.toList()
+        val visible = activities.filter { it.lifeAreaId == null || byId.containsKey(it.lifeAreaId) }
+        val grouped = visible.groupBy { it.lifeAreaId?.let(byId::get) }
+        val ordered = lifeAreas.sortedBy { it.sortOrder }.mapNotNull { area -> grouped[area]?.let { area to it } }
+        val ungrouped = grouped[null]
+        return if (ungrouped.isNullOrEmpty()) ordered else ordered + (null to ungrouped)
     }
 }
 
@@ -90,6 +111,13 @@ internal class ProgrammeEditorViewModel
         val state = mutable.asStateFlow()
         private val programmeId = handle.get<String>("programmeId")
         private var original = emptyMap<ActivityId, CompositionPlacement>()
+
+        // FB-W07 user-flow review (HIGH): the resolved date a "Scheduled" child's own FilterChip
+        // silently means - shown next to the chip itself (ProgrammeEditorScreen), not only once in
+        // a banner at the top of the screen, since a user scrolled past that banner has no other
+        // way to learn "Scheduled" means "starts tomorrow" rather than a date they get to pick.
+        val scheduledStartsOn: LocalDate
+            get() = clock.todayIn(TimeZone.currentSystemDefault()).plusDays(1)
 
         init {
             viewModelScope.launch {
@@ -127,7 +155,7 @@ internal class ProgrammeEditorViewModel
             val editable = placements.all { it.sourceType == ExecutableKind.ACTIVITY }
             val unique = placements.distinctBy { it.sourceId }.size == placements.size
             if (revision == null || !editable || !unique) {
-                mutable.value = draft.copy(failed = true)
+                mutable.value = draft.copy(loadFailed = true)
                 return
             }
             original = placements.associateBy { ActivityId(it.sourceId) }

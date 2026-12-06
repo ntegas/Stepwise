@@ -8,10 +8,16 @@
     <string name="programme_add_activity">Добавить «%1$s»</string>
     <string name="programme_activity_unavailable">Недоступное действие</string>
     <string name="programme_error">Не удалось обновить программу.</string>
+    <string name="programme_load_error">Не удалось открыть эту программу.</string>
+    <string name="programme_starts_on">Начинается %1$s</string>
     <string name="programme_save">Сохранить</string>
     <string name="programme_move_up">Переместить выше</string>
     <string name="programme_remove">Убрать</string>
     <string name="programme_on_demand">По запросу</string>
     <string name="programme_scheduled">По расписанию</string>
     <string name="programme_ungrouped_life_area">Без категории</string>
+    <string name="programme_list_title">Программы</string>
+    <string name="programme_add">Новая программа</string>
+    <string name="programme_list_empty">Пока нет программ. Нажми +, чтобы создать.</string>
+    <string name="programme_list_error">Не удалось загрузить программы.</string>
 </resources>

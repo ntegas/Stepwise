@@ -27,10 +27,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
+import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActivityId
+import kotlinx.datetime.LocalDate
 
 @Composable
 internal fun ProgrammeEditorRoute(
@@ -44,6 +46,17 @@ internal fun ProgrammeEditorRoute(
     Scaffold(
         topBar = { ProgrammeEditorTopBar(onBack = onBack) },
     ) { padding ->
+        // FB-W07 user-flow review (LOW): a load failure (unsupported/corrupt revision) showed the
+        // same "Could not update" text a save failure would, on top of an otherwise-empty, usable-
+        // looking form - replacing the form with this message is the only honest option once
+        // there's no draft to edit at all.
+        if (state.loadFailed) {
+            Text(
+                text = stringResource(R.string.programme_load_error),
+                modifier = Modifier.fillMaxSize().padding(padding).padding(StepwiseSpacing.medium),
+            )
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = StepwiseSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
@@ -61,7 +74,7 @@ internal fun ProgrammeEditorRoute(
             itemsIndexed(state.ordered, key = { _, id -> id.value }) { index, id ->
                 val activity = state.activities.firstOrNull { it.id == id }
                 val title = activity?.title ?: stringResource(R.string.programme_activity_unavailable)
-                ProgrammeEditorChild(title, id, index > 0, state, viewModel)
+                ProgrammeEditorChild(title, id, index > 0, state, viewModel, viewModel.scheduledStartsOn)
             }
             item {
                 ProgrammeEditorLibrary(state, viewModel)
@@ -128,6 +141,7 @@ private fun ProgrammeEditorChild(
     canMove: Boolean,
     state: ProgrammeEditorState,
     viewModel: ProgrammeEditorViewModel,
+    scheduledStartsOn: LocalDate,
 ) {
     Column {
         Text(title)
@@ -138,6 +152,11 @@ private fun ProgrammeEditorChild(
                 onClick = { viewModel.schedule(id, schedule) },
                 label = { Text(stringResource(schedule.label())) },
             )
+        }
+        // FB-W07 user-flow review (HIGH): shown right next to the chip it describes, not only in
+        // the one banner at the top of the screen a user may have already scrolled past.
+        if (selected == ProgrammeSchedule.SCHEDULED) {
+            Text(stringResource(R.string.programme_starts_on, scheduledStartsOn.toDisplayString()))
         }
         if (canMove) {
             TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.programme_move_up)) }

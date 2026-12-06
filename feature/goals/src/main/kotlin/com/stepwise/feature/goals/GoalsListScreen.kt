@@ -49,6 +49,7 @@ fun GoalsRoute(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
@@ -77,6 +78,7 @@ fun GoalsRoute(
             onHabitsClick = onHabitsClick,
             onLifePlanClick = onLifePlanClick,
             onProjectsClick = onProjectsClick,
+            onProgrammesClick = onProgrammesClick,
             onInboxClick = onInboxClick,
             onSearchClick = onSearchClick,
             modifier = Modifier.padding(padding),
@@ -93,6 +95,7 @@ fun GoalsListScreen(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,6 +117,7 @@ fun GoalsListScreen(
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onProgrammesClick = onProgrammesClick,
                 onInboxClick = onInboxClick,
                 onSearchClick = onSearchClick,
             )
@@ -130,6 +134,7 @@ private fun GoalsListContent(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -154,6 +159,7 @@ private fun GoalsListContent(
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onProgrammesClick = onProgrammesClick,
                 onInboxClick = onInboxClick,
                 onSearchClick = onSearchClick,
             )
@@ -175,6 +181,7 @@ private fun ManageRow(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
 ) {
@@ -202,6 +209,7 @@ private fun ManageRow(
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_projects), onClick = onProjectsClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_programmes), onClick = onProgrammesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_inbox), onClick = onInboxClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_search), onClick = onSearchClick)
     }

@@ -263,6 +263,7 @@ private fun StepwiseNavGraph(
                 onHabitsClick = { navController.navigate(ROUTE_HABITS) },
                 onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
                 onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
+                onProgrammesClick = { navController.navigate(ROUTE_PROGRAMMES) },
                 onInboxClick = { navController.navigate(ROUTE_INBOX) },
                 onSearchClick = { navController.navigate(ROUTE_SEARCH) },
             )

@@ -8,10 +8,16 @@
     <string name="programme_add_activity">Add %1$s</string>
     <string name="programme_activity_unavailable">Unavailable activity</string>
     <string name="programme_error">Could not update the programme.</string>
+    <string name="programme_load_error">Could not open this programme.</string>
+    <string name="programme_starts_on">Starts %1$s</string>
     <string name="programme_save">Save</string>
     <string name="programme_move_up">Move up</string>
     <string name="programme_remove">Remove</string>
     <string name="programme_on_demand">On-demand</string>
     <string name="programme_scheduled">Scheduled</string>
     <string name="programme_ungrouped_life_area">Ungrouped</string>
+    <string name="programme_list_title">Programmes</string>
+    <string name="programme_add">New programme</string>
+    <string name="programme_list_empty">No programmes yet. Tap + to create one.</string>
+    <string name="programme_list_error">Could not load your programmes.</string>
 </resources>

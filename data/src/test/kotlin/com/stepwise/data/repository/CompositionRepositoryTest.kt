@@ -88,6 +88,11 @@ class CompositionRepositoryTest {
             check(repository.saveNextRevision(privateRoutine) is AppResult.Success)
             assertEquals(AppResult.Success(listOf("routine")), repository.getRoutineIds(owner))
             assertEquals(AppResult.Success(listOf("private-routine", "routine")), repository.getRoutineIds(other))
+            // FB-W07 security review (MEDIUM): getProgrammeIds had no cross-user assertion of
+            // its own, even though "programme" above is owned by `owner` and `other` already has
+            // compositions seeded here - the parallel case to the two Routine assertions above.
+            assertEquals(AppResult.Success(listOf("programme")), repository.getProgrammeIds(owner))
+            assertEquals(AppResult.Success(emptyList<String>()), repository.getProgrammeIds(other))
         }
 
     @Test
