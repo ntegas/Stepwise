@@ -21,6 +21,10 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         RoutineRowLinks(
             edit = { id -> navController.navigate(routineEditRoute(id)) },
             history = { id -> navController.navigate(compositionHistoryRoute(id)) },
+            // ADR-025 decision 4: reuses the existing Activity Detail route (StepwiseNavHost's
+            // own "activityDetail/{activityId}") verbatim - same screen, same route, no new
+            // Timer UI.
+            activityDetail = { activityId -> navController.navigate("activityDetail/${Uri.encode(activityId)}") },
         )
     composable(ROUTE_TODAY) {
         TodayWithRoutines(onSettings = { navController.navigate(ROUTE_SETTINGS) }, links = links)

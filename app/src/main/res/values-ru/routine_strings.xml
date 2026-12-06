@@ -29,4 +29,5 @@
     <string name="routine_shift_cancel">Отмена</string>
     <string name="routine_shift_done">Сдвинуто — оставшиеся дни перенесены на день позже.</string>
     <string name="routine_shift_failed">Не удалось сдвинуть рутину. Возможно, она изменилась — попробуй снова.</string>
+    <string name="routine_child_open_activity">Открыть · таймер и история</string>
 </resources>

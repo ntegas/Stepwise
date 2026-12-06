@@ -29,4 +29,5 @@
     <string name="routine_shift_cancel">Cancel</string>
     <string name="routine_shift_done">Shifted - the remaining days moved one day later.</string>
     <string name="routine_shift_failed">Could not shift this routine. It may have changed - try again.</string>
+    <string name="routine_child_open_activity">Open · timer &amp; history</string>
 </resources>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +96,56 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
             val trendLabel = stringResource(R.string.progress_execution_trend, trend.roundToInt())
             "$rateLabel ($trendLabel)"
         }
+    }
+}
+
+/**
+ * `ADR-025`'s "lifetime map" (`ARCHITECTURE.md` P11: "secondary map/optional controls") - a
+ * collapsed-by-default section under Activities, never loaded until [onToggle] first expands it
+ * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard).
+ */
+internal fun LazyListScope.lifetimeHoursSection(
+    expanded: Boolean,
+    isLoading: Boolean,
+    rows: List<LifetimePracticeRow>,
+    onToggle: () -> Unit,
+) {
+    item { LifetimeHoursHeader(expanded = expanded, onToggle = onToggle) }
+    if (expanded) {
+        when {
+            isLoading -> item { ProgressListLoadingRow() }
+            rows.isEmpty() -> {
+                item {
+                    Text(
+                        text = stringResource(R.string.progress_lifetime_hours_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            else -> items(rows, key = { "lifetime-${it.sourceId}" }) { row -> LifetimeHoursCard(row) }
+        }
+    }
+}
+
+@Composable
+private fun LifetimeHoursHeader(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+        val label = if (expanded) R.string.progress_lifetime_hours_collapse else R.string.progress_lifetime_hours_expand
+        Text(text = stringResource(label))
+    }
+}
+
+@Composable
+private fun LifetimeHoursCard(row: LifetimePracticeRow) {
+    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
+        Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = formatDurationMinutes(row.totalMinutes.roundToInt()),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

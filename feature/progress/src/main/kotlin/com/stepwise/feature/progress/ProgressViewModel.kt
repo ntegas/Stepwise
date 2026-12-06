@@ -17,6 +17,7 @@ import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetLifeBalanceUseCase
+import com.stepwise.domain.usecase.GetLifetimePracticeHoursUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -47,6 +48,7 @@ import javax.inject.Inject
  * first launch, most of which the user may never look at in a given session.
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // One load/handler pair per category this screen shows, plus the lifetime-hours section.
 class ProgressViewModel
     @Inject
     @Suppress("LongParameterList") // One repository/Use Case per category this screen can show - see its own KDoc.
@@ -58,6 +60,7 @@ class ProgressViewModel
         private val getHabitsUseCase: GetHabitsUseCase,
         private val getActivityStatsUseCase: GetActivityStatsUseCase,
         private val getLifeBalanceUseCase: GetLifeBalanceUseCase,
+        private val getLifetimePracticeHoursUseCase: GetLifetimePracticeHoursUseCase,
         private val clock: Clock,
         domainEventBus: DomainEventBus,
     ) : ViewModel() {
@@ -100,8 +103,50 @@ class ProgressViewModel
 
         fun onCategoryChanged(category: ProgressCategory) {
             val current = _state.value as? ProgressUiState.Content ?: return
-            _state.value = current.copy(category = category)
+            // Lifetime hours are Activities-only (Timer is Activity-only) - collapsed and
+            // discarded on leaving that category rather than kept stale in the background.
+            _state.value =
+                current.copy(
+                    category = category,
+                    lifetimeHoursExpanded = false,
+                    lifetimeHours = emptyList(),
+                )
             reload(category, current.period)
+        }
+
+        /**
+         * `ADR-025` decision 5/`ARCHITECTURE.md` P11 ("secondary map/optional controls") - never
+         * loaded on first render of the Activities category, only once the user actually expands
+         * this section, and never reloaded on a later toggle once loaded once this session.
+         */
+        fun onLifetimeHoursToggled() {
+            val current = _state.value as? ProgressUiState.Content ?: return
+            if (current.category != ProgressCategory.ACTIVITIES) return
+            val expanding = !current.lifetimeHoursExpanded
+            _state.value = current.copy(lifetimeHoursExpanded = expanding)
+            if (expanding && current.lifetimeHours.isEmpty() && !current.isLoadingLifetimeHours) {
+                loadLifetimeHours()
+            }
+        }
+
+        private fun loadLifetimeHours() {
+            updateContent { it.copy(isLoadingLifetimeHours = true) }
+            viewModelScope.launch {
+                val userId = authRepository.observeUserId().first() ?: return@launch
+                val result = getLifetimePracticeHoursUseCase.execute(userId)
+                val entries = (result as? AppResult.Success)?.value.orEmpty()
+                updateContent { content ->
+                    val titles = content.activities.associateBy({ it.sourceId }, { it.title })
+                    content.copy(
+                        isLoadingLifetimeHours = false,
+                        lifetimeHours =
+                            entries.map { entry ->
+                                val title = titles[entry.sourceId] ?: entry.sourceId
+                                LifetimePracticeRow(entry.sourceId, title, entry.totalMinutes)
+                            },
+                    )
+                }
+            }
         }
 
         private fun reload(

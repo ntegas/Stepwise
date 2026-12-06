@@ -41,6 +41,17 @@ data class LifeAreaBalanceRow(
 )
 
 /**
+ * `ADR-025`'s "lifetime map" (`PRODUCT_CANON.md` §79, `ARCHITECTURE.md` P10/P11) - a secondary,
+ * progressively-disclosed section under the Activities category (Timer is Activity-only), never
+ * loaded until the user expands it ([ProgressViewModel.onLifetimeHoursToggled]).
+ */
+data class LifetimePracticeRow(
+    val sourceId: String,
+    val title: String,
+    val totalMinutes: Double,
+)
+
+/**
  * `:feature:progress`'s own top-level state - the same explicit loading/signed-out/error shape
  * every other `:feature:*` list screen already established. [Content.isLoadingCategory] covers
  * only the category-switch/period-switch reload, not the whole screen, so switching tabs doesn't
@@ -61,5 +72,8 @@ sealed interface ProgressUiState {
         val habits: List<SourceStatsRow> = emptyList(),
         val lifeAreas: List<LifeAreaBalanceRow> = emptyList(),
         val isLoadingCategory: Boolean = false,
+        val lifetimeHoursExpanded: Boolean = false,
+        val isLoadingLifetimeHours: Boolean = false,
+        val lifetimeHours: List<LifetimePracticeRow> = emptyList(),
     ) : ProgressUiState
 }

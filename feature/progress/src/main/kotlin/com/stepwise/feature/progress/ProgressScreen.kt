@@ -41,6 +41,7 @@ fun ProgressRoute(
             onCategoryChanged = viewModel::onCategoryChanged,
             onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
+            onLifetimeHoursToggled = viewModel::onLifetimeHoursToggled,
             modifier = Modifier.padding(padding),
         )
     }
@@ -53,6 +54,7 @@ fun ProgressScreen(
     onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -70,6 +72,7 @@ fun ProgressScreen(
                 onCategoryChanged = onCategoryChanged,
                 onGoalClick = onGoalClick,
                 onSourceClick = onSourceClick,
+                onLifetimeHoursToggled = onLifetimeHoursToggled,
                 modifier = modifier,
             )
         }
@@ -83,6 +86,7 @@ private fun ProgressContent(
     onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
@@ -92,7 +96,59 @@ private fun ProgressContent(
             onCategoryChanged = onCategoryChanged,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        ProgressList(state = state, onGoalClick = onGoalClick, onSourceClick = onSourceClick)
+        ProgressList(
+            state = state,
+            onGoalClick = onGoalClick,
+            onSourceClick = onSourceClick,
+            onLifetimeHoursToggled = onLifetimeHoursToggled,
+        )
+    }
+}
+
+@Composable
+private fun ProgressList(
+    state: ProgressUiState.Content,
+    onGoalClick: (GoalId) -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
+) {
+    val isEmpty =
+        when (state.category) {
+            ProgressCategory.GOALS -> state.goals.isEmpty()
+            ProgressCategory.ACTIVITIES -> state.activities.isEmpty()
+            ProgressCategory.HABITS -> state.habits.isEmpty()
+            ProgressCategory.LIFE_AREAS -> state.lifeAreas.isEmpty()
+        }
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.medium)) {
+        when {
+            // DEV-024 design/user-flow review (MEDIUM): switching to a category/period not yet
+            // loaded this session left the list area blank with no feedback at all between the
+            // tap and the fanned-out per-row stat calls finishing - this small inline indicator
+            // fills that gap without a second full-screen StepwiseLoadingState (reserved for the
+            // very first load).
+            isEmpty && state.isLoadingCategory -> item { ProgressListLoadingRow() }
+            isEmpty -> {
+                item {
+                    Text(text = stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            else -> {
+                when (state.category) {
+                    ProgressCategory.GOALS -> goalRows(state.goals, onGoalClick)
+                    ProgressCategory.ACTIVITIES -> sourceStatsRows(state.activities, onSourceClick)
+                    ProgressCategory.HABITS -> sourceStatsRows(state.habits, onSourceClick)
+                    ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas)
+                }
+            }
+        }
+        if (state.category == ProgressCategory.ACTIVITIES) {
+            lifetimeHoursSection(
+                expanded = state.lifetimeHoursExpanded,
+                isLoading = state.isLoadingLifetimeHours,
+                rows = state.lifetimeHours,
+                onToggle = onLifetimeHoursToggled,
+            )
+        }
     }
 }
 
@@ -131,44 +187,6 @@ private fun CategorySelector(
         onSelectedChange = { id -> id?.let { onCategoryChanged(ProgressCategory.valueOf(it)) } },
         modifier = modifier,
     )
-}
-
-@Composable
-private fun ProgressList(
-    state: ProgressUiState.Content,
-    onGoalClick: (GoalId) -> Unit,
-    onSourceClick: (ExecutableKind, String, String) -> Unit,
-) {
-    val isEmpty =
-        when (state.category) {
-            ProgressCategory.GOALS -> state.goals.isEmpty()
-            ProgressCategory.ACTIVITIES -> state.activities.isEmpty()
-            ProgressCategory.HABITS -> state.habits.isEmpty()
-            ProgressCategory.LIFE_AREAS -> state.lifeAreas.isEmpty()
-        }
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.medium)) {
-        when {
-            // DEV-024 design/user-flow review (MEDIUM): switching to a category/period not yet
-            // loaded this session left the list area blank with no feedback at all between the
-            // tap and the fanned-out per-row stat calls finishing - this small inline indicator
-            // fills that gap without a second full-screen StepwiseLoadingState (reserved for the
-            // very first load).
-            isEmpty && state.isLoadingCategory -> item { ProgressListLoadingRow() }
-            isEmpty -> {
-                item {
-                    Text(text = stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            else -> {
-                when (state.category) {
-                    ProgressCategory.GOALS -> goalRows(state.goals, onGoalClick)
-                    ProgressCategory.ACTIVITIES -> sourceStatsRows(state.activities, onSourceClick)
-                    ProgressCategory.HABITS -> sourceStatsRows(state.habits, onSourceClick)
-                    ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas)
-                }
-            }
-        }
-    }
 }
 
 @Composable

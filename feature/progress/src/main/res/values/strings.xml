@@ -22,6 +22,10 @@
     <string name="progress_no_sessions">No Sessions this period</string>
     <string name="progress_attention">%1$s this period</string>
 
+    <string name="progress_lifetime_hours_expand">Lifetime practice hours ▾</string>
+    <string name="progress_lifetime_hours_collapse">Lifetime practice hours ▴</string>
+    <string name="progress_lifetime_hours_empty">No timed Sessions yet.</string>
+
     <string name="history_title">History</string>
     <string name="history_title_for_source">%1$s — History</string>
     <string name="history_loading">Loading history…</string>

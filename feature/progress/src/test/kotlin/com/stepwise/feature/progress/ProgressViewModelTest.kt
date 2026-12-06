@@ -17,6 +17,7 @@ import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
@@ -44,6 +45,8 @@ import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import com.stepwise.domain.usecase.GetLifeBalanceUseCase
+import com.stepwise.domain.usecase.GetLifetimePracticeHoursUseCase
+import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -184,6 +187,8 @@ class ProgressViewModelTest {
                     lifeAreaRepository,
                     metricRepository,
                 ),
+            getLifetimePracticeHoursUseCase =
+                GetLifetimePracticeHoursUseCase(sessionRepository, GetMetricsUseCase(metricRepository)),
             clock = clock,
             domainEventBus = domainEventBus,
         ).also { createdViewModel = it }
@@ -299,6 +304,115 @@ class ProgressViewModelTest {
             assertEquals(0.0, after.goals.single().percent)
             assertEquals(PeriodKind.MONTH, after.period)
         }
+
+    // ARCHITECTURE.md's own named test strategy for P11 ("secondary map/optional controls") is
+    // ProgressiveDisclosureUiTest - covered here rather than in a separate file, since this
+    // existing ProgressViewModelTest already owns every other ProgressViewModel behavior.
+    @Test
+    fun `lifetime hours are not loaded until the Activities category's own section is expanded`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(false, state.lifetimeHoursExpanded)
+            assertEquals(emptyList<LifetimePracticeRow>(), state.lifetimeHours)
+        }
+
+    @Test
+    fun `expanding lifetime hours loads minutes with the already-known Activity title`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+
+            viewModel.onLifetimeHoursToggled()
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(true, state.lifetimeHoursExpanded)
+            assertEquals(listOf(LifetimePracticeRow("activity-1", "Boxing", 90.0)), state.lifetimeHours)
+        }
+
+    @Test
+    fun `collapsing and re-expanding does not reload - toggling just flips visibility`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+            viewModel.onLifetimeHoursToggled()
+
+            viewModel.onLifetimeHoursToggled()
+            val collapsed = viewModel.state.value as ProgressUiState.Content
+            assertEquals(false, collapsed.lifetimeHoursExpanded)
+            assertEquals(listOf(LifetimePracticeRow("activity-1", "Boxing", 90.0)), collapsed.lifetimeHours)
+
+            viewModel.onLifetimeHoursToggled()
+            val expandedAgain = viewModel.state.value as ProgressUiState.Content
+            assertEquals(true, expandedAgain.lifetimeHoursExpanded)
+        }
+
+    @Test
+    fun `leaving the Activities category collapses and discards the lifetime-hours section`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+            viewModel.onLifetimeHoursToggled()
+
+            viewModel.onCategoryChanged(ProgressCategory.GOALS)
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(false, state.lifetimeHoursExpanded)
+            assertEquals(emptyList<LifetimePracticeRow>(), state.lifetimeHours)
+        }
+
+    @Test
+    fun `toggling outside the Activities category is a no-op`() =
+        runTest {
+            val viewModel = viewModel()
+            check((viewModel.state.value as ProgressUiState.Content).category == ProgressCategory.GOALS)
+
+            viewModel.onLifetimeHoursToggled()
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(false, state.lifetimeHoursExpanded)
+        }
+
+    private suspend fun seedTimedSession(
+        activityId: String,
+        minutes: Double,
+    ) {
+        val durationMetricId = MetricId("duration_minutes")
+        metricRepository.seed(Metric(durationMetricId, "duration_minutes", "minutes"))
+        val sessionId = SessionId("session-$activityId")
+        val session =
+            Session(
+                id = sessionId,
+                userId = OWNER,
+                sourceType = ExecutableKind.ACTIVITY,
+                sourceId = activityId,
+                date = LocalDate(2026, 11, 20),
+                status = ExecutionStatus.DONE,
+                clientEventId = "event-$activityId",
+                notes = null,
+                sync = SYNC,
+            )
+        val metric =
+            SessionMetricValue(
+                id = SessionIdentity.deterministicMetricValueId(sessionId, durationMetricId),
+                sessionId = sessionId,
+                metricId = durationMetricId,
+                plannedValue = null,
+                actualValue = minutes,
+                sync = SYNC,
+            )
+        sessionRepository.upsertSessionWithMetricValues(session, listOf(metric))
+    }
 
     @Test
     fun `a signed-out user sees SignedOut`() =

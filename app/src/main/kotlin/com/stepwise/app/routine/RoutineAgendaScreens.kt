@@ -25,6 +25,7 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.RoutineDay
@@ -118,6 +119,15 @@ private fun RoutineRow(
                         RoutineMarks(status, enabled = !state.busy) { model.mark(id, date, scheduled.target, it) }
                     } else {
                         Text(stringResource(status.label()))
+                    }
+                    // ADR-025 decision 4: Timer/manual-correction entry point for a Routine child
+                    // is the child Activity's own existing Detail screen (DEV-026/DEV-018) -
+                    // Timer is Activity-only, and this is the literal "via existing timer and
+                    // session pipeline" reading, not a new mechanism built beside it.
+                    if (scheduled.target.sourceType == ExecutableKind.ACTIVITY) {
+                        TextButton(onClick = { links.activityDetail(scheduled.target.sourceId) }) {
+                            Text(stringResource(R.string.routine_child_open_activity))
+                        }
                     }
                 }
                 FlowRow {
