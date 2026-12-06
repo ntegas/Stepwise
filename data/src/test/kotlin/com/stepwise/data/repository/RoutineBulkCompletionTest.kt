@@ -37,6 +37,7 @@ import com.stepwise.domain.usecase.MarkRoutineChildCommand
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
@@ -136,43 +137,21 @@ class RoutineBulkCompletionTest {
                     GetCompositionOutcomeUseCase(compositionDay, sessions, clock),
                     clock,
                 )
-            val due = agenda.execute(owner, date, TimeZone.UTC)
-            check(due is AppResult.Success)
-            val target =
-                due.value
-                    .single()
-                    .children
-                    .single()
-                    .child.target
+            val due = routineOn(agenda, date).children.single()
             val mark = MarkRoutineChildUseCase(compositionDay, completion, sessions, receipts, transaction, events)
-            val command = MarkRoutineChildCommand(owner, saved.value.id, date, target, ExecutionStatus.PARTIAL)
+            val command =
+                MarkRoutineChildCommand(owner, saved.value.id, date, due.child.target, ExecutionStatus.PARTIAL)
             assertEquals(AppResult.Success(Unit), mark.execute(command))
             assertEquals(AppResult.Success(Unit), mark.execute(command))
             assertEquals(2, events.published)
-            val marked = agenda.execute(owner, date, TimeZone.UTC)
-            check(marked is AppResult.Success)
-            assertEquals(
-                ExecutionStatus.PARTIAL,
-                marked.value
-                    .single()
-                    .children
-                    .single()
-                    .status,
-            )
-            val offDay = agenda.execute(owner, LocalDate(2026, 12, 6), TimeZone.UTC)
-            val later = agenda.execute(owner, LocalDate(2026, 12, 7), TimeZone.UTC)
-            check(offDay is AppResult.Success && later is AppResult.Success)
-            assertTrue(
-                offDay.value
-                    .single()
-                    .children
-                    .isEmpty(),
-            )
+            val marked = routineOn(agenda, date).children.single()
+            assertEquals(ExecutionStatus.PARTIAL, marked.status)
+            val offDay = routineOn(agenda, LocalDate(2026, 12, 6))
+            val later = routineOn(agenda, LocalDate(2026, 12, 7))
+            assertTrue(offDay.children.isEmpty())
             assertEquals(
                 local,
-                later.value
-                    .single()
-                    .children
+                later.children
                     .single()
                     .child.placement,
             )
@@ -184,6 +163,15 @@ class RoutineBulkCompletionTest {
             assertEquals(ExecutionStatus.PARTIAL, retained.status)
             assertEquals("Actual detail", retained.notes)
         }
+
+    private suspend fun routineOn(
+        agenda: GetRoutineDaysUseCase,
+        date: LocalDate,
+    ): RoutineDay {
+        val result = agenda.execute(owner, date, TimeZone.UTC)
+        check(result is AppResult.Success)
+        return result.value.single()
+    }
 
     @Test
     fun `bulk done preserves partial and missed facts and retry creates nothing`() =
