@@ -40,6 +40,7 @@ import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
+import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -117,6 +118,65 @@ class RoutineBulkCompletionTest {
 
     @After
     fun closeDatabase() = database.close()
+
+    @Test
+    fun `shifting future routine days preserves order gaps and prior execution`() =
+        runTest {
+            val before = dated("walking").copy(pattern = RecurrencePattern.EveryNDays(2))
+            val cutover = LocalDate(2026, 12, 6)
+            val later = dated("reading").copy(startsOn = LocalDate(2026, 12, 9))
+            seedRoutine(listOf(before, later))
+            record("walking", ExecutionStatus.PARTIAL)
+            val historicalFact = sessions.observeAll(owner).first().single()
+            val unrelated =
+                SaveCompositionRevisionCommand(
+                    owner,
+                    "other-routine",
+                    CompositionKind.ROUTINE,
+                    "Other",
+                    listOf(later),
+                    TimeZone.UTC,
+                )
+            val other = compositions.saveNextRevision(unrelated)
+            check(other is AppResult.Success)
+            val shift = ShiftRoutineScheduleUseCase(compositions, transaction, clock, events)
+            val outcome = GetCompositionOutcomeUseCase(compositionDay, sessions, clock)
+            val agenda = GetRoutineDaysUseCase(compositions, compositionDay, outcome, clock)
+            val preview = checkNotNull(routineOn(agenda, date).shiftPreview)
+            assertEquals(LocalDate(2026, 12, 7), preview.firstDate)
+            assertEquals(LocalDate(2026, 12, 8), preview.shiftedDate)
+
+            assertEquals(AppResult.Success(Unit), shift.execute(owner, "routine", TimeZone.UTC, preview))
+            assertTrue(shift.execute(owner, "routine", TimeZone.UTC, preview) is AppResult.Failure)
+
+            val original = compositions.getRevisionAtDate(owner, "routine", date)
+            val updated = compositions.getRevisionAtDate(owner, "routine", cutover)
+            check(original is AppResult.Success && updated is AppResult.Success)
+            assertEquals(listOf(before, later), checkNotNull(original.value).revision.placements)
+            val shifted = checkNotNull(updated.value).revision.placements
+            assertEquals(listOf(before.id, later.id), shifted.map { it.id })
+            assertEquals(listOf(LocalDate(2026, 12, 8), LocalDate(2026, 12, 10)), shifted.map { it.startsOn })
+            assertEquals(before.pattern, shifted.first().pattern)
+            assertEquals(listOf(historicalFact), sessions.observeAll(owner).first())
+            val untouched = compositions.getRevisionAtDate(owner, "other-routine", cutover)
+            check(untouched is AppResult.Success)
+            assertEquals(other.value, checkNotNull(untouched.value).revision)
+        }
+
+    @Test
+    fun `an identical daily routine keeps its schedule when asked to shift`() =
+        runTest {
+            val placements = listOf("walking", "reading").map { dated(it).copy(pattern = RecurrencePattern.Daily) }
+            seedRoutine(placements)
+            val shift = ShiftRoutineScheduleUseCase(compositions, transaction, clock, events)
+
+            assertTrue(shift.execute(owner, "routine", TimeZone.UTC) is AppResult.Failure)
+
+            val nextDay = compositions.getRevisionAtDate(owner, "routine", LocalDate(2026, 12, 6))
+            check(nextDay is AppResult.Success)
+            assertEquals(date, checkNotNull(nextDay.value).revision.effectiveOn)
+            assertEquals(0, events.published)
+        }
 
     @Test
     fun `editor schedule appears on both dates and marks use the shared execution fact`() =

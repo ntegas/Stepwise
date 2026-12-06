@@ -22,6 +22,8 @@ import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildCommand
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutineShiftPreview
+import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +62,7 @@ internal class RoutineAgendaViewModel
         private val markChild: MarkRoutineChildUseCase,
         private val bulk: CompleteCompositionDayUseCase,
         private val undo: UndoCompositionCompletionUseCase,
+        private val shift: ShiftRoutineScheduleUseCase,
         private val activities: ActivityRepository,
         private val habits: HabitRepository,
         private val tasks: TaskRepository,
@@ -167,6 +170,11 @@ internal class RoutineAgendaViewModel
                     ?.second ?: return
             submit { owner -> undo.execute(owner, receipt).map { null } }
         }
+
+        fun shiftRemaining(
+            id: String,
+            preview: RoutineShiftPreview,
+        ) = submit { owner -> shift.execute(owner, id, zone, preview).map { state.value.undo } }
 
         private fun submit(write: suspend (UserId) -> AppResult<Pair<String, String>?>) {
             val owner = state.value.owner ?: return

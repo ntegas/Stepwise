@@ -20,12 +20,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
+import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.CompositionOutcome
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutineShiftPreview
 import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.today.TodayRoute
 import kotlinx.datetime.LocalDate
@@ -127,10 +130,43 @@ private fun RoutineRow(
                             Text(stringResource(R.string.routine_undo))
                         }
                     }
+                    val preview = row.shiftPreview
+                    if (canMark && preview != null) {
+                        RoutineShiftButton(preview, enabled = !state.busy) { model.shiftRemaining(id, preview) }
+                    }
                     TextButton(onClick = { edit(id) }) { Text(stringResource(R.string.routine_edit)) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RoutineShiftButton(
+    preview: RoutineShiftPreview,
+    enabled: Boolean,
+    confirm: () -> Unit,
+) {
+    var showPreview by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.routine_shift_remaining)
+    TextButton(onClick = { showPreview = true }, enabled = enabled) { Text(title) }
+    if (showPreview) {
+        StepwiseDialog(
+            title = title,
+            text =
+                stringResource(
+                    R.string.routine_shift_preview,
+                    preview.firstDate.toDisplayString(),
+                    preview.shiftedDate.toDisplayString(),
+                ),
+            confirmLabel = stringResource(R.string.routine_shift_confirm),
+            onConfirm = {
+                showPreview = false
+                confirm()
+            },
+            onDismiss = { showPreview = false },
+            dismissLabel = stringResource(R.string.routine_shift_cancel),
+        )
     }
 }
 

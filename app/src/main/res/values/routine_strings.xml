@@ -22,4 +22,8 @@
     <string name="routine_done">Done</string>
     <string name="routine_not_done">Not done</string>
     <string name="routine_partial">Partial</string>
+    <string name="routine_shift_remaining">Move remaining days by one day</string>
+    <string name="routine_shift_preview">The next action moves from %1$s to %2$s. The remaining days move together. Past marks stay in place.</string>
+    <string name="routine_shift_confirm">Move</string>
+    <string name="routine_shift_cancel">Cancel</string>
 </resources>

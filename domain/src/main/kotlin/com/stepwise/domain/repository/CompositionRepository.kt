@@ -33,4 +33,5 @@ data class SaveCompositionRevisionCommand(
     val title: String,
     val placements: List<CompositionPlacement>,
     val timeZone: TimeZone,
+    val expectedEffectiveOn: LocalDate? = null,
 )

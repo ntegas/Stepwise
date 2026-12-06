@@ -22,4 +22,8 @@
     <string name="routine_done">Выполнено</string>
     <string name="routine_not_done">Не выполнено</string>
     <string name="routine_partial">Частично</string>
+    <string name="routine_shift_remaining">Сдвинуть оставшиеся на день</string>
+    <string name="routine_shift_preview">Ближайшее действие переносится с %1$s на %2$s. Остальные дни сдвинутся вместе. Прошлые отметки сохранятся.</string>
+    <string name="routine_shift_confirm">Сдвинуть</string>
+    <string name="routine_shift_cancel">Отмена</string>
 </resources>

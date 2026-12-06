@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.plusDays
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.CompositionRepository
@@ -12,6 +13,7 @@ data class RoutineDay(
     val day: CompositionDay,
     val outcome: CompositionOutcome,
     val children: List<RoutineChildOutcome>,
+    val shiftPreview: RoutineShiftPreview? = null,
 )
 
 data class RoutineChildOutcome(
@@ -33,11 +35,21 @@ class GetRoutineDaysUseCase(
     ): AppResult<List<RoutineDay>> =
         compositions.getRoutineIds(userId).andThen { ids ->
             val routines = mutableListOf<RoutineDay>()
-            val pastDay = date < clock.todayIn(timeZone)
+            val today = clock.todayIn(timeZone)
             for (id in ids) {
                 val next =
                     days.execute(userId, id, date).andThen { day ->
-                        if (day == null) AppResult.Success(null) else outcomes.readDay(userId, day, pastDay)
+                        if (day == null) {
+                            AppResult.Success(null)
+                        } else {
+                            outcomes.readDay(userId, day, date < today).andThen { routine ->
+                                if (date == today) {
+                                    withShiftPreview(userId, id, today.plusDays(1), routine)
+                                } else {
+                                    AppResult.Success(routine)
+                                }
+                            }
+                        }
                     }
                 when (next) {
                     is AppResult.Failure -> return next
@@ -45,5 +57,15 @@ class GetRoutineDaysUseCase(
                 }
             }
             AppResult.Success(routines)
+        }
+
+    private suspend fun withShiftPreview(
+        userId: UserId,
+        id: String,
+        cutover: LocalDate,
+        day: RoutineDay,
+    ): AppResult<RoutineDay> =
+        compositions.getRevisionAtDate(userId, id, cutover).map { routine ->
+            day.copy(shiftPreview = routine?.revision?.shiftPreview(cutover))
         }
 }

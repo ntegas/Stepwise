@@ -76,14 +76,17 @@ class CompositionRepositoryImpl(
                 val placements = command.placements
                 val existing = dao.compositionFor(ownerId, compositionId)
                 val unavailable = placements.any { !isOwnedPlacement(command.userId, it) }
+                val today = clock.todayIn(command.timeZone)
+                val effectiveOn = today.plusDays(1)
+                val changedDate = command.expectedEffectiveOn?.let { it != effectiveOn } == true
                 when {
+                    changedDate -> AppResult.Failure(AppError.Validation("Routine date changed", "effectiveOn"))
                     unavailable -> AppResult.Failure(AppError.Auth("Composition placement is unavailable"))
                     existing != null && existing.kind != command.kind ->
                         AppResult.Failure(AppError.Validation("Composition kind cannot change", "kind"))
                     else -> {
-                        val today = clock.todayIn(command.timeZone)
                         val title = command.title
-                        val revision = CompositionRevisionEntity(ownerId, compositionId, today.plusDays(1), title)
+                        val revision = CompositionRevisionEntity(ownerId, compositionId, effectiveOn, title)
                         val rows = placements.mapIndexed { index, placement -> placement.toEntity(revision, index) }
                         if (existing == null) {
                             dao.insertComposition(CompositionEntity(ownerId, compositionId, command.kind))

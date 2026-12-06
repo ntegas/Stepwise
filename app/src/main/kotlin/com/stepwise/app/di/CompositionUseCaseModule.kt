@@ -20,6 +20,7 @@ import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.SaveRoutineUseCase
+import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import dagger.Module
 import dagger.Provides
@@ -113,4 +114,12 @@ object CompositionUseCaseModule {
         transaction: CompositionBatchTransaction,
         events: DomainEventBus,
     ): MarkRoutineChildUseCase = MarkRoutineChildUseCase(days, complete, sessions, undo, transaction, events)
+
+    @Provides
+    fun provideShiftRoutineScheduleUseCase(
+        repository: CompositionRepository,
+        transaction: CompositionBatchTransaction,
+        clock: Clock,
+        events: DomainEventBus,
+    ): ShiftRoutineScheduleUseCase = ShiftRoutineScheduleUseCase(repository, transaction, clock, events)
 }
