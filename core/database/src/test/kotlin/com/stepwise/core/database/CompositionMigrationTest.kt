@@ -63,7 +63,8 @@ class CompositionMigrationTest {
                     .allowMainThreadQueries()
                     .build()
             try {
-                val seededKeys = database.metricDao().observeAll().first().map { it.key }.toSet()
+                val seededMetrics = database.metricDao().observeAll().first()
+                val seededKeys = seededMetrics.map { it.key }.toSet()
                 assertEquals(CANONICAL_METRIC_KEYS, seededKeys)
             } finally {
                 database.close()
@@ -83,7 +84,8 @@ class CompositionMigrationTest {
                 assertNull(database.compositionDao().revisionFor("owner", "routine", LocalDate(2026, 12, 4)))
                 // MIGRATION_10_11 seeds the canonical Metric catalog (CanonicalMetricSeed.kt) -
                 // an upgrading install must end up with all 6 rows, not just a fresh one.
-                val seededKeys = database.metricDao().observeAll().first().map { it.key }.toSet()
+                val seededMetrics = database.metricDao().observeAll().first()
+                val seededKeys = seededMetrics.map { it.key }.toSet()
                 assertEquals(CANONICAL_METRIC_KEYS, seededKeys)
             }
             withDatabase { database ->
