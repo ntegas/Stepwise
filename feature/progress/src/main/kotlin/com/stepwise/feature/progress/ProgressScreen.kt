@@ -24,6 +24,7 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.domain.usecase.LifetimePracticeEntry
 
 @Composable
 fun ProgressRoute(
@@ -142,22 +143,32 @@ private fun ProgressList(
             }
         }
         if (state.category == ProgressCategory.ACTIVITIES) {
-            val titles = state.activities.associateBy({ it.sourceId }, { it.title })
             lifetimeHoursSection(
                 expanded = state.lifetimeHoursExpanded,
                 isLoading = state.isLoadingLifetimeHours,
-                rows =
-                    state.lifetimeHours.map { entry ->
-                        LifetimeHoursRow(
-                            sourceId = entry.sourceId,
-                            title = titles[entry.sourceId] ?: entry.sourceId,
-                            totalMinutes = entry.totalMinutes,
-                        )
-                    },
+                rows = resolveLifetimeHoursRows(state.lifetimeHours, state.activities),
                 onToggle = onLifetimeHoursToggled,
                 onSourceClick = onSourceClick,
             )
         }
+    }
+}
+
+// Split out of ProgressList's own body (detekt CyclomaticComplexMethod - the title lookup's
+// elvis fallback pushed that function's branch count past the threshold) rather than suppressed;
+// resolving titles still happens on every ProgressList render, same render-time guarantee the
+// lifetimeHoursSection KDoc documents.
+private fun resolveLifetimeHoursRows(
+    entries: List<LifetimePracticeEntry>,
+    activities: List<SourceStatsRow>,
+): List<LifetimeHoursRow> {
+    val titles = activities.associateBy({ it.sourceId }, { it.title })
+    return entries.map { entry ->
+        LifetimeHoursRow(
+            sourceId = entry.sourceId,
+            title = titles[entry.sourceId] ?: entry.sourceId,
+            totalMinutes = entry.totalMinutes,
+        )
     }
 }
 
