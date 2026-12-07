@@ -40,7 +40,7 @@ class LifetimeDurationTest {
     @Test
     fun `a single timed action contributes its own measured minutes`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertEquals(listOf(LifetimePracticeEntry("walking", 30.0)), result)
         }
@@ -48,8 +48,8 @@ class LifetimeDurationTest {
     @Test
     fun `two sessions for the same source on different days sum without double-counting`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
-            seedSession("s2", "walking", LocalDate(2026, 12, 2), ExecutionStatus.DONE, DURATION_METRIC_ID, 45.0)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
+            seedSession("s2", "walking", LocalDate(2026, 12, 2), ExecutionStatus.DONE, DURATION_METRIC_ID to 45.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertEquals(listOf(LifetimePracticeEntry("walking", 75.0)), result)
         }
@@ -57,7 +57,7 @@ class LifetimeDurationTest {
     @Test
     fun `an untimed Done action contributes nothing - never an invented fallback`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, metricId = null, minutes = null)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, metric = null)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertTrue(result.isEmpty())
         }
@@ -65,7 +65,7 @@ class LifetimeDurationTest {
     @Test
     fun `a session carrying only an unrelated metric is excluded, not blended into hours`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, OTHER_METRIC_ID, 12.0)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, OTHER_METRIC_ID to 12.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertTrue(result.isEmpty())
         }
@@ -73,7 +73,7 @@ class LifetimeDurationTest {
     @Test
     fun `a cancelled session's value is excluded`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.CANCELLED, DURATION_METRIC_ID, 30.0)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.CANCELLED, DURATION_METRIC_ID to 30.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertTrue(result.isEmpty())
         }
@@ -81,8 +81,8 @@ class LifetimeDurationTest {
     @Test
     fun `different sources never blend into one total`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
-            seedSession("s2", "reading", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 20.0)
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
+            seedSession("s2", "reading", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 20.0)
             val result = (useCase.execute(USER) as AppResult.Success).value.associateBy { it.sourceId }
             assertEquals(30.0, result["walking"]?.totalMinutes)
             assertEquals(20.0, result["reading"]?.totalMinutes)
@@ -91,16 +91,10 @@ class LifetimeDurationTest {
     @Test
     fun `another user's sessions never contribute to this user's lifetime total`() =
         runTest {
-            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
-            seedSession(
-                "s2",
-                "walking",
-                LocalDate(2026, 12, 1),
-                ExecutionStatus.DONE,
-                DURATION_METRIC_ID,
-                999.0,
-                userId = OTHER_USER,
-            )
+            seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
+            val otherUserSession =
+                buildSession("s2", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, userId = OTHER_USER)
+            seedBuiltSession(otherUserSession, DURATION_METRIC_ID to 999.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertEquals(listOf(LifetimePracticeEntry("walking", 30.0)), result)
         }
@@ -111,15 +105,15 @@ class LifetimeDurationTest {
     @Test
     fun `a Habit timed with the same duration metric never leaks into this Activity-only total`() =
         runTest {
-            seedSession(
-                "s1",
-                "meditate",
-                LocalDate(2026, 12, 1),
-                ExecutionStatus.DONE,
-                DURATION_METRIC_ID,
-                10.0,
-                sourceType = ExecutableKind.HABIT,
-            )
+            val habitSession =
+                buildSession(
+                    "s1",
+                    "meditate",
+                    LocalDate(2026, 12, 1),
+                    ExecutionStatus.DONE,
+                    sourceType = ExecutableKind.HABIT,
+                )
+            seedBuiltSession(habitSession, DURATION_METRIC_ID to 10.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertTrue(result.isEmpty())
         }
@@ -129,38 +123,50 @@ class LifetimeDurationTest {
         sourceId: String,
         date: LocalDate,
         status: ExecutionStatus,
-        metricId: MetricId?,
-        minutes: Double?,
+        metric: Pair<MetricId, Double>?,
+    ) {
+        seedBuiltSession(buildSession(sessionId, sourceId, date, status), metric)
+    }
+
+    private fun buildSession(
+        sessionId: String,
+        sourceId: String,
+        date: LocalDate,
+        status: ExecutionStatus,
         userId: UserId = USER,
         sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
+    ): Session =
+        Session(
+            id = SessionId(sessionId),
+            userId = userId,
+            sourceType = sourceType,
+            sourceId = sourceId,
+            date = date,
+            status = status,
+            clientEventId = "client-$sessionId",
+            notes = null,
+            startedAt = null,
+            pausedAt = null,
+            sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+        )
+
+    private suspend fun seedBuiltSession(
+        session: Session,
+        metric: Pair<MetricId, Double>?,
     ) {
-        val sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null)
-        val session =
-            Session(
-                id = SessionId(sessionId),
-                userId = userId,
-                sourceType = sourceType,
-                sourceId = sourceId,
-                date = date,
-                status = status,
-                clientEventId = "client-$sessionId",
-                notes = null,
-                startedAt = null,
-                pausedAt = null,
-                sync = sync,
-            )
         val metricValues =
-            if (metricId == null || minutes == null) {
+            if (metric == null) {
                 emptyList()
             } else {
+                val (metricId, minutes) = metric
                 listOf(
                     SessionMetricValue(
-                        id = SessionMetricValueId("$sessionId-${metricId.value}"),
+                        id = SessionMetricValueId("${session.id.value}-${metricId.value}"),
                         sessionId = session.id,
                         metricId = metricId,
                         plannedValue = null,
                         actualValue = minutes,
-                        sync = sync,
+                        sync = session.sync,
                     ),
                 )
             }
