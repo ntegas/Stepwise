@@ -120,7 +120,8 @@ class OnDemandAnalyticsTest {
             // changes that count, and both on-demand facts show up as effort, not adherence.
             assertEquals(CompositionAdherence(done = 0, partial = 0, missed = 0, pending = 1), result.value.adherence)
             assertEquals(setOf(targetA.sessionId(), targetB.sessionId()), result.value.recordedExecutionIds)
-            val recordedStatuses = result.value.days.first().onDemand.associate { it.target.sourceId to it.status }
+            val firstDay = result.value.days.first()
+            val recordedStatuses = firstDay.onDemand.associate { it.target.sourceId to it.status }
             val expected = mapOf("stretching" to ExecutionStatus.DONE, "breathing" to ExecutionStatus.PARTIAL)
             assertEquals(expected, recordedStatuses)
         }

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.common.AppResult
-import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.FakeClock
@@ -56,7 +55,12 @@ class RoutinePersistenceIntegrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val databaseName = "routine-persistence-test.db"
     private val savedAt = Instant.parse("2026-12-04T12:00:00Z")
-    private val date = LocalDate(2026, 12, 4)
+
+    // CompositionRepositoryImpl.saveNextRevision always sets effectiveOn = today + 1 (there is no
+    // "effective immediately" path, even for a brand-new composition) - this placements' date
+    // must be the day AFTER savedAt's day for the very first revision to ever be active for it,
+    // matching RoutineHistoryRecomputeTest/ProgrammeHistoryTest's own date choice.
+    private val date = LocalDate(2026, 12, 5)
     private val owner = UserId("owner")
 
     private fun openDatabase(): StepwiseDatabase =
@@ -86,6 +90,9 @@ class RoutinePersistenceIntegrationTest {
                 check(saved is AppResult.Success)
                 routineId = saved.value.id
 
+                // saveNextRevision always sets effectiveOn = today + 1 - advance past that
+                // cutover before bulk-completing, or the brand-new revision isn't active yet.
+                stack.clock.advanceTo(Instant.parse("2026-12-05T06:00:00Z"))
                 val result = stack.batch.execute(owner, routineId, TimeZone.UTC)
                 check(result is AppResult.Success)
                 assertEquals(2, result.value.created.size)
@@ -108,7 +115,7 @@ class RoutinePersistenceIntegrationTest {
                 val saved = stack.editor.execute(stack.saveCommand(null, date, "walking", "reading"))
                 check(saved is AppResult.Success)
                 routineId = saved.value.id
-                val readingId = stack.sessionIdFor("reading")
+                val readingId = stack.sessionIdFor("reading", date)
                 stack.database.openHelper.writableDatabase.execSQL(
                     """
                     CREATE TEMP TRIGGER fail_reading BEFORE INSERT ON outbox
@@ -117,6 +124,7 @@ class RoutinePersistenceIntegrationTest {
                     """.trimIndent(),
                 )
 
+                stack.clock.advanceTo(Instant.parse("2026-12-05T06:00:00Z"))
                 val failed = stack.batch.execute(owner, routineId, TimeZone.UTC)
 
                 val sessionsAfterFailure = stack.sessions
@@ -130,6 +138,7 @@ class RoutinePersistenceIntegrationTest {
                 assertTrue(sessions.observeAll(owner).first().isEmpty())
                 assertEquals(0, stack.database.outboxDao().count())
 
+                stack.clock.advanceTo(Instant.parse("2026-12-05T06:00:00Z"))
                 val retried = stack.batch.execute(owner, routineId, TimeZone.UTC)
 
                 check(retried is AppResult.Success)
@@ -142,7 +151,7 @@ class RoutinePersistenceIntegrationTest {
     /** Bundles one disk-backed [database]'s full Routine stack, rebuilt fresh on every reopen. */
     private class RoutineStack(
         val database: StepwiseDatabase,
-        private val clock: Clock,
+        val clock: FakeClock,
         private val owner: UserId,
     ) {
         val sessions = SessionRepositoryImpl(database, clock)
@@ -213,8 +222,10 @@ class RoutinePersistenceIntegrationTest {
         // Every placement this stack saves has ruleId = null (see `dated`), so each child's
         // identity is the plain one-off scheme - computed directly here since
         // CompletionTarget.sessionId() is internal to :domain and this test lives in :data.
-        fun sessionIdFor(sourceId: String): SessionId =
-            SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, sourceId, LocalDate(2026, 12, 4))
+        fun sessionIdFor(
+            sourceId: String,
+            date: LocalDate,
+        ): SessionId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, sourceId, date)
 
         suspend fun routineOn(
             routineId: String,
