@@ -274,6 +274,20 @@ val MIGRATION_9_10 =
     }
 
 /**
+ * Seeds the 6 canonical [Metric][com.stepwise.core.model.Metric] catalog rows for an existing
+ * install upgrading from an older schema version - see [seedCanonicalMetrics]'s own KDoc
+ * (`CanonicalMetricSeed.kt`) for why this table was always empty locally and why this is the
+ * correct fix. No column/table shape changes - purely a data backfill into an already-existing
+ * table, so no risk to any other row.
+ */
+val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            seedCanonicalMetrics(db)
+        }
+    }
+
+/**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
  * [androidx.room.RoomDatabase.Builder.fallbackToDestructiveMigration] in a shipped build
@@ -291,4 +305,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_7_8,
         MIGRATION_8_9,
         MIGRATION_9_10,
+        MIGRATION_10_11,
     )
