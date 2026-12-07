@@ -21,9 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
+import com.stepwise.core.designsystem.component.StepwiseTimePickerField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -131,18 +133,24 @@ private fun TaskFormFields(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.task_form_title_required) else null,
         )
-        StepwiseTextField(
+        StepwiseDatePickerField(
             value = state.date,
             onValueChange = onDateChanged,
             label = stringResource(R.string.task_form_date_label),
+            confirmLabel = stringResource(R.string.task_form_save),
+            cancelLabel = stringResource(R.string.task_form_picker_cancel),
+            pickerContentDescription = stringResource(R.string.task_form_date_picker_content_description),
             isError = state.dateError,
             supportingText = if (state.dateError) stringResource(R.string.task_form_date_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        StepwiseTextField(
+        StepwiseTimePickerField(
             value = state.time,
             onValueChange = onTimeChanged,
             label = stringResource(R.string.task_form_time_label),
+            confirmLabel = stringResource(R.string.task_form_save),
+            cancelLabel = stringResource(R.string.task_form_picker_cancel),
+            pickerContentDescription = stringResource(R.string.task_form_time_picker_content_description),
             isError = state.timeError,
             supportingText = if (state.timeError) stringResource(R.string.task_form_time_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
@@ -174,8 +182,9 @@ private fun TaskFormFields(
  * usable once [TaskFormUiState.time] parses to a real [LocalTime] - shown disabled with an
  * explanatory hint otherwise, rather than letting a user pick a reminder that can never actually
  * fire. [REMINDER_PRESETS_MINUTES] are plain preset values, not a free-text field - this form's
- * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc), the same reason
- * `priority`/`date` stay plain fields here instead of a fuller picker.
+ * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc); `priority` stays
+ * a plain field for the same reason (`date`/`time` gained real pickers - `StepwiseDatePickerField`/
+ * `StepwiseTimePickerField`, closing the standing DEV-016/DEV-027 disclosed gap).
  */
 @Composable
 private fun TaskFormReminderPicker(

@@ -7,8 +7,11 @@
     <string name="task_form_title_required">Укажите название задачи</string>
     <string name="task_form_date_label">Дата (ГГГГ-ММ-ДД)</string>
     <string name="task_form_date_invalid">Введите корректную дату (ГГГГ-ММ-ДД)</string>
+    <string name="task_form_date_picker_content_description">Выбрать дату</string>
     <string name="task_form_time_label">Время (ЧЧ:ММ)</string>
     <string name="task_form_time_invalid">Введите корректное время (ЧЧ:ММ)</string>
+    <string name="task_form_time_picker_content_description">Выбрать время</string>
+    <string name="task_form_picker_cancel">Отмена</string>
     <string name="task_form_reminder_label">Напоминание</string>
     <string name="task_form_reminder_none">Не выбрано</string>
     <string name="task_form_reminder_needs_time">Укажите время выше, чтобы добавить напоминание</string>
