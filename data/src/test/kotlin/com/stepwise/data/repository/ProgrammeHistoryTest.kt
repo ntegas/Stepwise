@@ -118,10 +118,14 @@ class ProgrammeHistoryTest {
             assertEquals(listOf("stretching"), weekOneHistory.children.map { it.child.placement.sourceId })
             assertEquals(ExecutionStatus.DONE, weekOneHistory.children.single().status)
 
+            // A dated (no-pattern) placement is due only on its own exact startsOn date
+            // (GetCompositionDayUseCase.resolveLocalPlacement) - staging "strength" for weekTwoDay
+            // doesn't make the already-past "stretching" (startsOn = weekOneDay) recur here too.
             val weekTwoHistory = result.value.days.single { it.date == weekTwoDay }
             val weekTwoIds = weekTwoHistory.children.map { it.child.placement.sourceId }.toSet()
-            assertEquals(setOf("stretching", "strength"), weekTwoIds)
-            // Done + pending strength, counted exactly once each - no parent/child double-count.
+            assertEquals(setOf("strength"), weekTwoIds)
+            // Done (week one's stretching) + pending (week two's strength), counted exactly once
+            // each across the whole range - no parent/child double-count.
             assertEquals(CompositionAdherence(done = 1, partial = 0, missed = 0, pending = 1), result.value.adherence)
         }
 

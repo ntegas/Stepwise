@@ -101,16 +101,23 @@ class RoutineHistoryRecomputeTest {
             val routineId = saved.value.id
 
             val dueToday = routineOn(routineId, date)
-            val walkingTarget = dueToday.children.single { it.child.placement.sourceId == "walking" }.child.target
+            val walkingChild = dueToday.children.single { it.child.placement.sourceId == "walking" }
+            val walkingTarget = walkingChild.child.target
             val markCommand =
                 MarkRoutineChildCommand(owner, routineId, date, walkingTarget, ExecutionStatus.DONE)
             check(mark.execute(markCommand) is AppResult.Success)
 
             clock.advanceTo(Instant.parse("2026-12-05T23:00:00Z"))
-            val revised = SaveRoutineCommand(owner, routineId, "Morning", listOf(walking), TimeZone.UTC)
+            val cutover = LocalDate(2026, 12, 6)
+            // A dated (no-pattern) placement is due only on its own exact startsOn
+            // (GetCompositionDayUseCase.resolveLocalPlacement) - the removed "reading" aside, the
+            // kept "walking" needs a startsOn moved onto-or-after the cutover to actually recur
+            // there; reusing the original, already-elapsed startsOn would make it due nowhere at
+            // all under the new revision, which would prove nothing about removal versus absence.
+            val walkingGoingForward = walking.copy(startsOn = cutover)
+            val revised = SaveRoutineCommand(owner, routineId, "Morning", listOf(walkingGoingForward), TimeZone.UTC)
             val resaved = editor.execute(revised)
             check(resaved is AppResult.Success)
-            val cutover = LocalDate(2026, 12, 6)
             assertEquals(cutover, resaved.value.revision.effectiveOn)
 
             val historicalDay = routineOn(routineId, date)

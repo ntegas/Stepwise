@@ -72,7 +72,9 @@ class RoutinePersistenceIntegrationTest {
     }
 
     @After
-    fun removeTestDatabase() = context.deleteDatabase(databaseName)
+    fun removeTestDatabase() {
+        context.deleteDatabase(databaseName)
+    }
 
     @Test
     fun `bulk-completed routine children survive a close and reopen intact`() =
@@ -117,20 +119,22 @@ class RoutinePersistenceIntegrationTest {
 
                 val failed = stack.batch.execute(owner, routineId, TimeZone.UTC)
 
+                val sessionsAfterFailure = stack.sessions
                 assertTrue(failed is AppResult.Failure)
-                assertTrue(stack.sessions.observeAll(owner).first().isEmpty())
+                assertTrue(sessionsAfterFailure.observeAll(owner).first().isEmpty())
                 assertEquals(0, stack.database.outboxDao().count())
             }
 
             withStack { stack ->
-                assertTrue(stack.sessions.observeAll(owner).first().isEmpty())
+                val sessions = stack.sessions
+                assertTrue(sessions.observeAll(owner).first().isEmpty())
                 assertEquals(0, stack.database.outboxDao().count())
 
                 val retried = stack.batch.execute(owner, routineId, TimeZone.UTC)
 
                 check(retried is AppResult.Success)
                 assertEquals(2, retried.value.created.size)
-                assertEquals(2, stack.sessions.observeAll(owner).first().size)
+                assertEquals(2, sessions.observeAll(owner).first().size)
                 assertEquals(2, stack.database.outboxDao().count())
             }
         }
