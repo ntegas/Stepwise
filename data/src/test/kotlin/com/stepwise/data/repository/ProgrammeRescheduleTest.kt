@@ -11,13 +11,9 @@ import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.database.ActivityEntity
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.SyncColumns
-import com.stepwise.core.model.Composition
-import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
-import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.UserId
-import com.stepwise.domain.fake.FakeCompositionRepository
 import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.usecase.CompositionDay
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
@@ -105,13 +101,13 @@ class ProgrammeRescheduleTest {
     @Test
     fun `shift remaining is Routine-only - a Programme id is rejected, not silently shifted`() =
         runTest {
+            database.activityDao().upsert(activity("strength"))
             val placement = dated("strength", originalDate)
-            val programme = Composition("programme", CompositionKind.PROGRAMME, listOf(revision(placement)))
-            val fakeCompositions = FakeCompositionRepository(mapOf(owner to listOf(programme)))
-            val shift =
-                ShiftRoutineScheduleUseCase(fakeCompositions, NoOpBatchTransaction, clock, RecordingEventBus())
+            val saved = editor.execute(SaveProgrammeCommand(owner, null, "Plan", listOf(placement), TimeZone.UTC))
+            check(saved is AppResult.Success)
+            val shift = ShiftRoutineScheduleUseCase(compositions, NoOpBatchTransaction, clock, events)
 
-            val result = shift.execute(owner, "programme", TimeZone.UTC)
+            val result = shift.execute(owner, saved.value.id, TimeZone.UTC)
 
             check(result is AppResult.Failure)
             assertTrue(result.error is AppError.Validation)
@@ -134,9 +130,6 @@ class ProgrammeRescheduleTest {
         date: LocalDate,
     ): CompositionPlacement =
         CompositionPlacement("placement-$id", ExecutableKind.ACTIVITY, id, null, null, date, null, null)
-
-    private fun revision(vararg placements: CompositionPlacement) =
-        CompositionRevision(originalDate, "Plan", placements.toList())
 
     private object NoOpBatchTransaction : CompositionBatchTransaction {
         override suspend fun <T> run(block: suspend () -> AppResult<T>): AppResult<T> = block()
