@@ -93,7 +93,7 @@ class LifetimeDurationTest {
         runTest {
             seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
             val otherUserSession =
-                buildSession("s2", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, userId = OTHER_USER)
+                buildSession("s2", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE).copy(userId = OTHER_USER)
             seedBuiltSession(otherUserSession, DURATION_METRIC_ID to 999.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertEquals(listOf(LifetimePracticeEntry("walking", 30.0)), result)
@@ -106,13 +106,8 @@ class LifetimeDurationTest {
     fun `a Habit timed with the same duration metric never leaks into this Activity-only total`() =
         runTest {
             val habitSession =
-                buildSession(
-                    "s1",
-                    "meditate",
-                    LocalDate(2026, 12, 1),
-                    ExecutionStatus.DONE,
-                    sourceType = ExecutableKind.HABIT,
-                )
+                buildSession("s1", "meditate", LocalDate(2026, 12, 1), ExecutionStatus.DONE)
+                    .copy(sourceType = ExecutableKind.HABIT)
             seedBuiltSession(habitSession, DURATION_METRIC_ID to 10.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
             assertTrue(result.isEmpty())
@@ -133,13 +128,11 @@ class LifetimeDurationTest {
         sourceId: String,
         date: LocalDate,
         status: ExecutionStatus,
-        userId: UserId = USER,
-        sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
     ): Session =
         Session(
             id = SessionId(sessionId),
-            userId = userId,
-            sourceType = sourceType,
+            userId = USER,
+            sourceType = ExecutableKind.ACTIVITY,
             sourceId = sourceId,
             date = date,
             status = status,
