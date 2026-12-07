@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.json.JSONObject
@@ -24,6 +25,10 @@ import java.io.File
 class CompositionMigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val databaseName = "composition-migration-test.db"
+
+    companion object {
+        private const val FRESH_INSTALL_DATABASE_NAME = "fresh-install-metric-seed-test.db"
+    }
 
     private fun openDatabase(): StepwiseDatabase =
         Room
@@ -44,7 +49,26 @@ class CompositionMigrationTest {
     @After
     fun removeDatabase() {
         context.deleteDatabase(databaseName)
+        context.deleteDatabase(FRESH_INSTALL_DATABASE_NAME)
     }
+
+    @Test
+    fun `a fresh install seeds the canonical Metric catalog via onCreate`() =
+        runTest {
+            val database =
+                Room
+                    .databaseBuilder(context, StepwiseDatabase::class.java, FRESH_INSTALL_DATABASE_NAME)
+                    .addMigrations(*STEPWISE_DATABASE_MIGRATIONS)
+                    .addCallback(CanonicalMetricSeedCallback())
+                    .allowMainThreadQueries()
+                    .build()
+            try {
+                val seededKeys = database.metricDao().observeAll().first().map { it.key }.toSet()
+                assertEquals(CANONICAL_METRIC_KEYS, seededKeys)
+            } finally {
+                database.close()
+            }
+        }
 
     @Test
     fun `v8 upgrades in place and keeps standalone execution after reopening`() =
@@ -52,11 +76,15 @@ class CompositionMigrationTest {
             createV8Database()
 
             withDatabase { database ->
-                assertEquals(10, database.openHelper.writableDatabase.version)
+                assertEquals(11, database.openHelper.writableDatabase.version)
                 assertEquals("standalone", database.sessionSyncDao().getById("session-1")?.sourceId)
                 val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
                 assertEquals(40.0, metric.actualValue, 0.0)
                 assertNull(database.compositionDao().revisionFor("owner", "routine", LocalDate(2026, 12, 4)))
+                // MIGRATION_10_11 seeds the canonical Metric catalog (CanonicalMetricSeed.kt) -
+                // an upgrading install must end up with all 6 rows, not just a fresh one.
+                val seededKeys = database.metricDao().observeAll().first().map { it.key }.toSet()
+                assertEquals(CANONICAL_METRIC_KEYS, seededKeys)
             }
             withDatabase { database ->
                 assertEquals("event-1", database.sessionSyncDao().getById("session-1")?.clientEventId)

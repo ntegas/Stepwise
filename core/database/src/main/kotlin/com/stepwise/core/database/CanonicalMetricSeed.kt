@@ -17,12 +17,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * fix, *always* empty - [HabitFormViewModel.save]'s own `metricId == null` check then always
  * failed, since [MetricPicker] (`HabitFormScreen.kt`) had zero rows to ever offer, on every
  * install, with no error message explaining why (a user-reported dead end: creating a Habit with
- * any target value "just doesn't save"). Fixed by seeding these 6 rows locally, independent of any
- * future pull mechanism - the ids below are this device's own stable local identity for each row,
- * deliberately NOT matching Postgres's `gen_random_uuid()`-assigned ids (which differ per
- * deployment and are never read back today); a future pull/reconciliation mechanism would need to
- * match by [key] - the one field both sides agree on - not by id, regardless of what either side's
- * id happens to be.
+ * any target value "just doesn't save"). Fixed by seeding these 6 rows locally - and these exact
+ * same 6 ids are now also hardcoded into `supabase/migrations/0002_canonical_schema.sql`'s own
+ * `insert into metrics` statement (no more `gen_random_uuid()` there), **not** independently of
+ * the server side: `SessionMetricValueSyncMapper.kt` pushes a `metricId` straight through as the
+ * `session_metric_values.metric_id` foreign key, with no id-translation step anywhere in `:data`,
+ * so a locally-seeded Metric can only ever be referenced by a pushed Session if both sides already
+ * agree on its id - there is no pull/reconciliation mechanism to reconcile two different ids after
+ * the fact. Changing the Postgres migration's ids was safe (not a live-data backfill) only because
+ * that migration had never run against a live Supabase project yet (`PROJECT_STATE.md`'s DEV-007
+ * entry) - a real catalog table that already had live rows under different, server-assigned ids
+ * would need actual reconciliation work instead, not this shortcut.
  *
  * [MIGRATION_10_11] runs this for an existing install upgrading from an older schema version;
  * [CanonicalMetricSeedCallback] runs the identical statement for a brand-new install, since Room
@@ -39,6 +44,9 @@ private val CANONICAL_METRICS: List<Triple<String, String, String>> =
         Triple("9cdfcd6f-c393-41cc-8d82-c828968759a8", "amount_minor_units", "minor_units"),
         Triple("1bb07bbe-615f-48fb-8b0f-090519057dfb", "weight_kg", "kg"),
     )
+
+/** Exposed for tests asserting both seeding paths actually populate `metrics` (not just compile). */
+internal val CANONICAL_METRIC_KEYS: Set<String> = CANONICAL_METRICS.map { it.second }.toSet()
 
 /**
  * `INSERT OR IGNORE` (not plain `INSERT`) so this is safe to run more than once against the same

@@ -69,7 +69,8 @@ fun StepwiseDatePickerField(
         // an existing date (design review finding, HIGH).
         val initialMillis =
             runCatching {
-                LocalDate.parse(value.trim()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                val startOfDay = LocalDate.parse(value.trim()).atStartOfDay(ZoneOffset.UTC)
+                startOfDay.toInstant().toEpochMilli()
             }.getOrNull()
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
