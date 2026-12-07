@@ -6,6 +6,4 @@
     <string name="quickadd_type_activity">Активность</string>
     <string name="quickadd_type_habit">Привычка</string>
     <string name="quickadd_type_project">Проект</string>
-    <string name="quickadd_type_routine">Рутина</string>
-    <string name="quickadd_type_programme">Программа</string>
 </resources>

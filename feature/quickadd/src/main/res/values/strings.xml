@@ -6,6 +6,4 @@
     <string name="quickadd_type_activity">Activity</string>
     <string name="quickadd_type_habit">Habit</string>
     <string name="quickadd_type_project">Project</string>
-    <string name="quickadd_type_routine">Routine</string>
-    <string name="quickadd_type_programme">Programme</string>
 </resources>

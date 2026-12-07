@@ -13,6 +13,14 @@ package com.stepwise.feature.quickadd
  * `/DATA_MODEL.md` at all yet - nothing exists for this picker to route into. §36's own
  * context-aware "+ suggests Add Boxing Session" behavior, and §37's Natural Language Quick Add,
  * are both later enhancements layered onto this same global entry point, not this pass's job.
+ *
+ * `ROUTINE`/`PROGRAMME` were added to this enum later (an FB-W-era drift from §36's own list,
+ * which never named them) and removed again here, per the product owner's own manual-testing
+ * feedback: unlike every type still above, a Routine/Programme is never "just a title, organize
+ * later" - its whole point is a scheduled list of children (placements), so routing Quick Add
+ * into it only ever opened the exact same full editor its own dedicated entry point (Plan tab /
+ * the Goals hub's Programmes list) already reaches - a second button for the same destination,
+ * not a genuinely faster capture path.
  */
 enum class QuickAddType {
     TASK,
@@ -20,6 +28,4 @@ enum class QuickAddType {
     ACTIVITY,
     HABIT,
     PROJECT,
-    ROUTINE,
-    PROGRAMME,
 }

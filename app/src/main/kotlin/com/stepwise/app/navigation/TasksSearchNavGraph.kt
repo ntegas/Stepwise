@@ -67,6 +67,4 @@ internal fun routeForQuickAddType(type: QuickAddType): String =
         QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
         QuickAddType.HABIT -> ROUTE_HABIT_CREATE
         QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
-        QuickAddType.ROUTINE -> ROUTE_ROUTINE_CREATE
-        QuickAddType.PROGRAMME -> ROUTE_PROGRAMME_CREATE
     }
