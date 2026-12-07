@@ -2148,7 +2148,7 @@ Implemented: `GetLifetimePracticeHoursUseCase` (`:domain`, new), a collapsed-by-
 
 **CI took 4 iterations to go green after the review-fix push (`cc7d992`) - worth recording honestly**: `:domain:detekt` `LongParameterList` on `LifetimeDurationTest.kt`'s `seedSession` helper (8 params after the HIGH-finding fix added `sourceType`/`userId`) - fixed in `2d60858` by splitting into `buildSession`/`seedBuiltSession` and collapsing `metricId`/`minutes` into one `Pair`, which still left `buildSession` itself at 6 params (this project's detekt config trips at 6, not only above it) - fixed in `7d36532` by dropping `userId`/`sourceType` as parameters in favor of `.copy()` at the two call sites that need a non-default value. Next, `:feature:progress:detekt` `LongParameterList` on `ProgressRows.kt`'s `lifetimeHoursSection` (6 params, same threshold, pre-existing in `cc7d992` but only now reached once `:domain:detekt` passed) - fixed in `d297de0` by collapsing `rows`/`titles` into one already-title-resolved `LifetimeHoursRow`, built by `ProgressScreen` at the same render time the original design required. That fix then pushed `ProgressScreen.kt`'s `ProgressList` composable to `CyclomaticComplexMethod` (complexity 15, threshold 15) - fixed in `3ba5909` by extracting the title-lookup/elvis fallback into its own `resolveLifetimeHoursRows` function. **CI-confirmed green**, run [47769511478](https://github.com/ntegas/Stepwise/actions/runs/47769511478/job/146462367776) on `3ba5909`.
 
-## FB-W11 — preflight complete, blocked on owner decision (semantic gate)
+## FB-W11 — owner decided: explicitly deferred (option c), disclosed as debt
 
 Preflight (ROADMAP.md's per-package contract step 1) traced R-AC8/P9 ("extend existing Glance widget and notifications; same projection/commands, deep links, refresh and idempotency") against ADR-019 (Reminder), ADR-020 (Widget Glance), ADR-025 (just-closed FB-W10), and the existing `:feature:widget`/`:feature:today`/`:core:notifications` code.
 
@@ -2166,7 +2166,7 @@ Recommendation (not a decision): (a), since it is the only option that doesn't a
 
 Separately, not blocking: `ReminderOwnerKind` is `{TASK, HABIT}` only - no Routine/Programme reminder type exists. FB-W11's row says "notifications" in the sense of reusing the existing pipeline, not requesting a new reminder kind, so this is likely out of scope here, but flagging it now rather than discovering it mid-implementation if a Routine-level reminder ("ritual at 07:00") turns out to be expected.
 
-FB-W11 is BLOCKED pending the owner's answer to 1-3. FB-W12 (checkpoint requiring FB-W11 evidence) cannot proceed ahead of it, per the "Coding sequence" instruction.
+**Owner answered (`AskUserQuestion`, 2026-12-07): option (c)** - explicitly defer FB-W11 this cycle. No code changes: Task/Activity/Habit widget and notifications are already correct and already refresh on Routine/Programme writes they don't display. R-AC8/P9's Routine/Programme half is recorded here as disclosed verification debt, not silently dropped, until App Today itself gets Composition integration in some later package (option (a) above remains the recommended shape for that future package, when scheduled). FB-W12 (checkpoint requiring FB-W11 evidence) is correspondingly deferred alongside it - per the "Coding sequence" instruction, moving on to the next independent package not blocked by this gate.
 
 ## FB-W08/FB-W09 — Codex implemented the decision; verified, documented in ADR-024
 
