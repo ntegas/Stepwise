@@ -146,7 +146,9 @@ private fun ProgressList(
                 expanded = state.lifetimeHoursExpanded,
                 isLoading = state.isLoadingLifetimeHours,
                 rows = state.lifetimeHours,
+                titles = state.activities.associateBy({ it.sourceId }, { it.title }),
                 onToggle = onLifetimeHoursToggled,
+                onSourceClick = onSourceClick,
             )
         }
     }

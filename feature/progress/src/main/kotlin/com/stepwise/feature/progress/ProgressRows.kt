@@ -19,6 +19,7 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.domain.usecase.LifetimePracticeEntry
 import kotlin.math.roundToInt
 
 // Split out of ProgressScreen.kt (detekt TooManyFunctions - row rendering for all four
@@ -102,13 +103,20 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
 /**
  * `ADR-025`'s "lifetime map" (`ARCHITECTURE.md` P11: "secondary map/optional controls") - a
  * collapsed-by-default section under Activities, never loaded until [onToggle] first expands it
- * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard).
+ * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard). [titles] resolves each
+ * entry's display name from the same already-loaded Activities list [sourceStatsRows] above
+ * renders from, at render time rather than once at load time (FB-W10 logic review, MEDIUM: the
+ * two loads race, so baking a title in early could permanently freeze a raw id). Each card shares
+ * [onSourceClick] with [sourceStatsRows]' own `SourceStatsCard` (FB-W10 design review, MEDIUM) -
+ * the same Activity shown twice on this screen drills into the same place either time.
  */
 internal fun LazyListScope.lifetimeHoursSection(
     expanded: Boolean,
     isLoading: Boolean,
-    rows: List<LifetimePracticeRow>,
+    rows: List<LifetimePracticeEntry>,
+    titles: Map<String, String>,
     onToggle: () -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
     item { LifetimeHoursHeader(expanded = expanded, onToggle = onToggle) }
     if (expanded) {
@@ -122,28 +130,53 @@ internal fun LazyListScope.lifetimeHoursSection(
                     )
                 }
             }
-            else -> items(rows, key = { "lifetime-${it.sourceId}" }) { row -> LifetimeHoursCard(row) }
+            else -> {
+                items(rows, key = { "lifetime-${it.sourceId}" }) { entry ->
+                    val title = titles[entry.sourceId] ?: entry.sourceId
+                    LifetimeHoursCard(
+                        title = title,
+                        totalMinutes = entry.totalMinutes,
+                        onClick = { onSourceClick(ExecutableKind.ACTIVITY, entry.sourceId, title) },
+                    )
+                }
+            }
         }
     }
 }
 
+// Parameterized the same way routine_expand/routine_collapse already are ("%1$s ▾"/"%1$s ▴",
+// `app/src/main/res/values/routine_strings.xml`) rather than baking the label into two separate
+// strings (FB-W10 design review, MEDIUM: one expand/collapse affordance had drifted into two
+// shapes in the same app) - :feature:progress can't reference :app's own string resources, so
+// this is the same shape under a module-local string, not the literal shared string.
 @Composable
 private fun LifetimeHoursHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
+    val title = stringResource(R.string.progress_lifetime_hours_title)
     TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
         val label = if (expanded) R.string.progress_lifetime_hours_collapse else R.string.progress_lifetime_hours_expand
-        Text(text = stringResource(label))
+        Text(text = stringResource(label, title))
     }
 }
 
 @Composable
-private fun LifetimeHoursCard(row: LifetimePracticeRow) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+private fun LifetimeHoursCard(
+    title: String,
+    totalMinutes: Double,
+    onClick: () -> Unit,
+) {
+    StepwiseCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = StepwiseSpacing.small)
+                .clickable(onClick = onClick),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
         Text(
-            text = formatDurationMinutes(row.totalMinutes.roundToInt()),
+            text = formatDurationMinutes(totalMinutes.roundToInt()),
             style = MaterialTheme.typography.bodySmall,
         )
     }

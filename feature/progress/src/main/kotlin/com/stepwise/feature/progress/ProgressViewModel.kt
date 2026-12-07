@@ -72,6 +72,7 @@ class ProgressViewModel
         // this fix, with no guarantee a slower earlier load wouldn't finish after a newer one and
         // overwrite it with stale rows (DEV-024 logic review, MEDIUM).
         private var reloadJob: Job? = null
+        private var lifetimeHoursJob: Job? = null
 
         init {
             viewModelScope.launch {
@@ -81,6 +82,14 @@ class ProgressViewModel
                     .collect {
                         val current = _state.value as? ProgressUiState.Content ?: return@collect
                         reload(current.category, current.period)
+                        // FB-W10 user-flow review (HIGH): every other section on this screen
+                        // already goes stale-and-refreshes on this same event (that's what
+                        // `reload` above does) - Lifetime Hours was the one silent exception,
+                        // since `reload`/`loadCategory` never touches it. A Timer stop publishes
+                        // exactly this event, so without this, a value checked before starting a
+                        // Timer stayed wrong after returning, with no visible difference from a
+                        // real bug.
+                        if (current.lifetimeHoursExpanded) loadLifetimeHours()
                     }
             }
             reloadJob =
@@ -105,10 +114,17 @@ class ProgressViewModel
             val current = _state.value as? ProgressUiState.Content ?: return
             // Lifetime hours are Activities-only (Timer is Activity-only) - collapsed and
             // discarded on leaving that category rather than kept stale in the background.
+            // Cancelling any in-flight load too (FB-W10 logic review, MEDIUM): without this, a
+            // load started just before leaving Activities could complete after the user already
+            // switched categories, silently repopulating lifetimeHours in the background and
+            // leaving isLoadingLifetimeHours stuck true, blocking a later legitimate load's own
+            // `!isLoadingLifetimeHours` guard.
+            lifetimeHoursJob?.cancel()
             _state.value =
                 current.copy(
                     category = category,
                     lifetimeHoursExpanded = false,
+                    isLoadingLifetimeHours = false,
                     lifetimeHours = emptyList(),
                 )
             reload(category, current.period)
@@ -131,22 +147,18 @@ class ProgressViewModel
 
         private fun loadLifetimeHours() {
             updateContent { it.copy(isLoadingLifetimeHours = true) }
-            viewModelScope.launch {
-                val userId = authRepository.observeUserId().first() ?: return@launch
-                val result = getLifetimePracticeHoursUseCase.execute(userId)
-                val entries = (result as? AppResult.Success)?.value.orEmpty()
-                updateContent { content ->
-                    val titles = content.activities.associateBy({ it.sourceId }, { it.title })
-                    content.copy(
-                        isLoadingLifetimeHours = false,
-                        lifetimeHours =
-                            entries.map { entry ->
-                                val title = titles[entry.sourceId] ?: entry.sourceId
-                                LifetimePracticeRow(entry.sourceId, title, entry.totalMinutes)
-                            },
-                    )
+            lifetimeHoursJob =
+                viewModelScope.launch {
+                    val userId = authRepository.observeUserId().first() ?: return@launch
+                    val result = getLifetimePracticeHoursUseCase.execute(userId)
+                    val entries = (result as? AppResult.Success)?.value.orEmpty()
+                    // Titles are resolved in the UI layer against `activities`, not baked in here
+                    // (FB-W10 logic review, MEDIUM) - this load and `loadActivities` are two
+                    // independent coroutines with no ordering guarantee between them, so
+                    // resolving a title once at this moment could permanently freeze a raw id if
+                    // this one happened to finish first.
+                    updateContent { it.copy(isLoadingLifetimeHours = false, lifetimeHours = entries) }
                 }
-            }
         }
 
         private fun reload(

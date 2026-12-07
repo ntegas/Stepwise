@@ -22,8 +22,9 @@
     <string name="progress_no_sessions">Нет сессий за этот период</string>
     <string name="progress_attention">%1$s за этот период</string>
 
-    <string name="progress_lifetime_hours_expand">Часы практики за всё время ▾</string>
-    <string name="progress_lifetime_hours_collapse">Часы практики за всё время ▴</string>
+    <string name="progress_lifetime_hours_title">Часы практики за всё время</string>
+    <string name="progress_lifetime_hours_expand">%1$s ▾</string>
+    <string name="progress_lifetime_hours_collapse">%1$s ▴</string>
     <string name="progress_lifetime_hours_empty">Пока нет сессий с замером времени.</string>
 
     <string name="history_title">История</string>

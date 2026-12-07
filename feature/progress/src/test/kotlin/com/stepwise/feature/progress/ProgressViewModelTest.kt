@@ -2,6 +2,7 @@ package com.stepwise.feature.progress
 
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.calculation.PeriodKind
+import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Activity
@@ -48,6 +49,7 @@ import com.stepwise.domain.usecase.GetLifeBalanceUseCase
 import com.stepwise.domain.usecase.GetLifetimePracticeHoursUseCase
 import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryUseCase
+import com.stepwise.domain.usecase.LifetimePracticeEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -318,11 +320,14 @@ class ProgressViewModelTest {
 
             val state = viewModel.state.value as ProgressUiState.Content
             assertEquals(false, state.lifetimeHoursExpanded)
-            assertEquals(emptyList<LifetimePracticeRow>(), state.lifetimeHours)
+            assertEquals(emptyList<LifetimePracticeEntry>(), state.lifetimeHours)
         }
 
+    // Titles are no longer resolved here (FB-W10 logic review, MEDIUM: baking a title in at load
+    // time raced against `loadActivities`' own independent load) - ProgressRows.kt resolves the
+    // title at render time instead, so this state only needs to hold the raw entry.
     @Test
-    fun `expanding lifetime hours loads minutes with the already-known Activity title`() =
+    fun `expanding lifetime hours loads its measured minutes`() =
         runTest {
             activityRepository.seed(activity("activity-1", "Boxing"))
             seedTimedSession("activity-1", 90.0)
@@ -333,7 +338,58 @@ class ProgressViewModelTest {
 
             val state = viewModel.state.value as ProgressUiState.Content
             assertEquals(true, state.lifetimeHoursExpanded)
-            assertEquals(listOf(LifetimePracticeRow("activity-1", "Boxing", 90.0)), state.lifetimeHours)
+            assertEquals(listOf(LifetimePracticeEntry("activity-1", 90.0)), state.lifetimeHours)
+        }
+
+    @Test
+    fun `a Habit timed with the same duration metric never leaks into this Activities-only section`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            seedTimedSession("habit-1", 20.0, sourceType = ExecutableKind.HABIT)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+
+            viewModel.onLifetimeHoursToggled()
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(listOf(LifetimePracticeEntry("activity-1", 90.0)), state.lifetimeHours)
+        }
+
+    // FB-W10 user-flow review (HIGH): every other section on this screen already refreshes on a
+    // Session DataChanged event (e.g. a Timer stop) - Lifetime Hours was the one silent exception.
+    @Test
+    fun `lifetime hours refresh when a Session changes while the section is expanded`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+            viewModel.onLifetimeHoursToggled()
+            check((viewModel.state.value as ProgressUiState.Content).lifetimeHours.single().totalMinutes == 90.0)
+
+            seedTimedSession("activity-1", 15.0, sessionId = "session-activity-1-extra")
+            domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session"))
+            testScheduler.runCurrent()
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(105.0, state.lifetimeHours.single().totalMinutes)
+        }
+
+    @Test
+    fun `lifetime hours do not refresh on a Session change while the section is collapsed`() =
+        runTest {
+            activityRepository.seed(activity("activity-1", "Boxing"))
+            seedTimedSession("activity-1", 90.0)
+            val viewModel = viewModel()
+            viewModel.onCategoryChanged(ProgressCategory.ACTIVITIES)
+
+            domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session"))
+            testScheduler.runCurrent()
+
+            val state = viewModel.state.value as ProgressUiState.Content
+            assertEquals(false, state.isLoadingLifetimeHours)
+            assertEquals(emptyList<LifetimePracticeEntry>(), state.lifetimeHours)
         }
 
     @Test
@@ -348,7 +404,7 @@ class ProgressViewModelTest {
             viewModel.onLifetimeHoursToggled()
             val collapsed = viewModel.state.value as ProgressUiState.Content
             assertEquals(false, collapsed.lifetimeHoursExpanded)
-            assertEquals(listOf(LifetimePracticeRow("activity-1", "Boxing", 90.0)), collapsed.lifetimeHours)
+            assertEquals(listOf(LifetimePracticeEntry("activity-1", 90.0)), collapsed.lifetimeHours)
 
             viewModel.onLifetimeHoursToggled()
             val expandedAgain = viewModel.state.value as ProgressUiState.Content
@@ -368,7 +424,8 @@ class ProgressViewModelTest {
 
             val state = viewModel.state.value as ProgressUiState.Content
             assertEquals(false, state.lifetimeHoursExpanded)
-            assertEquals(emptyList<LifetimePracticeRow>(), state.lifetimeHours)
+            assertEquals(false, state.isLoadingLifetimeHours)
+            assertEquals(emptyList<LifetimePracticeEntry>(), state.lifetimeHours)
         }
 
     @Test
@@ -386,26 +443,28 @@ class ProgressViewModelTest {
     private suspend fun seedTimedSession(
         activityId: String,
         minutes: Double,
+        sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
+        sessionId: String = "session-$activityId",
     ) {
         val durationMetricId = MetricId("duration_minutes")
         metricRepository.seed(Metric(durationMetricId, "duration_minutes", "minutes"))
-        val sessionId = SessionId("session-$activityId")
+        val id = SessionId(sessionId)
         val session =
             Session(
-                id = sessionId,
+                id = id,
                 userId = OWNER,
-                sourceType = ExecutableKind.ACTIVITY,
+                sourceType = sourceType,
                 sourceId = activityId,
                 date = LocalDate(2026, 11, 20),
                 status = ExecutionStatus.DONE,
-                clientEventId = "event-$activityId",
+                clientEventId = "event-$sessionId",
                 notes = null,
                 sync = SYNC,
             )
         val metric =
             SessionMetricValue(
-                id = SessionIdentity.deterministicMetricValueId(sessionId, durationMetricId),
-                sessionId = sessionId,
+                id = SessionIdentity.deterministicMetricValueId(id, durationMetricId),
+                sessionId = id,
                 metricId = durationMetricId,
                 plannedValue = null,
                 actualValue = minutes,

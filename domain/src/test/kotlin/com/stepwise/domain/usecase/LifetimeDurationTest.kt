@@ -42,7 +42,7 @@ class LifetimeDurationTest {
         runTest {
             seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
-            assertEquals(listOf(LifetimePracticeEntry(ExecutableKind.ACTIVITY, "walking", 30.0)), result)
+            assertEquals(listOf(LifetimePracticeEntry("walking", 30.0)), result)
         }
 
     @Test
@@ -51,7 +51,7 @@ class LifetimeDurationTest {
             seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID, 30.0)
             seedSession("s2", "walking", LocalDate(2026, 12, 2), ExecutionStatus.DONE, DURATION_METRIC_ID, 45.0)
             val result = (useCase.execute(USER) as AppResult.Success).value
-            assertEquals(listOf(LifetimePracticeEntry(ExecutableKind.ACTIVITY, "walking", 75.0)), result)
+            assertEquals(listOf(LifetimePracticeEntry("walking", 75.0)), result)
         }
 
     @Test
@@ -102,7 +102,26 @@ class LifetimeDurationTest {
                 userId = OTHER_USER,
             )
             val result = (useCase.execute(USER) as AppResult.Success).value
-            assertEquals(listOf(LifetimePracticeEntry(ExecutableKind.ACTIVITY, "walking", 30.0)), result)
+            assertEquals(listOf(LifetimePracticeEntry("walking", 30.0)), result)
+        }
+
+    // FB-W10 logic/user-flow review (HIGH): a Habit's own metricId is freely user-chosen from
+    // the same catalog - tracked by duration_minutes, it would otherwise leak into this
+    // Activities-only aggregate with no Activity title to resolve against.
+    @Test
+    fun `a Habit timed with the same duration metric never leaks into this Activity-only total`() =
+        runTest {
+            seedSession(
+                "s1",
+                "meditate",
+                LocalDate(2026, 12, 1),
+                ExecutionStatus.DONE,
+                DURATION_METRIC_ID,
+                10.0,
+                sourceType = ExecutableKind.HABIT,
+            )
+            val result = (useCase.execute(USER) as AppResult.Success).value
+            assertTrue(result.isEmpty())
         }
 
     private suspend fun seedSession(
@@ -113,13 +132,14 @@ class LifetimeDurationTest {
         metricId: MetricId?,
         minutes: Double?,
         userId: UserId = USER,
+        sourceType: ExecutableKind = ExecutableKind.ACTIVITY,
     ) {
         val sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null)
         val session =
             Session(
                 id = SessionId(sessionId),
                 userId = userId,
-                sourceType = ExecutableKind.ACTIVITY,
+                sourceType = sourceType,
                 sourceId = sourceId,
                 date = date,
                 status = status,
