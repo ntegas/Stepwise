@@ -142,11 +142,18 @@ private fun ProgressList(
             }
         }
         if (state.category == ProgressCategory.ACTIVITIES) {
+            val titles = state.activities.associateBy({ it.sourceId }, { it.title })
             lifetimeHoursSection(
                 expanded = state.lifetimeHoursExpanded,
                 isLoading = state.isLoadingLifetimeHours,
-                rows = state.lifetimeHours,
-                titles = state.activities.associateBy({ it.sourceId }, { it.title }),
+                rows =
+                    state.lifetimeHours.map { entry ->
+                        LifetimeHoursRow(
+                            sourceId = entry.sourceId,
+                            title = titles[entry.sourceId] ?: entry.sourceId,
+                            totalMinutes = entry.totalMinutes,
+                        )
+                    },
                 onToggle = onLifetimeHoursToggled,
                 onSourceClick = onSourceClick,
             )

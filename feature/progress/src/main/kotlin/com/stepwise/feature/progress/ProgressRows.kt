@@ -19,7 +19,6 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
-import com.stepwise.domain.usecase.LifetimePracticeEntry
 import kotlin.math.roundToInt
 
 // Split out of ProgressScreen.kt (detekt TooManyFunctions - row rendering for all four
@@ -101,20 +100,28 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
 }
 
 /**
+ * One already-title-resolved Lifetime Hours entry. The caller ([ProgressScreen]) resolves
+ * [title] from the same already-loaded Activities list [sourceStatsRows] above renders from, at
+ * render time rather than once at load time (FB-W10 logic review, MEDIUM: the two loads race, so
+ * baking a title in at load time could permanently freeze a raw id).
+ */
+internal data class LifetimeHoursRow(
+    val sourceId: String,
+    val title: String,
+    val totalMinutes: Double,
+)
+
+/**
  * `ADR-025`'s "lifetime map" (`ARCHITECTURE.md` P11: "secondary map/optional controls") - a
  * collapsed-by-default section under Activities, never loaded until [onToggle] first expands it
- * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard). [titles] resolves each
- * entry's display name from the same already-loaded Activities list [sourceStatsRows] above
- * renders from, at render time rather than once at load time (FB-W10 logic review, MEDIUM: the
- * two loads race, so baking a title in early could permanently freeze a raw id). Each card shares
+ * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard). Each card shares
  * [onSourceClick] with [sourceStatsRows]' own `SourceStatsCard` (FB-W10 design review, MEDIUM) -
  * the same Activity shown twice on this screen drills into the same place either time.
  */
 internal fun LazyListScope.lifetimeHoursSection(
     expanded: Boolean,
     isLoading: Boolean,
-    rows: List<LifetimePracticeEntry>,
-    titles: Map<String, String>,
+    rows: List<LifetimeHoursRow>,
     onToggle: () -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
@@ -131,12 +138,11 @@ internal fun LazyListScope.lifetimeHoursSection(
                 }
             }
             else -> {
-                items(rows, key = { "lifetime-${it.sourceId}" }) { entry ->
-                    val title = titles[entry.sourceId] ?: entry.sourceId
+                items(rows, key = { "lifetime-${it.sourceId}" }) { row ->
                     LifetimeHoursCard(
-                        title = title,
-                        totalMinutes = entry.totalMinutes,
-                        onClick = { onSourceClick(ExecutableKind.ACTIVITY, entry.sourceId, title) },
+                        title = row.title,
+                        totalMinutes = row.totalMinutes,
+                        onClick = { onSourceClick(ExecutableKind.ACTIVITY, row.sourceId, row.title) },
                     )
                 }
             }
