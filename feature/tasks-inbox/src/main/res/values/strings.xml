@@ -12,6 +12,7 @@
     <string name="task_form_time_invalid">Enter a valid time (HH:MM)</string>
     <string name="task_form_time_picker_content_description">Pick a time</string>
     <string name="task_form_picker_cancel">Cancel</string>
+    <string name="task_form_picker_confirm">Done</string>
     <string name="task_form_reminder_label">Reminder</string>
     <string name="task_form_reminder_none">None</string>
     <string name="task_form_reminder_needs_time">Set a time above to add a reminder</string>

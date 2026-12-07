@@ -4,6 +4,7 @@ package com.stepwise.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DatePicker
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.Dialog
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
@@ -62,7 +64,14 @@ fun StepwiseDatePickerField(
         modifier = modifier,
     )
     if (pickerVisible) {
-        val datePickerState = rememberDatePickerState()
+        // Seeded from the field's current value (mirrors StepwiseTimePickerField below) - without
+        // this the dialog always opened on today's month with nothing selected, even when editing
+        // an existing date (design review finding, HIGH).
+        val initialMillis =
+            runCatching {
+                LocalDate.parse(value.trim()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            }.getOrNull()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { pickerVisible = false },
             confirmButton = {
@@ -131,7 +140,7 @@ fun StepwiseTimePickerField(
         Dialog(onDismissRequest = { pickerVisible = false }) {
             StepwiseCard {
                 TimePicker(state = timePickerState)
-                Row(horizontalArrangement = Arrangement.End) {
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     StepwiseTextButton(text = cancelLabel, onClick = { pickerVisible = false })
                     StepwiseTextButton(
                         text = confirmLabel,
