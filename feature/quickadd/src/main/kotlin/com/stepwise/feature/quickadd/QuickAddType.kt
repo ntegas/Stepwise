@@ -14,13 +14,17 @@ package com.stepwise.feature.quickadd
  * context-aware "+ suggests Add Boxing Session" behavior, and §37's Natural Language Quick Add,
  * are both later enhancements layered onto this same global entry point, not this pass's job.
  *
- * `ROUTINE`/`PROGRAMME` were added to this enum later (an FB-W-era drift from §36's own list,
- * which never named them) and removed again here, per the product owner's own manual-testing
- * feedback: unlike every type still above, a Routine/Programme is never "just a title, organize
- * later" - its whole point is a scheduled list of children (placements), so routing Quick Add
- * into it only ever opened the exact same full editor its own dedicated entry point (Plan tab /
- * the Goals hub's Programmes list) already reaches - a second button for the same destination,
- * not a genuinely faster capture path.
+ * `ROUTINE` and `PROGRAMME` were both added to this enum later (an FB-W-era drift from §36's own
+ * list, which never named them). `PROGRAMME` was removed per the product owner's manual-testing
+ * feedback, because it genuinely has its own dedicated entry point: the Goals hub's Programmes
+ * list wires an `onCreate` straight to `ROUTE_PROGRAMME_CREATE`. `ROUTINE` was removed in the
+ * same pass on the same reasoning, but that reasoning was checked against the code and turned out
+ * to be wrong for Routine specifically: `RoutineNavGraph.kt`'s `ROUTE_ROUTINE_CREATE` is never
+ * navigated to from anywhere else in the app - Today/Plan only render a Routine's rows once one
+ * already exists. Removing Quick Add's Routine entry made creating a new Routine completely
+ * unreachable (caught by `.github/scripts/check-offline-launch.sh`'s smoke test, not by review).
+ * `ROUTINE` is restored here until Routine gets its own dedicated creation entry point the way
+ * Programme has one; only then should it be removed from Quick Add again.
  */
 enum class QuickAddType {
     TASK,
@@ -28,4 +32,5 @@ enum class QuickAddType {
     ACTIVITY,
     HABIT,
     PROJECT,
+    ROUTINE,
 }
