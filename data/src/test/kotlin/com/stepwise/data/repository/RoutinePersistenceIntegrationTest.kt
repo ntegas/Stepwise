@@ -16,6 +16,7 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
@@ -105,7 +106,7 @@ class RoutinePersistenceIntegrationTest {
                 val saved = stack.editor.execute(stack.saveCommand(null, date, "walking", "reading"))
                 check(saved is AppResult.Success)
                 routineId = saved.value.id
-                val readingId = stack.sessionIdFor(routineId, "reading")
+                val readingId = stack.sessionIdFor("reading")
                 stack.database.openHelper.writableDatabase.execSQL(
                     """
                     CREATE TEMP TRIGGER fail_reading BEFORE INSERT ON outbox
@@ -183,7 +184,7 @@ class RoutinePersistenceIntegrationTest {
                 ids,
             )
 
-        fun seedActivities(vararg sourceIds: String) {
+        suspend fun seedActivities(vararg sourceIds: String) {
             val sync = SyncColumns(Instant.fromEpochMilliseconds(0), 1, null)
             for (id in sourceIds) {
                 database.activityDao().upsert(ActivityEntity(id, owner.value, null, id, null, false, sync))
@@ -205,15 +206,11 @@ class RoutinePersistenceIntegrationTest {
         ): CompositionPlacement =
             CompositionPlacement("placement-$sourceId", ExecutableKind.ACTIVITY, sourceId, null, null, date, null, null)
 
-        suspend fun sessionIdFor(
-            routineId: String,
-            sourceId: String,
-        ): SessionId {
-            val result = compositionDay.execute(owner, routineId, LocalDate(2026, 12, 4))
-            check(result is AppResult.Success)
-            val day = checkNotNull(result.value)
-            return day.scheduledChildren.single { it.target.sourceId == sourceId }.target.sessionId()
-        }
+        // Every placement this stack saves has ruleId = null (see `dated`), so each child's
+        // identity is the plain one-off scheme - computed directly here since
+        // CompletionTarget.sessionId() is internal to :domain and this test lives in :data.
+        fun sessionIdFor(sourceId: String): SessionId =
+            SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, sourceId, LocalDate(2026, 12, 4))
 
         suspend fun routineOn(
             routineId: String,
