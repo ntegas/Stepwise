@@ -19,6 +19,7 @@ import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItemKind
 import com.stepwise.core.model.UserId
@@ -531,6 +532,26 @@ class GetTodayAgendaUseCaseTest {
             val result = agenda()
 
             assertEquals(1, result.overdue.size)
+        }
+
+    @Test
+    fun `a recurring Task shows the recorded mark before its occurrence link is saved`() =
+        runTest {
+            taskRepository.seed(task(date = null))
+            val rule = recurrenceRule(ExecutableKind.TASK, "task-1")
+            ruleRepository.seed(rule)
+            val occurrenceId = OccurrenceIdentity.deterministicId(rule.id, TODAY)
+            val recorded = oneOffSession(ExecutableKind.TASK, "task-1", TODAY)
+            sessionRepository.upsertSessionWithMetricValues(
+                recorded.copy(id = SessionIdentity.deterministicId(occurrenceId)),
+                emptyList(),
+            )
+
+            val result = agenda()
+
+            val item = result.items.single()
+            assertTrue(item.isCompleted)
+            assertEquals(TaskStatus.DONE, item.taskStatus)
         }
 
     @Test

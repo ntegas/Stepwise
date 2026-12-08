@@ -61,7 +61,9 @@ internal suspend fun <T> resolveScheduledItems(
         val visibleOccurrences = if (isRevisionChain) withoutVirtualDuplicates(occurrences) else occurrences
         val (title, impactScore) = describe(owner)
         for ((rule, occurrence) in visibleOccurrences) {
-            val session = occurrence.sessionId?.let(sessionsById::get)
+            // Session and occurrence linkage can become visible in separate Room invalidations.
+            val sessionId = occurrence.sessionId ?: occurrence.virtualSessionId()
+            val session = sessionId?.let(sessionsById::get)
             items +=
                 TodayItem(
                     kind = kind,
@@ -98,6 +100,9 @@ private fun Session?.toTaskStatus(): TaskStatus =
         ExecutionStatus.PARTIAL -> TaskStatus.PARTIAL
         else -> TaskStatus.NOT_DONE
     }
+
+private fun ResolvedOccurrence.virtualSessionId(): SessionId? =
+    if (isMaterialized) null else SessionIdentity.deterministicId(id)
 
 private suspend fun resolveOwnedSchedule(
     userId: UserId,
