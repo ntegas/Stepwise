@@ -38,6 +38,8 @@ import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
+import com.stepwise.core.designsystem.R as DesignSystemR
 
 @Composable
 fun TaskInboxRoute(
@@ -130,9 +132,10 @@ private fun TaskInboxContent(
         StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.inbox_empty))
     } else {
         LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-            items(state.tasks, key = { it.id.value }) { task ->
+            items(state.tasks, key = { it.task.id.value }) { (task, status) ->
                 TaskRow(
                     task = task,
+                    status = status,
                     onClick = { onTaskClick(task.id) },
                     onArchiveClicked = { onArchiveClicked(task.id) },
                     onDeleteClicked = { onDeleteClicked(task.id) },
@@ -165,6 +168,7 @@ private fun TaskInboxContent(
 @Composable
 private fun TaskRow(
     task: Task,
+    status: TaskStatus,
     onClick: () -> Unit,
     onArchiveClicked: () -> Unit,
     onDeleteClicked: () -> Unit,
@@ -178,6 +182,13 @@ private fun TaskRow(
     ) {
         Column {
             Text(text = task.title, style = MaterialTheme.typography.titleMedium)
+            val statusLabel =
+                when (status) {
+                    TaskStatus.DONE -> DesignSystemR.string.action_status_done
+                    TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+                    TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+                }
+            Text(text = stringResource(statusLabel), style = MaterialTheme.typography.bodySmall)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
                 horizontalArrangement = Arrangement.End,

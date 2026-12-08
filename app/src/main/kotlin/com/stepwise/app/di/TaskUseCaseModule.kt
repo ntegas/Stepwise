@@ -52,8 +52,10 @@ object TaskUseCaseModule {
     fun provideGetTasksUseCase(taskRepository: TaskRepository): GetTasksUseCase = GetTasksUseCase(taskRepository)
 
     @Provides
-    fun provideGetTaskInboxUseCase(taskRepository: TaskRepository): GetTaskInboxUseCase =
-        GetTaskInboxUseCase(taskRepository)
+    fun provideGetTaskInboxUseCase(
+        taskRepository: TaskRepository,
+        sessionRepository: SessionRepository,
+    ): GetTaskInboxUseCase = GetTaskInboxUseCase(taskRepository, sessionRepository)
 
     @Provides
     fun provideGetTaskByIdUseCase(taskRepository: TaskRepository): GetTaskByIdUseCase =

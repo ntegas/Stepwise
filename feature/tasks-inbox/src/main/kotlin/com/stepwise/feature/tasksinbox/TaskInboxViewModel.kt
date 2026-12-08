@@ -3,8 +3,8 @@ package com.stepwise.feature.tasksinbox
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
-import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskWithStatus
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskCommand
@@ -48,7 +48,7 @@ class TaskInboxViewModel
                     .observeUserId()
                     .flatMapLatest { userId ->
                         if (userId == null) {
-                            flowOf<AppResult<List<Task>>?>(null)
+                            flowOf<AppResult<List<TaskWithStatus>>?>(null)
                         } else {
                             getTaskInboxUseCase.execute(userId)
                         }
@@ -56,10 +56,10 @@ class TaskInboxViewModel
             }
         }
 
-        private fun AppResult<List<Task>>?.toUiState(): TaskInboxUiState =
+        private fun AppResult<List<TaskWithStatus>>?.toUiState(): TaskInboxUiState =
             when (this) {
                 null -> TaskInboxUiState.SignedOut
-                is AppResult.Success -> TaskInboxUiState.Content(tasks = value.sortedByDescending { it.createdAt })
+                is AppResult.Success -> TaskInboxUiState.Content(tasks = value.sortedByDescending { it.task.createdAt })
                 is AppResult.Failure -> TaskInboxUiState.Error
             }
 

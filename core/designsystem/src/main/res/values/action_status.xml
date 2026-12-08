@@ -1,0 +1,5 @@
+<resources>
+    <string name="action_status_done">Done</string>
+    <string name="action_status_partial">Partially complete</string>
+    <string name="action_status_not_done">Not done</string>
+</resources>

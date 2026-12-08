@@ -1,10 +1,16 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Session
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -66,7 +72,8 @@ class GetTasksUseCaseTest {
 
 class GetTaskInboxUseCaseTest {
     private val taskRepository = FakeTaskRepository()
-    private val useCase = GetTaskInboxUseCase(taskRepository)
+    private val sessions = FakeSessionRepository()
+    private val useCase = GetTaskInboxUseCase(taskRepository, sessions)
 
     @Test
     fun `Inbox is undated, unarchived, undeleted Tasks only`() =
@@ -79,7 +86,29 @@ class GetTaskInboxUseCaseTest {
             val result = useCase.execute(OWNER)
 
             val tasks = (result.first() as AppResult.Success).value
-            assertEquals(listOf("undated"), tasks.map { it.id.value })
+            assertEquals(listOf("undated"), tasks.map { it.task.id.value })
+        }
+
+    @Test
+    fun `clearing a plain action date keeps its recorded status in Inbox`() =
+        runTest {
+            val date = LocalDate(2026, 12, 1)
+            taskRepository.seed(task("moved", "Buy insurance"))
+            val execution =
+                Session(
+                    id = SessionIdentity.deterministicId(ExecutableKind.TASK, "moved", date),
+                    userId = OWNER,
+                    sourceType = ExecutableKind.TASK,
+                    sourceId = "moved",
+                    date = date,
+                    status = ExecutionStatus.DONE,
+                    clientEventId = "recorded",
+                    notes = null,
+                    sync = SyncMetadata(NOW, 1, null),
+                )
+            sessions.upsertSessionWithMetricValues(execution, emptyList())
+            val result = useCase.execute(OWNER).first() as AppResult.Success
+            assertEquals(TaskStatus.DONE, result.value.single().status)
         }
 }
 

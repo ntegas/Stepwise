@@ -165,6 +165,7 @@ tap_label Save
 
 wait_for_label 'Offline test task' > /dev/null
 tap_label 'Mark done'
+wait_for_label Done > /dev/null
 wait_for_label 'Progress: 1/1' > /dev/null
 launch_app
 wait_for_label 'Offline test task' > /dev/null
@@ -276,6 +277,7 @@ tap_label High true
 tap_label Save true
 wait_for_label Inbox > /dev/null
 wait_for_label 'Buy milk' > /dev/null
+wait_for_label 'Not done' > /dev/null
 
 launch_app
 tap_label Plan
@@ -285,14 +287,48 @@ wait_for_label Milk > /dev/null
 wait_for_label Bread > /dev/null
 tap_label 'Check Milk'
 wait_for_label 'Partially complete' > /dev/null
+tap_label Back
+wait_for_label 'Partially complete' > /dev/null
+
+tap_label 'Buy milk'
+tap_label 'Date (YYYY-MM-DD)' true
+adb shell input text "$new_due"
+adb shell input keyevent KEYCODE_BACK
+wait_for_label "$new_due" > /dev/null
+tap_label Save true
+wait_for_label Inbox > /dev/null
+assert_label_absent 'Buy milk'
+
+launch_app
+wait_for_label 'Buy milk' true > /dev/null
+wait_for_label 'Partially complete' true > /dev/null
+tap_label Plan
+wait_for_label 'Buy milk' true > /dev/null
+wait_for_label 'Partially complete' true > /dev/null
+
+tap_label 'Buy milk' true
+tap_label "$new_due" true
+adb shell input keyevent KEYCODE_MOVE_END
+delete_date=()
+for digit in {1..10}; do delete_date+=(KEYCODE_DEL); done
+adb shell input keyevent "${delete_date[@]}"
+adb shell input keyevent KEYCODE_BACK
+wait_for_label 'Date (YYYY-MM-DD)' true > /dev/null
+assert_label_absent "$new_due"
+tap_label Save true
+tap_label Inbox
+wait_for_label 'Partially complete' > /dev/null
+tap_label 'Buy milk'
 tap_label 'Check Bread'
 wait_for_label 'Action completed' > /dev/null
 
 launch_app
 tap_label Plan
 tap_label Inbox
+wait_for_label Done > /dev/null
 tap_label 'Buy milk'
 wait_for_label 'Action completed' > /dev/null
+echo 'Stepwise showed checklist status in Inbox, Today, and Plan and kept checks while scheduling and unscheduling'
 
 launch_app
 tap_label Settings

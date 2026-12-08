@@ -1,28 +1,40 @@
 package com.stepwise.feature.plan
 
+import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeLifeAreaRepository
+import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -108,7 +120,20 @@ class PlanViewModelTest {
     }
 
     private fun viewModel() =
-        PlanViewModel(authRepository, getPlanRangeUseCase, completeOccurrenceUseCase, FakeClock(NOW))
+        PlanViewModel(
+            authRepository,
+            getPlanRangeUseCase,
+            completeOccurrenceUseCase,
+            FakeClock(NOW),
+            EditTaskUseCase(
+                taskRepository,
+                FakeGoalRepository(),
+                FakeProjectRepository(),
+                FakeLifeAreaRepository(),
+                FakeClock(NOW),
+                DirectCompositionBatchTransaction,
+            ),
+        )
 
     @Test
     fun `a signed-out user sees SignedOut, not Content or an error`() =
@@ -214,6 +239,71 @@ class PlanViewModelTest {
             check(target != null)
             assertEquals(true, target.isRecurring)
         }
+
+    @Test
+    fun `moving a partial checklist out and back preserves marks and writes no execution`() =
+        runTest {
+            val steps = listOf(TaskStep("milk", "Milk", checked = true), TaskStep("bread", "Bread"))
+            val source = task(TODAY).copy(steps = steps)
+            taskRepository.seed(source)
+            val vm = viewModel()
+
+            vm.onRescheduleClicked(vm.itemOn(TODAY))
+            vm.onRescheduleDateSelected(TODAY.plusDays(-1))
+            assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY.plusDays(-1)).taskStatus)
+            vm.onRescheduleClicked(vm.itemOn(TODAY.plusDays(-1)))
+            vm.onRescheduleDateSelected(TODAY)
+
+            assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY).taskStatus)
+            assertEquals(
+                steps,
+                taskRepository
+                    .observeAll(OWNER)
+                    .first()
+                    .single()
+                    .steps,
+            )
+            assertEquals(emptyList<Any>(), sessionRepository.observeAll(OWNER).first())
+        }
+
+    @Test
+    fun `moving a completed checklist keeps its original execution date and done status`() =
+        runTest {
+            val source =
+                task(TODAY).copy(
+                    steps = listOf(TaskStep("milk", "Milk", checked = true)),
+                    checklistCompletedOn = TODAY,
+                )
+            taskRepository.seed(source)
+            val target = CompletionTarget.OneOff(ExecutableKind.TASK, source.id.value, TODAY)
+            val saved =
+                completeOccurrenceUseCase.execute(
+                    CompleteOccurrenceCommand(OWNER, target, ExecutionStatus.DONE),
+                )
+            check(saved is AppResult.Success)
+            val vm = viewModel()
+
+            vm.onRescheduleClicked(vm.itemOn(TODAY))
+            vm.onRescheduleDateSelected(TODAY.plusDays(-1))
+
+            assertEquals(TaskStatus.DONE, vm.itemOn(TODAY.plusDays(-1)).taskStatus)
+            assertEquals(saved.value, sessionRepository.observeAll(OWNER).first().single())
+            assertEquals(
+                source.steps,
+                taskRepository
+                    .observeAll(OWNER)
+                    .first()
+                    .single()
+                    .steps,
+            )
+        }
+
+    private fun PlanViewModel.itemOn(date: LocalDate) =
+        (state.value as PlanUiState.Content)
+            .agenda.days
+            .single { it.date == date }
+            .items
+            .single()
 
     private fun LocalDate.plusDays(days: Int): LocalDate = LocalDate.fromEpochDays(toEpochDays() + days)
 }

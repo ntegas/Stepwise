@@ -4,6 +4,7 @@ package com.stepwise.feature.today
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,11 +48,13 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalTime
+import com.stepwise.core.designsystem.R as DesignSystemR
 
 /** Matches the icon size `IconButton`'s default content occupies, so the pending swap doesn't shift the row. */
 private val PendingIndicatorSize = 24.dp
@@ -214,12 +217,15 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).then(titleClick),
-            )
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = titleClick,
+                )
+                item.taskStatus?.let { TodayTaskStatus(it) }
+            }
             if (isPending) {
                 CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
             } else if (item.hasChecklist && !item.isCompleted && open != null) {
@@ -239,6 +245,17 @@ private fun TodayItemRow(
             }
         }
     }
+}
+
+@Composable
+private fun TodayTaskStatus(status: TaskStatus) {
+    val label =
+        when (status) {
+            TaskStatus.DONE -> DesignSystemR.string.action_status_done
+            TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+            TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+        }
+    Text(text = stringResource(label), style = MaterialTheme.typography.bodySmall)
 }
 
 private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)

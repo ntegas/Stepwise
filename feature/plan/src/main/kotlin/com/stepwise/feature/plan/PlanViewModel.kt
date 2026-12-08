@@ -9,11 +9,14 @@ import com.stepwise.core.common.plusDays
 import com.stepwise.core.common.startOfWeek
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.PlanAgenda
+import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.EditTaskCommand
+import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,9 +42,8 @@ import javax.inject.Inject
  * `:feature:goals`'s own Goal Detail screen already established for a different changing key
  * (the selected Goal id).
  *
- * **Reschedule is the one write this screen makes, and it only ever calls
- * [CompleteOccurrenceUseCase]** (`/ROADMAP.md` DEV-017's own "reschedule только через canonical
- * use cases" acceptance criterion) — [toCompletionTarget] is the exact same mapping
+ * Reschedule uses [EditTaskUseCase] to move a checklist's schedule while preserving its execution.
+ * Other rows keep using [CompleteOccurrenceUseCase]. [toCompletionTarget] is the exact same mapping
  * `:feature:today`'s Quick Done already uses, shared from `:domain` rather than re-derived here,
  * so the two screens can never disagree about which occurrence a [TodayItem] row actually
  * represents.
@@ -55,6 +57,7 @@ class PlanViewModel
         private val getPlanRangeUseCase: GetPlanRangeUseCase,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val clock: Clock,
+        private val editTaskUseCase: EditTaskUseCase,
     ) : ViewModel() {
         private val weekStart = MutableStateFlow(today().startOfWeek())
         private var currentUserId: UserId? = null
@@ -120,6 +123,7 @@ class PlanViewModel
                             title = item.title,
                             completionTarget = item.toCompletionTarget(),
                             isRecurring = item.recurrenceRuleId != null,
+                            checklistTaskId = if (item.hasChecklist) TaskId(item.sourceId) else null,
                         ),
                 )
             }
@@ -139,17 +143,30 @@ class PlanViewModel
                     _events.emit(PlanEvent.RescheduleFailed)
                     return@launch
                 }
+                val result = moveItem(userId, target, newDate)
+                if (result is AppResult.Failure) {
+                    _events.emit(PlanEvent.RescheduleFailed)
+                }
+            }
+        }
+
+        private suspend fun moveItem(
+            userId: UserId,
+            target: PlanRescheduleTarget,
+            date: LocalDate,
+        ): AppResult<Unit> {
+            val taskId = target.checklistTaskId
+            return if (taskId != null) {
+                editTaskUseCase.execute(EditTaskCommand(userId, taskId, date = date)).map {}
+            } else {
                 val command =
                     CompleteOccurrenceCommand(
                         userId = userId,
                         target = target.completionTarget,
                         status = ExecutionStatus.RESCHEDULED,
-                        rescheduledToDate = newDate,
+                        rescheduledToDate = date,
                     )
-                val result = completeOccurrenceUseCase.execute(command)
-                if (result is AppResult.Failure) {
-                    _events.emit(PlanEvent.RescheduleFailed)
-                }
+                completeOccurrenceUseCase.execute(command).map {}
             }
         }
 

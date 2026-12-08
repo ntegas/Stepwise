@@ -1,6 +1,7 @@
 package com.stepwise.feature.plan
 
 import com.stepwise.core.model.PlanAgenda
+import com.stepwise.core.model.TaskId
 import com.stepwise.domain.usecase.CompletionTarget
 import kotlinx.datetime.LocalDate
 
@@ -57,4 +58,5 @@ data class PlanRescheduleTarget(
     val title: String,
     val completionTarget: CompletionTarget,
     val isRecurring: Boolean,
+    val checklistTaskId: TaskId? = null,
 )

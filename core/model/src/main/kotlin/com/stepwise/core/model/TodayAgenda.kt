@@ -68,6 +68,7 @@ data class TodayItem(
     val recurrenceRuleId: RecurrenceRuleId?,
     val occurrenceDate: LocalDate?,
     val hasChecklist: Boolean = false,
+    val taskStatus: TaskStatus? = null,
 )
 
 /**

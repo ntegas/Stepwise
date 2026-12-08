@@ -1,7 +1,7 @@
 package com.stepwise.feature.tasksinbox
 
-import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskWithStatus
 
 /**
  * The same explicit loading/signed-out/error shape `ProjectListUiState`/`GoalsListUiState`
@@ -14,7 +14,7 @@ sealed interface TaskInboxUiState {
     data object SignedOut : TaskInboxUiState
 
     data class Content(
-        val tasks: List<Task>,
+        val tasks: List<TaskWithStatus>,
         val taskPendingDeleteId: TaskId? = null,
         val actionError: Boolean = false,
     ) : TaskInboxUiState

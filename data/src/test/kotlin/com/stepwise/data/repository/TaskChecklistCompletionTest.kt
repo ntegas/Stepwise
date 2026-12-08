@@ -128,6 +128,29 @@ class TaskChecklistCompletionTest {
             )
         }
 
+    @Test
+    fun `a legacy move marker on the current date permits finishing the checklist`() =
+        runTest {
+            val planned = listOf(TaskStep("milk", "Milk"), TaskStep("bread", "Bread"))
+            seedTask(planned)
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Success)
+            val nextDay = LocalDate(2026, 12, 6)
+            val original = CompletionTarget.OneOff(ExecutableKind.TASK, taskId.value, day)
+            val moved = CompletionTarget.OneOff(ExecutableKind.TASK, taskId.value, nextDay)
+            val out =
+                CompleteOccurrenceCommand(owner, original, ExecutionStatus.RESCHEDULED, rescheduledToDate = nextDay)
+            val back = CompleteOccurrenceCommand(owner, moved, ExecutionStatus.RESCHEDULED, rescheduledToDate = day)
+            assertTrue(completion.execute(out) is AppResult.Success)
+            assertTrue(completion.execute(back) is AppResult.Success)
+
+            assertTrue(steps.execute(owner, taskId, "bread", true, TimeZone.UTC) is AppResult.Success)
+
+            val saved = tasks.observeAll(owner).first().single()
+            val completed = sessions.observeAll(owner).first().single { it.status == ExecutionStatus.DONE }
+            assertEquals(planned.map { it.copy(checked = true) }, saved.steps)
+            assertEquals(day, completed.date)
+        }
+
     private suspend fun seedTask(steps: List<TaskStep>) {
         val task =
             Task(

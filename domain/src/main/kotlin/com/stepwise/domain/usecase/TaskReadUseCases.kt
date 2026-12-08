@@ -2,12 +2,17 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.Session
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskWithStatus
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -38,11 +43,14 @@ class GetTasksUseCase(
  */
 class GetTaskInboxUseCase(
     private val taskRepository: TaskRepository,
+    private val sessionRepository: SessionRepository,
 ) {
-    fun execute(userId: UserId): Flow<AppResult<List<Task>>> =
-        taskRepository
-            .observeInbox(userId)
-            .map<List<Task>, AppResult<List<Task>>> { AppResult.Success(it) }
+    fun execute(userId: UserId): Flow<AppResult<List<TaskWithStatus>>> =
+        combine(taskRepository.observeInbox(userId), sessionRepository.observeAll(userId)) { tasks, sessions ->
+            val executions = OneOffTaskExecutions(sessions.associateBy(Session::id))
+            tasks.map { task -> TaskWithStatus(task, task.statusFrom(executions.forTask(task))) }
+        }.distinctUntilChanged()
+            .map<List<TaskWithStatus>, AppResult<List<TaskWithStatus>>> { AppResult.Success(it) }
             .catch { cause ->
                 emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load the Inbox", cause)))
             }

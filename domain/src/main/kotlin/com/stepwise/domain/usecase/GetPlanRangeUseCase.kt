@@ -10,7 +10,6 @@ import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
-import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.TodayItemKind
@@ -138,19 +137,12 @@ class GetPlanRangeUseCase(
         range: ClosedRange<LocalDate>,
         tasksWithoutRule: List<Task>,
         sessionsById: Map<SessionId, Session>,
-    ): List<TodayItem> =
-        tasksWithoutRule.mapNotNull { task ->
+    ): List<TodayItem> {
+        val executions = OneOffTaskExecutions(sessionsById)
+        return tasksWithoutRule.mapNotNull { task ->
             val date = task.date
             if (date == null || date !in range) return@mapNotNull null
-            val executionDate = task.checklistCompletedOn ?: date
-            val session =
-                sessionsById[
-                    SessionIdentity.deterministicId(
-                        ExecutableKind.TASK,
-                        task.id.value,
-                        executionDate,
-                    ),
-                ]
+            val session = executions.forTask(task)
             TodayItem(
                 kind = TodayItemKind.TASK,
                 sourceType = ExecutableKind.TASK,
@@ -163,8 +155,10 @@ class GetPlanRangeUseCase(
                 recurrenceRuleId = null,
                 occurrenceDate = null,
                 hasChecklist = task.steps.isNotEmpty(),
+                taskStatus = task.statusFrom(session),
             )
         }
+    }
 
     private fun assemblePlan(
         range: ClosedRange<LocalDate>,

@@ -10,7 +10,6 @@ import com.stepwise.core.model.Habit
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
-import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
@@ -223,17 +222,10 @@ class GetTodayAgendaUseCase(
     ): Pair<List<TodayItem>, List<TodayItem>> {
         val todayItems = mutableListOf<TodayItem>()
         val overdueItems = mutableListOf<TodayItem>()
+        val executions = OneOffTaskExecutions(sessionsById)
         for (task in tasksWithoutRule) {
             val date = task.date ?: continue
-            val executionDate = task.checklistCompletedOn ?: date
-            val session =
-                sessionsById[
-                    SessionIdentity.deterministicId(
-                        ExecutableKind.TASK,
-                        task.id.value,
-                        executionDate,
-                    ),
-                ]
+            val session = executions.forTask(task)
             val item =
                 TodayItem(
                     kind = if (date == today) TodayItemKind.TASK else TodayItemKind.OVERDUE,
@@ -247,6 +239,7 @@ class GetTodayAgendaUseCase(
                     recurrenceRuleId = null,
                     occurrenceDate = null,
                     hasChecklist = task.steps.isNotEmpty(),
+                    taskStatus = task.statusFrom(session),
                 )
             val isDoneOrCancelled = session != null && session.status in DONE_OR_CANCELLED
             when {

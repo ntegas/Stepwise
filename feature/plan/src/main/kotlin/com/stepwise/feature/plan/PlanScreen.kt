@@ -49,6 +49,7 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.PlanDay
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.toCompletionTarget
@@ -56,6 +57,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.time.Instant
 import java.time.ZoneOffset
+import com.stepwise.core.designsystem.R as DesignSystemR
 
 @Composable
 fun PlanRoute(
@@ -287,13 +289,25 @@ private fun PlanItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).then(titleClick),
-            )
-            if (item.isCompleted) {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = titleClick,
+                )
+                val statusLabel =
+                    when (item.taskStatus) {
+                        TaskStatus.DONE -> DesignSystemR.string.action_status_done
+                        TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+                        TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+                        null -> null
+                    }
+                if (statusLabel != null) {
+                    Text(text = stringResource(statusLabel), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (item.isCompleted && !item.hasChecklist) {
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = stringResource(R.string.plan_item_completed),

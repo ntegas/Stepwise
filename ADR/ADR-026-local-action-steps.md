@@ -8,3 +8,5 @@ The owner selected an action with ordered steps and automatic completion when th
 - The completed checklist is read-only. Reopening its checks after deleting its Session and per-occurrence checks for repeating tasks require separate behavior decisions. Checklist data is currently local; this package does not define a cloud sync format.
 
 Verification covers old database migration, step order and identity after reopening, preservation of an existing execution, rollback of the final check on outbox failure, a single Done Session, and the offline Android interaction.
+
+Inbox, Today and Plan derive one-off action status from the same execution lookup. A live Done or Partial Session takes precedence. Unfinished checklist marks show Partial before the final Session exists. Plan moves checklist actions through the task edit transaction, preserving the step IDs, marks and original execution date. A legacy move record without execution details leaves the checklist available for completion. Regression coverage includes moving out and back, moving a completed action, and scheduling and unscheduling a partial checklist in the Android smoke test.

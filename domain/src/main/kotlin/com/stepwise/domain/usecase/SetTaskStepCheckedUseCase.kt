@@ -7,6 +7,7 @@ import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Session
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
@@ -80,20 +81,38 @@ class SetTaskStepCheckedUseCase(
                 checklistCompletedOn = completedOn,
                 sync = task.sync.copy(updatedAt = clock.now()),
             )
-        return sessions.getById(target.sessionId()).andThen { recorded ->
-            if (recorded != null) {
-                AppResult.Failure(
-                    AppError.Validation("An execution is already recorded for this action", field = "steps"),
-                )
-            } else {
-                tasks.upsert(updated).andThen {
-                    if (completedOn == null) {
-                        AppResult.Success(updated)
-                    } else {
-                        val command = CompleteOccurrenceCommand(task.userId, target, ExecutionStatus.DONE)
-                        complete.executeWithoutEvent(command).map { updated }
-                    }
+        return sessions.getById(target.sessionId()).andThen { verifyCanCheck(task, target, it) }.andThen {
+            tasks.upsert(updated).andThen {
+                if (completedOn == null) {
+                    AppResult.Success(updated)
+                } else {
+                    val command = CompleteOccurrenceCommand(task.userId, target, ExecutionStatus.DONE)
+                    complete.executeWithoutEvent(command).map { updated }
                 }
+            }
+        }
+    }
+
+    private suspend fun verifyCanCheck(
+        task: Task,
+        target: CompletionTarget.OneOff,
+        recorded: Session?,
+    ): AppResult<Unit> {
+        val conflict = AppResult.Failure(AppError.Validation("An execution is already recorded", field = "steps"))
+        if (recorded == null) return AppResult.Success(Unit)
+        val isMoveMarker =
+            !recorded.sync.isDeleted &&
+                recorded.status == ExecutionStatus.RESCHEDULED &&
+                recorded.userId == task.userId &&
+                recorded.sourceType == target.sourceType &&
+                recorded.sourceId == task.id.value &&
+                recorded.date == target.date &&
+                recorded.notes.isNullOrBlank()
+        return if (!isMoveMarker) {
+            conflict
+        } else {
+            sessions.getMetricValuesForSession(recorded.id).andThen { metrics ->
+                if (metrics.isEmpty()) AppResult.Success(Unit) else conflict
             }
         }
     }
