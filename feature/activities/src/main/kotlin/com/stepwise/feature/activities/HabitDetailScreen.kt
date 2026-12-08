@@ -22,9 +22,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.calculation.formatMetricValue
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
@@ -201,12 +203,7 @@ private fun HabitDetailContentBody(
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
     Column(modifier = contentModifier) {
-        val metric = state.metrics.firstOrNull { it.id == state.habit.metricId }
-        val unit = metric?.canonicalUnit ?: state.habit.metricId.value
-        Text(
-            text = stringResource(R.string.habit_detail_target_label, state.habit.targetValue.toString(), unit),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        HabitTarget(state)
         val archiveRes =
             if (state.habit.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
         Row(
@@ -248,6 +245,24 @@ private fun HabitDetailContentBody(
         onEditSessionDialogDismissed = onEditSessionDialogDismissed,
         onConfirmDeleteSession = onConfirmDeleteSession,
         onDeleteSessionDialogDismissed = onDeleteSessionDialogDismissed,
+    )
+}
+
+@Composable
+private fun HabitTarget(state: HabitDetailUiState.Content) {
+    val habit = state.habit
+    val metric = state.metrics.firstOrNull { it.id == habit.metricId }
+    val units = LocalMeasurementUnits.current
+    val locale = LocalConfiguration.current.locales[0]
+    val target = metric?.let { formatMetricValue(habit.targetValue, it, units, locale) }
+    Text(
+        text =
+            stringResource(
+                R.string.habit_detail_target_label,
+                target?.value ?: habit.targetValue.toString(),
+                target?.unit ?: habit.metricId.value,
+            ),
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 

@@ -6,6 +6,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.AppTheme
+import com.stepwise.core.model.UnitSystem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.GetSettingsUseCase
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,14 +43,19 @@ class AppSettingsViewModel
         val theme: StateFlow<AppTheme> = _theme.asStateFlow()
         private val _language = MutableStateFlow<String?>(null)
         val language: StateFlow<String?> = _language.asStateFlow()
+        private val _units = MutableStateFlow(UnitSystem.METRIC)
+        val units: StateFlow<UnitSystem> = _units.asStateFlow()
 
         init {
             viewModelScope.launch {
-                authRepository.observeUserId().filterNotNull().collectLatest { userId ->
-                    domainEventBus.events
-                        .onSubscription { refreshSettings(userId) }
-                        .filter { it is DomainEvent.DataChanged && it.entityKind == "Settings" }
-                        .collectLatest { refreshSettings(userId) }
+                authRepository.observeUserId().collectLatest { userId ->
+                    _units.value = UnitSystem.METRIC
+                    if (userId != null) {
+                        domainEventBus.events
+                            .onSubscription { refreshSettings(userId) }
+                            .filter { it is DomainEvent.DataChanged && it.entityKind == "Settings" }
+                            .collectLatest { refreshSettings(userId) }
+                    }
                 }
             }
         }
@@ -60,6 +65,7 @@ class AppSettingsViewModel
             if (result is AppResult.Success) {
                 _theme.value = result.value.theme
                 _language.value = result.value.language
+                _units.value = result.value.units
             }
         }
     }

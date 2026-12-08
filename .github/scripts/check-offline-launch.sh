@@ -2,6 +2,7 @@
 set -euo pipefail
 
 apk=$1
+baseline_apk=${2:-}
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-35;google_apis;x86_64'
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -30,7 +31,7 @@ adb shell wm dismiss-keyguard
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
-adb install "$apk"
+adb install "${baseline_apk:-$apk}"
 
 package=com.stepwise.app.local
 window="$RUNNER_TEMP/stepwise-window.xml"
@@ -138,8 +139,118 @@ PY
   fi
 }
 
+assert_checkbox() {
+  local label=$1 checked=$2
+  wait_for_label "$label" > /dev/null
+  python3 - "$window" "$label" "$checked" <<'PY'
+import sys
+from xml.etree import ElementTree
+
+for node in ElementTree.parse(sys.argv[1]).iter("node"):
+    if node.get("package") != "com.stepwise.app.local":
+        continue
+    if node.get("content-desc") == sys.argv[2] and node.get("checkable") == "true":
+        if node.get("checked") == sys.argv[3]:
+            break
+else:
+    raise SystemExit(f"Expected {sys.argv[2]} checked={sys.argv[3]}")
+PY
+}
+
+open_distance_habit() {
+  launch_app
+  tap_label Goals
+  tap_label Habits
+  tap_label 'Distance test'
+}
+
+verify_in_place_update() {
+  adb shell wm size 1080x1920
+  echo 'Preparing data in the previously verified version'
+  launch_app
+  tap_label Add
+  tap_label Action
+  tap_label 'Action name'
+  adb shell input text 'Upgrade%sdone'
+  adb shell input keyevent KEYCODE_BACK
+  tap_label 'Date (YYYY-MM-DD)'
+  adb shell input text "$(adb shell date +%F | tr -d '\r')"
+  adb shell input keyevent KEYCODE_BACK
+  tap_label Save true
+  wait_for_label 'Upgrade done' > /dev/null
+  tap_label 'Mark done'
+  wait_for_label 'Progress: 1/1' > /dev/null
+
+  tap_label Add
+  tap_label Action
+  tap_label 'Action name'
+  adb shell input text 'Upgrade%schecklist'
+  adb shell input keyevent KEYCODE_BACK
+  tap_label 'Add step'
+  tap_label 'Step 1'
+  adb shell input text Milk
+  adb shell input keyevent KEYCODE_BACK
+  tap_label 'Add step'
+  tap_label 'Step 2'
+  adb shell input text Bread
+  adb shell input keyevent KEYCODE_BACK
+  tap_label Save true
+  tap_label 'Upgrade checklist'
+  tap_label 'Check Milk'
+  wait_for_label 'Partially complete' > /dev/null
+  assert_checkbox 'Check Milk' true
+  assert_checkbox 'Check Bread' false
+
+  launch_app
+  tap_label Goals
+  tap_label Habits
+  tap_label 'New habit'
+  tap_label 'Habit name'
+  adb shell input text 'Distance%stest'
+  adb shell input keyevent KEYCODE_BACK
+  tap_label 'Target per period'
+  adb shell input text 10
+  adb shell input keyevent KEYCODE_BACK
+  tap_label 'distance_km (km)'
+  tap_label Save true
+  tap_label 'Distance test'
+  wait_for_label 'Target: 10.0 km per period' > /dev/null
+  launch_app
+  tap_label Settings
+  tap_label Imperial true
+  open_distance_habit
+  wait_for_label 'Target: 10.0 km per period' > /dev/null
+
+  echo 'Replacing the APK on the same emulator with its saved data'
+  adb shell am force-stop "$package"
+  adb install -r "$apk"
+  launch_app
+  wait_for_label 'Upgrade done' > /dev/null
+  wait_for_label 'Progress: 1/1' > /dev/null
+  tap_label Plan
+  tap_label Inbox
+  tap_label 'Upgrade checklist'
+  wait_for_label 'Partially complete' > /dev/null
+  assert_checkbox 'Check Milk' true
+  assert_checkbox 'Check Bread' false
+  open_distance_habit
+  wait_for_label 'Target: 6.21 mi per period' > /dev/null
+
+  launch_app
+  tap_label Settings
+  tap_label Metric true
+  open_distance_habit
+  wait_for_label 'Target: 10 km per period' > /dev/null
+  echo 'Stepwise retained actions, exact checklist marks, a habit target and display preference across APK replacement'
+  adb shell pm clear "$package" | grep -Fx Success
+  adb shell wm size reset
+}
+
 adb shell wm density 240
 adb shell settings put secure show_ime_with_hard_keyboard 1
+if [[ -n "$baseline_apk" ]]; then
+  verify_in_place_update
+fi
 launch_app
 wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
 tap_label Add
