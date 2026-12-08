@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.TaskStep
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -77,7 +78,7 @@ class CompositionMigrationTest {
             createV8Database()
 
             withDatabase { database ->
-                assertEquals(11, database.openHelper.writableDatabase.version)
+                assertEquals(12, database.openHelper.writableDatabase.version)
                 assertEquals("standalone", database.sessionSyncDao().getById("session-1")?.sourceId)
                 val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
                 assertEquals(40.0, metric.actualValue, 0.0)
@@ -90,6 +91,30 @@ class CompositionMigrationTest {
             }
             withDatabase { database ->
                 assertEquals("event-1", database.sessionSyncDao().getById("session-1")?.clientEventId)
+            }
+        }
+
+    @Test
+    fun `legacy Task starts without steps and retains added steps after reopening`() =
+        runTest {
+            createV8Database()
+            val steps = listOf(TaskStep("first", "Milk"), TaskStep("second", "Bread"))
+            withDatabase { database ->
+                val dao = database.taskDao()
+                val existing = checkNotNull(dao.getById("task-1")).toDomain()
+                assertEquals("Groceries", existing.title)
+                assertTrue(existing.steps.isEmpty())
+                dao.upsert(existing.copy(steps = steps).toEntity())
+            }
+            withDatabase { database ->
+                assertEquals(
+                    steps,
+                    database
+                        .taskDao()
+                        .getById("task-1")
+                        ?.toDomain()
+                        ?.steps,
+                )
             }
         }
 
@@ -211,6 +236,12 @@ class CompositionMigrationTest {
                 database.execSQL(setup.getString(index))
             }
             seedStandaloneExecution(database)
+            database.execSQL(
+                """
+                INSERT INTO tasks (id, userId, title, archived, createdAt, updatedAt, version)
+                VALUES ('task-1', 'owner', 'Groceries', 0, 0, 0, 1)
+                """.trimIndent(),
+            )
             database.version = schema.getInt("version")
         }
     }

@@ -287,6 +287,13 @@ val MIGRATION_10_11 =
         }
     }
 
+val MIGRATION_11_12 =
+    object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN stepsJson TEXT")
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -306,4 +313,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_8_9,
         MIGRATION_9_10,
         MIGRATION_10_11,
+        MIGRATION_11_12,
     )

@@ -4,12 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.ReminderRepository
@@ -66,8 +68,10 @@ class TaskFormViewModel
         private val reminderRepository: ReminderRepository,
         private val scheduleReminderUseCase: ScheduleReminderUseCase,
         private val cancelReminderUseCase: CancelReminderUseCase,
+        private val idGenerator: IdGenerator,
     ) : ViewModel() {
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
+        private var loadedSteps: List<TaskStep> = emptyList()
 
         private val _state =
             MutableStateFlow(
@@ -98,6 +102,7 @@ class TaskFormViewModel
         ) {
             when (val result = getTaskByIdUseCase.execute(userId, taskId)) {
                 is AppResult.Success -> {
+                    loadedSteps = result.value.steps
                     _state.value = _state.value.copyFrom(result.value)
                     loadExistingReminder(result.value.reminderId)
                 }
@@ -118,6 +123,28 @@ class TaskFormViewModel
         fun onTitleChanged(value: String) {
             _state.value = _state.value.copy(title = value, titleError = false, hasError = false)
         }
+
+        fun addStep() {
+            updateSteps { it + TaskStep(idGenerator.newId(), "") }
+        }
+
+        fun renameStep(
+            id: String,
+            title: String,
+        ) {
+            updateSteps { steps -> steps.map { if (it.id == id) it.copy(title = title) else it } }
+        }
+
+        fun removeStep(id: String) {
+            updateSteps { steps -> steps.filterNot { it.id == id } }
+        }
+
+        private fun updateSteps(edit: (List<TaskStep>) -> List<TaskStep>) {
+            val current = _state.value
+            if (!current.isSubmitting) _state.value = current.copy(steps = edit(current.steps), hasError = false)
+        }
+
+        private fun TaskFormUiState.trimmedSteps(): List<TaskStep> = steps.map { it.copy(title = it.title.trim()) }
 
         fun onDateChanged(value: String) {
             _state.value = _state.value.copy(date = value, dateError = false, hasError = false)
@@ -152,13 +179,15 @@ class TaskFormViewModel
             if (current.isSubmitting) return
             val result = validateTaskForm(current)
             val validated = result.validated
-            if (validated == null) {
+            val hasUnnamedStep = current.steps.any { it.title.isBlank() }
+            if (validated == null || hasUnnamedStep) {
                 _state.value =
                     current.copy(
                         titleError = result.titleError,
                         dateError = result.dateError,
                         timeError = result.timeError,
                         priorityError = result.priorityError,
+                        showStepErrors = hasUnnamedStep,
                     )
                 return
             }
@@ -215,6 +244,7 @@ class TaskFormViewModel
                         date = validated.date,
                         time = validated.time,
                         priority = validated.priority,
+                        steps = current.trimmedSteps(),
                     ),
                 ).andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
 
@@ -281,6 +311,7 @@ class TaskFormViewModel
                         clearReminder = reminder.clear,
                         archived = current.archived,
                         clearPriority = validated.priority == null,
+                        steps = current.trimmedSteps().takeUnless { it == loadedSteps },
                     ),
                 )
             }

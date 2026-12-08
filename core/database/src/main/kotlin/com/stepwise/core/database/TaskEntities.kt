@@ -14,10 +14,13 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.time.Instant
 
 @Entity(
@@ -44,6 +47,7 @@ data class TaskEntity(
     val archived: Boolean,
     val createdAt: Instant,
     @Embedded val sync: SyncColumns,
+    val stepsJson: String? = null,
 )
 
 fun TaskEntity.toDomain(): Task =
@@ -66,6 +70,7 @@ fun TaskEntity.toDomain(): Task =
         archived = archived,
         createdAt = createdAt,
         sync = sync.toDomain(),
+        steps = decodeTaskSteps(stepsJson),
     )
 
 fun Task.toEntity(): TaskEntity =
@@ -88,7 +93,23 @@ fun Task.toEntity(): TaskEntity =
         archived = archived,
         createdAt = createdAt,
         sync = sync.toColumns(),
+        stepsJson = encodeTaskSteps(steps),
     )
+
+private fun decodeTaskSteps(encoded: String?): List<TaskStep> {
+    val steps = encoded?.let(::JSONArray) ?: return emptyList()
+    return List(steps.length()) { index ->
+        val step = steps.getJSONObject(index)
+        TaskStep(id = step.getString("id"), title = step.getString("title"))
+    }
+}
+
+private fun encodeTaskSteps(steps: List<TaskStep>): String? {
+    if (steps.isEmpty()) return null
+    val encoded = JSONArray()
+    steps.forEach { step -> encoded.put(JSONObject().put("id", step.id).put("title", step.title)) }
+    return encoded.toString()
+}
 
 @Dao
 interface TaskDao {

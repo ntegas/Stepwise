@@ -31,12 +31,16 @@ class CreateTaskUseCase(
     private val clock: Clock,
 ) {
     suspend fun execute(command: CreateTaskCommand): AppResult<Task> =
-        TaskValidation.validatePlannedResult(command.plannedResult).andThen {
-            verifyAttachments(command).andThen {
-                val task = buildTask(command)
-                taskRepository.upsert(task).map { task }
+        TaskValidation
+            .validatePlannedResult(command.plannedResult)
+            .andThen {
+                TaskValidation.validateSteps(command.steps)
+            }.andThen {
+                verifyAttachments(command).andThen {
+                    val task = buildTask(command)
+                    taskRepository.upsert(task).map { task }
+                }
             }
-        }
 
     private suspend fun verifyAttachments(command: CreateTaskCommand): AppResult<Unit> =
         CrossEntityOwnership.verifyGoal(goalRepository, command.userId, command.goalId).andThen {
@@ -65,5 +69,6 @@ class CreateTaskUseCase(
             archived = false,
             createdAt = clock.now(),
             sync = SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
+            steps = command.steps.toList(),
         )
 }

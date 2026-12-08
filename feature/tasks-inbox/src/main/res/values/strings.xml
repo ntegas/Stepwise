@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="task_form_title_create">New Task</string>
-    <string name="task_form_title_edit">Edit Task</string>
+    <string name="task_form_title_create">New action</string>
+    <string name="task_form_title_edit">Edit action</string>
     <string name="task_form_back_content_description">Back</string>
-    <string name="task_form_title_label">Task title</string>
-    <string name="task_form_title_required">Task title is required</string>
+    <string name="task_form_title_label">Action name</string>
+    <string name="task_form_title_required">Enter an action name</string>
+    <string name="task_form_add_step">Add step</string>
+    <string name="task_form_step">Step %1$d</string>
+    <string name="task_form_step_required">Enter a step name</string>
+    <string name="task_form_remove_step">Remove step %1$d</string>
     <string name="task_form_date_label">Date (YYYY-MM-DD)</string>
     <string name="task_form_date_invalid">Enter a valid date (YYYY-MM-DD)</string>
     <string name="task_form_date_picker_content_description">Pick a date</string>

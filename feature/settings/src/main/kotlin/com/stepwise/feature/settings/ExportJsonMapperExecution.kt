@@ -58,6 +58,12 @@ internal fun Task.toJson(): JsonObject =
         put("goalImpactScore", goalImpactScore)
         put("archived", archived)
         put("createdAt", createdAt.toString())
+        putArray("steps", steps) { step ->
+            buildJsonObject {
+                put("id", step.id)
+                put("title", step.title)
+            }
+        }
         putSync(sync)
     }
 

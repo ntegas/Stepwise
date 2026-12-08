@@ -149,7 +149,7 @@ assert_label_absent Habit
 assert_label_absent Project
 assert_label_absent Routine
 tap_label Action
-tap_label 'Task title'
+tap_label 'Action name'
 adb shell input text 'Offline%stest%stask'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Date (YYYY-MM-DD)'
@@ -256,8 +256,16 @@ echo 'Stepwise opened offline routine history and showed scheduled pending work 
 launch_app
 tap_label Add
 tap_label Action
-tap_label 'Task title'
+tap_label 'Action name'
 adb shell input text 'Buy%smilk'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+tap_label 'Step 1'
+adb shell input text 'Milk'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+tap_label 'Step 2'
+adb shell input text 'Bread'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Pick a date' true
 tap_label Cancel
@@ -271,7 +279,9 @@ wait_for_label 'Buy milk' > /dev/null
 launch_app
 tap_label Plan
 tap_label Inbox
-wait_for_label 'Buy milk' > /dev/null
+tap_label 'Buy milk'
+wait_for_label Milk > /dev/null
+wait_for_label Bread > /dev/null
 
 launch_app
 tap_label Settings

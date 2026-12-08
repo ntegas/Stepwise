@@ -168,12 +168,57 @@ class TaskFormViewModelTest {
             reminderRepository,
             scheduleReminderUseCase,
             cancelReminderUseCase,
+            idGenerator,
         )
 
     private suspend fun storedTask(id: String): Task? = (taskRepository.getById(TaskId(id)) as AppResult.Success).value
 
     private suspend fun storedReminder(id: ReminderId): Reminder? =
         (reminderRepository.getById(id) as AppResult.Success).value
+
+    @Test
+    fun `steps retain their order and identities when reopened and edited`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Groceries")
+            vm.addStep()
+            vm.addStep()
+            val ids =
+                vm.state.value.steps
+                    .map { it.id }
+            vm.renameStep(ids[0], "Milk")
+            vm.renameStep(ids[1], "Bread")
+            vm.save()
+
+            val created = taskRepository.observeAll(OWNER).first().single()
+            val edit = viewModel(SavedStateHandle(mapOf("taskId" to created.id.value)))
+            val stale = viewModel(SavedStateHandle(mapOf("taskId" to created.id.value)))
+            assertEquals(
+                listOf("Milk", "Bread"),
+                edit.state.value.steps
+                    .map { it.title },
+            )
+            assertEquals(
+                ids,
+                edit.state.value.steps
+                    .map { it.id },
+            )
+
+            edit.renameStep(ids[0], "")
+            edit.save()
+            assertTrue(edit.state.value.showStepErrors)
+            assertEquals(created.steps, storedTask(created.id.value)?.steps)
+
+            edit.removeStep(ids[0])
+            edit.renameStep(ids[1], "Rye bread")
+            edit.save()
+            stale.onTitleChanged("Groceries for dinner")
+            stale.save()
+
+            val saved = checkNotNull(storedTask(created.id.value)).steps.single()
+            assertEquals(ids[1], saved.id)
+            assertEquals("Rye bread", saved.title)
+        }
 
     @Test
     fun `saving with a blank title shows an inline error and does not persist`() =

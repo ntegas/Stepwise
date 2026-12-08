@@ -6,6 +6,7 @@ import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -25,6 +26,7 @@ data class CreateTaskCommand(
     val metricId: MetricId? = null,
     val plannedResult: Double? = null,
     val goalImpactScore: Int? = null,
+    val steps: List<TaskStep> = emptyList(),
 )
 
 /**
@@ -78,4 +80,5 @@ data class EditTaskCommand(
     val goalImpactScore: Int? = null,
     val archived: Boolean? = null,
     val clearPriority: Boolean = false,
+    val steps: List<TaskStep>? = null,
 )

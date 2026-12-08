@@ -58,6 +58,15 @@ fun TaskFormRoute(
         onPriorityChanged = viewModel::onPriorityChanged,
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
+        stepsEditor = {
+            TaskStepsEditor(
+                steps = state.steps,
+                showErrors = state.showStepErrors,
+                onAdd = viewModel::addStep,
+                onRename = viewModel::renameStep,
+                onRemove = viewModel::removeStep,
+            )
+        },
     )
 }
 
@@ -75,6 +84,7 @@ fun TaskFormScreen(
     onPriorityChanged: (String) -> Unit,
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
+    stepsEditor: @Composable () -> Unit = {},
 ) {
     val titleRes =
         if (state.mode is TaskFormMode.Edit) R.string.task_form_title_edit else R.string.task_form_title_create
@@ -102,6 +112,7 @@ fun TaskFormScreen(
             onPriorityChanged = onPriorityChanged,
             onArchivedChanged = onArchivedChanged,
             onSave = onSave,
+            stepsEditor = stepsEditor,
             modifier = Modifier.padding(padding),
         )
     }
@@ -120,6 +131,7 @@ private fun TaskFormFields(
     onPriorityChanged: (String) -> Unit,
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
+    stepsEditor: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -136,6 +148,7 @@ private fun TaskFormFields(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.task_form_title_required) else null,
         )
+        stepsEditor()
         StepwiseDatePickerField(
             value = state.date,
             onValueChange = onDateChanged,

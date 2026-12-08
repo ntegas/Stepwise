@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="task_form_title_create">Новая задача</string>
-    <string name="task_form_title_edit">Редактировать задачу</string>
+    <string name="task_form_add_step">Добавить шаг</string>
+    <string name="task_form_step">Шаг %1$d</string>
+    <string name="task_form_step_required">Укажите название шага</string>
+    <string name="task_form_remove_step">Убрать шаг %1$d</string>
+    <string name="task_form_title_create">Новое действие</string>
+    <string name="task_form_title_edit">Редактировать действие</string>
     <string name="task_form_back_content_description">Назад</string>
-    <string name="task_form_title_label">Название задачи</string>
-    <string name="task_form_title_required">Укажите название задачи</string>
+    <string name="task_form_title_label">Название действия</string>
+    <string name="task_form_title_required">Укажите название действия</string>
     <string name="task_form_date_label">Дата (ГГГГ-ММ-ДД)</string>
     <string name="task_form_date_invalid">Введите корректную дату (ГГГГ-ММ-ДД)</string>
     <string name="task_form_date_picker_content_description">Выбрать дату</string>

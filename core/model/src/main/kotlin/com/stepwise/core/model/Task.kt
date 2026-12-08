@@ -49,4 +49,10 @@ data class Task(
     val archived: Boolean,
     val createdAt: Instant,
     val sync: SyncMetadata,
+    val steps: List<TaskStep> = emptyList(),
+)
+
+data class TaskStep(
+    val id: String,
+    val title: String,
 )

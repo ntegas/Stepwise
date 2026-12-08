@@ -37,11 +37,15 @@ class EditTaskUseCase(
         command: EditTaskCommand,
     ): AppResult<Task> {
         val updated = applyEdits(existing, command)
-        return TaskValidation.validatePlannedResult(updated.plannedResult).andThen {
-            verifyAttachments(updated.userId, updated.goalId, updated.projectId, updated.lifeAreaId).andThen {
-                taskRepository.upsert(updated).map { updated }
+        return TaskValidation
+            .validatePlannedResult(updated.plannedResult)
+            .andThen {
+                TaskValidation.validateSteps(updated.steps)
+            }.andThen {
+                verifyAttachments(updated.userId, updated.goalId, updated.projectId, updated.lifeAreaId).andThen {
+                    taskRepository.upsert(updated).map { updated }
+                }
             }
-        }
     }
 
     private suspend fun verifyAttachments(
@@ -76,6 +80,7 @@ class EditTaskUseCase(
             goalImpactScore = command.goalImpactScore ?: existing.goalImpactScore,
             archived = command.archived ?: existing.archived,
             sync = existing.sync.copy(updatedAt = clock.now()),
+            steps = command.steps?.toList() ?: existing.steps,
         )
 
     private fun resolveDate(
