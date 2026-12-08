@@ -32,7 +32,14 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
         )
     }
     composable(ROUTE_TASK_CREATE) {
-        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+        TaskFormRoute(
+            onSaved = { navController.popBackStack() },
+            onBack = { navController.popBackStack() },
+            onSavedWithoutDate = {
+                navController.popBackStack()
+                if (navController.currentDestination?.route != ROUTE_INBOX) navController.navigate(ROUTE_INBOX)
+            },
+        )
     }
     composable(
         route = ROUTE_TASK_EDIT,

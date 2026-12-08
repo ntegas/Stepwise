@@ -41,4 +41,8 @@
     <string name="inbox_delete_confirm_title">Delete this task?</string>
     <string name="inbox_delete_confirm_message">This can\'t be undone.</string>
     <string name="inbox_action_error">Something went wrong — please try again.</string>
+    <string name="task_form_priority_none">No priority</string>
+    <string name="task_form_priority_low">Low</string>
+    <string name="task_form_priority_normal">Normal</string>
+    <string name="task_form_priority_high">High</string>
 </resources>

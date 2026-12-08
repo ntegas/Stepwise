@@ -57,6 +57,7 @@ internal fun TodayWithRoutines(
 @Composable
 internal fun PlanWithRoutines(
     links: RoutineRowLinks,
+    onInbox: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -66,6 +67,7 @@ internal fun PlanWithRoutines(
     val visible = days.filterValues { it.isNotEmpty() }.keys
     val errorDate = today.takeIf { state.failed || state.readFailed }
     PlanRoute(
+        onInbox = onInbox,
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (errorDate == null) visible else visible + errorDate,

@@ -38,10 +38,13 @@ fun TaskFormRoute(
     onSaved: () -> Unit,
     onBack: () -> Unit,
     viewModel: TaskFormViewModel = hiltViewModel(),
+    onSavedWithoutDate: () -> Unit = onSaved,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
-        if (state.saved) onSaved()
+        if (state.saved) {
+            if (state.date.isBlank()) onSavedWithoutDate() else onSaved()
+        }
     }
     TaskFormScreen(
         state = state,
@@ -160,14 +163,7 @@ private fun TaskFormFields(
         // point 3), so the dependency should be visually adjacent, the same way this form
         // already keeps Date/Time next to each other.
         TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
-        StepwiseTextField(
-            value = state.priority,
-            onValueChange = onPriorityChanged,
-            label = stringResource(R.string.task_form_priority_label),
-            isError = state.priorityError,
-            supportingText = if (state.priorityError) stringResource(R.string.task_form_priority_invalid) else null,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+        TaskPriorityPicker(state.priority, onPriorityChanged)
         TaskFormAttachmentPickers(
             state = state,
             onGoalSelected = onGoalSelected,
@@ -175,6 +171,33 @@ private fun TaskFormFields(
         )
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
+}
+
+@Composable
+private fun TaskPriorityPicker(
+    priority: String,
+    onSelected: (String) -> Unit,
+) {
+    val labels =
+        mapOf(
+            "1" to stringResource(R.string.task_form_priority_low),
+            "2" to stringResource(R.string.task_form_priority_normal),
+            "3" to stringResource(R.string.task_form_priority_high),
+        )
+    val items = if (priority.isNotBlank() && priority !in labels) labels.keys + priority else labels.keys
+    Text(
+        text = stringResource(R.string.task_form_priority_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = items.toList(),
+        selectedId = priority.takeIf { it.isNotBlank() },
+        itemId = { it },
+        itemLabel = { labels[it] ?: it },
+        onSelectedChange = { onSelected(it.orEmpty()) },
+        noneLabel = stringResource(R.string.task_form_priority_none),
+    )
 }
 
 /**

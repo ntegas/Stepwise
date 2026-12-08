@@ -41,4 +41,8 @@
     <string name="inbox_delete_confirm_title">Удалить эту задачу?</string>
     <string name="inbox_delete_confirm_message">Это действие нельзя отменить.</string>
     <string name="inbox_action_error">Что-то пошло не так — попробуйте снова.</string>
+    <string name="task_form_priority_none">Без приоритета</string>
+    <string name="task_form_priority_low">Низкий</string>
+    <string name="task_form_priority_normal">Обычный</string>
+    <string name="task_form_priority_high">Высокий</string>
 </resources>

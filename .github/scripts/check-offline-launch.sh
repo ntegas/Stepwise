@@ -244,3 +244,31 @@ recorded=0
 if [[ "${tomorrow:0:7}" == "${new_due:0:7}" ]]; then recorded=1; fi
 wait_for_label "Recorded executions · $recorded" > /dev/null
 echo 'Stepwise opened offline routine history and showed scheduled pending work separately from recorded executions'
+
+launch_app
+tap_label Add
+tap_label Task
+tap_label 'Task title'
+adb shell input text 'Buy%smilk'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Pick a date' true
+tap_label Cancel
+tap_label 'Pick a time' true
+tap_label Cancel
+tap_label High true
+tap_label Save true
+wait_for_label Inbox > /dev/null
+wait_for_label 'Buy milk' > /dev/null
+
+launch_app
+tap_label Plan
+tap_label Inbox
+wait_for_label 'Buy milk' > /dev/null
+
+launch_app
+tap_label Settings
+tap_label 'Русский' true
+wait_for_label 'Настройки' > /dev/null
+launch_app
+wait_for_label 'Сегодня' > /dev/null
+echo 'Stepwise opened the saved undated task in Inbox and retained the Russian interface after restart'

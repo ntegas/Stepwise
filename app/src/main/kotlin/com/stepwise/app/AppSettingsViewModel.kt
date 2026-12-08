@@ -28,11 +28,7 @@ import javax.inject.Inject
  * privacy toggle), so a theme change made in Settings takes effect immediately in the same
  * process, not only after a cold start.
  *
- * `Settings.language`/`units`/`currency` remain write-only as of this fix - see `PROJECT_STATE.md`'s
- * DEV-030 entry for why those are disclosed as carried-forward VERIFICATION DEBT rather than
- * wired here too (locale-switching needs Activity-recreation handling this sandbox cannot verify
- * on a real device; unit/currency conversion is a cross-cutting display change, not a
- * composition-root one).
+ * The application also reads the saved language. Units and currency are separate display preferences.
  */
 @HiltViewModel
 class AppSettingsViewModel
@@ -44,6 +40,8 @@ class AppSettingsViewModel
     ) : ViewModel() {
         private val _theme = MutableStateFlow(AppTheme.SYSTEM)
         val theme: StateFlow<AppTheme> = _theme.asStateFlow()
+        private val _language = MutableStateFlow<String?>(null)
+        val language: StateFlow<String?> = _language.asStateFlow()
 
         init {
             viewModelScope.launch {
@@ -60,6 +58,7 @@ class AppSettingsViewModel
             val result = getSettingsUseCase.execute(userId)
             if (result is AppResult.Success) {
                 _theme.value = result.value.theme
+                _language.value = result.value.language
             }
         }
     }

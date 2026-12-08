@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -42,6 +43,7 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.PlanDay
@@ -60,6 +62,7 @@ fun PlanRoute(
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
+    onInbox: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -78,7 +81,19 @@ fun PlanRoute(
     }
 
     Scaffold(
-        topBar = { StepwiseTopBar(title = stringResource(R.string.plan_title)) },
+        topBar = {
+            StepwiseTopBar(
+                title = stringResource(R.string.plan_title),
+                action =
+                    onInbox?.let {
+                        StepwiseTopBarAction(
+                            Icons.AutoMirrored.Filled.List,
+                            stringResource(R.string.plan_open_inbox),
+                            it,
+                        )
+                    },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         PlanScreen(
