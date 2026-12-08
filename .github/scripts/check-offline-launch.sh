@@ -363,6 +363,36 @@ wait_for_label Done true > /dev/null
 echo 'Stepwise changed weekly action days and preserved the original Monday completion'
 
 launch_app
+tap_label Goals
+wait_for_label 'Life areas' > /dev/null
+tap_label 'Add life area'
+tap_label Name
+adb shell input text Health
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+tap_label Health
+tap_label 'New goal'
+tap_label 'Goal name'
+adb shell input text 'Boxing%sgoal'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label 'Boxing goal' > /dev/null
+tap_label 'Add action'
+tap_label 'Action name'
+adb shell input text 'Practise%sjab'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label 'Practise jab' > /dev/null
+
+launch_app
+tap_label Goals
+tap_label Health
+wait_for_label 'Boxing goal' > /dev/null
+tap_label 'Practise jab'
+wait_for_label 'Edit action' > /dev/null
+echo 'Stepwise opened a life area from Goals and kept its goal and linked action after restart'
+
+launch_app
 tap_label Settings
 tap_label 'Русский' true
 wait_for_label 'Настройки' > /dev/null

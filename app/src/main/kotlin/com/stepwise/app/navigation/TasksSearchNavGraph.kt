@@ -34,13 +34,26 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
             onBack = { navController.popBackStack() },
         )
     }
-    composable(ROUTE_TASK_CREATE) {
+    composable(
+        route = "$ROUTE_TASK_CREATE?$ARG_GOAL_ID={$ARG_GOAL_ID}",
+        arguments =
+            listOf(
+                navArgument(ARG_GOAL_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { entry ->
+        val fromGoal = entry.arguments?.getString(ARG_GOAL_ID) != null
         TaskFormRoute(
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
             onSavedWithoutDate = {
                 navController.popBackStack()
-                if (navController.currentDestination?.route != ROUTE_INBOX) navController.navigate(ROUTE_INBOX)
+                if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {
+                    navController.navigate(ROUTE_INBOX)
+                }
             },
         )
     }

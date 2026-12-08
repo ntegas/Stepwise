@@ -34,6 +34,7 @@ import com.stepwise.app.R
 import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
@@ -44,6 +45,7 @@ import com.stepwise.feature.activities.HabitsRoute
 import com.stepwise.feature.goals.GoalDetailRoute
 import com.stepwise.feature.goals.GoalFormRoute
 import com.stepwise.feature.goals.GoalsRoute
+import com.stepwise.feature.goals.LifeAreaGoalsRoute
 import com.stepwise.feature.goals.ProjectFormRoute
 import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
@@ -61,7 +63,7 @@ internal const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
 internal const val ROUTE_PLAN = "plan"
 internal const val ROUTE_GOAL_CREATE = "goalCreate" // internal: TasksSearchNavGraph.kt's routeForQuickAddType too
-private const val ARG_GOAL_ID = "goalId"
+internal const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
 private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 
@@ -255,37 +257,7 @@ private fun StepwiseNavGraph(
         composable(ROUTE_SETTINGS) {
             SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
         }
-        composable(ROUTE_GOALS) {
-            GoalsRoute(
-                onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
-                onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
-                onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
-                onHabitsClick = { navController.navigate(ROUTE_HABITS) },
-                onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
-                onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
-                onProgrammesClick = { navController.navigate(ROUTE_PROGRAMMES) },
-                onInboxClick = { navController.navigate(ROUTE_INBOX) },
-                onSearchClick = { navController.navigate(ROUTE_SEARCH) },
-            )
-        }
-        composable(ROUTE_GOAL_CREATE) {
-            GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-        }
-        composable(
-            route = ROUTE_GOAL_EDIT,
-            arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
-        ) {
-            GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-        }
-        composable(
-            route = ROUTE_GOAL_DETAIL,
-            arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
-        ) {
-            GoalDetailRoute(
-                onEditClick = { goalId: GoalId -> navController.navigate("goalEdit/${goalId.value}") },
-                onBack = { navController.popBackStack() },
-            )
-        }
+        goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
@@ -304,6 +276,52 @@ private fun StepwiseNavGraph(
         routineNavGraph(navController)
         programmeNavGraph(navController)
         searchNavGraph(navController)
+    }
+}
+
+private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
+    composable(ROUTE_GOALS) {
+        GoalsRoute(
+            onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
+            onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
+            onLifeAreaClick = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
+            onAddLifeArea = { navController.navigate(ROUTE_LIFE_AREA_CREATE) },
+            onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
+            onHabitsClick = { navController.navigate(ROUTE_HABITS) },
+            onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
+            onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
+            onProgrammesClick = { navController.navigate(ROUTE_PROGRAMMES) },
+            onInboxClick = { navController.navigate(ROUTE_INBOX) },
+            onSearchClick = { navController.navigate(ROUTE_SEARCH) },
+        )
+    }
+    composable(
+        route = "$ROUTE_GOAL_CREATE?$ARG_LIFE_AREA_ID={$ARG_LIFE_AREA_ID}",
+        arguments =
+            listOf(
+                navArgument(ARG_LIFE_AREA_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
+        GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_GOAL_EDIT,
+        arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
+    ) {
+        GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_GOAL_DETAIL,
+        arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
+    ) {
+        GoalDetailRoute(
+            onEditClick = { goalId: GoalId -> navController.navigate("goalEdit/${goalId.value}") },
+            onBack = { navController.popBackStack() },
+        )
     }
 }
 
@@ -350,6 +368,26 @@ private fun NavGraphBuilder.projectsNavGraph(navController: NavHostController) {
 
 // Split out of StepwiseNavGraph the same way activitiesNavGraph was (detekt LongMethod).
 private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
+    composable(
+        route = "lifeAreaGoals/{$ARG_LIFE_AREA_ID}",
+        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
+    ) {
+        LifeAreaGoalsRoute(
+            onBack = { navController.popBackStack() },
+            onGoalClick = { navController.navigate("goalDetail/${Uri.encode(it.value)}") },
+            onAddGoal = { navController.navigate("$ROUTE_GOAL_CREATE?$ARG_LIFE_AREA_ID=${Uri.encode(it.value)}") },
+            onActionClick = { action ->
+                val route =
+                    when (action.kind) {
+                        ExecutableKind.TASK -> taskEditRoute(action.id)
+                        ExecutableKind.ACTIVITY -> "activityDetail/${Uri.encode(action.id)}"
+                        ExecutableKind.HABIT -> "habitDetail/${Uri.encode(action.id)}"
+                    }
+                navController.navigate(route)
+            },
+            onAddAction = { navController.navigate("$ROUTE_TASK_CREATE?$ARG_GOAL_ID=${Uri.encode(it.value)}") },
+        )
+    }
     composable(ROUTE_LIFE_PLAN) {
         LifePlanRoute(
             onEditWholeLifeVision = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },

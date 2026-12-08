@@ -1,6 +1,7 @@
 package com.stepwise.feature.goals
 
 import com.stepwise.core.model.Goal
+import com.stepwise.core.model.LifeArea
 
 /**
  * `:feature:goals`'s own list-screen state — a loading/error/signed-out moment is always explicit.
@@ -18,6 +19,7 @@ sealed interface GoalsListUiState {
         val active: List<Goal>,
         val completed: List<Goal>,
         val archived: List<Goal>,
+        val lifeAreas: List<LifeArea>,
     ) : GoalsListUiState
 
     data object Error : GoalsListUiState

@@ -95,4 +95,10 @@
     <string name="project_form_save">Save</string>
     <string name="project_form_error_generic">Couldn\'t save this project — please try again.</string>
     <string name="project_form_back_content_description">Back</string>
+    <string name="goals_life_areas">Life areas</string>
+    <string name="goals_add_life_area">Add life area</string>
+    <string name="goals_area_empty">No goals in this area yet</string>
+    <string name="goals_area_missing">This life area is unavailable</string>
+    <string name="goals_area_back">Back</string>
+    <string name="goals_area_add_action">Add action</string>
 </resources>

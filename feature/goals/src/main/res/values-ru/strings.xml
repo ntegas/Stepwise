@@ -95,4 +95,10 @@
     <string name="project_form_save">Сохранить</string>
     <string name="project_form_error_generic">Не удалось сохранить проект — попробуйте снова.</string>
     <string name="project_form_back_content_description">Назад</string>
+    <string name="goals_life_areas">Сферы жизни</string>
+    <string name="goals_add_life_area">Добавить сферу</string>
+    <string name="goals_area_empty">В этой сфере пока нет целей</string>
+    <string name="goals_area_missing">Эта сфера жизни недоступна</string>
+    <string name="goals_area_back">Назад</string>
+    <string name="goals_area_add_action">Добавить действие</string>
 </resources>

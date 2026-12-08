@@ -4,14 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Goal
+import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.GetGoalsUseCase
+import com.stepwise.domain.usecase.GetLifeAreasUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -37,6 +40,7 @@ class GoalsListViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val getGoalsUseCase: GetGoalsUseCase,
+        private val getLifeAreasUseCase: GetLifeAreasUseCase,
     ) : ViewModel() {
         private val _state = MutableStateFlow<GoalsListUiState>(GoalsListUiState.Loading)
         val state: StateFlow<GoalsListUiState> = _state.asStateFlow()
@@ -47,26 +51,32 @@ class GoalsListViewModel
                     .observeUserId()
                     .flatMapLatest { userId ->
                         if (userId == null) {
-                            flowOf<AppResult<List<Goal>>?>(null)
+                            flowOf(GoalsListUiState.SignedOut)
                         } else {
-                            getGoalsUseCase.execute(userId)
+                            combine(
+                                getGoalsUseCase.execute(userId),
+                                getLifeAreasUseCase.execute(userId),
+                            ) { goals, areas ->
+                                if (goals is AppResult.Success && areas is AppResult.Success) {
+                                    goals.value.toContentState(areas.value)
+                                } else {
+                                    GoalsListUiState.Error
+                                }
+                            }
                         }
-                    }.collect { result -> _state.value = result.toUiState() }
+                    }.collect { _state.value = it }
             }
         }
 
-        private fun AppResult<List<Goal>>?.toUiState(): GoalsListUiState =
-            when (this) {
-                null -> GoalsListUiState.SignedOut
-                is AppResult.Success -> value.toContentState()
-                is AppResult.Failure -> GoalsListUiState.Error
-            }
-
-        private fun List<Goal>.toContentState(): GoalsListUiState.Content =
+        private fun List<Goal>.toContentState(areas: List<LifeArea>): GoalsListUiState.Content =
             GoalsListUiState.Content(
                 active = byStatus(LifecycleStatus.ACTIVE, LifecycleStatus.PAUSED),
                 completed = byStatus(LifecycleStatus.COMPLETED),
                 archived = byStatus(LifecycleStatus.ARCHIVED),
+                lifeAreas =
+                    areas
+                        .filter { !it.archived && !it.sync.isDeleted }
+                        .sortedWith(compareBy(LifeArea::sortOrder, LifeArea::name)),
             )
 
         private fun List<Goal>.byStatus(vararg statuses: LifecycleStatus): List<Goal> =

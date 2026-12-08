@@ -38,12 +38,16 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifeArea
+import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
 
 @Composable
 @Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 fun GoalsRoute(
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onAddGoalClick: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
@@ -74,6 +78,8 @@ fun GoalsRoute(
         GoalsListScreen(
             state = state,
             onGoalClick = onGoalClick,
+            onLifeAreaClick = onLifeAreaClick,
+            onAddLifeArea = onAddLifeArea,
             onActivitiesClick = onActivitiesClick,
             onHabitsClick = onHabitsClick,
             onLifePlanClick = onLifePlanClick,
@@ -91,6 +97,8 @@ fun GoalsRoute(
 fun GoalsListScreen(
     state: GoalsListUiState,
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
@@ -113,6 +121,8 @@ fun GoalsListScreen(
                 modifier = modifier,
                 state = state,
                 onGoalClick = onGoalClick,
+                onLifeAreaClick = onLifeAreaClick,
+                onAddLifeArea = onAddLifeArea,
                 onActivitiesClick = onActivitiesClick,
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
@@ -130,6 +140,8 @@ fun GoalsListScreen(
 private fun GoalsListContent(
     state: GoalsListUiState.Content,
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
@@ -147,6 +159,7 @@ private fun GoalsListContent(
     val archivedHeader = stringResource(R.string.goals_section_archived)
     val isEmpty = state.active.isEmpty() && state.completed.isEmpty() && state.archived.isEmpty()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+        item { LifeAreasSection(state.lifeAreas, onLifeAreaClick, onAddLifeArea) }
         // Activities/Habits deliberately have no bottom-nav tab of their own
         // (/PRODUCT_CANON.md: no separate main tab per internal entity - they open from the
         // main screens instead). Surfaced here rather than Today/Plan, since GoalActivityLink
@@ -171,6 +184,22 @@ private fun GoalsListContent(
             goalSection(state.completed, completedHeader, onGoalClick)
             goalSection(state.archived, archivedHeader, onGoalClick)
         }
+    }
+}
+
+@Composable
+private fun LifeAreasSection(
+    areas: List<LifeArea>,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
+) {
+    Text(text = stringResource(R.string.goals_life_areas), style = MaterialTheme.typography.titleMedium)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+    ) {
+        areas.forEach { area -> StepwiseAssistChip(label = area.name, onClick = { onLifeAreaClick(area.id) }) }
+        StepwiseAssistChip(label = stringResource(R.string.goals_add_life_area), onClick = onAddLifeArea)
     }
 }
 

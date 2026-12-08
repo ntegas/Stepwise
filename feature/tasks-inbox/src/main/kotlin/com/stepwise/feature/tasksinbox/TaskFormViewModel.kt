@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.ReminderId
@@ -76,6 +77,7 @@ class TaskFormViewModel
         private val setTaskStepChecked: SetTaskStepCheckedUseCase,
     ) : ViewModel() {
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
+        private val requestedGoalId = savedStateHandle.get<String>("goalId")?.let(::GoalId)
         private var loadedSteps: List<TaskStep> = emptyList()
         private var loadedRepeatDays: Set<DayOfWeek> = emptySet()
         private var loadedRepeatTime: String = ""
@@ -97,7 +99,15 @@ class TaskFormViewModel
         private suspend fun loadPickerOptions(userId: UserId) {
             val goals = (getGoalsUseCase.execute(userId).first() as? AppResult.Success)?.value.orEmpty()
             val projects = (getProjectsUseCase.execute(userId).first() as? AppResult.Success)?.value.orEmpty()
-            _state.value = _state.value.copy(goals = goals, projects = projects)
+            val initialGoalId =
+                goals
+                    .firstOrNull {
+                        editingTaskId == null &&
+                            it.id == requestedGoalId &&
+                            it.status != LifecycleStatus.ARCHIVED &&
+                            !it.sync.isDeleted
+                    }?.id
+            _state.value = _state.value.copy(goals = goals, projects = projects, goalId = initialGoalId)
         }
 
         // Ownership is verified centrally by GetTaskByIdUseCase (via TaskAccess), not re-checked
@@ -236,7 +246,11 @@ class TaskFormViewModel
 
         fun save() {
             val current = _state.value
-            if (current.isSubmitting) return
+            val missingGoal = requestedGoalId != null && current.goalId == null
+            if (current.isSubmitting || missingGoal) {
+                if (missingGoal) _state.value = current.copy(hasError = true)
+                return
+            }
             val result = validateTaskForm(current)
             val validated = result.validated
             val hasUnnamedStep = current.steps.any { it.title.isBlank() }

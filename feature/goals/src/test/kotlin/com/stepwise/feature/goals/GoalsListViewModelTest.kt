@@ -17,6 +17,7 @@ import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.usecase.EditLifeAreaCommand
 import com.stepwise.domain.usecase.EditLifeAreaUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
+import com.stepwise.domain.usecase.GetLifeAreasUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -61,6 +62,7 @@ class GoalsListViewModelTest {
     private val goalRepository = FakeGoalRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val getGoalsUseCase = GetGoalsUseCase(goalRepository)
+    private val lifeAreaRepository = FakeLifeAreaRepository()
 
     @BeforeEach
     fun setUp() {
@@ -72,7 +74,8 @@ class GoalsListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = GoalsListViewModel(authRepository, getGoalsUseCase)
+    private fun viewModel() =
+        GoalsListViewModel(authRepository, getGoalsUseCase, GetLifeAreasUseCase(lifeAreaRepository))
 
     @Test
     fun `goals are grouped into active, completed, and archived, with paused folded into active`() =
@@ -115,7 +118,6 @@ class GoalsListViewModelTest {
     @Test
     fun `archiving a Goal's Life Area never removes the Goal from this list (DEV-021)`() =
         runTest {
-            val lifeAreaRepository = FakeLifeAreaRepository()
             lifeAreaRepository.seed(
                 LifeArea(
                     id = LifeAreaId("area-1"),
@@ -142,5 +144,6 @@ class GoalsListViewModelTest {
 
             check(state is GoalsListUiState.Content)
             assertEquals(listOf("Run a marathon"), state.active.map { it.title })
+            assertEquals(emptyList(), state.lifeAreas)
         }
 }
