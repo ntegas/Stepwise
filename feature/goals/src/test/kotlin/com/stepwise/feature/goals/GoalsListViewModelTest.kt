@@ -19,6 +19,7 @@ import com.stepwise.domain.usecase.EditLifeAreaUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetLifeAreasUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,6 +29,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -85,7 +87,7 @@ class GoalsListViewModelTest {
             goalRepository.seed(goal("g3", "Done goal", LifecycleStatus.COMPLETED))
             goalRepository.seed(goal("g4", "Old goal", LifecycleStatus.ARCHIVED))
 
-            val state = viewModel().state.value
+            val state = viewModel().state.first { it != GoalsListUiState.Loading }
 
             check(state is GoalsListUiState.Content)
             assertEquals(2, state.active.size)
@@ -99,7 +101,7 @@ class GoalsListViewModelTest {
             goalRepository.seed(goal("g1", "Zebra", LifecycleStatus.ACTIVE))
             goalRepository.seed(goal("g2", "Apple", LifecycleStatus.ACTIVE))
 
-            val state = viewModel().state.value
+            val state = viewModel().state.first { it != GoalsListUiState.Loading }
 
             check(state is GoalsListUiState.Content)
             assertEquals(listOf("Apple", "Zebra"), state.active.map { it.title })
@@ -110,7 +112,7 @@ class GoalsListViewModelTest {
         runTest {
             authRepository.setUserId(null)
 
-            val state = viewModel().state.value
+            val state = viewModel().state.first { it != GoalsListUiState.Loading }
 
             assertEquals(GoalsListUiState.SignedOut, state)
         }
@@ -133,6 +135,10 @@ class GoalsListViewModelTest {
             val marathonGoal =
                 goal("g1", "Run a marathon", LifecycleStatus.ACTIVE).copy(lifeAreaId = LifeAreaId("area-1"))
             goalRepository.seed(marathonGoal)
+            val stateFlow = viewModel().state
+            val initial = stateFlow.first { it != GoalsListUiState.Loading }
+            check(initial is GoalsListUiState.Content)
+            assertEquals(listOf("Health"), initial.lifeAreas.map { it.name })
 
             val archiveResult =
                 EditLifeAreaUseCase(lifeAreaRepository, FakeClock(NOW)).execute(
@@ -140,10 +146,10 @@ class GoalsListViewModelTest {
                 )
             check(archiveResult is AppResult.Success)
 
-            val state = viewModel().state.value
+            val state = stateFlow.first { it != initial }
 
             check(state is GoalsListUiState.Content)
             assertEquals(listOf("Run a marathon"), state.active.map { it.title })
-            assertEquals(emptyList(), state.lifeAreas)
+            assertTrue(state.lifeAreas.isEmpty())
         }
 }
