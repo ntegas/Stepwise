@@ -2,6 +2,7 @@
 
 package com.stepwise.feature.today
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -44,6 +46,7 @@ import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
@@ -59,6 +62,7 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
+    onOpenTask: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
@@ -99,6 +103,7 @@ fun TodayRoute(
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
+            onOpenTask = onOpenTask,
         )
     }
 }
@@ -111,6 +116,7 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
+    onOpenTask: ((String) -> Unit)? = null,
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -126,6 +132,7 @@ fun TodayScreen(
                 onQuickDone = onQuickDone,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
+                onOpenTask = onOpenTask,
             )
         }
     }
@@ -138,6 +145,7 @@ private fun TodayAgendaContent(
     onQuickDone: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
+    onOpenTask: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
@@ -159,7 +167,7 @@ private fun TodayAgendaContent(
         val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
         items(standalone, key = { it.stableKey() }) { todayItem ->
             val isPending = todayItem.stableKey() in pendingItemKeys
-            TodayItemRow(item = todayItem, isPending = isPending, onQuickDone = onQuickDone)
+            TodayItemRow(item = todayItem, isPending = isPending, onQuickDone = onQuickDone, onOpenTask = onOpenTask)
         }
         if (agenda.totalCount > 0) {
             item {
@@ -180,7 +188,12 @@ private fun TodayAgendaContent(
             }
             items(agenda.overdue, key = { it.stableKey() }) { todayItem ->
                 val isPending = todayItem.stableKey() in pendingItemKeys
-                TodayItemRow(item = todayItem, isPending = isPending, onQuickDone = onQuickDone)
+                TodayItemRow(
+                    item = todayItem,
+                    isPending = isPending,
+                    onQuickDone = onQuickDone,
+                    onOpenTask = onOpenTask,
+                )
             }
         }
     }
@@ -191,7 +204,10 @@ private fun TodayItemRow(
     item: TodayItem,
     isPending: Boolean,
     onQuickDone: (TodayItem) -> Unit,
+    onOpenTask: ((String) -> Unit)?,
 ) {
+    val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
+    val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -202,10 +218,17 @@ private fun TodayItemRow(
                 text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f, fill = false).then(titleClick),
             )
             if (isPending) {
                 CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
+            } else if (item.hasChecklist && !item.isCompleted && open != null) {
+                IconButton(onClick = { open(item.sourceId) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.List,
+                        contentDescription = stringResource(R.string.today_open_steps),
+                    )
+                }
             } else {
                 val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
                 val descriptionRes =

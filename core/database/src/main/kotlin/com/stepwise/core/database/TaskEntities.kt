@@ -71,6 +71,11 @@ fun TaskEntity.toDomain(): Task =
         createdAt = createdAt,
         sync = sync.toDomain(),
         steps = decodeTaskSteps(stepsJson),
+        checklistCompletedOn =
+            stepsJson
+                ?.takeIf { it.startsWith('{') }
+                ?.let { JSONObject(it).optString("completedOn").ifBlank { null } }
+                ?.let { LocalDate.parse(it) },
     )
 
 fun Task.toEntity(): TaskEntity =
@@ -93,22 +98,30 @@ fun Task.toEntity(): TaskEntity =
         archived = archived,
         createdAt = createdAt,
         sync = sync.toColumns(),
-        stepsJson = encodeTaskSteps(steps),
+        stepsJson = encodeTaskSteps(steps, checklistCompletedOn),
     )
 
 private fun decodeTaskSteps(encoded: String?): List<TaskStep> {
-    val steps = encoded?.let(::JSONArray) ?: return emptyList()
+    if (encoded == null) return emptyList()
+    val steps = if (encoded.startsWith('{')) JSONObject(encoded).getJSONArray("steps") else JSONArray(encoded)
     return List(steps.length()) { index ->
         val step = steps.getJSONObject(index)
-        TaskStep(id = step.getString("id"), title = step.getString("title"))
+        TaskStep(id = step.getString("id"), title = step.getString("title"), checked = step.optBoolean("checked"))
     }
 }
 
-private fun encodeTaskSteps(steps: List<TaskStep>): String? {
+private fun encodeTaskSteps(
+    steps: List<TaskStep>,
+    completedOn: LocalDate?,
+): String? {
     if (steps.isEmpty()) return null
     val encoded = JSONArray()
-    steps.forEach { step -> encoded.put(JSONObject().put("id", step.id).put("title", step.title)) }
-    return encoded.toString()
+    steps.forEach { step ->
+        encoded.put(JSONObject().put("id", step.id).put("title", step.title).put("checked", step.checked))
+    }
+    val checklist = JSONObject().put("steps", encoded)
+    if (completedOn != null) checklist.put("completedOn", completedOn.toString())
+    return checklist.toString()
 }
 
 @Dao

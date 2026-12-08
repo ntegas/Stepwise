@@ -69,6 +69,6 @@ class CreateTaskUseCase(
             archived = false,
             createdAt = clock.now(),
             sync = SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
-            steps = command.steps.toList(),
+            steps = command.steps.map { it.copy(checked = false) },
         )
 }

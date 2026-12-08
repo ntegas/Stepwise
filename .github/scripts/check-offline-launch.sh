@@ -43,8 +43,9 @@ launch_app() {
 wait_for_label() {
   local label=$1 scroll=${2:-false} point previous=''
   for attempt in {1..10}; do
+    adb shell rm -f /sdcard/stepwise-window.xml || continue
     adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
-    adb pull /sdcard/stepwise-window.xml "$window" > /dev/null
+    adb pull /sdcard/stepwise-window.xml "$window" > /dev/null || continue
     if point=$(python3 - "$window" "$label" <<'PY'
 import re
 import sys
@@ -282,6 +283,16 @@ tap_label Inbox
 tap_label 'Buy milk'
 wait_for_label Milk > /dev/null
 wait_for_label Bread > /dev/null
+tap_label 'Check Milk'
+wait_for_label 'Partially complete' > /dev/null
+tap_label 'Check Bread'
+wait_for_label 'Action completed' > /dev/null
+
+launch_app
+tap_label Plan
+tap_label Inbox
+tap_label 'Buy milk'
+wait_for_label 'Action completed' > /dev/null
 
 launch_app
 tap_label Settings

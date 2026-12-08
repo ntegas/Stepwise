@@ -225,7 +225,15 @@ class GetTodayAgendaUseCase(
         val overdueItems = mutableListOf<TodayItem>()
         for (task in tasksWithoutRule) {
             val date = task.date ?: continue
-            val session = sessionsById[SessionIdentity.deterministicId(ExecutableKind.TASK, task.id.value, date)]
+            val executionDate = task.checklistCompletedOn ?: date
+            val session =
+                sessionsById[
+                    SessionIdentity.deterministicId(
+                        ExecutableKind.TASK,
+                        task.id.value,
+                        executionDate,
+                    ),
+                ]
             val item =
                 TodayItem(
                     kind = if (date == today) TodayItemKind.TASK else TodayItemKind.OVERDUE,
@@ -238,6 +246,7 @@ class GetTodayAgendaUseCase(
                     goalImpactScore = task.goalImpactScore,
                     recurrenceRuleId = null,
                     occurrenceDate = null,
+                    hasChecklist = task.steps.isNotEmpty(),
                 )
             val isDoneOrCancelled = session != null && session.status in DONE_OR_CANCELLED
             when {

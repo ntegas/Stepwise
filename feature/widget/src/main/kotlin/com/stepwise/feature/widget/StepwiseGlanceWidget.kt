@@ -256,7 +256,7 @@ private fun TodayItemRow(
             style = TextStyle(color = widgetOnBackground()),
         )
         if (!hasActiveTimerForThis) {
-            if (WidgetQuickAction.MARK_DONE in enabledQuickActions) MarkDoneAction(item)
+            if (WidgetQuickAction.MARK_DONE in enabledQuickActions && !item.hasChecklist) MarkDoneAction(item)
             if (WidgetQuickAction.START_TIMER in enabledQuickActions) StartTimerAction(item)
         }
     }

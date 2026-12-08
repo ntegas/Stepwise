@@ -17,6 +17,7 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
@@ -104,7 +105,14 @@ class EditTaskUseCaseTest {
     private val projectRepository = FakeProjectRepository()
     private val lifeAreaRepository = FakeLifeAreaRepository()
     private val useCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, FakeClock(NOW))
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            FakeClock(NOW),
+            DirectCompositionBatchTransaction,
+        )
 
     @Test
     fun `editing title succeeds`() =

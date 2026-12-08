@@ -60,11 +60,11 @@ fun TaskFormRoute(
         onSave = viewModel::save,
         stepsEditor = {
             TaskStepsEditor(
-                steps = state.steps,
-                showErrors = state.showStepErrors,
+                state = state,
                 onAdd = viewModel::addStep,
                 onRename = viewModel::renameStep,
                 onRemove = viewModel::removeStep,
+                onCheck = viewModel::checkStep,
             )
         },
     )

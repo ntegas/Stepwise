@@ -2,8 +2,10 @@ package com.stepwise.feature.tasksinbox
 
 import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
@@ -18,6 +20,8 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
+import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
@@ -27,15 +31,19 @@ import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeReminderRepository
 import com.stepwise.domain.fake.FakeReminderScheduler
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
+import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
+import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -125,7 +133,14 @@ class TaskFormViewModelTest {
     private val createTaskUseCase =
         CreateTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, idGenerator, clock)
     private val editTaskUseCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            clock,
+            DirectCompositionBatchTransaction,
+        )
     private val habitRepository = FakeHabitRepository()
     private val recurrenceRuleRepository = FakeRecurrenceRuleRepository()
     private val recurrenceOccurrenceRepository = FakeRecurrenceOccurrenceRepository()
@@ -145,6 +160,27 @@ class TaskFormViewModelTest {
             clock,
         )
     private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)
+    private val sessions = FakeSessionRepository()
+    private val events = DomainEventBusImpl()
+    private val setTaskStepChecked =
+        SetTaskStepCheckedUseCase(
+            taskRepository,
+            recurrenceRuleRepository,
+            sessions,
+            DirectCompositionBatchTransaction,
+            CompleteOccurrenceUseCase(
+                MetricResolver(taskRepository, FakeActivityRepository(), habitRepository),
+                recurrenceRuleRepository,
+                recurrenceOccurrenceRepository,
+                sessions,
+                taskRepository,
+                idGenerator,
+                clock,
+                events,
+            ),
+            clock,
+            events,
+        )
 
     @BeforeEach
     fun setUp() {
@@ -169,12 +205,49 @@ class TaskFormViewModelTest {
             scheduleReminderUseCase,
             cancelReminderUseCase,
             idGenerator,
+            setTaskStepChecked,
         )
 
     private suspend fun storedTask(id: String): Task? = (taskRepository.getById(TaskId(id)) as AppResult.Success).value
 
     private suspend fun storedReminder(id: ReminderId): Reminder? =
         (reminderRepository.getById(id) as AppResult.Success).value
+
+    @Test
+    fun `checking the last saved step completes the action exactly once`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Groceries")
+            vm.addStep()
+            vm.addStep()
+            val steps = vm.state.value.steps
+            vm.renameStep(steps[0].id, "Milk")
+            vm.renameStep(steps[1].id, "Bread")
+            vm.save()
+            val created = taskRepository.observeAll(OWNER).first().single()
+
+            val editHandle = SavedStateHandle(mapOf("taskId" to created.id.value))
+            val edit = viewModel(editHandle)
+            edit.checkStep(steps[0].id, true)
+            assertTrue(sessions.observeAll(OWNER).first().isEmpty())
+            edit.checkStep(steps[1].id, true)
+            assertEquals(
+                ExecutionStatus.DONE,
+                sessions
+                    .observeAll(OWNER)
+                    .first()
+                    .single()
+                    .status,
+            )
+            assertTrue(edit.state.value.stepsLocked)
+            assertTrue(
+                viewModel(editHandle)
+                    .state.value.steps
+                    .all { it.checked },
+            )
+            edit.checkStep(steps[1].id, true)
+            assertEquals(1, sessions.observeAll(OWNER).first().size)
+        }
 
     @Test
     fun `steps retain their order and identities when reopened and edited`() =

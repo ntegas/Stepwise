@@ -62,8 +62,10 @@ internal fun Task.toJson(): JsonObject =
             buildJsonObject {
                 put("id", step.id)
                 put("title", step.title)
+                put("checked", step.checked)
             }
         }
+        put("checklistCompletedOn", checklistCompletedOn?.toString())
         putSync(sync)
     }
 

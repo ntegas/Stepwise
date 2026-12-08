@@ -142,7 +142,15 @@ class GetPlanRangeUseCase(
         tasksWithoutRule.mapNotNull { task ->
             val date = task.date
             if (date == null || date !in range) return@mapNotNull null
-            val session = sessionsById[SessionIdentity.deterministicId(ExecutableKind.TASK, task.id.value, date)]
+            val executionDate = task.checklistCompletedOn ?: date
+            val session =
+                sessionsById[
+                    SessionIdentity.deterministicId(
+                        ExecutableKind.TASK,
+                        task.id.value,
+                        executionDate,
+                    ),
+                ]
             TodayItem(
                 kind = TodayItemKind.TASK,
                 sourceType = ExecutableKind.TASK,
@@ -154,6 +162,7 @@ class GetPlanRangeUseCase(
                 goalImpactScore = task.goalImpactScore,
                 recurrenceRuleId = null,
                 occurrenceDate = null,
+                hasChecklist = task.steps.isNotEmpty(),
             )
         }
 

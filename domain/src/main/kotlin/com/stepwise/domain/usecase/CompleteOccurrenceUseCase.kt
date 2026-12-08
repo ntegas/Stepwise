@@ -113,10 +113,24 @@ class CompleteOccurrenceUseCase(
     ): AppResult<Session> =
         validateCommand(command)
             .andThen { verifyRecurrenceRuleOwnership(command.userId, command.target) }
+            .andThen { verifyChecklistCompletion(command) }
             .andThen { metricResolver.resolve(command.userId, command.target, command.status, command.metricValues) }
             .andThen { resolvedMetrics -> writeSession(command, resolvedMetrics, restoreUndone) }
             .andThen { session -> linkOccurrenceIfRecurring(command, session, restoreUndone).map { session } }
             .andThen { session -> rescheduleOneOffTaskIfNeeded(command).map { session } }
+
+    private suspend fun verifyChecklistCompletion(command: CompleteOccurrenceCommand): AppResult<Unit> {
+        val target = command.target
+        val oneOffTask = target is CompletionTarget.OneOff && target.sourceType == ExecutableKind.TASK
+        if (!oneOffTask || command.status != ExecutionStatus.DONE) return AppResult.Success(Unit)
+        return TaskAccess.verifyOwnedTask(taskRepository, command.userId, TaskId(target.sourceId)).andThen { task ->
+            if (task.steps.isNotEmpty() && task.checklistCompletedOn != target.date) {
+                AppResult.Failure(AppError.Validation("Check the action's steps before completing it", field = "steps"))
+            } else {
+                AppResult.Success(Unit)
+            }
+        }
+    }
 
     private fun validateCommand(command: CompleteOccurrenceCommand): AppResult<Unit> {
         if (command.status == ExecutionStatus.RESCHEDULED && command.rescheduledToDate == null) {

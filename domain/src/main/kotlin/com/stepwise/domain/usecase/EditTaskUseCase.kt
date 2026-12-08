@@ -1,5 +1,6 @@
 package com.stepwise.domain.usecase
 
+import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.GoalId
@@ -8,6 +9,7 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
@@ -26,10 +28,13 @@ class EditTaskUseCase(
     private val projectRepository: ProjectRepository,
     private val lifeAreaRepository: LifeAreaRepository,
     private val clock: Clock,
+    private val transaction: CompositionBatchTransaction,
 ) {
     suspend fun execute(command: EditTaskCommand): AppResult<Task> =
-        TaskAccess.verifyOwnedTask(taskRepository, command.userId, command.taskId).andThen { existing ->
-            writeEdit(existing, command)
+        transaction.run {
+            TaskAccess.verifyOwnedTask(taskRepository, command.userId, command.taskId).andThen { existing ->
+                writeEdit(existing, command)
+            }
         }
 
     private suspend fun writeEdit(
@@ -40,12 +45,28 @@ class EditTaskUseCase(
         return TaskValidation
             .validatePlannedResult(updated.plannedResult)
             .andThen {
-                TaskValidation.validateSteps(updated.steps)
+                verifySteps(existing, updated, command.steps != null)
             }.andThen {
                 verifyAttachments(updated.userId, updated.goalId, updated.projectId, updated.lifeAreaId).andThen {
                     taskRepository.upsert(updated).map { updated }
                 }
             }
+    }
+
+    private fun verifySteps(
+        existing: Task,
+        updated: Task,
+        editingSteps: Boolean,
+    ): AppResult<Unit> {
+        val removesLastUncheckedStep =
+            existing.steps.any { !it.checked } && updated.steps.isNotEmpty() && updated.steps.all { it.checked }
+        return when {
+            existing.checklistCompletedOn != null && editingSteps ->
+                AppResult.Failure(AppError.Validation("Completed steps cannot be edited", field = "steps"))
+            removesLastUncheckedStep ->
+                AppResult.Failure(AppError.Validation("Keep a step to check or clear all the steps", field = "steps"))
+            else -> TaskValidation.validateSteps(updated.steps)
+        }
     }
 
     private suspend fun verifyAttachments(
@@ -80,7 +101,10 @@ class EditTaskUseCase(
             goalImpactScore = command.goalImpactScore ?: existing.goalImpactScore,
             archived = command.archived ?: existing.archived,
             sync = existing.sync.copy(updatedAt = clock.now()),
-            steps = command.steps?.toList() ?: existing.steps,
+            steps =
+                command.steps?.map { step ->
+                    step.copy(checked = existing.steps.any { it.id == step.id && it.checked })
+                } ?: existing.steps,
         )
 
     private fun resolveDate(

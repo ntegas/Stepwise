@@ -24,6 +24,7 @@ import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.UpsertReminderCommand
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +70,7 @@ class TaskFormViewModel
         private val scheduleReminderUseCase: ScheduleReminderUseCase,
         private val cancelReminderUseCase: CancelReminderUseCase,
         private val idGenerator: IdGenerator,
+        private val setTaskStepChecked: SetTaskStepCheckedUseCase,
     ) : ViewModel() {
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
         private var loadedSteps: List<TaskStep> = emptyList()
@@ -141,7 +143,39 @@ class TaskFormViewModel
 
         private fun updateSteps(edit: (List<TaskStep>) -> List<TaskStep>) {
             val current = _state.value
-            if (!current.isSubmitting) _state.value = current.copy(steps = edit(current.steps), hasError = false)
+            if (current.isSubmitting || current.stepsLocked) return
+            val edited = edit(current.steps)
+            _state.value = current.copy(steps = edited, canCheckSteps = edited == loadedSteps, hasError = false)
+        }
+
+        fun checkStep(
+            id: String,
+            checked: Boolean,
+        ) {
+            val taskId = editingTaskId ?: return
+            val current = _state.value
+            if (!current.canCheckSteps || current.isSubmitting || current.stepsLocked) return
+            _state.value = current.copy(isSubmitting = true, hasError = false)
+            viewModelScope.launch {
+                val owner = authRepository.observeUserId().first()
+                val result =
+                    owner?.let {
+                        setTaskStepChecked.execute(it, taskId, id, checked, TimeZone.currentSystemDefault())
+                    }
+                val latest = _state.value
+                _state.value =
+                    when (result) {
+                        is AppResult.Success -> {
+                            loadedSteps = result.value.steps
+                            latest.copy(
+                                isSubmitting = false,
+                                steps = loadedSteps,
+                                stepsLocked = result.value.checklistCompletedOn != null,
+                            )
+                        }
+                        else -> latest.copy(isSubmitting = false, hasError = true)
+                    }
+            }
         }
 
         private fun TaskFormUiState.trimmedSteps(): List<TaskStep> = steps.map { it.copy(title = it.title.trim()) }

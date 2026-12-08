@@ -1,5 +1,6 @@
 package com.stepwise.app.navigation
 
+import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -10,6 +11,8 @@ import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
 import com.stepwise.feature.tasksinbox.TaskFormRoute
 import com.stepwise.feature.tasksinbox.TaskInboxRoute
+
+internal fun taskEditRoute(id: String): String = "taskEdit/${Uri.encode(id)}"
 
 /**
  * DEV-025's Inbox/Task Create-Edit/Search routes, plus the global "+" FAB's own routing table -
@@ -26,7 +29,7 @@ import com.stepwise.feature.tasksinbox.TaskInboxRoute
 internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
     composable(ROUTE_INBOX) {
         TaskInboxRoute(
-            onTaskClick = { taskId -> navController.navigate("taskEdit/${taskId.value}") },
+            onTaskClick = { taskId -> navController.navigate(taskEditRoute(taskId.value)) },
             onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
             onBack = { navController.popBackStack() },
         )
@@ -64,7 +67,7 @@ private fun routeForSearchResult(result: SearchResult): String =
         is SearchResult.ActivityResult -> "activityDetail/${result.id.value}"
         is SearchResult.HabitResult -> "habitDetail/${result.id.value}"
         is SearchResult.ProjectResult -> "projectEdit/${result.id.value}"
-        is SearchResult.TaskResult -> "taskEdit/${result.id.value}"
+        is SearchResult.TaskResult -> taskEditRoute(result.id.value)
     }
 
 internal fun routeForQuickAddType(type: QuickAddType): String =

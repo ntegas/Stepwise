@@ -5,6 +5,7 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
@@ -64,7 +65,14 @@ class TaskInboxViewModelTest {
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val clock = FakeClock(NOW)
     private val editTaskUseCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            clock,
+            DirectCompositionBatchTransaction,
+        )
     private val reminderRepository = FakeReminderRepository()
     private val reminderScheduler = FakeReminderScheduler()
     private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)

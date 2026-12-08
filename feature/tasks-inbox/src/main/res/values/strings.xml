@@ -8,6 +8,9 @@
     <string name="task_form_add_step">Add step</string>
     <string name="task_form_step">Step %1$d</string>
     <string name="task_form_step_required">Enter a step name</string>
+    <string name="task_form_check_step">Check %1$s</string>
+    <string name="task_form_checklist_done">Action completed</string>
+    <string name="task_form_checklist_partial">Partially complete</string>
     <string name="task_form_remove_step">Remove step %1$d</string>
     <string name="task_form_date_label">Date (YYYY-MM-DD)</string>
     <string name="task_form_date_invalid">Enter a valid date (YYYY-MM-DD)</string>

@@ -3,6 +3,9 @@
     <string name="task_form_add_step">Добавить шаг</string>
     <string name="task_form_step">Шаг %1$d</string>
     <string name="task_form_step_required">Укажите название шага</string>
+    <string name="task_form_check_step">Отметить «%1$s»</string>
+    <string name="task_form_checklist_done">Действие выполнено</string>
+    <string name="task_form_checklist_partial">Частично выполнено</string>
     <string name="task_form_remove_step">Убрать шаг %1$d</string>
     <string name="task_form_title_create">Новое действие</string>
     <string name="task_form_title_edit">Редактировать действие</string>

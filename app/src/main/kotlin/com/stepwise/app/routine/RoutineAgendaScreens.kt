@@ -39,6 +39,7 @@ import kotlinx.datetime.LocalDate
 internal fun TodayWithRoutines(
     onSettings: () -> Unit,
     links: RoutineRowLinks,
+    onOpenTask: (String) -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -51,13 +52,19 @@ internal fun TodayWithRoutines(
         } else {
             { RoutineRows(date, rows, state, model, links) }
         }
-    TodayRoute(onSettingsClick = onSettings, routineTargets = state.targets(rows), routineRows = content)
+    TodayRoute(
+        onSettingsClick = onSettings,
+        routineTargets = state.targets(rows),
+        routineRows = content,
+        onOpenTask = onOpenTask,
+    )
 }
 
 @Composable
 internal fun PlanWithRoutines(
     links: RoutineRowLinks,
     onInbox: () -> Unit,
+    onOpenTask: (String) -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -68,6 +75,7 @@ internal fun PlanWithRoutines(
     val errorDate = today.takeIf { state.failed || state.readFailed }
     PlanRoute(
         onInbox = onInbox,
+        onOpenTask = onOpenTask,
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (errorDate == null) visible else visible + errorDate,

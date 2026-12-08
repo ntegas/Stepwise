@@ -17,6 +17,7 @@ internal fun routineEditRoute(id: String): String = "routineEdit/${Uri.encode(id
 
 internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
+    val openTask: (String) -> Unit = { navController.navigate(taskEditRoute(it)) }
     val links =
         RoutineRowLinks(
             edit = { id -> navController.navigate(routineEditRoute(id)) },
@@ -27,10 +28,10 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             activityDetail = { activityId -> navController.navigate("activityDetail/${Uri.encode(activityId)}") },
         )
     composable(ROUTE_TODAY) {
-        TodayWithRoutines(onSettings = { navController.navigate(ROUTE_SETTINGS) }, links = links)
+        TodayWithRoutines(onSettings = { navController.navigate(ROUTE_SETTINGS) }, links = links, onOpenTask = openTask)
     }
     composable(ROUTE_PLAN) {
-        PlanWithRoutines(links = links, onInbox = { navController.navigate(ROUTE_INBOX) })
+        PlanWithRoutines(links = links, onInbox = { navController.navigate(ROUTE_INBOX) }, onOpenTask = openTask)
     }
     compositionHistoryNavGraph(navController)
     composable(ROUTE_ROUTINE_CREATE) { RoutineEditorRoute(onBack = back) }

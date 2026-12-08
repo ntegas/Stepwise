@@ -50,9 +50,11 @@ data class Task(
     val createdAt: Instant,
     val sync: SyncMetadata,
     val steps: List<TaskStep> = emptyList(),
+    val checklistCompletedOn: LocalDate? = null,
 )
 
 data class TaskStep(
     val id: String,
     val title: String,
+    val checked: Boolean = false,
 )

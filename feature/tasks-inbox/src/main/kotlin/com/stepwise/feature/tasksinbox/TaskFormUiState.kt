@@ -69,6 +69,8 @@ data class TaskFormUiState(
     val savedWithoutDate: Boolean = false,
     val steps: List<TaskStep> = emptyList(),
     val showStepErrors: Boolean = false,
+    val canCheckSteps: Boolean = false,
+    val stepsLocked: Boolean = false,
 )
 
 internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =
@@ -82,4 +84,6 @@ internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =
         archived = task.archived,
         reminderId = task.reminderId,
         steps = task.steps,
+        canCheckSteps = task.steps.isNotEmpty(),
+        stepsLocked = task.checklistCompletedOn != null,
     )

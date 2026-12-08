@@ -2,6 +2,7 @@
 
 package com.stepwise.feature.plan
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TodayItem
@@ -63,6 +65,7 @@ fun PlanRoute(
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
     onInbox: (() -> Unit)? = null,
+    onOpenTask: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -108,6 +111,7 @@ fun PlanRoute(
             routineTargets = routineTargets,
             routineDates = routineDates,
             routineRows = routineRows,
+            onOpenTask = onOpenTask,
         )
     }
 }
@@ -125,6 +129,7 @@ fun PlanScreen(
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
+    onOpenTask: ((String) -> Unit)? = null,
 ) {
     when (state) {
         is PlanUiState.Loading -> {
@@ -145,6 +150,7 @@ fun PlanScreen(
                 routineTargets = routineTargets,
                 routineDates = routineDates,
                 routineRows = routineRows,
+                onOpenTask = onOpenTask,
             )
         }
     }
@@ -163,6 +169,7 @@ private fun PlanContent(
     routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     routineDates: Set<LocalDate>,
     routineRows: @Composable (LocalDate) -> Unit,
+    onOpenTask: ((String) -> Unit)?,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         WeekHeader(
@@ -180,6 +187,7 @@ private fun PlanContent(
                     routineTargets = routineTargets[day.date].orEmpty(),
                     hasRoutines = day.date in routineDates,
                     routineRows = routineRows,
+                    onOpenTask = onOpenTask,
                 )
             }
         }
@@ -242,6 +250,7 @@ private fun PlanDayRow(
     routineTargets: Set<CompletionTarget>,
     hasRoutines: Boolean,
     routineRows: @Composable (LocalDate) -> Unit,
+    onOpenTask: ((String) -> Unit)?,
 ) {
     val isToday = day.date == today
     val dayLabel = day.date.toDisplayString()
@@ -260,7 +269,7 @@ private fun PlanDayRow(
             modifier = Modifier.padding(bottom = StepwiseSpacing.small),
         )
     } else {
-        standalone.forEach { item -> PlanItemRow(item = item, onRescheduleClicked = onRescheduleClicked) }
+        standalone.forEach { item -> PlanItemRow(item, onRescheduleClicked, onOpenTask) }
     }
 }
 
@@ -268,7 +277,10 @@ private fun PlanDayRow(
 private fun PlanItemRow(
     item: TodayItem,
     onRescheduleClicked: (TodayItem) -> Unit,
+    onOpenTask: ((String) -> Unit)?,
 ) {
+    val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
+    val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -279,7 +291,7 @@ private fun PlanItemRow(
                 text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f, fill = false).then(titleClick),
             )
             if (item.isCompleted) {
                 Icon(

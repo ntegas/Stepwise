@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="today_open_steps">Открыть шаги</string>
     <string name="today_title">Сегодня</string>
     <string name="today_settings_content_description">Настройки</string>
     <string name="today_loading">Загрузка…</string>
