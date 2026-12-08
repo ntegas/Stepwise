@@ -69,7 +69,7 @@ class EditTaskUseCase(
             time = command.time ?: existing.time,
             deadline = command.deadline ?: existing.deadline,
             durationMinutes = command.durationMinutes ?: existing.durationMinutes,
-            priority = command.priority ?: existing.priority,
+            priority = if (command.clearPriority) null else command.priority ?: existing.priority,
             reminderId = resolveReminderId(existing, command),
             metricId = command.metricId ?: existing.metricId,
             plannedResult = command.plannedResult ?: existing.plannedResult,

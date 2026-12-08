@@ -23,9 +23,9 @@
     <string name="goal_form_title_create">New Goal</string>
     <string name="goal_form_title_edit">Edit Goal</string>
     <string name="goal_form_name_label">Goal name</string>
-    <string name="goal_form_target_label">Target</string>
-    <string name="goal_form_unit_label">Unit</string>
-    <string name="goal_form_deadline_label">Deadline (YYYY-MM-DD)</string>
+    <string name="goal_form_target_label">Numeric target (optional)</string>
+    <string name="goal_form_unit_label">Unit (e.g. hours)</string>
+    <string name="goal_form_deadline_label">Deadline (optional)</string>
     <string name="goal_form_deadline_picker_content_description">Pick a date</string>
     <string name="goal_form_more_options">More Options</string>
     <string name="goal_form_life_area_label">Life Area</string>

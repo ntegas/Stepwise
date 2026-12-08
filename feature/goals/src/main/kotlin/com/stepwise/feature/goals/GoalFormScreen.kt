@@ -137,8 +137,6 @@ private fun GoalFormContent(
         GoalFormPrimaryFields(
             state = state,
             onTitleChanged = onTitleChanged,
-            onTargetValueChanged = onTargetValueChanged,
-            onUnitChanged = onUnitChanged,
             onDeadlineChanged = onDeadlineChanged,
         )
         StepwiseTextButton(
@@ -147,6 +145,11 @@ private fun GoalFormContent(
             modifier = Modifier.padding(top = StepwiseSpacing.medium),
         )
         if (state.moreOptionsExpanded) {
+            GoalMeasurementFields(
+                state = state,
+                onTargetValueChanged = onTargetValueChanged,
+                onUnitChanged = onUnitChanged,
+            )
             MoreOptions(
                 state = state,
                 onCategoryChanged = onCategoryChanged,
@@ -176,8 +179,6 @@ private fun GoalFormContent(
 private fun GoalFormPrimaryFields(
     state: GoalFormUiState,
     onTitleChanged: (String) -> Unit,
-    onTargetValueChanged: (String) -> Unit,
-    onUnitChanged: (String) -> Unit,
     onDeadlineChanged: (String) -> Unit,
 ) {
     StepwiseTextField(
@@ -186,23 +187,6 @@ private fun GoalFormPrimaryFields(
         label = stringResource(R.string.goal_form_name_label),
         isError = state.titleError,
         supportingText = if (state.titleError) stringResource(R.string.goal_form_name_required) else null,
-    )
-    StepwiseTextField(
-        value = state.targetValue,
-        onValueChange = onTargetValueChanged,
-        label = stringResource(R.string.goal_form_target_label),
-        isError = state.targetValueError,
-        supportingText = if (state.targetValueError) stringResource(R.string.goal_form_target_invalid) else null,
-        keyboardType = KeyboardType.Number,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
-    StepwiseTextField(
-        value = state.unit,
-        onValueChange = onUnitChanged,
-        label = stringResource(R.string.goal_form_unit_label),
-        isError = state.unitError,
-        supportingText = if (state.unitError) stringResource(R.string.goal_form_unit_required) else null,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
     // Free-text ISO yyyy-MM-dd input stays as a fallback (so an already-valid value pasted in or
     // loaded from Edit mode still works), but the calendar icon is the primary affordance -
@@ -220,6 +204,31 @@ private fun GoalFormPrimaryFields(
         isError = state.deadlineError,
         supportingText = if (state.deadlineError) stringResource(R.string.goal_form_deadline_invalid) else null,
         modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+}
+
+@Composable
+private fun GoalMeasurementFields(
+    state: GoalFormUiState,
+    onTargetValueChanged: (String) -> Unit,
+    onUnitChanged: (String) -> Unit,
+) {
+    StepwiseTextField(
+        value = state.targetValue,
+        onValueChange = onTargetValueChanged,
+        label = stringResource(R.string.goal_form_target_label),
+        isError = state.targetValueError,
+        supportingText = if (state.targetValueError) stringResource(R.string.goal_form_target_invalid) else null,
+        keyboardType = KeyboardType.Number,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseTextField(
+        value = state.unit,
+        onValueChange = onUnitChanged,
+        label = stringResource(R.string.goal_form_unit_label),
+        isError = state.unitError,
+        supportingText = if (state.unitError) stringResource(R.string.goal_form_unit_required) else null,
+        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
     )
 }
 

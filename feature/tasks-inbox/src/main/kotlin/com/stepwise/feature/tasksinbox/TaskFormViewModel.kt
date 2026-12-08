@@ -48,9 +48,7 @@ private const val KEY_TASK_ID = "taskId"
  * picker, which shares the identical "None" chip over the identical null-means-unchanged
  * `EditGoalCommand` convention and does **not** yet clear on save (tracked, disclosed, not
  * fixed here - out of this task's scope; see `PROJECT_STATE.md`'s VERIFICATION DEBT).
- * [priority] has no such escape hatch - it's a free-text number field with no "None" chip, so a
- * blank priority on save means "leave unchanged," not "clear," the same convention
- * `GoalFormViewModel`'s own priority field already carries.
+ * The task form also supports clearing priority through `EditTaskCommand.clearPriority`.
  */
 @Suppress("TooManyFunctions") // One on*Changed handler per form field, plus load/save - the form's genuine surface.
 @HiltViewModel
@@ -174,7 +172,12 @@ class TaskFormViewModel
                 val saveResult = saveTask(current.mode, validated, current, userId)
                 _state.value =
                     when (saveResult) {
-                        is AppResult.Success -> _state.value.copy(isSubmitting = false, saved = true)
+                        is AppResult.Success ->
+                            _state.value.copy(
+                                isSubmitting = false,
+                                saved = true,
+                                savedWithoutDate = saveResult.value.date == null,
+                            )
                         is AppResult.Failure -> _state.value.copy(isSubmitting = false, hasError = true)
                     }
             }
@@ -277,6 +280,7 @@ class TaskFormViewModel
                         reminderId = reminder.reminderId,
                         clearReminder = reminder.clear,
                         archived = current.archived,
+                        clearPriority = validated.priority == null,
                     ),
                 )
             }

@@ -145,6 +145,11 @@ class GoalFormViewModel
                         unitError = result.unitError,
                         deadlineError = result.deadlineError,
                         priorityError = result.priorityError,
+                        moreOptionsExpanded =
+                            current.moreOptionsExpanded ||
+                                result.targetValueError ||
+                                result.unitError ||
+                                result.priorityError,
                     )
                 return
             }

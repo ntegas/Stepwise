@@ -43,7 +43,7 @@ fun TaskFormRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
         if (state.saved) {
-            if (state.date.isBlank()) onSavedWithoutDate() else onSaved()
+            if (state.savedWithoutDate) onSavedWithoutDate() else onSaved()
         }
     }
     TaskFormScreen(

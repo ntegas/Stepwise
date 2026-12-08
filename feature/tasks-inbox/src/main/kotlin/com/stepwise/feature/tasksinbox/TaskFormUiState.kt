@@ -65,6 +65,7 @@ data class TaskFormUiState(
     val isSubmitting: Boolean = false,
     val hasError: Boolean = false,
     val saved: Boolean = false,
+    val savedWithoutDate: Boolean = false,
 )
 
 internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =

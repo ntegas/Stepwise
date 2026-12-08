@@ -49,9 +49,7 @@ data class CreateTaskCommand(
  * set but never explicitly cleared back to `null` through this command once attached - none of
  * these are a named product state the way Inbox is, and none of them has a picker UI that
  * visibly offers "None" yet, so this remains accepted rather than given a clear-escape-hatch.
- * [priority] is in the same category - `TaskFormScreen`'s priority field has no "None" chip
- * (it's a free-text number field, blank on save means "leave unchanged," not "clear"), the same
- * convention `GoalFormViewModel`'s own priority field already carries.
+ * [clearPriority] supports explicitly removing a priority in the task editor.
  *
  * [clearReminder] is a DEV-027 addition, the same `clearGoal`/`clearProject` escape-hatch shape
  * applied to [reminderId] once `TaskFormScreen` gained a reminder picker with a real "None"
@@ -79,4 +77,5 @@ data class EditTaskCommand(
     val plannedResult: Double? = null,
     val goalImpactScore: Int? = null,
     val archived: Boolean? = null,
+    val clearPriority: Boolean = false,
 )

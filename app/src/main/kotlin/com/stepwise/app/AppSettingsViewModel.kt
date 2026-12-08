@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -46,15 +47,15 @@ class AppSettingsViewModel
         init {
             viewModelScope.launch {
                 authRepository.observeUserId().filterNotNull().collectLatest { userId ->
-                    refreshTheme(userId)
                     domainEventBus.events
+                        .onSubscription { refreshSettings(userId) }
                         .filter { it is DomainEvent.DataChanged && it.entityKind == "Settings" }
-                        .collectLatest { refreshTheme(userId) }
+                        .collectLatest { refreshSettings(userId) }
                 }
             }
         }
 
-        private suspend fun refreshTheme(userId: UserId) {
+        private suspend fun refreshSettings(userId: UserId) {
             val result = getSettingsUseCase.execute(userId)
             if (result is AppResult.Success) {
                 _theme.value = result.value.theme

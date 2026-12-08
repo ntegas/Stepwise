@@ -178,6 +178,21 @@ class EditTaskUseCaseTest {
         }
 
     @Test
+    fun `priority is preserved unless explicitly removed`() =
+        runTest {
+            taskRepository.seed(task().copy(priority = 3))
+            val command = EditTaskCommand(userId = OWNER, taskId = TaskId("task-1"), title = "Updated task")
+
+            val edited = useCase.execute(command)
+            val cleared = useCase.execute(command.copy(clearPriority = true))
+
+            check(edited is AppResult.Success)
+            check(cleared is AppResult.Success)
+            assertEquals(3, edited.value.priority)
+            assertNull(cleared.value.priority)
+        }
+
+    @Test
     fun `clearGoal detaches an attached Goal`() =
         runTest {
             goalRepository.seed(manualGoal(userId = OWNER))
