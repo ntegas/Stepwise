@@ -313,6 +313,28 @@ class TaskFormViewModelTest {
             )
         }
 
+    @Test
+    fun `adding weekly repeat leaves today's pending one-off action in place`() =
+        runTest {
+            val monday = LocalDate(2026, 11, 16)
+            val wednesday = LocalDate(2026, 11, 18)
+            clock.advanceTo(LocalDateTime(2026, 11, 16, 12, 0).toInstant(TimeZone.UTC))
+            val create = viewModel()
+            create.onTitleChanged("Gym")
+            create.onDateChanged(monday.toString())
+            create.save()
+            val task = taskRepository.observeAll(OWNER).first().single()
+
+            val edit = viewModel(SavedStateHandle(mapOf("taskId" to task.id.value)))
+            edit.selectRepeatDay(DayOfWeek.WEDNESDAY, true)
+            edit.save()
+
+            val rows = weeklyPlan(monday, wednesday)
+            assertEquals(listOf(monday, wednesday), rows.map { it.date })
+            assertNull(rows.first().recurrenceRuleId)
+            assertEquals(TaskStatus.NOT_DONE, rows.first().taskStatus)
+        }
+
     private suspend fun weeklyPlan(
         start: LocalDate,
         end: LocalDate,

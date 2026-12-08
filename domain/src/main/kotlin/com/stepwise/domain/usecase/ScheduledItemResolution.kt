@@ -137,16 +137,18 @@ internal fun List<Task>.withStandaloneDate(
     filter { task ->
         val date = task.date ?: return@filter false
         val rules = rulesByOwner[ExecutableKind.TASK to task.id.value].orEmpty()
-        rules.isEmpty() || task.hasExecutionBeforeFirstRule(rules, date, sessionsById)
+        val firstRule = rules.minByOrNull(RecurrenceRule::startsOn)
+        firstRule == null ||
+            (
+                date < firstRule.startsOn &&
+                    (firstRule.pattern is RecurrencePattern.Weekly || task.hasStandaloneExecution(date, sessionsById))
+            )
     }
 
-private fun Task.hasExecutionBeforeFirstRule(
-    rules: List<RecurrenceRule>,
+private fun Task.hasStandaloneExecution(
     date: LocalDate,
     sessionsById: Map<SessionId, Session>,
 ): Boolean {
-    val first = rules.minOf(RecurrenceRule::startsOn)
-    if (date >= first) return false
     val sessionId = SessionIdentity.deterministicId(ExecutableKind.TASK, id.value, date)
     val execution = sessionsById[sessionId]
     return execution != null &&
