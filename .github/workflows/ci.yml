@@ -94,11 +94,23 @@ jobs:
           baseline=("$RUNNER_TEMP"/stepwise-baseline/app/build/outputs/apk/dev/debug/*.apk)
           apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
           certificate() {
-            "$apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+            local certificate_info
+            certificate_info=$("$apksigner" verify --min-sdk-version 35 --max-sdk-version 35 --print-certs "$1") || return
+            printf '%s\n' "$certificate_info" >&2
+            printf '%s\n' "$certificate_info" |
+              sed -nE 's/^Signer (#[0-9]+|\([^)]*\)) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p' |
+              sort -u
           }
           baseline_certificate=$(certificate "${baseline[0]}")
-          test -n "$baseline_certificate"
-          test "$baseline_certificate" = "$(certificate "${apk[0]}")"
+          candidate_certificate=$(certificate "${apk[0]}")
+          if [[ ! "$baseline_certificate" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo 'Expected exactly one verified signer on the baseline APK for Android 35' >&2
+            exit 1
+          fi
+          if [[ "$baseline_certificate" != "$candidate_certificate" ]]; then
+            echo 'The baseline and candidate APK signing certificates differ on Android 35' >&2
+            exit 1
+          fi
           bash .github/scripts/check-offline-launch.sh "${apk[0]}" "${baseline[0]}"
 
       - name: Upload offline test APK
