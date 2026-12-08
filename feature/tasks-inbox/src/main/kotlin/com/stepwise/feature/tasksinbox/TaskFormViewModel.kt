@@ -7,6 +7,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.ReminderOwnerKind
 import com.stepwise.core.model.Task
@@ -17,21 +18,23 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.ReminderRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.CreateTaskCommand
-import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.EditTaskCommand
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
+import com.stepwise.domain.usecase.SaveTaskWeekdaysUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.UpsertReminderCommand
+import com.stepwise.domain.usecase.isEditableTaskWeekdays
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -64,7 +67,7 @@ class TaskFormViewModel
         private val getGoalsUseCase: GetGoalsUseCase,
         private val getProjectsUseCase: GetProjectsUseCase,
         private val getTaskByIdUseCase: GetTaskByIdUseCase,
-        private val createTaskUseCase: CreateTaskUseCase,
+        private val weekdays: SaveTaskWeekdaysUseCase,
         private val editTaskUseCase: EditTaskUseCase,
         private val reminderRepository: ReminderRepository,
         private val scheduleReminderUseCase: ScheduleReminderUseCase,
@@ -74,6 +77,8 @@ class TaskFormViewModel
     ) : ViewModel() {
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
         private var loadedSteps: List<TaskStep> = emptyList()
+        private var loadedRepeatDays: Set<DayOfWeek> = emptySet()
+        private var loadedRepeatTime: String = ""
 
         private val _state =
             MutableStateFlow(
@@ -105,7 +110,17 @@ class TaskFormViewModel
             when (val result = getTaskByIdUseCase.execute(userId, taskId)) {
                 is AppResult.Success -> {
                     loadedSteps = result.value.steps
-                    _state.value = _state.value.copyFrom(result.value)
+                    val rule = weekdays.currentRule(userId, taskId, TimeZone.currentSystemDefault())
+                    val draft = _state.value.copyFrom(result.value)
+                    loadedRepeatDays = (rule?.pattern as? RecurrencePattern.Weekly)?.daysOfWeek.orEmpty()
+                    loadedRepeatTime = if (rule == null) draft.time else rule.time?.toString().orEmpty()
+                    _state.value =
+                        draft.copy(
+                            hasRepeatRule = rule != null,
+                            repeatDays = loadedRepeatDays,
+                            canEditRepeat = rule?.isEditableTaskWeekdays ?: true,
+                            time = loadedRepeatTime,
+                        )
                     loadExistingReminder(result.value.reminderId)
                 }
                 is AppResult.Failure -> _state.value = _state.value.copy(hasError = true)
@@ -127,7 +142,18 @@ class TaskFormViewModel
         }
 
         fun addStep() {
+            if (_state.value.hasRepeatRule || _state.value.repeatDays.isNotEmpty()) return
             updateSteps { it + TaskStep(idGenerator.newId(), "") }
+        }
+
+        fun selectRepeatDay(
+            day: DayOfWeek,
+            selected: Boolean,
+        ) {
+            val current = _state.value
+            if (current.isSubmitting || !current.canEditRepeat || current.steps.isNotEmpty()) return
+            val days = if (selected) current.repeatDays + day else current.repeatDays - day
+            _state.value = current.copy(repeatDays = days, repeatError = false, hasError = false)
         }
 
         fun renameStep(
@@ -214,7 +240,8 @@ class TaskFormViewModel
             val result = validateTaskForm(current)
             val validated = result.validated
             val hasUnnamedStep = current.steps.any { it.title.isBlank() }
-            if (validated == null || hasUnnamedStep) {
+            val repeatError = current.hasRepeatRule && current.canEditRepeat && current.repeatDays.isEmpty()
+            if (validated == null || hasUnnamedStep || repeatError) {
                 _state.value =
                     current.copy(
                         titleError = result.titleError,
@@ -222,6 +249,7 @@ class TaskFormViewModel
                         timeError = result.timeError,
                         priorityError = result.priorityError,
                         showStepErrors = hasUnnamedStep,
+                        repeatError = repeatError,
                     )
                 return
             }
@@ -268,8 +296,8 @@ class TaskFormViewModel
             current: TaskFormUiState,
             userId: UserId,
         ): AppResult<Task> =
-            createTaskUseCase
-                .execute(
+            weekdays
+                .create(
                     CreateTaskCommand(
                         userId = userId,
                         title = validated.title,
@@ -280,6 +308,8 @@ class TaskFormViewModel
                         priority = validated.priority,
                         steps = current.trimmedSteps(),
                     ),
+                    current.repeatDays,
+                    TimeZone.currentSystemDefault(),
                 ).andThen { task -> attachReminderIfRequested(task, validated, current, userId) }
 
         // A failure here must never fail the overall save (DEV-027 review panel, CRITICAL): the
@@ -326,29 +356,59 @@ class TaskFormViewModel
             validated: ValidatedTaskFormInput,
             current: TaskFormUiState,
             userId: UserId,
-        ): AppResult<Task> =
-            resolveReminderForEdit(taskId, validated, current, userId).andThen { reminder ->
-                editTaskUseCase.execute(
-                    EditTaskCommand(
-                        userId = userId,
-                        taskId = taskId,
-                        title = validated.title,
-                        goalId = current.goalId,
-                        clearGoal = current.goalId == null,
-                        projectId = current.projectId,
-                        clearProject = current.projectId == null,
-                        date = validated.date,
-                        clearDate = validated.date == null,
-                        time = validated.time,
-                        priority = validated.priority,
-                        reminderId = reminder.reminderId,
-                        clearReminder = reminder.clear,
-                        archived = current.archived,
-                        clearPriority = validated.priority == null,
-                        steps = current.trimmedSteps().takeUnless { it == loadedSteps },
-                    ),
+        ): AppResult<Task> {
+            val command =
+                EditTaskCommand(
+                    userId = userId,
+                    taskId = taskId,
+                    title = validated.title,
+                    goalId = current.goalId,
+                    clearGoal = current.goalId == null,
+                    projectId = current.projectId,
+                    clearProject = current.projectId == null,
+                    date = validated.date,
+                    clearDate = validated.date == null && !current.hasRepeatRule,
+                    time = validated.time,
+                    priority = validated.priority,
+                    archived = current.archived,
+                    clearPriority = validated.priority == null,
+                    steps = current.trimmedSteps().takeUnless { it == loadedSteps },
                 )
+            val repeatChanged = current.repeatDays != loadedRepeatDays || current.time != loadedRepeatTime
+            if (current.canEditRepeat && current.repeatDays.isNotEmpty() && repeatChanged) {
+                val zone = TimeZone.currentSystemDefault()
+                return weekdays.edit(command, current.repeatDays, zone).andThen { task ->
+                    updateRecurringReminder(task, validated, current, userId)
+                }
             }
+            return resolveReminderForEdit(taskId, validated, current, userId).andThen { reminder ->
+                editTaskUseCase.execute(command.copy(reminderId = reminder.reminderId, clearReminder = reminder.clear))
+            }
+        }
+
+        private suspend fun updateRecurringReminder(
+            task: Task,
+            input: ValidatedTaskFormInput,
+            draft: TaskFormUiState,
+            owner: UserId,
+        ): AppResult<Task> {
+            val result =
+                resolveReminderForEdit(task.id, input, draft, owner).andThen { reminder ->
+                    if (reminder.reminderId == task.reminderId && !reminder.clear) {
+                        AppResult.Success(task)
+                    } else {
+                        editTaskUseCase.execute(
+                            EditTaskCommand(
+                                owner,
+                                task.id,
+                                reminderId = reminder.reminderId,
+                                clearReminder = reminder.clear,
+                            ),
+                        )
+                    }
+                }
+            return if (result is AppResult.Success) result else AppResult.Success(task)
+        }
 
         /**
          * A Task being edited already has a real id, so - unlike [saveNewTask] - the Reminder

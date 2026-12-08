@@ -330,6 +330,38 @@ tap_label 'Buy milk'
 wait_for_label 'Action completed' > /dev/null
 echo 'Stepwise showed checklist status in Inbox, Today, and Plan and kept checks while scheduling and unscheduling'
 
+days_to_monday=$((8 - $(date -u -d "$new_due" +%u)))
+weekly_monday=$(date -u -d "$new_due +$days_to_monday days" +%F)
+weekly_thursday=$(date -u -d "$weekly_monday +3 days" +%F)
+set_fixture_date "$weekly_monday"
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Weekly%sgym'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Repeat on weekdays' true
+tap_label Mon
+tap_label Wed
+tap_label Save true
+wait_for_label 'Weekly gym' true > /dev/null
+wait_for_label 'Not done' true > /dev/null
+tap_label 'Mark done' true
+wait_for_label Done true > /dev/null
+
+tap_label 'Weekly gym' true
+tap_label Wed
+tap_label Thu
+tap_label Save true
+wait_for_label Done true > /dev/null
+set_fixture_date "$weekly_thursday"
+launch_app
+wait_for_label 'Weekly gym' true > /dev/null
+wait_for_label 'Not done' true > /dev/null
+tap_label Plan
+wait_for_label Done true > /dev/null
+echo 'Stepwise changed weekly action days and preserved the original Monday completion'
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true

@@ -78,8 +78,7 @@ class GetPlanRangeUseCase(
         val rulesByOwner = rules.filterNot { it.sync.isDeleted }.groupBy { it.ownerType to it.ownerId }
         val sessionsById = sessions.filterNot { it.sync.isDeleted }.associateBy { it.id }
         val liveTasks = tasks.filterNot { it.sync.isDeleted || it.archived }
-        val (tasksWithRule, tasksWithoutRule) =
-            liveTasks.partition { (ExecutableKind.TASK to it.id.value) in rulesByOwner }
+        val tasksWithoutRule = liveTasks.withStandaloneDate(rulesByOwner, sessionsById)
         val oneOffItems = buildOneOffTaskItems(range, tasksWithoutRule, sessionsById)
 
         val recurringTasksResult =
@@ -88,7 +87,7 @@ class GetPlanRangeUseCase(
                 range,
                 TodayItemKind.TASK,
                 ExecutableKind.TASK,
-                tasksWithRule.associateBy { it.id.value },
+                liveTasks.associateBy { it.id.value },
                 rulesByOwner,
                 sessionsById,
                 resolveOccurrencesUseCase,

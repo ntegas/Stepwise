@@ -132,6 +132,7 @@ class PlanViewModelTest {
                 FakeLifeAreaRepository(),
                 FakeClock(NOW),
                 DirectCompositionBatchTransaction,
+                ruleRepository,
             ),
         )
 

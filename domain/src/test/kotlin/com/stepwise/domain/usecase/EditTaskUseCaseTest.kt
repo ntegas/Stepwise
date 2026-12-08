@@ -21,6 +21,7 @@ import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -112,6 +113,7 @@ class EditTaskUseCaseTest {
             lifeAreaRepository,
             FakeClock(NOW),
             DirectCompositionBatchTransaction,
+            FakeRecurrenceRuleRepository(),
         )
 
     @Test

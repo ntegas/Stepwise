@@ -79,7 +79,7 @@ jobs:
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/stepwise-badging"; then exit 1; fi
 
       - name: Verify the offline daily loop on Android
-        timeout-minutes: 16
+        timeout-minutes: 18
         run: |
           apk=(app/build/outputs/apk/dev/debug/*.apk)
           bash .github/scripts/check-offline-launch.sh "${apk[0]}"

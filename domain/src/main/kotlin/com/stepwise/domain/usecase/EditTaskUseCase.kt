@@ -3,6 +3,7 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.ProjectId
@@ -13,7 +14,9 @@ import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
+import com.stepwise.domain.repository.RecurrenceRuleRepository
 import com.stepwise.domain.repository.TaskRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
 /**
@@ -22,6 +25,7 @@ import kotlinx.datetime.LocalDate
  * [projectId][EditTaskCommand.projectId]/[lifeAreaId][EditTaskCommand.lifeAreaId] ownership on
  * the resulting Task the same way [EditGoalUseCase] does, since an edit can re-point any of them.
  */
+@Suppress("LongParameterList") // The existing edit validates attachments and schedule ownership inside one transaction.
 class EditTaskUseCase(
     private val taskRepository: TaskRepository,
     private val goalRepository: GoalRepository,
@@ -29,13 +33,30 @@ class EditTaskUseCase(
     private val lifeAreaRepository: LifeAreaRepository,
     private val clock: Clock,
     private val transaction: CompositionBatchTransaction,
+    private val recurrenceRules: RecurrenceRuleRepository,
 ) {
     suspend fun execute(command: EditTaskCommand): AppResult<Task> =
         transaction.run {
             TaskAccess.verifyOwnedTask(taskRepository, command.userId, command.taskId).andThen { existing ->
-                writeEdit(existing, command)
+                val wantsScheduleFields =
+                    command.date != null || command.clearDate || command.time != null || !command.steps.isNullOrEmpty()
+                val recurring = wantsScheduleFields && hasRecurrence(existing)
+                if (recurring && !command.steps.isNullOrEmpty()) {
+                    AppResult.Failure(
+                        AppError.Validation("Repeating actions cannot have checklist steps", field = "steps"),
+                    )
+                } else {
+                    val edit = if (recurring) command.copy(date = null, time = null, clearDate = false) else command
+                    writeEdit(existing, edit)
+                }
             }
         }
+
+    private suspend fun hasRecurrence(task: Task): Boolean =
+        recurrenceRules
+            .observeForOwner(ExecutableKind.TASK, task.id.value)
+            .first()
+            .any { it.userId == task.userId && !it.sync.isDeleted }
 
     private suspend fun writeEdit(
         existing: Task,

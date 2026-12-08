@@ -82,8 +82,17 @@ object TaskUseCaseModule {
         lifeAreaRepository: LifeAreaRepository,
         clock: Clock,
         transaction: CompositionBatchTransaction,
+        recurrenceRules: RecurrenceRuleRepository,
     ): EditTaskUseCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock, transaction)
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            clock,
+            transaction,
+            recurrenceRules,
+        )
 
     @Provides
     fun provideDeleteTaskUseCase(

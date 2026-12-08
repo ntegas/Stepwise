@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="task_repeat_days">Repeat on weekdays</string>
+    <string name="task_repeat_start">Start date (optional)</string>
+    <string name="task_repeat_one_day">Choose at least one weekday</string>
+    <string name="task_repeat_preserve_today">Changes leave today and earlier days as they are</string>
+    <string name="task_repeat_monday">Mon</string>
+    <string name="task_repeat_tuesday">Tue</string>
+    <string name="task_repeat_wednesday">Wed</string>
+    <string name="task_repeat_thursday">Thu</string>
+    <string name="task_repeat_friday">Fri</string>
+    <string name="task_repeat_saturday">Sat</string>
+    <string name="task_repeat_sunday">Sun</string>
     <string name="task_form_title_create">New action</string>
     <string name="task_form_title_edit">Edit action</string>
     <string name="task_form_back_content_description">Back</string>

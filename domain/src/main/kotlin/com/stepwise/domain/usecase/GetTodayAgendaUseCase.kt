@@ -168,8 +168,7 @@ class GetTodayAgendaUseCase(
         val rulesByOwner = rules.filterNot { it.sync.isDeleted }.groupBy { it.ownerType to it.ownerId }
         val sessionsById = sessions.filterNot { it.sync.isDeleted }.associateBy { it.id }
         val liveTasks = tasks.filterNot { it.sync.isDeleted || it.archived }
-        val (tasksWithRule, tasksWithoutRule) =
-            liveTasks.partition { (ExecutableKind.TASK to it.id.value) in rulesByOwner }
+        val tasksWithoutRule = liveTasks.withStandaloneDate(rulesByOwner, sessionsById)
         val (todayTaskItems, overdueItems) = buildOneOffTaskItems(today, tasksWithoutRule, sessionsById)
 
         val recurringTasksResult =
@@ -178,7 +177,7 @@ class GetTodayAgendaUseCase(
                 today..today,
                 TodayItemKind.TASK,
                 ExecutableKind.TASK,
-                tasksWithRule.associateBy { it.id.value },
+                liveTasks.associateBy { it.id.value },
                 rulesByOwner,
                 sessionsById,
                 resolveOccurrencesUseCase,

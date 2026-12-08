@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="task_repeat_days">Повтор по дням недели</string>
+    <string name="task_repeat_start">Дата начала (необязательно)</string>
+    <string name="task_repeat_one_day">Выберите хотя бы один день</string>
+    <string name="task_repeat_preserve_today">Сегодняшний и прошлые дни сохранятся</string>
+    <string name="task_repeat_monday">Пн</string>
+    <string name="task_repeat_tuesday">Вт</string>
+    <string name="task_repeat_wednesday">Ср</string>
+    <string name="task_repeat_thursday">Чт</string>
+    <string name="task_repeat_friday">Пт</string>
+    <string name="task_repeat_saturday">Сб</string>
+    <string name="task_repeat_sunday">Вс</string>
     <string name="task_form_add_step">Добавить шаг</string>
     <string name="task_form_step">Шаг %1$d</string>
     <string name="task_form_step_required">Укажите название шага</string>

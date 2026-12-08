@@ -59,13 +59,16 @@ fun TaskFormRoute(
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
         stepsEditor = {
-            TaskStepsEditor(
-                state = state,
-                onAdd = viewModel::addStep,
-                onRename = viewModel::renameStep,
-                onRemove = viewModel::removeStep,
-                onCheck = viewModel::checkStep,
-            )
+            if ((!state.hasRepeatRule && state.repeatDays.isEmpty()) || state.steps.isNotEmpty()) {
+                TaskStepsEditor(
+                    state = state,
+                    onAdd = viewModel::addStep,
+                    onRename = viewModel::renameStep,
+                    onRemove = viewModel::removeStep,
+                    onCheck = viewModel::checkStep,
+                )
+            }
+            TaskWeekdaysPicker(state, viewModel::selectRepeatDay)
         },
     )
 }
@@ -149,17 +152,7 @@ private fun TaskFormFields(
             supportingText = if (state.titleError) stringResource(R.string.task_form_title_required) else null,
         )
         stepsEditor()
-        StepwiseDatePickerField(
-            value = state.date,
-            onValueChange = onDateChanged,
-            label = stringResource(R.string.task_form_date_label),
-            confirmLabel = stringResource(R.string.task_form_picker_confirm),
-            cancelLabel = stringResource(R.string.task_form_picker_cancel),
-            pickerContentDescription = stringResource(R.string.task_form_date_picker_content_description),
-            isError = state.dateError,
-            supportingText = if (state.dateError) stringResource(R.string.task_form_date_invalid) else null,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+        if (!state.hasRepeatRule) TaskDateField(state, onDateChanged)
         StepwiseTimePickerField(
             value = state.time,
             onValueChange = onTimeChanged,
@@ -184,6 +177,25 @@ private fun TaskFormFields(
         )
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
+}
+
+@Composable
+private fun TaskDateField(
+    state: TaskFormUiState,
+    onDateChanged: (String) -> Unit,
+) {
+    val label = if (state.repeatDays.isEmpty()) R.string.task_form_date_label else R.string.task_repeat_start
+    StepwiseDatePickerField(
+        value = state.date,
+        onValueChange = onDateChanged,
+        label = stringResource(label),
+        confirmLabel = stringResource(R.string.task_form_picker_confirm),
+        cancelLabel = stringResource(R.string.task_form_picker_cancel),
+        pickerContentDescription = stringResource(R.string.task_form_date_picker_content_description),
+        isError = state.dateError,
+        supportingText = if (state.dateError) stringResource(R.string.task_form_date_invalid) else null,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
 }
 
 @Composable

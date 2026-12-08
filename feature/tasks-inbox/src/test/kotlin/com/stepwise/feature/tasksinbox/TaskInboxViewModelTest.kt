@@ -10,6 +10,7 @@ import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeReminderRepository
 import com.stepwise.domain.fake.FakeReminderScheduler
 import com.stepwise.domain.fake.FakeSessionRepository
@@ -73,6 +74,7 @@ class TaskInboxViewModelTest {
             lifeAreaRepository,
             clock,
             DirectCompositionBatchTransaction,
+            FakeRecurrenceRuleRepository(),
         )
     private val reminderRepository = FakeReminderRepository()
     private val reminderScheduler = FakeReminderScheduler()

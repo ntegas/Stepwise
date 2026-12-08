@@ -8,6 +8,7 @@ import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStep
+import kotlinx.datetime.DayOfWeek
 
 /** Create vs. Edit — [Edit.taskId] is the only thing distinguishing the two beyond pre-filled fields. */
 sealed interface TaskFormMode {
@@ -71,6 +72,10 @@ data class TaskFormUiState(
     val showStepErrors: Boolean = false,
     val canCheckSteps: Boolean = false,
     val stepsLocked: Boolean = false,
+    val repeatDays: Set<DayOfWeek> = emptySet(),
+    val hasRepeatRule: Boolean = false,
+    val canEditRepeat: Boolean = true,
+    val repeatError: Boolean = false,
 )
 
 internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =

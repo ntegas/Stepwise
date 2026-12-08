@@ -1,11 +1,17 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.plusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRule
+import com.stepwise.core.model.ResolvedOccurrence
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.Task
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.TodayItemKind
 import com.stepwise.core.model.UserId
@@ -45,30 +51,31 @@ internal suspend fun <T> resolveScheduledItems(
     val items = mutableListOf<TodayItem>()
     for ((ownerId, owner) in ownersById) {
         val rulesForOwner = rulesByOwner[sourceType to ownerId] ?: continue
-        for (rule in rulesForOwner) {
-            val resolved = resolveOccurrencesUseCase.execute(userId, rule.id, range)
-            val occurrences =
-                when (resolved) {
-                    is AppResult.Failure -> return resolved
-                    is AppResult.Success -> resolved.value
-                }
-            val (title, impactScore) = describe(owner)
-            occurrences.filter { it.displayDate in range }.forEach { occurrence ->
-                val completed = isScheduledItemCompleted(occurrence.skipped, occurrence.sessionId, sessionsById)
-                items +=
-                    TodayItem(
-                        kind = kind,
-                        sourceType = sourceType,
-                        sourceId = ownerId,
-                        title = title,
-                        date = occurrence.displayDate,
-                        time = rule.time,
-                        isCompleted = completed,
-                        goalImpactScore = impactScore,
-                        recurrenceRuleId = rule.id,
-                        occurrenceDate = occurrence.occurrenceDate,
-                    )
+        val resolved = resolveOwnedSchedule(userId, rulesForOwner, range, resolveOccurrencesUseCase)
+        val occurrences =
+            when (resolved) {
+                is AppResult.Failure -> return resolved
+                is AppResult.Success -> resolved.value
             }
+        val isRevisionChain = sourceType == ExecutableKind.TASK && rulesForOwner.isWeeklyRevisionChain()
+        val visibleOccurrences = if (isRevisionChain) withoutVirtualDuplicates(occurrences) else occurrences
+        val (title, impactScore) = describe(owner)
+        for ((rule, occurrence) in visibleOccurrences) {
+            val session = occurrence.sessionId?.let(sessionsById::get)
+            items +=
+                TodayItem(
+                    kind = kind,
+                    sourceType = sourceType,
+                    sourceId = ownerId,
+                    title = title,
+                    date = occurrence.displayDate,
+                    time = rule.time,
+                    isCompleted = isScheduledItemCompleted(occurrence.skipped, session),
+                    goalImpactScore = impactScore,
+                    recurrenceRuleId = rule.id,
+                    occurrenceDate = occurrence.occurrenceDate,
+                    taskStatus = if (sourceType == ExecutableKind.TASK) session.toTaskStatus() else null,
+                )
         }
     }
     return AppResult.Success(items)
@@ -82,11 +89,69 @@ internal suspend fun <T> resolveScheduledItems(
  */
 private fun isScheduledItemCompleted(
     skipped: Boolean,
-    sessionId: SessionId?,
+    session: Session?,
+): Boolean = skipped || (isOneOffSessionCompleted(session) && session?.status != ExecutionStatus.RESCHEDULED)
+
+private fun Session?.toTaskStatus(): TaskStatus =
+    when (this?.status) {
+        ExecutionStatus.DONE -> TaskStatus.DONE
+        ExecutionStatus.PARTIAL -> TaskStatus.PARTIAL
+        else -> TaskStatus.NOT_DONE
+    }
+
+private suspend fun resolveOwnedSchedule(
+    userId: UserId,
+    rules: List<RecurrenceRule>,
+    range: ClosedRange<LocalDate>,
+    resolver: ResolveOccurrencesUseCase,
+): AppResult<List<Pair<RecurrenceRule, ResolvedOccurrence>>> {
+    val visible = mutableListOf<Pair<RecurrenceRule, ResolvedOccurrence>>()
+    for (rule in rules) {
+        when (val result = resolver.execute(userId, rule.id, range)) {
+            is AppResult.Failure -> return result
+            is AppResult.Success ->
+                visible += result.value.filter { it.displayDate in range }.map { rule to it }
+        }
+    }
+    return AppResult.Success(visible)
+}
+
+private fun List<RecurrenceRule>.isWeeklyRevisionChain(): Boolean =
+    size > 1 &&
+        all { it.pattern is RecurrencePattern.Weekly } &&
+        sortedBy(RecurrenceRule::startsOn).zipWithNext().all { (previous, next) ->
+            previous.endsOn?.plusDays(1) == next.startsOn
+        }
+
+private fun withoutVirtualDuplicates(
+    occurrences: List<Pair<RecurrenceRule, ResolvedOccurrence>>,
+): List<Pair<RecurrenceRule, ResolvedOccurrence>> {
+    val recordedDates = occurrences.mapNotNull { (_, row) -> row.displayDate.takeIf { row.isMaterialized } }.toSet()
+    return occurrences.filter { (_, row) -> row.isMaterialized || row.displayDate !in recordedDates }
+}
+
+internal fun List<Task>.withStandaloneDate(
+    rulesByOwner: Map<Pair<ExecutableKind, String>, List<RecurrenceRule>>,
+    sessionsById: Map<SessionId, Session>,
+): List<Task> =
+    filter { task ->
+        val date = task.date ?: return@filter false
+        val rules = rulesByOwner[ExecutableKind.TASK to task.id.value].orEmpty()
+        rules.isEmpty() || task.hasExecutionBeforeFirstRule(rules, date, sessionsById)
+    }
+
+private fun Task.hasExecutionBeforeFirstRule(
+    rules: List<RecurrenceRule>,
+    date: LocalDate,
     sessionsById: Map<SessionId, Session>,
 ): Boolean {
-    val session = sessionId?.let { sessionsById[it] }
-    return skipped || (isOneOffSessionCompleted(session) && session?.status != ExecutionStatus.RESCHEDULED)
+    val first = rules.minOf(RecurrenceRule::startsOn)
+    if (date >= first) return false
+    val sessionId = SessionIdentity.deterministicId(ExecutableKind.TASK, id.value, date)
+    val execution = sessionsById[sessionId]
+    return execution != null &&
+        execution.userId == userId &&
+        (execution.status == ExecutionStatus.DONE || execution.status == ExecutionStatus.PARTIAL)
 }
 
 /**
