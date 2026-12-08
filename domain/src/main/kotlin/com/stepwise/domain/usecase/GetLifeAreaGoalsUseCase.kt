@@ -67,7 +67,7 @@ class GetLifeAreaGoalsUseCase(
     ): Flow<AppResult<LifeAreaGoals?>> {
         if (goals.isEmpty()) return flowOf(AppResult.Success(LifeAreaGoals(area, emptyList())))
         val linksByGoal =
-            combine(goals.map { links.observeForGoal(it.id) }) { it.flatten().groupBy(GoalActivityLink::goalId) }
+            combine(goals.map { links.observeForGoal(it.id) }) { it.asList().flatten().groupBy(GoalActivityLink::goalId) }
         return combine(
             tasks.observeAll(userId),
             activities.observeAll(userId),
