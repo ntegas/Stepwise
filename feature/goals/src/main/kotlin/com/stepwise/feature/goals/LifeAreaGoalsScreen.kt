@@ -8,10 +8,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,6 +21,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -30,6 +30,7 @@ import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.AreaGoal
 import com.stepwise.domain.usecase.AreaGoalAction
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LifeAreaGoalsRoute(
     onBack: () -> Unit,
@@ -95,19 +96,17 @@ private fun AreaGoalCard(
     onAddAction: (GoalId) -> Unit,
 ) {
     StepwiseCard(modifier = Modifier.fillMaxWidth()) {
-        TextButton(onClick = { onGoalClick(entry.goal.id) }) {
-            Text(entry.goal.title, style = MaterialTheme.typography.titleMedium)
-        }
+        StepwiseTextButton(text = entry.goal.title, onClick = { onGoalClick(entry.goal.id) })
         entry.actions.forEach { action ->
-            TextButton(
+            StepwiseTextButton(
+                text = action.title,
                 modifier = Modifier.padding(start = StepwiseSpacing.medium),
                 onClick = { onActionClick(action) },
-            ) {
-                Text(action.title)
-            }
+            )
         }
-        TextButton(onClick = { onAddAction(entry.goal.id) }) {
-            Text(stringResource(R.string.goals_area_add_action))
-        }
+        StepwiseTextButton(
+            text = stringResource(R.string.goals_area_add_action),
+            onClick = { onAddAction(entry.goal.id) },
+        )
     }
 }
