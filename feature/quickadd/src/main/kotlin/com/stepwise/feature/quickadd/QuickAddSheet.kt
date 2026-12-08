@@ -13,17 +13,19 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
- * The global "+" entry point (`/PRODUCT_CANON.md` §36) — a stateless entity-type picker, no
- * ViewModel or domain logic of its own. [onTypeSelected] is the caller's job to route: `:app`'s
- * `StepwiseNavHost` is the only thing in this project that already knows every entity's Create
- * route, so this sheet hands back a plain [QuickAddType] rather than importing five Create
- * routes and duplicating that routing table here.
+ * The global "+" entry point (`/PRODUCT_CANON.md` §36). Action and Goal are shown first.
+ * Additional forms still use the existing [onTypeSelected] navigation contract.
  *
  * The sheet opens directly and scrolls inside the available height on compact screens.
  */
@@ -44,16 +46,34 @@ fun QuickAddSheet(
 
 @Composable
 private fun QuickAddOptions(onTypeSelected: (QuickAddType) -> Unit) {
+    var showMore by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(StepwiseSpacing.medium)) {
         Text(text = stringResource(R.string.quickadd_title), style = MaterialTheme.typography.titleMedium)
-        QuickAddType.entries.forEach { type ->
-            StepwiseOutlinedButton(
-                text = stringResource(type.labelRes()),
-                onClick = { onTypeSelected(type) },
-                modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
-            )
+        primaryTypes.forEach { QuickAddOption(it, onTypeSelected) }
+        val toggleLabel = if (showMore) R.string.quickadd_hide_options else R.string.quickadd_more_options
+        StepwiseTextButton(
+            text = stringResource(toggleLabel),
+            onClick = { showMore = !showMore },
+            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+        )
+        if (showMore) {
+            QuickAddType.entries.filterNot { it in primaryTypes }.forEach { QuickAddOption(it, onTypeSelected) }
         }
     }
+}
+
+private val primaryTypes = setOf(QuickAddType.TASK, QuickAddType.GOAL)
+
+@Composable
+private fun QuickAddOption(
+    type: QuickAddType,
+    onTypeSelected: (QuickAddType) -> Unit,
+) {
+    StepwiseOutlinedButton(
+        text = stringResource(type.labelRes()),
+        onClick = { onTypeSelected(type) },
+        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+    )
 }
 
 private fun QuickAddType.labelRes(): Int =

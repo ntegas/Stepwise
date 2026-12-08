@@ -142,7 +142,13 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 launch_app
 wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
 tap_label Add
-tap_label Task
+wait_for_label Action > /dev/null
+wait_for_label Goal > /dev/null
+assert_label_absent Activity
+assert_label_absent Habit
+assert_label_absent Project
+assert_label_absent Routine
+tap_label Action
 tap_label 'Task title'
 adb shell input text 'Offline%stest%stask'
 adb shell input keyevent KEYCODE_BACK
@@ -165,13 +171,15 @@ wait_for_label 'Progress: 1/1' > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
 tap_label Add
-tap_label Activity
+tap_label More
+tap_label Activity true
 tap_label 'Activity name'
 adb shell input text 'Offline%sroutine%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
 
 tap_label Add
+tap_label More
 tap_label Routine true
 tap_label 'Routine name'
 adb shell input text 'Offline%sroutine'
@@ -247,7 +255,7 @@ echo 'Stepwise opened offline routine history and showed scheduled pending work 
 
 launch_app
 tap_label Add
-tap_label Task
+tap_label Action
 tap_label 'Task title'
 adb shell input text 'Buy%smilk'
 adb shell input keyevent KEYCODE_BACK

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="quickadd_title">Добавить</string>
-    <string name="quickadd_type_task">Задача</string>
+    <string name="quickadd_more_options">Ещё</string>
+    <string name="quickadd_hide_options">Свернуть</string>
+    <string name="quickadd_type_task">Действие</string>
     <string name="quickadd_type_goal">Цель</string>
     <string name="quickadd_type_activity">Активность</string>
     <string name="quickadd_type_habit">Привычка</string>
