@@ -4,11 +4,14 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
+import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.database.ActivityEntity
 import com.stepwise.core.database.RecurrenceRuleEntity
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.SyncColumns
+import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.Composition
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
@@ -18,6 +21,10 @@ import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
+import com.stepwise.domain.usecase.CreateActivityUseCase
+import com.stepwise.domain.usecase.SaveRoutineCommand
+import com.stepwise.domain.usecase.SaveRoutineUseCase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -162,6 +169,65 @@ class CompositionRepositoryTest {
             val result = repository.saveNextRevision(command)
             check(result is AppResult.Failure)
             assertEquals(AppResult.Success(emptyList<Composition>()), repository.getAll(owner))
+        }
+
+    @Test
+    fun `a failed routine save rolls back newly named steps and a retry writes the step once`() =
+        runTest {
+            seedActivity("foreign", other)
+            val activityRepository = ActivityRepositoryImpl(database.activityDao())
+            val createActivity =
+                CreateActivityUseCase(
+                    activityRepository,
+                    LifeAreaRepositoryImpl(database.lifeAreaDao()),
+                    FakeIdGenerator("new-step"),
+                    FakeClock(now),
+                )
+            val transaction = RoomCompositionBatchTransaction(database)
+            val saveRoutine = SaveRoutineUseCase(repository, FakeIdGenerator("routine"), DomainEventBusImpl())
+            val draftId = ActivityId("draft-step")
+            val start = LocalDate(2026, 12, 6)
+            val draft = onDemand(draftId.value).copy(pattern = RecurrencePattern.Daily, startsOn = start)
+            val command =
+                SaveRoutineCommand(
+                    owner,
+                    null,
+                    "Morning",
+                    listOf(draft, onDemand("foreign")),
+                    TimeZone.of("Europe/Athens"),
+                )
+            val names = mapOf(draftId to "Stretch")
+
+            val rejected = saveRoutine.executeWithNewSteps(command, names, createActivity, transaction)
+            check(rejected is AppResult.Failure)
+            assertTrue(rejected.error is AppError.Auth)
+            assertTrue(activityRepository.observeAll(owner).first().isEmpty())
+            assertEquals(AppResult.Success(emptyList<Composition>()), repository.getAll(owner))
+            assertEquals(listOf("foreign"), activityRepository.observeAll(other).first().map { it.id.value })
+
+            val saved =
+                saveRoutine.executeWithNewSteps(
+                    command.copy(children = listOf(draft)),
+                    names,
+                    createActivity,
+                    transaction,
+                )
+            check(saved is AppResult.Success)
+            val step = activityRepository.observeAll(owner).first().single()
+            assertEquals(ActivityId("new-step-2"), step.id)
+            assertEquals("Stretch", step.title)
+            assertEquals(start, saved.value.revision.effectiveOn)
+            assertEquals(
+                draft.copy(id = step.id.value, sourceId = step.id.value),
+                saved.value.revision.placements
+                    .single(),
+            )
+            assertEquals(
+                AppResult.Success(
+                    listOf(Composition(saved.value.id, CompositionKind.ROUTINE, listOf(saved.value.revision))),
+                ),
+                repository.getAll(owner),
+            )
         }
 
     private suspend fun seedActivity(
