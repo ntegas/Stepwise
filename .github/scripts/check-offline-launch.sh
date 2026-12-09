@@ -158,7 +158,6 @@ PY
 }
 
 open_distance_habit() {
-  launch_app
   tap_label Goals
   tap_label Habits
   tap_label 'Distance test'
@@ -218,6 +217,7 @@ verify_in_place_update() {
   launch_app
   tap_label Settings
   tap_label Imperial true
+  tap_label Back
   open_distance_habit
   wait_for_label 'Target: 10.0 km per period' > /dev/null
 
@@ -233,12 +233,17 @@ verify_in_place_update() {
   wait_for_label 'Partially complete' > /dev/null
   assert_checkbox 'Check Milk' true
   assert_checkbox 'Check Bread' false
+  launch_app
   open_distance_habit
   wait_for_label 'Target: 6.21 mi per period' > /dev/null
 
   launch_app
   tap_label Settings
   tap_label Metric true
+  tap_label Back
+  open_distance_habit
+  wait_for_label 'Target: 10 km per period' > /dev/null
+  launch_app
   open_distance_habit
   wait_for_label 'Target: 10 km per period' > /dev/null
   echo 'Stepwise retained actions, exact checklist marks, a habit target and display preference across APK replacement'

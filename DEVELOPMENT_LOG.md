@@ -974,3 +974,5 @@ Reviewed the published APK run against the acceptance matrix. Added Android chec
 ## 2026-12-09 — FB-W14 archive regression
 
 Routine and Programme editors filtered archived Activities before looking up existing placements, causing Save to be disabled after archiving a linked Activity. Applied the active filter only to new choices and preserved the existing owner and deletion checks. Added an Android regression for archiving an attached Activity, then renaming and reopening its Programme and checking separate new selections. Reused the existing emulator scenario and kept earlier assertions.
+
+The [first archive-fix run](https://github.com/ntegas/Stepwise/actions/runs/48327976603) stopped in the existing upgrade scenario. Its Android snapshot showed `6.21 mi` after Metric was tapped and the process was immediately force-stopped. The harness now leaves Settings through Back, checks the converted target in the running app and requires the same target after a separate cold restart. It still checks that Imperial and all fixture records survive APK replacement.
