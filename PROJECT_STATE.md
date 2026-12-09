@@ -2244,3 +2244,9 @@ The owner installed the app and tested it directly for the first time (not via a
 9. Routine still has no *dedicated* Create entry point (see item 4 above) - Quick Add is restored as its only door for now. A later package should give Routine its own entry point (e.g. a management list, mirroring Programme's) and then remove it from Quick Add again.
 
 Evidence: commits `f4fa46e`, `3e386a9`, `6957ea3`, `005fb5a`, `c538630`, `70b2a5f`, `93b9c45`, `924344a` on `codex/functional-beta`, plus the Quick Add Routine-restore fix committed after this entry. CI status for the final commit recorded once confirmed.
+
+## FB-W13 — Android calendar for selected actions
+
+- Owner: Codex implementation for PR #3 under the product owner's rules in [ADR-028](ADR/ADR-028-android-phone-calendar.md). Code commits: `b1a4190`, `124908d`, `f8ac37b`, `c198cdf`. Settings → Phone calendar links individual dated one-off actions to a writable Android calendar after explicit permission. Existing records keep their identity and completion history.
+- P8 evidence for one-off actions: the API 35 emulator uses a disposable Android calendar and checks creation without duplicates, date changes in both directions, conflicting date choice, retained checklist marks, both deletion rules, a duration prompt for a timed action, permission revocation and isolation from an unrelated event. The final implementation also guards an open action editor against foreground refresh. [Android CI for `c198cdf`](https://github.com/ntegas/Stepwise/actions/runs/48279669840).
+- Follow-through: P8 has separate remaining coverage for series and the owner's phone. Weekly actions, routines and programmes need their own series policy before linking. Continue the independent FB-W14 regression and keep the remaining provider and release evidence open.

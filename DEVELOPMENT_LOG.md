@@ -962,3 +962,7 @@ Added FB-W00–14 dependency-ordered work packages and per-package verification 
 ## FB-W01 — Android daily-loop evidence
 
 Reused the tested emulator setup from PR #2 on the Functional Beta branch. Added a packaged-APK check that creates a task for today, marks it complete and checks the task and its progress after restart. Device coverage is Android API 35 on an emulator. This work does not close the product inventory or the phone acceptance gate.
+
+## 2026-12-09 — FB-W13 Android calendar
+
+Implemented opt-in Android Calendar Provider links for dated one-off actions in PR #3. Phase reviews focused on local completion history, the Android provider row identity and conditional writes, per-owner access, interrupted inserts, and the isolated emulator fixture. The first run exposed that Android's event-item URI ignored the extra row selection. Verified the provider implementation, moved writes to the collection URI with the indexed event and expected snapshot in the predicate, and kept the round-trip assertions. The [first successful round trip](https://github.com/ntegas/Stepwise/actions/runs/48277540943) confirmed both date directions, conflict resolution, deletion handling, check retention, the duration prompt and revocation. The [implementation CI at `c198cdf`](https://github.com/ntegas/Stepwise/actions/runs/48279669840) also exercises return to an open editor and checks an unrelated calendar event. See PROJECT_STATE for scope and remaining evidence.
