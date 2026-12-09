@@ -19,6 +19,8 @@
     <string name="phone_calendar_linked">Связано с календарём</string>
     <string name="phone_calendar_paused">Синхронизация приостановлена. Проверь доступ к календарю и изменения события.</string>
     <string name="phone_calendar_conflict">Выбери, какую дату оставить</string>
+    <string name="phone_calendar_conflict_explanation">Действие перенесли и в StepWise, и в календаре телефона.</string>
+    <string name="phone_calendar_later">Позже</string>
     <string name="phone_calendar_keep_stepwise">Оставить дату StepWise · %1$s</string>
     <string name="phone_calendar_keep_phone">Оставить дату календаря · %1$s</string>
     <string name="phone_calendar_no_date">Без даты</string>

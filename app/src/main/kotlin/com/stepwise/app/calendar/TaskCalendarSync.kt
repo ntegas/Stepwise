@@ -15,6 +15,8 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,10 +68,16 @@ internal class TaskCalendarSync
         private val reminders: ScheduleReminderUseCase,
     ) {
         private val lock = Mutex()
+        private val mutableConflicts = MutableStateFlow<Set<TaskId>>(emptySet())
+        val conflicts = mutableConflicts.asStateFlow()
 
         suspend fun refresh(): CalendarOverview =
             serialized {
-                val owner = auth.observeUserId().first() ?: return@serialized CalendarOverview()
+                val owner = auth.observeUserId().first()
+                if (owner == null) {
+                    mutableConflicts.value = emptySet()
+                    return@serialized CalendarOverview()
+                }
                 val allowed = provider.hasPermission
                 val calendars = if (allowed) safely(emptyList()) { provider.writableCalendars() } else emptyList()
                 val selected = links.getSelection(owner)
@@ -107,18 +115,23 @@ internal class TaskCalendarSync
                                 }
                             CalendarItem(latest ?: task, status)
                         }
+                mutableConflicts.value =
+                    items.filter { it.status is CalendarStatus.Conflict }.mapTo(mutableSetOf()) { it.task.id }
                 CalendarOverview(calendars, calendars.firstOrNull { it.matches(selected) }, items, allowed)
             }
 
         suspend fun refreshLinked() {
-            if (!provider.hasPermission) return
+            if (!provider.hasPermission) {
+                mutableConflicts.value = emptySet()
+                return
+            }
             val hasLinks =
                 serialized {
                     safely(false) {
                         auth.observeUserId().first()?.let { links.all(it).isNotEmpty() } == true
                     }
                 }
-            if (hasLinks) safely(Unit) { refresh() }
+            if (hasLinks) safely(Unit) { refresh() } else mutableConflicts.value = emptySet()
         }
 
         suspend fun connect(

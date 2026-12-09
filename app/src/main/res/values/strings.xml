@@ -19,6 +19,8 @@
     <string name="phone_calendar_linked">Linked to calendar</string>
     <string name="phone_calendar_paused">Calendar sync paused. Check access or changes to the event.</string>
     <string name="phone_calendar_conflict">Choose which date to keep</string>
+    <string name="phone_calendar_conflict_explanation">An action was moved in StepWise and in the phone calendar.</string>
+    <string name="phone_calendar_later">Later</string>
     <string name="phone_calendar_keep_stepwise">Keep StepWise date · %1$s</string>
     <string name="phone_calendar_keep_phone">Keep calendar date · %1$s</string>
     <string name="phone_calendar_no_date">No date</string>

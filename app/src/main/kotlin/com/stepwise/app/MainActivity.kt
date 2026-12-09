@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,13 +63,17 @@ class MainActivity : ComponentActivity() {
             val theme by appSettingsViewModel.theme.collectAsStateWithLifecycle()
             val language by appSettingsViewModel.language.collectAsStateWithLifecycle()
             val units by appSettingsViewModel.units.collectAsStateWithLifecycle()
+            val calendarConflicts by taskCalendarSync.conflicts.collectAsStateWithLifecycle()
+            val app: @Composable () -> Unit = {
+                StepwiseNavHost(calendarConflicts = calendarConflicts)
+            }
             LaunchedEffect(language) { language?.let(::applyLanguage) }
 
             CompositionLocalProvider(LocalMeasurementUnits provides units) {
                 when (theme) {
-                    AppTheme.SYSTEM -> StepwiseTheme { StepwiseNavHost() }
-                    AppTheme.LIGHT -> StepwiseTheme(darkTheme = false) { StepwiseNavHost() }
-                    AppTheme.DARK -> StepwiseTheme(darkTheme = true) { StepwiseNavHost() }
+                    AppTheme.SYSTEM -> StepwiseTheme(content = app)
+                    AppTheme.LIGHT -> StepwiseTheme(darkTheme = false, content = app)
+                    AppTheme.DARK -> StepwiseTheme(darkTheme = true, content = app)
                 }
             }
         }

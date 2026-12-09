@@ -31,12 +31,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
+import com.stepwise.app.calendar.CalendarConflictNotice
 import com.stepwise.app.calendar.TaskCalendarRoute
 import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.TaskId
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
 import com.stepwise.feature.activities.ActivityFormRoute
@@ -146,7 +148,10 @@ private val QUICK_ADD_FAB_ROUTES = TAB_ROUTES - ROUTE_GOALS
  * Sign In vs. authenticated.
  */
 @Composable
-fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
+fun StepwiseNavHost(
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    calendarConflicts: Set<TaskId> = emptySet(),
+) {
     val navController = rememberNavController()
     if (!isLocalOnlyBuild) {
         val userId by sessionViewModel.userId.collectAsStateWithLifecycle()
@@ -202,6 +207,9 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
             },
             onDismiss = { showQuickAdd = false },
         )
+    }
+    CalendarConflictNotice(calendarConflicts, currentRoute in TAB_ROUTES && !showQuickAdd) {
+        navController.navigate(ROUTE_PHONE_CALENDAR)
     }
 }
 

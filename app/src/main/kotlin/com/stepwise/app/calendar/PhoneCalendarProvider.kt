@@ -128,11 +128,10 @@ internal class PhoneCalendarProvider
 
         fun hasLiveRow(link: CalendarLink): Boolean {
             val id = checkNotNull(link.event)
-            val uri = ContentUris.withAppendedId(Events.CONTENT_URI, id)
             val projection = arrayOf(Events.DELETED)
-            val where = "${Events.CALENDAR_ID} = ?"
-            val args = arrayOf(link.calendar.id.toString())
-            return checkNotNull(resolver.query(uri, projection, where, args, null)).use { rows ->
+            val where = "${Events._ID} = ? AND ${Events.CALENDAR_ID} = ?"
+            val args = arrayOf(id.toString(), link.calendar.id.toString())
+            return checkNotNull(resolver.query(Events.CONTENT_URI, projection, where, args, null)).use { rows ->
                 rows.moveToFirst() && rows.getInt(0) == 0
             }
         }
@@ -157,9 +156,13 @@ internal class PhoneCalendarProvider
             event: CalendarEvent,
             task: Task,
         ) {
-            val uri = ContentUris.withAppendedId(Events.CONTENT_URI, event.id)
             check(
-                resolver.update(uri, eventValues(link, task), unchangedEventSelection, unchangedArgs(link, event)) == 1,
+                resolver.update(
+                    Events.CONTENT_URI,
+                    eventValues(link, task),
+                    unchangedEventSelection,
+                    unchangedArgs(link, event),
+                ) == 1,
             )
         }
 
@@ -167,8 +170,7 @@ internal class PhoneCalendarProvider
             link: CalendarLink,
             event: CalendarEvent,
         ) {
-            val uri = ContentUris.withAppendedId(Events.CONTENT_URI, event.id)
-            check(resolver.delete(uri, unchangedEventSelection, unchangedArgs(link, event)) == 1)
+            check(resolver.delete(Events.CONTENT_URI, unchangedEventSelection, unchangedArgs(link, event)) == 1)
         }
 
         private fun eventValues(
@@ -202,7 +204,8 @@ internal class PhoneCalendarProvider
             "${Events.CALENDAR_ID} = ? AND ${Events.CUSTOM_APP_PACKAGE} = ? AND ${Events.CUSTOM_APP_URI} = ?"
 
         private val unchangedEventSelection =
-            "$identitySelection AND ${Events.DTSTART} = ? AND ${Events.DTEND} = ? AND ${Events.ALL_DAY} = ? " +
+            "$identitySelection AND ${Events._ID} = ? AND ${Events.DTSTART} = ? AND ${Events.DTEND} = ? " +
+                "AND ${Events.ALL_DAY} = ? " +
                 "AND ${Events.EVENT_TIMEZONE} = ? AND ${Events.DELETED} = 0 " +
                 "AND (${Events.RRULE} IS NULL OR ${Events.RRULE} = '') " +
                 "AND (${Events.RDATE} IS NULL OR ${Events.RDATE} = '')"
@@ -215,6 +218,7 @@ internal class PhoneCalendarProvider
             event: CalendarEvent,
         ) = identityArgs(link) +
             arrayOf(
+                event.id.toString(),
                 event.start.toString(),
                 event.end.toString(),
                 if (event.allDay) "1" else "0",
