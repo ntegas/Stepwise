@@ -123,7 +123,7 @@ private fun ProgrammeEditorLibrary(
     viewModel: ProgrammeEditorViewModel,
 ) {
     Column {
-        if (state.activities.isEmpty() && state.owner != null) {
+        if (state.activities.all { it.archived } && state.owner != null) {
             Text(stringResource(R.string.programme_editor_no_activities))
         }
         state.activitiesByLifeArea().forEach { (lifeArea, activitiesInArea) ->

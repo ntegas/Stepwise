@@ -818,6 +818,35 @@ assert_label_absent 'Offline timer activity · Pending · On demand'
 echo 'Stepwise restored an offline programme and distinguished its dated action from optional work in History'
 
 launch_app
+open_timer_activity
+tap_label Archive
+wait_for_label Unarchive > /dev/null
+launch_app
+tap_label Goals
+tap_label Programmes true
+tap_label 'Offline programme'
+wait_for_label 'Programme editor' > /dev/null
+tap_label 'Offline programme'
+adb shell input keyevent KEYCODE_MOVE_END
+adb shell input text '%sedited'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label 'New programme' > /dev/null
+wait_for_label 'Offline programme edited' > /dev/null
+
+launch_app
+tap_label Goals
+tap_label Programmes true
+tap_label 'Offline programme edited'
+wait_for_label "Starts $programme_day_label" true > /dev/null
+wait_for_label 'Offline timer activity' true > /dev/null
+tap_label Back
+tap_label 'New programme'
+wait_for_label 'Add Offline routine activity' true > /dev/null
+assert_label_absent 'Add Offline timer activity'
+echo 'Stepwise edited a programme with an archived activity and kept it out of new programme choices'
+
+launch_app
 tap_label Settings
 tap_label 'Русский' true
 wait_for_label 'Настройки' > /dev/null

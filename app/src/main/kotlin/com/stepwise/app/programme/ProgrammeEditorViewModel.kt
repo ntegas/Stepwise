@@ -84,7 +84,7 @@ internal data class ProgrammeEditorState(
     // choice, not an accident of the lookup.
     fun activitiesByLifeArea(): List<Pair<LifeArea?, List<Activity>>> {
         val byId = lifeAreas.associateBy { it.id }
-        val visible = activities.filter { it.lifeAreaId == null || byId.containsKey(it.lifeAreaId) }
+        val visible = activities.filter { !it.archived && (it.lifeAreaId == null || byId.containsKey(it.lifeAreaId)) }
         val grouped = visible.groupBy { it.lifeAreaId?.let(byId::get) }
         val ordered = lifeAreas.sortedBy { it.sortOrder }.mapNotNull { area -> grouped[area]?.let { area to it } }
         val ungrouped = grouped[null]
@@ -124,7 +124,7 @@ internal class ProgrammeEditorViewModel
                             flowOf(Triple(owner, emptyList<Activity>(), emptyList<LifeArea>()))
                         } else {
                             combine(activities.observeAll(owner), lifeAreas.observeAll(owner)) { acts, areas ->
-                                Triple(owner, acts.filterNot(Activity::archived), areas.filterNot(LifeArea::archived))
+                                Triple(owner, acts, areas.filterNot(LifeArea::archived))
                             }
                         }
                     }.collect { (owner, available, areas) ->

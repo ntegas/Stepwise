@@ -100,7 +100,7 @@ internal class RoutineEditorViewModel
                         if (owner == null) {
                             flowOf(null to emptyList())
                         } else {
-                            activities.observeAll(owner).map { owner to it.filterNot(Activity::archived) }
+                            activities.observeAll(owner).map { owner to it }
                         }
                     }.collect { (owner, available) ->
                         if (mutable.value.owner != owner) {
