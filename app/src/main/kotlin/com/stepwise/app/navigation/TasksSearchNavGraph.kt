@@ -21,8 +21,7 @@ internal fun taskEditRoute(id: String): String = "taskEdit/${Uri.encode(id)}"
  * detekt's function-count threshold, applied here to a file instead of a class) once adding
  * these pushed that file's top-level function count from 8 to 12 against its 11-function
  * `TooManyFunctions` limit. The route constants these functions need
- * ([ROUTE_INBOX]/[ROUTE_SEARCH]/[ROUTE_TASK_CREATE]/[ARG_TASK_ID]/[ROUTE_TASK_EDIT]/
- * [ROUTE_GOAL_CREATE]/[ROUTE_ACTIVITY_CREATE]/[ROUTE_HABIT_CREATE]/[ROUTE_PROJECT_CREATE]) stay
+ * ([ROUTE_INBOX]/[ROUTE_SEARCH]/[ROUTE_TASK_CREATE]/[ARG_TASK_ID]/[ROUTE_TASK_EDIT]/[ROUTE_GOAL_CREATE]) stay
  * declared in `StepwiseNavHost.kt` as `internal`, not `private`, so this file can see them -
  * Kotlin's top-level `private` is file-scoped, not package-scoped.
  */
@@ -49,6 +48,7 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
         TaskFormRoute(
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
+            onScheduleSteps = if (fromGoal) null else { title -> navController.navigate(routineCreateRoute(title)) },
             onSavedWithoutDate = {
                 navController.popBackStack()
                 if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {
@@ -87,8 +87,4 @@ internal fun routeForQuickAddType(type: QuickAddType): String =
     when (type) {
         QuickAddType.TASK -> ROUTE_TASK_CREATE
         QuickAddType.GOAL -> ROUTE_GOAL_CREATE
-        QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
-        QuickAddType.HABIT -> ROUTE_HABIT_CREATE
-        QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
-        QuickAddType.ROUTINE -> ROUTE_ROUTINE_CREATE
     }

@@ -21,6 +21,7 @@ import kotlinx.datetime.DayOfWeek
 internal fun TaskWeekdaysPicker(
     state: TaskFormUiState,
     onDaySelected: (DayOfWeek, Boolean) -> Unit,
+    onScheduleSteps: (() -> Unit)?,
 ) {
     if (state.steps.isNotEmpty() || !state.canEditRepeat) return
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -45,8 +46,24 @@ internal fun TaskWeekdaysPicker(
         } else if (state.hasRepeatRule) {
             Text(stringResource(R.string.task_repeat_preserve_today), style = MaterialTheme.typography.bodySmall)
         }
+        if (onScheduleSteps != null && state.canStartStepSchedule()) {
+            StepwiseTextButton(text = stringResource(R.string.task_repeat_step_schedule), onClick = onScheduleSteps)
+        }
     }
 }
+
+private fun TaskFormUiState.canStartStepSchedule(): Boolean =
+    mode is TaskFormMode.Create &&
+        !isSubmitting &&
+        !saved &&
+        steps.isEmpty() &&
+        repeatDays.isEmpty() &&
+        date.isBlank() &&
+        time.isBlank() &&
+        reminderMinutesBefore == null &&
+        goalId == null &&
+        projectId == null &&
+        priority.isBlank()
 
 private fun DayOfWeek.repeatLabel(): Int =
     when (this) {

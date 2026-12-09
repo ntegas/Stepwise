@@ -15,6 +15,7 @@ import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -119,10 +120,18 @@ private fun shiftPlacements(
             placement
         } else {
             placement.copy(
+                pattern = placement.pattern.shiftWeekdays(),
                 startsOn = first.plusDays(1),
                 endsOn = placement.endsOn?.plusDays(1),
             )
         }
+    }
+
+private fun RecurrencePattern?.shiftWeekdays(): RecurrencePattern? =
+    if (this is RecurrencePattern.Weekly) {
+        RecurrencePattern.Weekly(daysOfWeek.map { it.plus(1) }.toSet())
+    } else {
+        this
     }
 
 private fun CompositionPlacement.isDaily(): Boolean =
@@ -133,6 +142,7 @@ private fun CompositionPlacement.shiftable(): Boolean =
         when (val recurrence = pattern) {
             null, RecurrencePattern.Daily -> true
             is RecurrencePattern.EveryNDays -> recurrence.intervalDays > 0
+            is RecurrencePattern.Weekly -> recurrence.daysOfWeek.isNotEmpty()
             else -> false
         }
 
@@ -150,6 +160,10 @@ private fun CompositionPlacement.firstRemainingDate(cutover: LocalDate): LocalDa
             // generator itself relies on.
             is RecurrencePattern.EveryNDays -> {
                 val window = earliest..earliest.plusDays(recurrence.intervalDays)
+                recurrence.occurrenceDatesIn(start, endsOn, window).firstOrNull()
+            }
+            is RecurrencePattern.Weekly -> {
+                val window = earliest..earliest.plusDays(DayOfWeek.values().size - 1)
                 recurrence.occurrenceDatesIn(start, endsOn, window).firstOrNull()
             }
             else -> earliest

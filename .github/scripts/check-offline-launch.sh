@@ -260,6 +260,7 @@ assert_label_absent Activity
 assert_label_absent Habit
 assert_label_absent Project
 assert_label_absent Routine
+assert_label_absent More
 tap_label Action
 tap_label 'Action name'
 adb shell input text 'Offline%stest%stask'
@@ -283,20 +284,23 @@ wait_for_label 'Offline test task' > /dev/null
 wait_for_label 'Progress: 1/1' > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
-tap_label Add
-tap_label More
-tap_label Activity true
+tap_label Goals
+tap_label Activities true
+tap_label 'New activity'
 tap_label 'Activity name'
 adb shell input text 'Offline%sroutine%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
 
+launch_app
 tap_label Add
-tap_label More
-tap_label Routine true
-tap_label 'Routine name'
+tap_label Action
+tap_label 'Action name'
 adb shell input text 'Offline%sroutine'
 adb shell input keyevent KEYCODE_BACK
+tap_label Repeat true
+tap_label 'Different days for each step' true
+wait_for_label 'Offline routine' > /dev/null
 tap_label 'Add Offline routine activity'
 tap_label 'Every other day' true
 tap_label Save true
@@ -451,7 +455,7 @@ tap_label Action
 tap_label 'Action name'
 adb shell input text 'Weekly%sgym'
 adb shell input keyevent KEYCODE_BACK
-tap_label 'Repeat on weekdays' true
+tap_label Repeat true
 tap_label Mon
 tap_label Wed
 tap_label Save true
@@ -502,6 +506,48 @@ wait_for_label 'Boxing goal' > /dev/null
 tap_label 'Practise jab'
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise opened a life area from Goals and kept its goal and linked action after restart'
+
+adb shell wm size 1080x1920
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Steps%sby%sday'
+adb shell input keyevent KEYCODE_BACK
+tap_label Repeat true
+tap_label 'Different days for each step' true
+wait_for_label 'Steps by day' > /dev/null
+tap_label 'Create a step' true
+tap_label 'Step name'
+adb shell input text 'Monday%sstep'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+wait_for_label 'Monday step' > /dev/null
+tap_label 'Pick weekdays' true
+tap_label 'Monday step, Mon' true
+tap_label 'Create a step' true
+tap_label 'Step name'
+adb shell input text 'Tuesday%sstep'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+wait_for_label 'Tuesday step' > /dev/null
+tap_label 'Pick weekdays' true
+tap_label 'Tuesday step, Tue' true
+tap_label Save true
+
+next_monday=$(date -u -d "$weekly_thursday +4 days" +%F)
+next_tuesday=$(date -u -d "$next_monday +1 day" +%F)
+set_fixture_date "$next_monday"
+launch_app
+tap_label 'Steps by day ▾' true
+wait_for_label 'Monday step' > /dev/null
+assert_label_absent 'Tuesday step'
+set_fixture_date "$next_tuesday"
+launch_app
+tap_label 'Steps by day ▾' true
+wait_for_label 'Tuesday step' > /dev/null
+assert_label_absent 'Monday step'
+echo 'Stepwise kept Quick Add to Action and Goal and saved step-specific weekdays from the Action form'
 
 launch_app
 tap_label Settings

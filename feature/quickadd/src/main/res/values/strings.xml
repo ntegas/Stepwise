@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="quickadd_title">Add</string>
-    <string name="quickadd_more_options">More</string>
-    <string name="quickadd_hide_options">Show fewer options</string>
     <string name="quickadd_type_task">Action</string>
     <string name="quickadd_type_goal">Goal</string>
-    <string name="quickadd_type_activity">Activity</string>
-    <string name="quickadd_type_habit">Habit</string>
-    <string name="quickadd_type_project">Project</string>
-    <string name="quickadd_type_routine">Routine</string>
 </resources>

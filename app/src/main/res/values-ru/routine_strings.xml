@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="routine_editor">Редактор рутины</string>
+    <string name="routine_editor">Расписание шагов</string>
     <string name="routine_back">Назад</string>
-    <string name="routine_title">Название рутины</string>
+    <string name="routine_title">Название действия</string>
     <string name="routine_next_day">Изменения вступят в силу завтра.</string>
-    <string name="routine_editor_no_activities">Сначала создай действие через «Добавить».</string>
+    <string name="routine_new_step">Создать шаг</string>
+    <string name="routine_step_name">Название шага</string>
+    <string name="routine_add_step_confirm">Добавить шаг</string>
+    <string name="routine_pick_weekdays">Выбрать дни недели</string>
+    <string name="routine_weekdays">Дни недели</string>
+    <string name="routine_pick_weekday">Выбери хотя бы один день недели.</string>
+    <string name="routine_weekday_description">%1$s, %2$s</string>
     <string name="routine_add_activity">Добавить «%1$s»</string>
     <string name="routine_activity_unavailable">Недоступное действие</string>
     <string name="routine_error">Не удалось обновить рутину.</string>

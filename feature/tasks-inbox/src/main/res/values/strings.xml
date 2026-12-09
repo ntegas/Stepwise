@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="task_repeat_days">Repeat on weekdays</string>
+    <string name="task_repeat_days">Repeat</string>
+    <string name="task_repeat_step_schedule">Different days for each step</string>
     <string name="task_repeat_start">Start date (optional)</string>
     <string name="task_repeat_one_day">Choose at least one weekday</string>
     <string name="task_repeat_preserve_today">Changes leave today and earlier days as they are</string>

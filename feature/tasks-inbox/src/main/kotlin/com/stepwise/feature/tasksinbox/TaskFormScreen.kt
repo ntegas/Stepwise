@@ -39,6 +39,7 @@ fun TaskFormRoute(
     onBack: () -> Unit,
     viewModel: TaskFormViewModel = hiltViewModel(),
     onSavedWithoutDate: () -> Unit = onSaved,
+    onScheduleSteps: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
@@ -68,7 +69,11 @@ fun TaskFormRoute(
                     onCheck = viewModel::checkStep,
                 )
             }
-            TaskWeekdaysPicker(state, viewModel::selectRepeatDay)
+            TaskWeekdaysPicker(
+                state,
+                viewModel::selectRepeatDay,
+                onScheduleSteps?.let { navigate -> { navigate(state.title) } },
+            )
         },
     )
 }

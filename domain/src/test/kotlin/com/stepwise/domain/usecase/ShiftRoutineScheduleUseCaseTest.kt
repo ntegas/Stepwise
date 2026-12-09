@@ -4,6 +4,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -55,6 +56,29 @@ class ShiftRoutineScheduleUseCaseTest {
         // EveryNDays(2) expectation for the same cutover/anchor shape.
         assertEquals(LocalDate(2026, 12, 8), shifted.startsOn)
         assertEquals(LocalDate(2026, 12, 21), shifted.endsOn)
+    }
+
+    @Test
+    fun `weekly placements shift across Sunday and preserve their identities and gaps`() {
+        val starts = LocalDate(2026, 12, 1)
+        val sunday = placement("walk", RecurrencePattern.Weekly(setOf(DayOfWeek.SUNDAY)), starts, null)
+        val tuesday = placement("swim", RecurrencePattern.Weekly(setOf(DayOfWeek.TUESDAY)), starts, null)
+        val result = shiftRoutinePlacements(listOf(sunday, tuesday), cutover)
+        check(result is AppResult.Success)
+
+        assertEquals(
+            listOf(
+                sunday.copy(
+                    pattern = RecurrencePattern.Weekly(setOf(DayOfWeek.MONDAY)),
+                    startsOn = LocalDate(2026, 12, 7),
+                ),
+                tuesday.copy(
+                    pattern = RecurrencePattern.Weekly(setOf(DayOfWeek.WEDNESDAY)),
+                    startsOn = LocalDate(2026, 12, 9),
+                ),
+            ),
+            result.value,
+        )
     }
 
     private fun placement(

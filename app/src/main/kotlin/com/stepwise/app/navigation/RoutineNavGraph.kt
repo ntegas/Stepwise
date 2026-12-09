@@ -11,7 +11,11 @@ import com.stepwise.app.routine.RoutineEditorRoute
 import com.stepwise.app.routine.RoutineRowLinks
 import com.stepwise.app.routine.TodayWithRoutines
 
-internal const val ROUTE_ROUTINE_CREATE = "routineCreate"
+private const val ROUTE_ROUTINE_CREATE = "routineCreate"
+private const val ARG_ACTION_TITLE = "actionTitle"
+
+internal fun routineCreateRoute(title: String): String =
+    if (title.isBlank()) ROUTE_ROUTINE_CREATE else "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE=${Uri.encode(title)}"
 
 internal fun routineEditRoute(id: String): String = "routineEdit/${Uri.encode(id)}"
 
@@ -34,7 +38,25 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         PlanWithRoutines(links = links, onInbox = { navController.navigate(ROUTE_INBOX) }, onOpenTask = openTask)
     }
     compositionHistoryNavGraph(navController)
-    composable(ROUTE_ROUTINE_CREATE) { RoutineEditorRoute(onBack = back) }
+    composable(
+        route = "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}",
+        arguments =
+            listOf(
+                navArgument(ARG_ACTION_TITLE) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+    ) { entry ->
+        RoutineEditorRoute(
+            onBack = back,
+            onSaved = {
+                if (navController.currentBackStackEntry == entry && navController.popBackStack()) {
+                    navController.popBackStack()
+                }
+            },
+        )
+    }
     composable(
         route = "routineEdit/{routineId}",
         arguments = listOf(navArgument("routineId") { type = NavType.StringType }),

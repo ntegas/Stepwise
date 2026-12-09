@@ -5,12 +5,14 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import kotlinx.datetime.TimeZone
@@ -33,7 +35,47 @@ class SaveRoutineUseCase(
     private val ids: IdGenerator,
     private val events: DomainEventBus,
 ) {
-    suspend fun execute(command: SaveRoutineCommand): AppResult<SavedRoutine> {
+    suspend fun execute(command: SaveRoutineCommand): AppResult<SavedRoutine> = save(command).publishChange()
+
+    suspend fun executeWithNewSteps(
+        command: SaveRoutineCommand,
+        newSteps: Map<ActivityId, String>,
+        createActivity: CreateActivityUseCase,
+        transaction: CompositionBatchTransaction,
+    ): AppResult<SavedRoutine> =
+        transaction
+            .run {
+                resolveSteps(command, newSteps, createActivity).andThen { save(command.copy(children = it)) }
+            }.publishChange()
+
+    private suspend fun resolveSteps(
+        command: SaveRoutineCommand,
+        newSteps: Map<ActivityId, String>,
+        createActivity: CreateActivityUseCase,
+    ): AppResult<List<CompositionPlacement>> {
+        val children = mutableListOf<CompositionPlacement>()
+        for (child in command.children) {
+            val newTitle = newSteps[ActivityId(child.sourceId)]
+            if (newTitle == null) {
+                children += child
+                continue
+            }
+            val result = createActivity.execute(CreateActivityCommand(userId = command.userId, title = newTitle))
+            when (result) {
+                is AppResult.Failure -> return result
+                is AppResult.Success -> {
+                    val id = result.value.id.value
+                    children += child.copy(id = id, sourceId = id)
+                }
+            }
+        }
+        return AppResult.Success(children)
+    }
+
+    private suspend fun AppResult<SavedRoutine>.publishChange(): AppResult<SavedRoutine> =
+        onSuccess { events.publish(DomainEvent.DataChanged(entityKind = "Composition")) }
+
+    private suspend fun save(command: SaveRoutineCommand): AppResult<SavedRoutine> {
         val title = command.title.trim()
         val children = command.children
         val targets = children.map { it.executionKey() }
@@ -62,7 +104,6 @@ class SaveRoutineUseCase(
         return compositions
             .saveNextRevision(revision)
             .map { SavedRoutine(id, it) }
-            .onSuccess { events.publish(DomainEvent.DataChanged(entityKind = "Composition")) }
     }
 
     // A routine's local schedule shares the source/day Session identity with standalone execution.

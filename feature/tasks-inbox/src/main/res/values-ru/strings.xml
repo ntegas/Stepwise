@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="task_repeat_days">Повтор по дням недели</string>
+    <string name="task_repeat_days">Повтор</string>
+    <string name="task_repeat_step_schedule">Разные дни для шагов</string>
     <string name="task_repeat_start">Дата начала (необязательно)</string>
     <string name="task_repeat_one_day">Выберите хотя бы один день</string>
     <string name="task_repeat_preserve_today">Сегодняшний и прошлые дни сохранятся</string>

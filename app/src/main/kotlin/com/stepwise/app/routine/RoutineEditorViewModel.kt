@@ -14,7 +14,9 @@ import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
+import com.stepwise.domain.usecase.CreateActivityUseCase
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -34,7 +37,8 @@ internal data class RoutineEditorState(
     val title: String = "",
     val activities: List<Activity> = emptyList(),
     val ordered: List<ActivityId> = emptyList(),
-    val schedules: Map<ActivityId, RoutineInterval> = emptyMap(),
+    val newSteps: Map<ActivityId, String> = emptyMap(),
+    val schedules: Map<ActivityId, RecurrencePattern> = emptyMap(),
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
@@ -42,9 +46,13 @@ internal data class RoutineEditorState(
     val canSave: Boolean
         get() {
             val hasDraft = title.isNotBlank() && ordered.isNotEmpty()
-            val available = ordered.all { id -> activities.any { it.id == id } }
+            val available = ordered.all { id -> id in newSteps || activities.any { it.id == id } }
             val ready = !saving && !saved
-            return hasDraft && available && ready
+            val hasWeekdays =
+                ordered.none {
+                    (schedules[it] as? RecurrencePattern.Weekly)?.daysOfWeek?.isEmpty() == true
+                }
+            return hasDraft && available && ready && hasWeekdays
         }
 }
 
@@ -56,23 +64,32 @@ internal enum class RoutineInterval(
     DAILY(1),
     ALTERNATE(2),
     EVERY_THIRD(THREE_DAYS),
+    ;
+
+    fun pattern(): RecurrencePattern =
+        if (this == DAILY) RecurrencePattern.Daily else RecurrencePattern.EveryNDays(days)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 internal class RoutineEditorViewModel
     @Inject
+    @Suppress("LongParameterList")
     constructor(
         auth: AuthRepository,
         activities: ActivityRepository,
         private val compositions: CompositionRepository,
         private val saveRoutine: SaveRoutineUseCase,
         private val clock: Clock,
+        private val createActivity: CreateActivityUseCase,
+        private val transaction: CompositionBatchTransaction,
         handle: SavedStateHandle,
     ) : ViewModel() {
         private val mutable = MutableStateFlow(RoutineEditorState())
         val state = mutable.asStateFlow()
         private val routineId = handle.get<String>("routineId")
+        private val initialTitle = handle.get<String>("actionTitle").orEmpty()
+        private var nextDraftId = 0
         private var original = emptyMap<ActivityId, CompositionPlacement>()
 
         init {
@@ -98,7 +115,7 @@ internal class RoutineEditorViewModel
         }
 
         private suspend fun loadDraft(owner: UserId?) {
-            val draft = RoutineEditorState(owner = owner)
+            val draft = RoutineEditorState(owner = owner, title = initialTitle)
             val id = routineId
             if (owner == null || id == null) {
                 mutable.value = draft
@@ -115,8 +132,8 @@ internal class RoutineEditorViewModel
                 return
             }
             original = placements.associateBy { ActivityId(it.sourceId) }
-            val intervals = original.mapValues { (_, placement) -> placement.interval() }
-            mutable.value = draft.copy(title = revision.title, ordered = original.keys.toList(), schedules = intervals)
+            val patterns = original.mapNotNull { (id, placement) -> placement.pattern?.let { id to it } }.toMap()
+            mutable.value = draft.copy(title = revision.title, ordered = original.keys.toList(), schedules = patterns)
         }
 
         fun title(value: String) {
@@ -126,7 +143,16 @@ internal class RoutineEditorViewModel
         fun toggle(id: ActivityId) {
             mutable.update { current ->
                 val ordered = if (id in current.ordered) current.ordered - id else current.ordered + id
-                current.copy(ordered = ordered, failed = false)
+                current.copy(ordered = ordered, newSteps = current.newSteps - id, failed = false)
+            }
+        }
+
+        fun addDraftStep(title: String) {
+            val name = title.trim()
+            if (name.isBlank()) return
+            val id = ActivityId("draft-step-${nextDraftId++}")
+            mutable.update { current ->
+                current.copy(ordered = current.ordered + id, newSteps = current.newSteps + (id to name), failed = false)
             }
         }
 
@@ -143,9 +169,9 @@ internal class RoutineEditorViewModel
 
         fun schedule(
             id: ActivityId,
-            interval: RoutineInterval,
+            pattern: RecurrencePattern,
         ) {
-            mutable.update { it.copy(schedules = it.schedules + (id to interval)) }
+            mutable.update { it.copy(schedules = it.schedules + (id to pattern)) }
         }
 
         fun save() {
@@ -154,35 +180,16 @@ internal class RoutineEditorViewModel
             if (!draft.canSave) return
             val zone = TimeZone.currentSystemDefault()
             val firstDay = clock.todayIn(zone).plusDays(1)
-            val children =
-                draft.ordered.map { id ->
-                    val interval = draft.schedules[id] ?: RoutineInterval.DAILY
-                    val previous = original[id]
-                    if (previous != null && previous.interval() == interval) {
-                        previous
-                    } else {
-                        val pattern =
-                            if (interval == RoutineInterval.DAILY) {
-                                RecurrencePattern.Daily
-                            } else {
-                                RecurrencePattern.EveryNDays(interval.days)
-                            }
-                        CompositionPlacement(
-                            id.value,
-                            ExecutableKind.ACTIVITY,
-                            id.value,
-                            null,
-                            pattern,
-                            firstDay,
-                            null,
-                            null,
-                        )
-                    }
-                }
+            val children = draft.ordered.map { id -> placement(id, draft.schedules[id], firstDay) }
             val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone)
             mutable.value = draft.copy(saving = true, failed = false)
             viewModelScope.launch {
-                val result = saveRoutine.execute(command)
+                val result =
+                    if (draft.newSteps.isEmpty()) {
+                        saveRoutine.execute(command)
+                    } else {
+                        saveRoutine.executeWithNewSteps(command, draft.newSteps, createActivity, transaction)
+                    }
                 mutable.update { current ->
                     if (current.owner != owner) {
                         current
@@ -197,10 +204,18 @@ internal class RoutineEditorViewModel
             }
         }
 
-        private fun CompositionPlacement.interval(): RoutineInterval =
-            when ((pattern as? RecurrencePattern.EveryNDays)?.intervalDays) {
-                RoutineInterval.ALTERNATE.days -> RoutineInterval.ALTERNATE
-                RoutineInterval.EVERY_THIRD.days -> RoutineInterval.EVERY_THIRD
-                else -> RoutineInterval.DAILY
+        private fun placement(
+            id: ActivityId,
+            selected: RecurrencePattern?,
+            firstDay: LocalDate,
+        ): CompositionPlacement {
+            val previous = original[id]
+            if (previous != null && (selected == null || selected == previous.pattern)) return previous
+            val pattern = selected ?: RecurrencePattern.Daily
+            return if (previous == null) {
+                CompositionPlacement(id.value, ExecutableKind.ACTIVITY, id.value, null, pattern, firstDay, null, null)
+            } else {
+                previous.copy(ruleId = null, pattern = pattern, startsOn = firstDay)
             }
+        }
     }
