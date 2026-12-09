@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -42,6 +43,7 @@ fun SettingsRoute(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -86,6 +88,7 @@ fun SettingsRoute(
             onNotificationsEnabledChanged = viewModel::onNotificationsEnabledChanged,
             onWidgetDetailLevelChanged = viewModel::onWidgetDetailLevelChanged,
             onExportDataClick = viewModel::onExportDataClick,
+            onPhoneCalendarClick = onPhoneCalendarClick,
             onSignOutClick = viewModel::onSignOutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
@@ -112,6 +115,7 @@ fun SettingsScreen(
     onDeleteAccountDismissed: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     when (state) {
         is SettingsUiState.Loading ->
@@ -130,6 +134,7 @@ fun SettingsScreen(
                 onNotificationsEnabledChanged = onNotificationsEnabledChanged,
                 onWidgetDetailLevelChanged = onWidgetDetailLevelChanged,
                 onExportDataClick = onExportDataClick,
+                onPhoneCalendarClick = onPhoneCalendarClick,
                 onSignOutClick = onSignOutClick,
                 onDeleteAccountClick = onDeleteAccountClick,
                 onDeleteAccountConfirmed = onDeleteAccountConfirmed,
@@ -156,6 +161,7 @@ private fun SettingsContent(
     onDeleteAccountDismissed: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     // DEV-030 review fix (user-flow reviewer, MEDIUM): isDeletingAccount previously only
     // disabled AccountSection's own two buttons, leaving Preferences/Data fully interactive
@@ -180,6 +186,14 @@ private fun SettingsContent(
                 )
             },
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
+            {
+                if (onPhoneCalendarClick != null) {
+                    StepwiseTextButton(
+                        text = stringResource(R.string.settings_phone_calendar),
+                        onClick = onPhoneCalendarClick,
+                    )
+                }
+            },
             {
                 if (showCloudSettings) {
                     AccountSection(

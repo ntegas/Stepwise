@@ -10,4 +10,25 @@
     <string name="nav_tab_plan_content_description">Plan</string>
     <string name="nav_tab_progress_content_description">Progress</string>
     <string name="quick_add_content_description">Add</string>
+    <string name="phone_calendar_title">Phone calendar</string>
+    <string name="phone_calendar_back">Back</string>
+    <string name="phone_calendar_enable">Allow calendar access</string>
+    <string name="phone_calendar_refresh">Sync calendar</string>
+    <string name="phone_calendar_add">Add to calendar</string>
+    <string name="phone_calendar_add_action">Add %1$s to calendar</string>
+    <string name="phone_calendar_linked">Linked to calendar</string>
+    <string name="phone_calendar_paused">Calendar sync paused. Check access or changes to the event.</string>
+    <string name="phone_calendar_conflict">Choose which date to keep</string>
+    <string name="phone_calendar_keep_stepwise">Keep StepWise date · %1$s</string>
+    <string name="phone_calendar_keep_phone">Keep calendar date · %1$s</string>
+    <string name="phone_calendar_no_date">No date</string>
+    <string name="phone_calendar_error">Could not complete the calendar change. Check the connection and sync again.</string>
+    <string name="phone_calendar_empty_calendars">No writable calendars found.</string>
+    <string name="phone_calendar_empty_actions">No dated one-off actions to add.</string>
+    <string name="phone_calendar_connected">Calendar · %1$s</string>
+    <string name="phone_calendar_destination">%1$s · %2$s</string>
+    <string name="phone_calendar_minutes">Duration in minutes</string>
+    <string name="phone_calendar_sharing">This calendar may sync the action name and date to other devices.</string>
+    <string name="phone_calendar_confirm">Link action</string>
+    <string name="phone_calendar_cancel">Cancel</string>
 </resources>

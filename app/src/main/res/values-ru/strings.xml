@@ -10,4 +10,25 @@
     <string name="nav_tab_plan_content_description">План</string>
     <string name="nav_tab_progress_content_description">Прогресс</string>
     <string name="quick_add_content_description">Добавить</string>
+    <string name="phone_calendar_title">Календарь телефона</string>
+    <string name="phone_calendar_back">Назад</string>
+    <string name="phone_calendar_enable">Разрешить доступ к календарю</string>
+    <string name="phone_calendar_refresh">Синхронизировать календарь</string>
+    <string name="phone_calendar_add">Добавить в календарь</string>
+    <string name="phone_calendar_add_action">Добавить «%1$s» в календарь</string>
+    <string name="phone_calendar_linked">Связано с календарём</string>
+    <string name="phone_calendar_paused">Синхронизация приостановлена. Проверь доступ к календарю и изменения события.</string>
+    <string name="phone_calendar_conflict">Выбери, какую дату оставить</string>
+    <string name="phone_calendar_keep_stepwise">Оставить дату StepWise · %1$s</string>
+    <string name="phone_calendar_keep_phone">Оставить дату календаря · %1$s</string>
+    <string name="phone_calendar_no_date">Без даты</string>
+    <string name="phone_calendar_error">Не удалось обновить календарь. Проверь подключение и повтори синхронизацию.</string>
+    <string name="phone_calendar_empty_calendars">Нет календарей, доступных для записи.</string>
+    <string name="phone_calendar_empty_actions">Нет разовых действий с датой.</string>
+    <string name="phone_calendar_connected">Календарь · %1$s</string>
+    <string name="phone_calendar_destination">%1$s · %2$s</string>
+    <string name="phone_calendar_minutes">Длительность в минутах</string>
+    <string name="phone_calendar_sharing">Этот календарь может синхронизировать название и дату действия на другие устройства.</string>
+    <string name="phone_calendar_confirm">Связать действие</string>
+    <string name="phone_calendar_cancel">Отмена</string>
 </resources>

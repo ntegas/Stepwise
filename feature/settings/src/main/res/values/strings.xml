@@ -41,4 +41,5 @@
 
     <string name="settings_section_backup_sync">Backup &amp; sync</string>
     <string name="settings_backup_sync_text">Your data syncs automatically across your signed-in devices.</string>
+    <string name="settings_phone_calendar">Phone calendar</string>
 </resources>

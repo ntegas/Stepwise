@@ -41,4 +41,5 @@
 
     <string name="settings_section_backup_sync">Резервное копирование и синхронизация</string>
     <string name="settings_backup_sync_text">Ваши данные автоматически синхронизируются между вашими устройствами, где вы вошли в аккаунт.</string>
+    <string name="settings_phone_calendar">Календарь телефона</string>
 </resources>

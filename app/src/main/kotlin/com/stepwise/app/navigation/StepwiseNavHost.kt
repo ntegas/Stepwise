@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
+import com.stepwise.app.calendar.TaskCalendarRoute
 import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
@@ -124,6 +125,7 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 // DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
 // reasoning as every other drill-down destination above.
 internal const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
@@ -254,9 +256,7 @@ private fun StepwiseNavGraph(
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
-        composable(ROUTE_SETTINGS) {
-            SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
-        }
+        settingsNavGraph(navController)
         goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
@@ -276,6 +276,20 @@ private fun StepwiseNavGraph(
         routineNavGraph(navController)
         programmeNavGraph(navController)
         searchNavGraph(navController)
+    }
+}
+
+private fun NavGraphBuilder.settingsNavGraph(navController: NavHostController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    composable(ROUTE_SETTINGS) {
+        SettingsRoute(
+            onBack = back,
+            showCloudSettings = !isLocalOnlyBuild,
+            onPhoneCalendarClick = { navController.navigate(ROUTE_PHONE_CALENDAR) },
+        )
+    }
+    composable(ROUTE_PHONE_CALENDAR) {
+        TaskCalendarRoute(onBack = back, onOpenTask = { navController.navigate(taskEditRoute(it)) })
     }
 }
 

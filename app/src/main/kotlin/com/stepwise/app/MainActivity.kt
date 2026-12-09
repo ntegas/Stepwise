@@ -13,15 +13,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.stepwise.app.calendar.TaskCalendarSync
 import com.stepwise.app.navigation.StepwiseNavHost
 import com.stepwise.core.designsystem.theme.StepwiseTheme
 import com.stepwise.core.model.AppTheme
 import com.stepwise.feature.activities.LocalMeasurementUnits
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import java.util.Locale
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject
+    internal lateinit var taskCalendarSync: TaskCalendarSync
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { taskCalendarSync.refreshLinked() }
+    }
+
     override fun attachBaseContext(newBase: Context) {
         val language =
             newBase
