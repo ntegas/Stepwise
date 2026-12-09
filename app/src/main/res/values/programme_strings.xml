@@ -4,7 +4,7 @@
     <string name="programme_back">Back</string>
     <string name="programme_title">Programme name</string>
     <string name="programme_next_day">Changes take effect tomorrow.</string>
-    <string name="programme_editor_no_activities">Create an activity first using Add.</string>
+    <string name="programme_editor_no_activities">Create an activity in Goals → Activities first.</string>
     <string name="programme_add_activity">Add %1$s</string>
     <string name="programme_activity_unavailable">Unavailable activity</string>
     <string name="programme_error">Could not update the programme.</string>

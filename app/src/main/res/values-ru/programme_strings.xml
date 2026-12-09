@@ -4,7 +4,7 @@
     <string name="programme_back">Назад</string>
     <string name="programme_title">Название программы</string>
     <string name="programme_next_day">Изменения вступят в силу завтра.</string>
-    <string name="programme_editor_no_activities">Сначала создай действие через «Добавить».</string>
+    <string name="programme_editor_no_activities">Сначала создай активность в разделе «Цели → Активности».</string>
     <string name="programme_add_activity">Добавить «%1$s»</string>
     <string name="programme_activity_unavailable">Недоступное действие</string>
     <string name="programme_error">Не удалось обновить программу.</string>

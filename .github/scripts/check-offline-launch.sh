@@ -482,6 +482,11 @@ wait_for_label 'Progress: 1/1' > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
 tap_label Goals
+tap_label Programmes true
+tap_label 'New programme'
+wait_for_label 'Create an activity in Goals → Activities first.' > /dev/null
+tap_label Back
+tap_label Back
 tap_label Activities true
 tap_label 'New activity'
 tap_label 'Activity name'
@@ -746,6 +751,71 @@ wait_for_label 'Tuesday step' > /dev/null
 assert_label_absent 'Monday step'
 echo 'Stepwise kept Quick Add to Action and Goal and saved step-specific weekdays from the Action form'
 
+open_timer_activity() {
+  tap_label Goals
+  tap_label Activities true
+  tap_label 'Offline timer activity' true
+}
+
+launch_app
+tap_label Goals
+tap_label Activities true
+tap_label 'New activity'
+tap_label 'Activity name'
+adb shell input text 'Offline%stimer%sactivity'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+tap_label 'Offline timer activity' true
+tap_label 'Start Timer' true
+tap_label Pause true
+wait_for_label Resume true > /dev/null
+
+launch_app
+open_timer_activity
+wait_for_label Resume true > /dev/null
+tap_label Save
+tap_label 'Save anyway'
+wait_for_label 'Start Timer' up > /dev/null
+launch_app
+open_timer_activity
+wait_for_label 'Start Timer' true > /dev/null
+wait_for_label Done true > /dev/null
+assert_label_absent 'No sessions logged yet.'
+echo 'Stepwise restored a paused timer and a completed timer session across Android restarts'
+
+launch_app
+tap_label Goals
+tap_label Programmes true
+tap_label 'New programme'
+tap_label 'Programme name'
+adb shell input text 'Offline%sprogramme'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add Offline routine activity' true
+tap_label Scheduled true
+programme_day=$(date -u -d "$next_tuesday +1 day" +%F)
+programme_day_label=$(LC_ALL=C date -u -d "$programme_day" '+%-d %B %Y')
+wait_for_label "Starts $programme_day_label" true > /dev/null
+tap_label 'Add Offline timer activity' true
+tap_label Save true
+wait_for_label 'Offline programme' > /dev/null
+
+set_fixture_date "$programme_day"
+launch_app
+tap_label Goals
+tap_label Programmes true
+tap_label 'Offline programme'
+wait_for_label 'Offline routine activity' > /dev/null
+wait_for_label "Starts $programme_day_label" true > /dev/null
+wait_for_label 'Offline timer activity' true > /dev/null
+tap_label Back
+tap_label History
+wait_for_label 'Planned actions · Done 0 · Partial 0 · Not done 0 · Pending 1' > /dev/null
+wait_for_label 'Recorded executions · 0' > /dev/null
+tap_label "$programme_day_label · Offline programme" true
+wait_for_label 'Offline routine activity · Pending' true > /dev/null
+assert_label_absent 'Offline timer activity · Pending'
+assert_label_absent 'Offline timer activity · Pending · On demand'
+echo 'Stepwise restored an offline programme and distinguished its dated action from optional work in History'
 
 launch_app
 tap_label Settings
