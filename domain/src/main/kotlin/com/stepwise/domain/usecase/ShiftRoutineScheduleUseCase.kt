@@ -129,7 +129,8 @@ private fun shiftPlacements(
 
 private fun RecurrencePattern?.shiftWeekdays(): RecurrencePattern? =
     if (this is RecurrencePattern.Weekly) {
-        RecurrencePattern.Weekly(daysOfWeek.map { it.plus(1) }.toSet())
+        val weekdays = DayOfWeek.values()
+        RecurrencePattern.Weekly(daysOfWeek.map { weekday -> weekdays[(weekday.ordinal + 1) % weekdays.size] }.toSet())
     } else {
         this
     }

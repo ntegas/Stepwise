@@ -202,7 +202,10 @@ private fun RoutineStepSchedule(
         val locale = LocalConfiguration.current.locales[0]
         FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
             DayOfWeek.values().forEach { day ->
-                val label = day.getDisplayName(TextStyle.SHORT, locale)
+                val label =
+                    java.time.DayOfWeek
+                        .valueOf(day.name)
+                        .getDisplayName(TextStyle.SHORT, locale)
                 val description = stringResource(R.string.routine_weekday_description, stepTitle, label)
                 StepwiseFilterChip(
                     label = label,
