@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
             val theme by appSettingsViewModel.theme.collectAsStateWithLifecycle()
             val language by appSettingsViewModel.language.collectAsStateWithLifecycle()
             val units by appSettingsViewModel.units.collectAsStateWithLifecycle()
-            val calendarConflicts by taskCalendarSync.conflicts.collectAsStateWithLifecycle()
+            val calendarConflicts by taskCalendarSync.conflicts.collectAsStateWithLifecycle(initialValue = emptySet())
             val app: @Composable () -> Unit = {
                 StepwiseNavHost(calendarConflicts = calendarConflicts)
             }

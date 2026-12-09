@@ -251,6 +251,195 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 if [[ -n "$baseline_apk" ]]; then
   verify_in_place_update
 fi
+
+# A disposable local calendar. The app only receives calendar permission for this scenario.
+adb root
+adb wait-for-device
+adb shell wm size 1080x1920
+calendar_today=$(adb shell date +%F | tr -d '\r')
+delete_date=()
+for digit in {1..10}; do delete_date+=(KEYCODE_DEL); done
+test "$(adb shell id -u | tr -d '\r')" = 0
+calendar_uri='content://com.android.calendar/calendars'
+events_uri='content://com.android.calendar/events'
+calendar_insert=("content insert --user 0 --uri '$calendar_uri?caller_is_syncadapter=true&account_name=stepwise-smoke&account_type=LOCAL'"
+  "--bind account_name:s:stepwise-smoke --bind account_type:s:LOCAL --bind name:s:stepwise-smoke"
+  "--bind 'calendar_displayName:s:StepWise smoke' --bind calendar_color:i:-16776961"
+  "--bind calendar_access_level:i:700 --bind ownerAccount:s:stepwise-smoke --bind visible:i:1"
+  "--bind sync_events:i:1 --bind calendar_timezone:s:UTC")
+adb shell "${calendar_insert[*]}"
+calendar_row=$(adb shell "content query --user 0 --uri '$calendar_uri' --projection _id:calendar_displayName --where \"account_name='stepwise-smoke' AND account_type='LOCAL'\"" | tr -d '\r')
+calendar_id=$(sed -nE 's/^Row: 0 _id=([0-9]+), calendar_displayName=StepWise smoke$/\1/p' <<< "$calendar_row")
+test -n "$calendar_id"
+
+open_phone_calendar() {
+  launch_app
+  tap_label Settings
+  tap_label 'Phone calendar' true
+}
+
+calendar_event_rows() {
+  local rows
+  rows=$(adb shell "content query --user 0 --uri '$events_uri' --projection _id:dtstart:dtend:allDay --where \"calendar_id=$calendar_id AND title='Calendar check' AND deleted=0\"" 2>&1 | tr -d '\r') || return 1
+  if [[ "$rows" != 'No result found.' ]] && ! grep -Eq '^Row: [0-9]+ ' <<< "$rows"; then
+    printf '%s\n' "$rows" >&2
+    return 1
+  fi
+  printf '%s\n' "$rows"
+}
+
+calendar_start() {
+  printf '%s000\n' "$(date -u -d "$1" +%s)"
+}
+
+assert_calendar_date() {
+  local rows end
+  rows=$(calendar_event_rows)
+  end=$(date -u -d "$1 +1 day" +%F)
+  grep -Ex "Row: 0 _id=[0-9]+, dtstart=$(calendar_start "$1"), dtend=$(calendar_start "$end"), allDay=1" <<< "$rows"
+  test "$(grep -c '^Row:' <<< "$rows")" = 1
+}
+
+move_calendar_event() {
+  local end
+  end=$(date -u -d "$1 +1 day" +%F)
+  adb shell "content update --user 0 --uri '$events_uri/$event_id' --bind dtstart:l:$(calendar_start "$1") --bind dtend:l:$(calendar_start "$end")"
+  assert_calendar_date "$1"
+}
+
+replace_calendar_task_date() {
+  tap_label "$1" true
+  adb shell input keyevent KEYCODE_MOVE_END
+  adb shell input keyevent "${delete_date[@]}"
+  if [[ -n "$2" ]]; then adb shell input text "$2"; fi
+  adb shell input keyevent KEYCODE_BACK
+  if [[ -n "$2" ]]; then wait_for_label "$2" true > /dev/null; fi
+  tap_label Save true
+}
+
+sentinel_end=$(date -u -d "$calendar_today +1 day" +%F)
+sentinel_values=("content insert --user 0 --uri '$events_uri'"
+  "--bind calendar_id:l:$calendar_id --bind 'title:s:Unlinked sentinel'"
+  "--bind dtstart:l:$(calendar_start "$calendar_today") --bind dtend:l:$(calendar_start "$sentinel_end")"
+  "--bind eventTimezone:s:UTC --bind allDay:i:1")
+adb shell "${sentinel_values[*]}"
+sentinel_query="content query --user 0 --uri '$events_uri' --projection _id:dtstart:dtend --where \"calendar_id=$calendar_id AND title='Unlinked sentinel' AND deleted=0\""
+sentinel_before=$(adb shell "$sentinel_query" | tr -d '\r')
+grep -Eq '^Row: 0 _id=[0-9]+, dtstart=[0-9]+, dtend=[0-9]+$' <<< "$sentinel_before"
+
+open_phone_calendar
+wait_for_label 'Allow calendar access' > /dev/null
+test "$(calendar_event_rows)" = 'No result found.'
+adb shell pm grant --user 0 "$package" android.permission.READ_CALENDAR
+adb shell pm grant --user 0 "$package" android.permission.WRITE_CALENDAR
+
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Calendar%scheck'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+tap_label 'Step 1'
+adb shell input text First
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step'
+tap_label 'Step 2'
+adb shell input text Second
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Date (YYYY-MM-DD)' true
+adb shell input text "$calendar_today"
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+tap_label 'Calendar check' true
+tap_label 'Check First'
+wait_for_label 'Partially complete' > /dev/null
+
+open_phone_calendar
+tap_label 'Add Calendar check to calendar' true
+tap_label 'StepWise smoke · stepwise-smoke'
+tap_label 'Link action'
+wait_for_label 'Linked to calendar' true > /dev/null
+assert_calendar_date "$calendar_today"
+event_id=$(sed -nE 's/^Row: 0 _id=([0-9]+),.*/\1/p' <<< "$(calendar_event_rows)")
+test -n "$event_id"
+open_phone_calendar
+wait_for_label 'Linked to calendar' true > /dev/null
+assert_calendar_date "$calendar_today"
+
+phone_day=$(date -u -d "$calendar_today +1 day" +%F)
+local_day=$(date -u -d "$calendar_today +2 days" +%F)
+conflict_day=$(date -u -d "$calendar_today +3 days" +%F)
+move_calendar_event "$phone_day"
+open_phone_calendar
+tap_label 'Calendar check' true
+wait_for_label "$phone_day" true > /dev/null
+assert_checkbox 'Check First' true
+assert_checkbox 'Check Second' false
+replace_calendar_task_date "$phone_day" "$local_day"
+wait_for_label 'Linked to calendar' true > /dev/null
+assert_calendar_date "$local_day"
+
+tap_label 'Calendar check' true
+move_calendar_event "$conflict_day"
+replace_calendar_task_date "$local_day" "$calendar_today"
+wait_for_label 'Choose which date to keep' true > /dev/null
+assert_calendar_date "$conflict_day"
+conflict_label=$(LC_ALL=C date -u -d "$conflict_day" '+%-d %B %Y')
+tap_label "Keep calendar date · $conflict_label" true
+wait_for_label 'Linked to calendar' true > /dev/null
+adb shell "content delete --user 0 --uri '$events_uri/$event_id'"
+test "$(calendar_event_rows)" = 'No result found.'
+tap_label 'Sync calendar' up
+wait_for_label 'Add Calendar check to calendar' true > /dev/null
+tap_label 'Calendar check' true
+wait_for_label "$conflict_day" true > /dev/null
+assert_checkbox 'Check First' true
+tap_label Back
+tap_label 'Add Calendar check to calendar' true
+tap_label 'Link action'
+wait_for_label 'Linked to calendar' true > /dev/null
+assert_calendar_date "$conflict_day"
+tap_label 'Calendar check' true
+replace_calendar_task_date "$conflict_day" ''
+wait_for_label 'Phone calendar' > /dev/null
+test "$(calendar_event_rows)" = 'No result found.'
+echo 'Stepwise synchronized selected calendar dates without duplicates, resolved a conflict, preserved a check, and handled both deletions'
+
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Timed%scalendar%scheck'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Date (YYYY-MM-DD)' true
+adb shell input text "$calendar_today"
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Time (HH:MM)' true
+adb shell input text '09:00'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+open_phone_calendar
+tap_label 'Add Timed calendar check to calendar' true
+tap_label 'Duration in minutes'
+adb shell input text 25
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Link action'
+wait_for_label 'Linked to calendar' true > /dev/null
+timed_row=$(adb shell "content query --user 0 --uri '$events_uri' --projection dtstart:dtend:allDay --where \"calendar_id=$calendar_id AND title='Timed calendar check' AND deleted=0\"" | tr -d '\r')
+timed_times=$(sed -nE 's/^Row: 0 dtstart=([0-9]+), dtend=([0-9]+), allDay=0$/\1 \2/p' <<< "$timed_row")
+test -n "$timed_times"
+read -r timed_start timed_end <<< "$timed_times"
+test "$((timed_end - timed_start))" = 1500000
+adb shell pm revoke --user 0 "$package" android.permission.READ_CALENDAR
+open_phone_calendar
+wait_for_label 'Allow calendar access' > /dev/null
+echo 'Stepwise asked for missing duration and paused calendar access after permission revocation'
+test "$(adb shell "$sentinel_query" | tr -d '\r')" = "$sentinel_before"
+
+adb shell pm clear "$package" | grep -Fx Success
+adb shell wm size reset
+
 launch_app
 wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
 tap_label Add
@@ -549,173 +738,6 @@ wait_for_label 'Tuesday step' > /dev/null
 assert_label_absent 'Monday step'
 echo 'Stepwise kept Quick Add to Action and Goal and saved step-specific weekdays from the Action form'
 
-# A disposable local calendar. The app only receives calendar permission for this scenario.
-test "$(adb shell id -u | tr -d '\r')" = 0
-calendar_uri='content://com.android.calendar/calendars'
-events_uri='content://com.android.calendar/events'
-calendar_insert=("content insert --user 0 --uri '$calendar_uri?caller_is_syncadapter=true&account_name=stepwise-smoke&account_type=LOCAL'"
-  "--bind account_name:s:stepwise-smoke --bind account_type:s:LOCAL --bind name:s:stepwise-smoke"
-  "--bind 'calendar_displayName:s:StepWise smoke' --bind calendar_color:i:-16776961"
-  "--bind calendar_access_level:i:700 --bind ownerAccount:s:stepwise-smoke --bind visible:i:1"
-  "--bind sync_events:i:1 --bind calendar_timezone:s:UTC")
-adb shell "${calendar_insert[*]}"
-calendar_row=$(adb shell "content query --user 0 --uri '$calendar_uri' --projection _id:calendar_displayName --where \"account_name='stepwise-smoke' AND account_type='LOCAL'\"" | tr -d '\r')
-calendar_id=$(sed -nE 's/^Row: 0 _id=([0-9]+), calendar_displayName=StepWise smoke$/\1/p' <<< "$calendar_row")
-test -n "$calendar_id"
-
-open_phone_calendar() {
-  launch_app
-  tap_label Settings
-  tap_label 'Phone calendar' true
-}
-
-calendar_event_rows() {
-  local rows
-  rows=$(adb shell "content query --user 0 --uri '$events_uri' --projection _id:dtstart:dtend:allDay --where \"calendar_id=$calendar_id AND title='Calendar check' AND deleted=0\"" 2>&1 | tr -d '\r') || return 1
-  if [[ "$rows" != 'No result found.' ]] && ! grep -Eq '^Row: [0-9]+ ' <<< "$rows"; then
-    printf '%s\n' "$rows" >&2
-    return 1
-  fi
-  printf '%s\n' "$rows"
-}
-
-calendar_start() {
-  printf '%s000\n' "$(date -u -d "$1" +%s)"
-}
-
-assert_calendar_date() {
-  local rows end
-  rows=$(calendar_event_rows)
-  end=$(date -u -d "$1 +1 day" +%F)
-  grep -Ex "Row: 0 _id=[0-9]+, dtstart=$(calendar_start "$1"), dtend=$(calendar_start "$end"), allDay=1" <<< "$rows"
-  test "$(grep -c '^Row:' <<< "$rows")" = 1
-}
-
-move_calendar_event() {
-  local end
-  end=$(date -u -d "$1 +1 day" +%F)
-  adb shell "content update --user 0 --uri '$events_uri/$event_id' --bind dtstart:l:$(calendar_start "$1") --bind dtend:l:$(calendar_start "$end")"
-  assert_calendar_date "$1"
-}
-
-replace_calendar_task_date() {
-  tap_label "$1" true
-  adb shell input keyevent KEYCODE_MOVE_END
-  adb shell input keyevent "${delete_date[@]}"
-  if [[ -n "$2" ]]; then adb shell input text "$2"; fi
-  adb shell input keyevent KEYCODE_BACK
-  if [[ -n "$2" ]]; then wait_for_label "$2" true > /dev/null; fi
-  tap_label Save true
-}
-
-open_phone_calendar
-wait_for_label 'Allow calendar access' > /dev/null
-test "$(calendar_event_rows)" = 'No result found.'
-adb shell pm grant --user 0 "$package" android.permission.READ_CALENDAR
-adb shell pm grant --user 0 "$package" android.permission.WRITE_CALENDAR
-
-launch_app
-tap_label Add
-tap_label Action
-tap_label 'Action name'
-adb shell input text 'Calendar%scheck'
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Add step'
-tap_label 'Step 1'
-adb shell input text First
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Add step'
-tap_label 'Step 2'
-adb shell input text Second
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Date (YYYY-MM-DD)' true
-adb shell input text "$next_tuesday"
-adb shell input keyevent KEYCODE_BACK
-tap_label Save true
-tap_label 'Calendar check' true
-tap_label 'Check First'
-wait_for_label 'Partially complete' > /dev/null
-
-open_phone_calendar
-tap_label 'Add Calendar check to calendar' true
-tap_label 'StepWise smoke · stepwise-smoke'
-tap_label 'Link action'
-wait_for_label 'Linked to calendar' true > /dev/null
-assert_calendar_date "$next_tuesday"
-event_id=$(sed -nE 's/^Row: 0 _id=([0-9]+),.*/\1/p' <<< "$(calendar_event_rows)")
-test -n "$event_id"
-open_phone_calendar
-wait_for_label 'Linked to calendar' true > /dev/null
-assert_calendar_date "$next_tuesday"
-
-phone_day=$(date -u -d "$next_tuesday +1 day" +%F)
-local_day=$(date -u -d "$next_tuesday +2 days" +%F)
-conflict_day=$(date -u -d "$next_tuesday +3 days" +%F)
-move_calendar_event "$phone_day"
-open_phone_calendar
-tap_label 'Calendar check' true
-wait_for_label "$phone_day" true > /dev/null
-assert_checkbox 'Check First' true
-assert_checkbox 'Check Second' false
-replace_calendar_task_date "$phone_day" "$local_day"
-wait_for_label 'Linked to calendar' true > /dev/null
-assert_calendar_date "$local_day"
-
-tap_label 'Calendar check' true
-move_calendar_event "$conflict_day"
-replace_calendar_task_date "$local_day" "$next_tuesday"
-wait_for_label 'Choose which date to keep' true > /dev/null
-assert_calendar_date "$conflict_day"
-conflict_label=$(LC_ALL=C date -u -d "$conflict_day" '+%-d %B %Y')
-tap_label "Keep calendar date · $conflict_label" true
-wait_for_label 'Linked to calendar' true > /dev/null
-adb shell "content delete --user 0 --uri '$events_uri/$event_id'"
-test "$(calendar_event_rows)" = 'No result found.'
-tap_label 'Sync calendar' up
-wait_for_label 'Add Calendar check to calendar' true > /dev/null
-tap_label 'Calendar check' true
-wait_for_label "$conflict_day" true > /dev/null
-assert_checkbox 'Check First' true
-tap_label Back
-tap_label 'Add Calendar check to calendar' true
-tap_label 'Link action'
-wait_for_label 'Linked to calendar' true > /dev/null
-assert_calendar_date "$conflict_day"
-tap_label 'Calendar check' true
-replace_calendar_task_date "$conflict_day" ''
-wait_for_label 'Phone calendar' > /dev/null
-test "$(calendar_event_rows)" = 'No result found.'
-echo 'Stepwise synchronized selected calendar dates without duplicates, resolved a conflict, preserved a check, and handled both deletions'
-
-launch_app
-tap_label Add
-tap_label Action
-tap_label 'Action name'
-adb shell input text 'Timed%scalendar%scheck'
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Date (YYYY-MM-DD)' true
-adb shell input text "$next_tuesday"
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Time (HH:MM)' true
-adb shell input text '09:00'
-adb shell input keyevent KEYCODE_BACK
-tap_label Save true
-open_phone_calendar
-tap_label 'Add Timed calendar check to calendar' true
-tap_label 'Duration in minutes'
-adb shell input text 25
-adb shell input keyevent KEYCODE_BACK
-tap_label 'Link action'
-wait_for_label 'Linked to calendar' true > /dev/null
-timed_row=$(adb shell "content query --user 0 --uri '$events_uri' --projection dtstart:dtend:allDay --where \"calendar_id=$calendar_id AND title='Timed calendar check' AND deleted=0\"" | tr -d '\r')
-timed_times=$(sed -nE 's/^Row: 0 dtstart=([0-9]+), dtend=([0-9]+), allDay=0$/\1 \2/p' <<< "$timed_row")
-test -n "$timed_times"
-read -r timed_start timed_end <<< "$timed_times"
-test "$((timed_end - timed_start))" = 1500000
-adb shell pm revoke --user 0 "$package" android.permission.READ_CALENDAR
-open_phone_calendar
-wait_for_label 'Allow calendar access' > /dev/null
-echo 'Stepwise asked for missing duration and paused calendar access after permission revocation'
 
 launch_app
 tap_label Settings

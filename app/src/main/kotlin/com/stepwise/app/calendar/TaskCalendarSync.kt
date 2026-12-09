@@ -16,7 +16,7 @@ import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,6 +46,11 @@ internal data class CalendarItem(
     val status: CalendarStatus,
 )
 
+private data class OwnerConflicts(
+    val owner: UserId,
+    val tasks: Set<TaskId>,
+)
+
 internal data class CalendarOverview(
     val calendars: List<PhoneCalendar> = emptyList(),
     val selected: PhoneCalendar? = null,
@@ -68,14 +73,17 @@ internal class TaskCalendarSync
         private val reminders: ScheduleReminderUseCase,
     ) {
         private val lock = Mutex()
-        private val mutableConflicts = MutableStateFlow<Set<TaskId>>(emptySet())
-        val conflicts = mutableConflicts.asStateFlow()
+        private val mutableConflicts = MutableStateFlow<OwnerConflicts?>(null)
+        val conflicts =
+            combine(auth.observeUserId(), mutableConflicts) { owner, state ->
+                state?.takeIf { it.owner == owner }?.tasks.orEmpty()
+            }
 
         suspend fun refresh(): CalendarOverview =
             serialized {
                 val owner = auth.observeUserId().first()
                 if (owner == null) {
-                    mutableConflicts.value = emptySet()
+                    mutableConflicts.value = null
                     return@serialized CalendarOverview()
                 }
                 val allowed = provider.hasPermission
@@ -96,33 +104,40 @@ internal class TaskCalendarSync
                             it.userId == owner && !it.archived && !it.sync.isDeleted && it.id.value !in recurring
                         }.filter { it.date != null || it.id in tracked }
                         .sortedBy { it.title }
-                        .map { task ->
-                            val link = tracked[task.id]
-                            val status =
-                                when {
-                                    link == null -> CalendarStatus.Available
-                                    calendars.none { it.matches(link.calendar) } -> CalendarStatus.Paused
-                                    else ->
-                                        safely<CalendarStatus>(
-                                            CalendarStatus.Paused,
-                                        ) { reconcile(owner, link, task) }
-                                }
-                            val latest =
-                                if (link != null && status == CalendarStatus.Linked) {
-                                    (tasks.getById(task.id) as? AppResult.Success)?.value
-                                } else {
-                                    null
-                                }
-                            CalendarItem(latest ?: task, status)
-                        }
-                mutableConflicts.value =
-                    items.filter { it.status is CalendarStatus.Conflict }.mapTo(mutableSetOf()) { it.task.id }
+                        .map { task -> item(owner, task, tracked[task.id], calendars) }
+                if (auth.observeUserId().first() != owner) return@serialized CalendarOverview()
+                val conflictingTasks =
+                    items.filter { it.status is CalendarStatus.Conflict }.mapTo(
+                        mutableSetOf(),
+                    ) { it.task.id }
+                mutableConflicts.value = OwnerConflicts(owner, conflictingTasks)
                 CalendarOverview(calendars, calendars.firstOrNull { it.matches(selected) }, items, allowed)
             }
 
+        private suspend fun item(
+            owner: UserId,
+            task: Task,
+            link: CalendarLink?,
+            calendars: List<PhoneCalendar>,
+        ): CalendarItem {
+            val status =
+                when {
+                    link == null -> CalendarStatus.Available
+                    calendars.none { it.matches(link.calendar) } -> CalendarStatus.Paused
+                    else -> safely<CalendarStatus>(CalendarStatus.Paused) { reconcile(owner, link, task) }
+                }
+            val latest =
+                if (status == CalendarStatus.Linked) {
+                    (tasks.getById(task.id) as? AppResult.Success)?.value
+                } else {
+                    null
+                }
+            return CalendarItem(latest ?: task, status)
+        }
+
         suspend fun refreshLinked() {
             if (!provider.hasPermission) {
-                mutableConflicts.value = emptySet()
+                mutableConflicts.value = null
                 return
             }
             val hasLinks =
@@ -131,7 +146,7 @@ internal class TaskCalendarSync
                         auth.observeUserId().first()?.let { links.all(it).isNotEmpty() } == true
                     }
                 }
-            if (hasLinks) safely(Unit) { refresh() } else mutableConflicts.value = emptySet()
+            if (hasLinks) safely(Unit) { refresh() } else mutableConflicts.value = null
         }
 
         suspend fun connect(
@@ -298,16 +313,16 @@ internal class TaskCalendarSync
             withContext(Dispatchers.IO) {
                 lock.withLock { block() }
             }
+    }
 
-        private suspend fun <T> safely(
-            fallback: T,
-            block: suspend () -> T,
-        ): T =
-            try {
-                block()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                fallback
-            }
+private suspend fun <T> safely(
+    fallback: T,
+    block: suspend () -> T,
+): T =
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        fallback
     }
