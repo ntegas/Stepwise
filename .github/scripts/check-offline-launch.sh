@@ -270,7 +270,11 @@ calendar_insert=("content insert --user 0 --uri '$calendar_uri?caller_is_syncada
 adb shell "${calendar_insert[*]}"
 calendar_row=$(adb shell "content query --user 0 --uri '$calendar_uri' --projection _id:calendar_displayName --where \"account_name='stepwise-smoke' AND account_type='LOCAL'\"" | tr -d '\r')
 calendar_id=$(sed -nE 's/^Row: 0 _id=([0-9]+), calendar_displayName=StepWise smoke$/\1/p' <<< "$calendar_row")
-test -n "$calendar_id"
+if [[ -z "$calendar_id" ]]; then
+  printf 'Disposable calendar was not created: %s\n' "$calendar_row" >&2
+  exit 1
+fi
+echo 'Prepared the disposable Android calendar'
 
 open_phone_calendar() {
   launch_app
@@ -361,6 +365,7 @@ tap_label 'StepWise smoke · stepwise-smoke'
 tap_label 'Link action'
 wait_for_label 'Linked to calendar' true > /dev/null
 assert_calendar_date "$calendar_today"
+echo 'Selected action created one all-day event'
 event_id=$(sed -nE 's/^Row: 0 _id=([0-9]+),.*/\1/p' <<< "$(calendar_event_rows)")
 test -n "$event_id"
 open_phone_calendar
@@ -381,7 +386,10 @@ wait_for_label 'Linked to calendar' true > /dev/null
 assert_calendar_date "$local_day"
 
 tap_label 'Calendar check' true
+adb shell input keyevent KEYCODE_HOME
 move_calendar_event "$conflict_day"
+adb shell am start -W -n "$package/com.stepwise.app.MainActivity"
+wait_for_label "$local_day" true > /dev/null
 replace_calendar_task_date "$local_day" "$calendar_today"
 wait_for_label 'Choose which date to keep' true > /dev/null
 assert_calendar_date "$conflict_day"

@@ -1,6 +1,7 @@
 package com.stepwise.app.navigation
 
 import android.net.Uri
+import androidx.compose.runtime.DisposableEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -8,6 +9,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.stepwise.app.calendar.TaskCalendarViewModel
+import com.stepwise.core.model.TaskId
 import com.stepwise.feature.quickadd.QuickAddType
 import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
@@ -62,10 +64,15 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
     composable(
         route = ROUTE_TASK_EDIT,
         arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
-    ) {
+    ) { entry ->
         val calendar: TaskCalendarViewModel = hiltViewModel()
+        val task = TaskId(checkNotNull(entry.arguments?.getString(ARG_TASK_ID)))
+        DisposableEffect(task) {
+            calendar.beginTaskEdit(task)
+            onDispose { calendar.endTaskEdit(task) }
+        }
         TaskFormRoute(
-            onSaved = { calendar.afterTaskSave { navController.popBackStack() } },
+            onSaved = { calendar.afterTaskSave(task) { navController.popBackStack() } },
             onBack = { navController.popBackStack() },
         )
     }

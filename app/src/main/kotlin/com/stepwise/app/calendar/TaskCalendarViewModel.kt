@@ -39,7 +39,19 @@ internal class TaskCalendarViewModel
             usePhoneDate: Boolean,
         ) = update { sync.resolve(id, conflict, usePhoneDate) }
 
-        fun afterTaskSave(onDone: () -> Unit) {
+        fun beginTaskEdit(id: TaskId) {
+            sync.editedTask = id
+        }
+
+        fun endTaskEdit(id: TaskId) {
+            if (sync.editedTask == id) sync.editedTask = null
+        }
+
+        fun afterTaskSave(
+            id: TaskId,
+            onDone: () -> Unit,
+        ) {
+            endTaskEdit(id)
             viewModelScope.launch {
                 sync.refreshLinked()
                 onDone()

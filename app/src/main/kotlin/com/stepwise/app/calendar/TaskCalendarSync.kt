@@ -73,6 +73,9 @@ internal class TaskCalendarSync
         private val reminders: ScheduleReminderUseCase,
     ) {
         private val lock = Mutex()
+
+        @Volatile
+        var editedTask: TaskId? = null
         private val mutableConflicts = MutableStateFlow<OwnerConflicts?>(null)
         val conflicts =
             combine(auth.observeUserId(), mutableConflicts) { owner, state ->
@@ -123,6 +126,7 @@ internal class TaskCalendarSync
             val status =
                 when {
                     link == null -> CalendarStatus.Available
+                    task.id == editedTask -> CalendarStatus.Paused
                     calendars.none { it.matches(link.calendar) } -> CalendarStatus.Paused
                     else -> safely<CalendarStatus>(CalendarStatus.Paused) { reconcile(owner, link, task) }
                 }
@@ -158,6 +162,7 @@ internal class TaskCalendarSync
                 safely(false) {
                     val owner = checkNotNull(auth.observeUserId().first())
                     val task = requireEligibleTask(owner, taskId)
+                    check(editedTask != taskId)
                     val date = checkNotNull(task.date)
                     check(provider.hasPermission && provider.writableCalendars().any { it.matches(calendar) })
                     check(links.all(owner).none { it.task == taskId })
@@ -259,6 +264,7 @@ internal class TaskCalendarSync
             snapshot: Task,
         ): CalendarStatus {
             val task = requireEligibleTask(owner, snapshot.id)
+            check(editedTask != task.id)
             check(task.date == snapshot.date && task.time == snapshot.time)
             val date = task.date
             return if (date == null) {
@@ -283,7 +289,7 @@ internal class TaskCalendarSync
             val result =
                 transaction.run {
                     val latest = requireEligibleTask(owner, snapshot.id)
-                    if (latest.date != snapshot.date || latest.time != snapshot.time) {
+                    if (latest.id == editedTask || latest.date != snapshot.date || latest.time != snapshot.time) {
                         AppResult.Failure(AppError.Validation("Task schedule changed", "date"))
                     } else {
                         editTask.execute(EditTaskCommand(userId = owner, taskId = latest.id, date = date))
