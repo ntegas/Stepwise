@@ -593,6 +593,8 @@ adb shell settings put global auto_time 0
 tomorrow=$(date -u -d "$today +1 day" +%F)
 set_fixture_date "$tomorrow"
 
+# Keep the collapsed routine's outcome visible below the Plan controls on a compact phone.
+adb shell wm size 600x980
 launch_app
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' > /dev/null
@@ -611,8 +613,6 @@ wait_for_label 'Offline routine ▾' > /dev/null
 wait_for_label Done > /dev/null
 echo 'Stepwise created an offline routine and shared its saved mark between Today and Plan after restart'
 
-# The earlier flows cover the compact display. Give this dialog and its entire row one viewport.
-adb shell wm size 600x980
 old_due=$(date -u -d "$tomorrow +2 days" +%F)
 new_due=$(date -u -d "$tomorrow +3 days" +%F)
 old_label=$(LC_ALL=C date -u -d "$old_due" '+%-d %B %Y')
