@@ -499,6 +499,77 @@ adb shell input text 'Offline%sroutine%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
 
+open_progress_activity() {
+  launch_app
+  tap_label Goals
+  tap_label Activities true
+  tap_label 'Offline measured activity' true
+}
+
+assert_goal_progress() {
+  launch_app
+  tap_label Progress
+  wait_for_label 'Offline numeric goal' > /dev/null
+  wait_for_label "$1" > /dev/null
+}
+
+launch_app
+tap_label Add
+tap_label Goal
+tap_label 'Goal name'
+adb shell input text 'Offline%snumeric%sgoal'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'More Options'
+tap_label 'Numeric target (optional)' true
+adb shell input text 10
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Unit (e.g. hours)' true
+adb shell input text min
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+assert_goal_progress 'No progress data yet'
+
+launch_app
+tap_label Goals
+tap_label Activities true
+tap_label 'New activity'
+tap_label 'Activity name'
+adb shell input text 'Offline%smeasured%sactivity'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+tap_label 'Offline measured activity' true
+tap_label 'Link to a Goal' true
+tap_label 'Offline numeric goal'
+tap_label 'duration_minutes (min)'
+tap_label Link
+wait_for_label Unlink true > /dev/null
+tap_label 'Log a session' true
+tap_label 'duration_minutes (min)'
+adb shell input text 4
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+reading_date=$(LC_ALL=C date -u -d "$today" '+%-d %B %Y')
+wait_for_label "Edit session on $reading_date" true > /dev/null
+assert_goal_progress '40% complete'
+
+open_progress_activity
+tap_label "Edit session on $reading_date" true
+tap_label '4.0'
+adb shell input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL
+adb shell input text 7
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+wait_for_label "Edit session on $reading_date" > /dev/null
+assert_goal_progress '70% complete'
+
+open_progress_activity
+tap_label "Delete session on $reading_date" true
+wait_for_label 'Delete this session?' > /dev/null
+tap_label Delete
+wait_for_label 'No sessions logged yet.' > /dev/null
+assert_goal_progress 'No progress data yet'
+echo 'Stepwise recalculated a linked goal after recording, editing, and deleting an offline session'
+
 launch_app
 tap_label Add
 tap_label Action

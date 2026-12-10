@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
@@ -134,13 +136,16 @@ private fun SessionRow(
     onEditClicked: (SessionId) -> Unit,
     onDeleteClicked: (SessionId) -> Unit,
 ) {
+    val date = session.date.toDisplayString()
+    val editLabel = stringResource(R.string.session_edit_content_description, date)
+    val deleteLabel = stringResource(R.string.session_delete_content_description, date)
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f, fill = false)) {
-            Text(text = session.date.toDisplayString(), style = MaterialTheme.typography.bodyMedium)
+            Text(text = date, style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = stringResource(executionStatusLabelRes(session.status)),
                 style = MaterialTheme.typography.bodySmall,
@@ -150,10 +155,12 @@ private fun SessionRow(
             StepwiseTextButton(
                 text = stringResource(R.string.session_edit_action),
                 onClick = { onEditClicked(session.id) },
+                modifier = Modifier.semantics { contentDescription = editLabel },
             )
             StepwiseTextButton(
                 text = stringResource(R.string.session_delete_action),
                 onClick = { onDeleteClicked(session.id) },
+                modifier = Modifier.semantics { contentDescription = deleteLabel },
             )
         }
     }
