@@ -35,7 +35,12 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         TodayWithRoutines(onSettings = { navController.navigate(ROUTE_SETTINGS) }, links = links, onOpenTask = openTask)
     }
     composable(ROUTE_PLAN) {
-        PlanWithRoutines(links = links, onInbox = { navController.navigate(ROUTE_INBOX) }, onOpenTask = openTask)
+        PlanWithRoutines(
+            links = links,
+            onInbox = { navController.navigate(ROUTE_INBOX) },
+            onOpenTask = openTask,
+            onLists = { navController.navigate(ROUTE_ACTION_LISTS) },
+        )
     }
     compositionHistoryNavGraph(navController)
     composable(

@@ -924,6 +924,49 @@ wait_for_label 'Add Offline routine activity' true > /dev/null
 assert_label_absent 'Add Offline timer activity'
 echo 'Stepwise edited a programme with an archived activity and kept it out of new programme choices'
 
+open_home_list() {
+  launch_app
+  tap_label Plan
+  tap_label Lists
+  tap_label 'Home repairs'
+}
+
+launch_app
+tap_label Plan
+tap_label Lists
+tap_label 'New list'
+tap_label Name
+adb shell input text 'Home%srepairs'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+tap_label 'Home repairs'
+tap_label 'Add task'
+tap_label Name
+adb shell input text 'Buy%sdoor%shandle'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+wait_for_label 'No date · Not done' > /dev/null
+
+open_home_list
+tap_label 'Buy door handle'
+tap_label 'Date (YYYY-MM-DD)'
+adb shell input text "$programme_day"
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step' true
+tap_label 'Step 1'
+adb shell input text Bolts
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label "$programme_day_label · Not done" > /dev/null
+
+launch_app
+tap_label 'Buy door handle' true
+tap_label 'Check Bolts'
+wait_for_label 'Action completed' > /dev/null
+open_home_list
+wait_for_label "$programme_day_label · Done" > /dev/null
+echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true

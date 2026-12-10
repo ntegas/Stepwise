@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +69,7 @@ fun PlanRoute(
     routineRows: @Composable (LocalDate) -> Unit = {},
     onInbox: (() -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
+    onLists: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -89,6 +91,14 @@ fun PlanRoute(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(R.string.plan_title),
+                navigationAction =
+                    onLists?.let {
+                        StepwiseTopBarAction(
+                            Icons.Filled.Menu,
+                            stringResource(R.string.plan_open_lists),
+                            it,
+                        )
+                    },
                 action =
                     onInbox?.let {
                         StepwiseTopBarAction(

@@ -30,6 +30,7 @@ internal fun taskEditRoute(id: String): String = "taskEdit/${Uri.encode(id)}"
  * Kotlin's top-level `private` is file-scoped, not package-scoped.
  */
 internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
+    actionListsNavGraph(navController)
     composable(ROUTE_INBOX) {
         TaskInboxRoute(
             onTaskClick = { taskId -> navController.navigate(taskEditRoute(taskId.value)) },

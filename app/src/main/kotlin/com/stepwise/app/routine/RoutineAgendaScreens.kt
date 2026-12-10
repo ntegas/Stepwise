@@ -65,6 +65,7 @@ internal fun PlanWithRoutines(
     links: RoutineRowLinks,
     onInbox: () -> Unit,
     onOpenTask: (String) -> Unit,
+    onLists: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -76,6 +77,7 @@ internal fun PlanWithRoutines(
     PlanRoute(
         onInbox = onInbox,
         onOpenTask = onOpenTask,
+        onLists = onLists,
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (errorDate == null) visible else visible + errorDate,

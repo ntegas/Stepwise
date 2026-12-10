@@ -16,4 +16,5 @@
     <string name="plan_reschedule_hint_recurring">Будет перенесено только это вхождение — остальная серия останется по графику.</string>
     <string name="plan_reschedule_hint_one_off">Задача будет перенесена на новую дату.</string>
     <string name="plan_open_inbox">Входящие</string>
+    <string name="plan_open_lists">Списки</string>
 </resources>

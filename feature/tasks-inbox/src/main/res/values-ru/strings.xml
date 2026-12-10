@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="task_lists_title">Мои списки</string>
+    <string name="task_lists_add">Новый список</string>
+    <string name="task_list_add_task">Добавить дело</string>
+    <string name="task_list_name">Название</string>
+    <string name="task_list_empty">В этом списке пока нет дел</string>
+    <string name="task_lists_error">Не удалось открыть список</string>
+    <string name="task_list_save_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
+    <string name="task_list_no_date">Без даты</string>
+    <string name="task_list_repeating">Повторяется · См. «План»</string>
+    <string name="task_list_row_detail">%1$s · %2$s</string>
     <string name="task_repeat_days">Повтор</string>
     <string name="task_repeat_step_schedule">Разные дни для шагов</string>
     <string name="task_repeat_start">Дата начала (необязательно)</string>

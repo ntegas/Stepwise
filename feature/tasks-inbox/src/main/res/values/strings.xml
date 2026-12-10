@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="task_lists_title">My lists</string>
+    <string name="task_lists_add">New list</string>
+    <string name="task_list_add_task">Add task</string>
+    <string name="task_list_name">Name</string>
+    <string name="task_list_empty">No tasks in this list yet</string>
+    <string name="task_lists_error">Couldn’t open this list</string>
+    <string name="task_list_save_failed">Couldn’t save. Try again.</string>
+    <string name="task_list_no_date">No date</string>
+    <string name="task_list_repeating">Repeating · See Plan</string>
+    <string name="task_list_row_detail">%1$s · %2$s</string>
     <string name="task_repeat_days">Repeat</string>
     <string name="task_repeat_step_schedule">Different days for each step</string>
     <string name="task_repeat_start">Start date (optional)</string>

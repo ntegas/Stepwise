@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -46,7 +47,24 @@ class GetTaskInboxUseCase(
     private val sessionRepository: SessionRepository,
 ) {
     fun execute(userId: UserId): Flow<AppResult<List<TaskWithStatus>>> =
-        combine(taskRepository.observeInbox(userId), sessionRepository.observeAll(userId)) { tasks, sessions ->
+        withStatus(userId, taskRepository.observeInbox(userId))
+
+    fun forProject(
+        userId: UserId,
+        projectId: ProjectId,
+    ): Flow<AppResult<List<TaskWithStatus>>> =
+        withStatus(
+            userId,
+            taskRepository.observeAll(userId).map { tasks ->
+                tasks.filter { it.projectId == projectId && !it.archived && !it.sync.isDeleted }
+            },
+        )
+
+    private fun withStatus(
+        userId: UserId,
+        tasksFlow: Flow<List<Task>>,
+    ): Flow<AppResult<List<TaskWithStatus>>> =
+        combine(tasksFlow, sessionRepository.observeAll(userId)) { tasks, sessions ->
             val executions = OneOffTaskExecutions(sessions.associateBy(Session::id))
             tasks.map { task -> TaskWithStatus(task, task.statusFrom(executions.forTask(task))) }
         }.distinctUntilChanged()
