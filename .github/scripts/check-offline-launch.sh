@@ -513,6 +513,7 @@ assert_goal_progress() {
   wait_for_label "$1" > /dev/null
 }
 
+adb shell wm size 1080x1920
 launch_app
 tap_label Add
 tap_label Goal
@@ -569,6 +570,7 @@ tap_label Delete
 wait_for_label 'No sessions logged yet.' > /dev/null
 assert_goal_progress 'No progress data yet'
 echo 'Stepwise recalculated a linked goal after recording, editing, and deleting an offline session'
+adb shell wm size reset
 
 launch_app
 tap_label Add

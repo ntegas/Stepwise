@@ -980,3 +980,5 @@ The [first archive-fix run](https://github.com/ntegas/Stepwise/actions/runs/4832
 ## 2026-12-10 — FB-W14 Goal progress on Android
 
 Extended the existing offline Android scenario to verify numeric Goal progress after writing and editing a linked Activity Session and after deleting its final reading. The prior fixture verified that links exist, while this scenario verifies what those links display in Progress. The accessibility snapshot now distinguishes Activity editing from editing a dated Session, with localized date-aware names in the shared Activity/Habit history row. Existing computation and writes are reused.
+
+In [the first run](https://github.com/ntegas/Stepwise/actions/runs/48511759802), the emulator snapshot showed that only 28 pixels remained for the Progress list at the default 320-pixel width and configured density. The goal title was clipped and its percentage was outside the viewport. The added flow uses the same larger phone viewport as the existing Timer and Programme journeys and restores the default size for subsequent scenarios.
