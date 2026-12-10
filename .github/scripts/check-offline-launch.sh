@@ -967,6 +967,51 @@ open_home_list
 wait_for_label "$programme_day_label · Done" > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
 
+add_list_task() {
+  tap_label 'Add task' true
+  tap_label Name
+  adb shell input text "$1"
+  adb shell input keyevent KEYCODE_BACK
+  tap_label Save
+}
+
+add_list_task 'Collect%spaint'
+add_list_task 'Call%splumber'
+add_list_task 'Compare%sprices'
+tap_label 'Collect paint' true
+tap_label 'Add step' true
+tap_label 'Step 1'
+adb shell input text Primer
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step' true
+tap_label 'Step 2'
+adb shell input text Brush
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+tap_label 'Collect paint' true
+tap_label 'Check Primer'
+wait_for_label 'Partially complete' > /dev/null
+tap_label Back
+
+tap_label 'Select tasks'
+wait_for_label 'Collect paint' > /dev/null
+assert_label_absent 'Buy door handle'
+tap_label 'Collect paint'
+tap_label 'Call plumber'
+tap_label 'Schedule for today'
+wait_for_label Today > /dev/null
+wait_for_label 'Call plumber' true > /dev/null
+wait_for_label 'Collect paint' true > /dev/null
+assert_label_absent 'Compare prices'
+tap_label 'Collect paint' true
+assert_checkbox 'Check Primer' true
+assert_checkbox 'Check Brush' false
+open_home_list
+wait_for_label "$programme_day_label · Partially complete" > /dev/null
+wait_for_label 'Compare prices' > /dev/null
+wait_for_label 'No date · Not done' > /dev/null
+echo 'Stepwise scheduled selected list tasks for Today and kept checklist marks and the unselected task'
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true

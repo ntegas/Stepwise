@@ -18,6 +18,7 @@ import com.stepwise.domain.usecase.CreateProjectUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
+import com.stepwise.domain.usecase.ScheduleListTasksUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
 internal sealed interface TaskListsState {
@@ -48,7 +50,7 @@ internal sealed interface TaskListsState {
     ) : TaskListsState
 }
 
-internal enum class ListSaveState { IDLE, SAVING, SAVED, FAILED }
+internal enum class ListSaveState { IDLE, SAVING, SAVED, SCHEDULED, FAILED }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -63,6 +65,7 @@ internal class TaskListsViewModel
         private val createTask: CreateTaskUseCase,
         private val transaction: CompositionBatchTransaction,
         rules: RecurrenceRuleRepository,
+        private val scheduleTasks: ScheduleListTasksUseCase,
         handle: SavedStateHandle,
     ) : ViewModel() {
         private val projectId = handle.get<String>("listId")?.let(::ProjectId)
@@ -117,6 +120,24 @@ internal class TaskListsViewModel
 
         fun clearSaveStatus() {
             if (mutableSave.value != ListSaveState.SAVING) mutableSave.value = ListSaveState.IDLE
+        }
+
+        fun scheduleToday(selected: Set<TaskId>) {
+            val content = state.value as? TaskListsState.Content ?: return
+            if (projectId == null || selected.isEmpty() || mutableSave.value == ListSaveState.SAVING) return
+            mutableSave.value = ListSaveState.SAVING
+            viewModelScope.launch {
+                val owner = auth.observeUserId().first()
+                val scheduled =
+                    owner == content.owner &&
+                        scheduleTasks.forToday(
+                            content.owner,
+                            projectId,
+                            selected,
+                            TimeZone.currentSystemDefault(),
+                        ) is AppResult.Success
+                mutableSave.value = if (scheduled) ListSaveState.SCHEDULED else ListSaveState.FAILED
+            }
         }
 
         private fun content(

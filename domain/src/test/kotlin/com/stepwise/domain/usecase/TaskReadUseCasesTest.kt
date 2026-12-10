@@ -1,8 +1,11 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Project
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
@@ -10,11 +13,17 @@ import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
+import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeLifeAreaRepository
+import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -67,6 +76,44 @@ class GetTasksUseCaseTest {
 
             val tasks = (result.first() as AppResult.Success).value
             assertEquals(listOf("mine"), tasks.map { it.id.value })
+        }
+}
+
+class ScheduleListTasksUseCaseTest {
+    private val taskRepository = FakeTaskRepository()
+    private val projectRepository = FakeProjectRepository()
+    private val clock = FakeClock(NOW)
+    private val listId = ProjectId("list")
+    private val useCase =
+        ScheduleListTasksUseCase(
+            projectRepository,
+            GetTaskInboxUseCase(taskRepository, FakeSessionRepository()),
+            EditTaskUseCase(
+                taskRepository,
+                FakeGoalRepository(),
+                projectRepository,
+                FakeLifeAreaRepository(),
+                clock,
+                DirectCompositionBatchTransaction,
+                FakeRecurrenceRuleRepository(),
+            ),
+            DirectCompositionBatchTransaction,
+            clock,
+        )
+
+    @Test
+    fun `a stale dated selection is rejected before any task is written`() =
+        runTest {
+            projectRepository.seed(Project(listId, OWNER, null, null, "Home", false, SyncMetadata(NOW, 1, null)))
+            val undated = task("undated", "Paint").copy(projectId = listId)
+            val dated = task("dated", "Call", date = LocalDate(2027, 1, 15)).copy(projectId = listId)
+            taskRepository.seed(undated)
+            taskRepository.seed(dated)
+
+            val result = useCase.forToday(OWNER, listId, setOf(undated.id, dated.id), TimeZone.UTC)
+
+            assertTrue(result is AppResult.Failure)
+            assertEquals(listOf(undated, dated), taskRepository.observeAll(OWNER).first())
         }
 }
 

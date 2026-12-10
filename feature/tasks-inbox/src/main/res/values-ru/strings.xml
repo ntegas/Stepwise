@@ -9,6 +9,9 @@
     <string name="task_list_save_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="task_list_no_date">Без даты</string>
     <string name="task_list_repeating">Повторяется · См. «План»</string>
+    <string name="task_list_select">Выбрать дела</string>
+    <string name="task_list_today">На сегодня</string>
+    <string name="task_list_schedule_failed">Не удалось назначить дату. Проверьте выбранные дела и попробуйте снова.</string>
     <string name="task_list_row_detail">%1$s · %2$s</string>
     <string name="task_repeat_days">Повтор</string>
     <string name="task_repeat_step_schedule">Разные дни для шагов</string>

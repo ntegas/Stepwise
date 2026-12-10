@@ -28,6 +28,12 @@ internal fun NavGraphBuilder.actionListsNavGraph(navController: NavHostControlle
             onInbox = { navController.navigate(ROUTE_INBOX) },
             onList = { id -> navController.navigate("$ROUTE_ACTION_LISTS?$LIST_ID=${Uri.encode(id.value)}") },
             onTask = { id -> navController.navigate(taskEditRoute(id.value)) },
+            onToday = {
+                navController.navigate(ROUTE_TODAY) {
+                    popUpTo(ROUTE_TODAY) { inclusive = false }
+                    launchSingleTop = true
+                }
+            },
         )
     }
 }

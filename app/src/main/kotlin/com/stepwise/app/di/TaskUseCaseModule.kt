@@ -18,6 +18,7 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.GetTasksUseCase
+import com.stepwise.domain.usecase.ScheduleListTasksUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import dagger.Module
 import dagger.Provides
@@ -35,6 +36,15 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 object TaskUseCaseModule {
+    @Provides
+    fun provideScheduleListTasksUseCase(
+        projects: ProjectRepository,
+        tasks: GetTaskInboxUseCase,
+        edit: EditTaskUseCase,
+        transaction: CompositionBatchTransaction,
+        clock: Clock,
+    ): ScheduleListTasksUseCase = ScheduleListTasksUseCase(projects, tasks, edit, transaction, clock)
+
     @Provides
     @Suppress("LongParameterList") // Mirrors the use case's contracts.
     fun provideSetTaskStepCheckedUseCase(
