@@ -33,4 +33,6 @@ Read PRODUCT_CANON.md §§78–79, ARCHITECTURE.md Routine/Programme extensions,
 
 
 ## Coding sequence
+
+For the approved action lists work, read [Lists and daily planning](ROADMAP.md#lists-and-daily-planning--continuation-after-fb-w14) and the Action lists entry in [PROJECT_STATE](PROJECT_STATE.md). Continue from the actual PR #3 head and its latest CI result. The existing Project relation backs named lists. Task dates and Session status stay on the original action.
 Use ROADMAP.md FB-W00–14 as the current implementation order, with its per-package engineering contract and existing anti-error/review rules. Record evidence in PROJECT_STATE.md. Do not mark a package complete on documentation or CI alone; distinguish device verification debt. Continue independent packages when a semantic gate blocks one. Coordinate one implementation owner per package.

@@ -116,6 +116,22 @@ W12 is a local APK milestone, not final sign-off of the expanded scope; W13 may 
 5. Review: existing roadmap review panel at required checkpoints, independent security review where required; resolve blockers, inspect full diff, no scope drift. Retrospective/process audit at checkpoints per §§10/16.
 6. Closeout: update PROJECT_STATE with package owner, SHA, criteria/evidence, blockers and next package; DEVELOPMENT_LOG for meaningful changes/retrospectives; update canonical docs if approved decisions change. Commit coherently, no force push, no unapproved merge. Advance automatically only within approved semantics; continue independent packages if one is blocked. READY requires evidence, not a green build alone.
 
+### Lists and daily planning — continuation after FB-W14
+
+Implement the approved list walkthrough in the existing Android app. Keep the global menu at Action and Goal. A list contains independent actions, each with its own date and status. Steps belong to one action. Existing actions, sessions and checklist marks remain canonical.
+
+| Step | Scope | Acceptance |
+|---|---|---|
+| Lists | Plan → Lists → Inbox or a named list. Create a list and add an action by entering a name. Reuse Project membership and the existing action editor. | An undated action survives restart. Giving it a date exposes the same action in Today/Plan. Completing it from Today updates the list. |
+| Schedule selected actions | Select unfinished, undated actions in a list and choose Today. Apply the dates in one local transaction. | The selected actions appear in Today with their existing steps and marks. The other actions and existing dates stay in place. |
+| Month planning | Use a named list to collect monthly work. Add a Month view in Plan and open a day to see its scheduled actions. | Actions appear on their chosen days. Undated actions stay available in the named list. An action can be edited from either view. |
+| Daily routine | Set a daily repeat for an action with steps through the existing routine and occurrence pipeline. | Each day has independent step marks. Finishing the last step completes that day. Earlier marks survive restart and schedule changes. The existing weekday-specific routine remains available. |
+| Android review | Run the existing suite plus the new list, month and two-day routine scenarios. Check the flows on a physical Android when available. | Record exact PR head, CI link, APK and device evidence in PROJECT_STATE. Existing beta release gates retain their approved sequence. |
+
+Use the existing editor to place a single checklist action in Today. Assigning independent items from a list to Today keeps them independent. The plan does not require automatic distribution across a month or conversion of existing tasks into copied steps.
+
+For each screen in this walkthrough, write down the user's purpose, the first visible action, and where the result will appear. Use real Russian examples on Android. Check an empty list, a long title with large system text, entry with the keyboard open, and the result after Save and Back. Record observed usability issues alongside the functional test results. A person adding «Купить молоко» should be able to enter a name, save, and immediately find the action in the list they opened. Date, steps and repeat can be chosen when relevant.
+
 ## Development Roadmap
 
 ### DEV-000 — Repository & Architecture Preflight
