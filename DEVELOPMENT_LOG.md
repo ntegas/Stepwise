@@ -988,3 +988,5 @@ In [the first run](https://github.com/ntegas/Stepwise/actions/runs/48511759802),
 ## 2026-12-10 — Action lists entry and persistence
 
 The approved interaction separates a named group of standalone tasks from the steps of one task. Added the Lists entry to Plan, a name-only list/task creator and a dated action view backed by existing Projects, Tasks and Session status. Reused the Task editor for dates and steps. Read-only review identified an archive race and misleading one-off status for repeating actions. Creation now checks the active list inside the Room transaction, and repeating rows use the Plan for occurrence details. The Android regression covers scheduling and completion of the same listed task without another write model.
+
+[The first CI run](https://github.com/ntegas/Stepwise/actions/runs/48567207321) caught the missing Material 3 opt-in at the shared top bar call. Scoped the opt-in to that composable and checked the changed file again.
