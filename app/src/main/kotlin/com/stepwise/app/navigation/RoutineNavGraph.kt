@@ -32,7 +32,14 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             activityDetail = { activityId -> navController.navigate("activityDetail/${Uri.encode(activityId)}") },
         )
     composable(ROUTE_TODAY) {
-        TodayWithRoutines(onSettings = { navController.navigate(ROUTE_SETTINGS) }, links = links, onOpenTask = openTask)
+        TodayWithRoutines(
+            onSettings = { navController.navigate(ROUTE_SETTINGS) },
+            links = links,
+            onOpenTask = openTask,
+            onOpenActivity = links.activityDetail,
+            onOpenHabit = { habitId -> navController.navigate("habitDetail/${Uri.encode(habitId)}") },
+            onSearchClick = { navController.navigate(ROUTE_SEARCH) },
+        )
     }
     composable(ROUTE_PLAN) {
         PlanWithRoutines(

@@ -40,6 +40,9 @@ internal fun TodayWithRoutines(
     onSettings: () -> Unit,
     links: RoutineRowLinks,
     onOpenTask: (String) -> Unit,
+    onOpenActivity: (String) -> Unit,
+    onOpenHabit: (String) -> Unit,
+    onSearchClick: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -57,6 +60,9 @@ internal fun TodayWithRoutines(
         routineTargets = state.targets(rows),
         routineRows = content,
         onOpenTask = onOpenTask,
+        onOpenActivity = onOpenActivity,
+        onOpenHabit = onOpenHabit,
+        onSearchClick = onSearchClick,
     )
 }
 

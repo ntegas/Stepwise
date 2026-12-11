@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,9 +44,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
@@ -66,6 +68,9 @@ fun TodayRoute(
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
+    onOpenActivity: ((String) -> Unit)? = null,
+    onOpenHabit: ((String) -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
@@ -82,19 +87,30 @@ fun TodayRoute(
 
     Scaffold(
         topBar = {
-            // DEV-030: the one entry point into Settings (ADR-021) - Today is this app's home
-            // screen, the same place a settings/profile icon conventionally lives, and the
-            // only tab with no more goal/task-management-specific place Settings would fit
-            // (unlike Activities/Habits/Life Plan/Projects, which all hang off the Goals tab's
-            // own ManageRow for a reason that doesn't apply to an account-wide concern).
-            StepwiseTopBar(
+            // FB-D03/DESIGN_HANDOFF.md §4: replaces the former StepwiseTopBar with the
+            // redesign's large-title header - Settings keeps its DEV-030/ADR-021 entry point
+            // (Today is this app's home screen, the only tab with no other
+            // goal/task-management place Settings would fit), and Search moves here as the
+            // header's trailing action per the owner-approved nav map (previously reachable
+            // only from Goals).
+            StepwiseLargeTitleHeader(
                 title = stringResource(R.string.today_title),
-                action =
+                leadingAction =
                     StepwiseTopBarAction(
                         icon = Icons.Filled.Settings,
                         contentDescription = stringResource(R.string.today_settings_content_description),
                         onClick = onSettingsClick,
                     ),
+                trailingActions =
+                    onSearchClick?.let {
+                        listOf(
+                            StepwiseTopBarAction(
+                                icon = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.today_search_content_description),
+                                onClick = it,
+                            ),
+                        )
+                    } ?: emptyList(),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -107,6 +123,8 @@ fun TodayRoute(
             routineTargets = routineTargets,
             routineRows = routineRows,
             onOpenTask = onOpenTask,
+            onOpenActivity = onOpenActivity,
+            onOpenHabit = onOpenHabit,
         )
     }
 }
@@ -120,6 +138,8 @@ fun TodayScreen(
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
+    onOpenActivity: ((String) -> Unit)? = null,
+    onOpenHabit: ((String) -> Unit)? = null,
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -136,6 +156,8 @@ fun TodayScreen(
                 routineTargets = routineTargets,
                 routineRows = routineRows,
                 onOpenTask = onOpenTask,
+                onOpenActivity = onOpenActivity,
+                onOpenHabit = onOpenHabit,
             )
         }
     }
@@ -149,6 +171,8 @@ private fun TodayAgendaContent(
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
     onOpenTask: ((String) -> Unit)?,
+    onOpenActivity: ((String) -> Unit)?,
+    onOpenHabit: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
@@ -170,7 +194,14 @@ private fun TodayAgendaContent(
         val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
         items(standalone, key = { it.stableKey() }) { todayItem ->
             val isPending = todayItem.stableKey() in pendingItemKeys
-            TodayItemRow(item = todayItem, isPending = isPending, onQuickDone = onQuickDone, onOpenTask = onOpenTask)
+            TodayItemRow(
+                item = todayItem,
+                isPending = isPending,
+                onQuickDone = onQuickDone,
+                onOpenTask = onOpenTask,
+                onOpenActivity = onOpenActivity,
+                onOpenHabit = onOpenHabit,
+            )
         }
         if (agenda.totalCount > 0) {
             item {
@@ -196,6 +227,8 @@ private fun TodayAgendaContent(
                     isPending = isPending,
                     onQuickDone = onQuickDone,
                     onOpenTask = onOpenTask,
+                    onOpenActivity = onOpenActivity,
+                    onOpenHabit = onOpenHabit,
                 )
             }
         }
@@ -208,8 +241,18 @@ private fun TodayItemRow(
     isPending: Boolean,
     onQuickDone: (TodayItem) -> Unit,
     onOpenTask: ((String) -> Unit)?,
+    onOpenActivity: ((String) -> Unit)? = null,
+    onOpenHabit: ((String) -> Unit)? = null,
 ) {
-    val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
+    // Every ExecutableKind gets a tap target now - previously only TASK did, which left
+    // Activities/Habits with zero way to reach their own detail screen from Today (confirmed
+    // HIGH finding, 2026-12-11 design-alignment review).
+    val open =
+        when (item.sourceType) {
+            ExecutableKind.TASK -> onOpenTask
+            ExecutableKind.ACTIVITY -> onOpenActivity
+            ExecutableKind.HABIT -> onOpenHabit
+        }
     val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
         Row(
@@ -233,6 +276,16 @@ private fun TodayItemRow(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.today_open_steps),
+                    )
+                }
+            } else if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
+                // Routes to the existing Activity Detail screen's own Timer UI (DEV-026) rather
+                // than duplicating timer-start logic inline on this row - same resolution
+                // RoutineNavGraph.kt's links.activityDetail already uses (ADR-025 decision 4).
+                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.today_open_activity),
                     )
                 }
             } else {
