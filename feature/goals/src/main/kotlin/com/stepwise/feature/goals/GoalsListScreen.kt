@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +33,7 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
@@ -60,19 +59,27 @@ fun GoalsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = { StepwiseTopBar(title = stringResource(R.string.goals_title)) },
-        floatingActionButton = {
-            // Hidden while SignedOut - this tab becomes unreachable the instant sign-out happens
-            // (StepwiseNavHost pops to Sign In), but a FAB that's visible for an instant with no
-            // working destination behind it is still worth not rendering in the first place.
-            if (state !is GoalsListUiState.SignedOut) {
-                FloatingActionButton(onClick = onAddGoalClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.goals_add_content_description),
-                    )
-                }
-            }
+        topBar = {
+            StepwiseTopBar(
+                title = stringResource(R.string.goals_title),
+                // FB-D03 (owner-approved redesign, DESIGN_HANDOFF.md §7.1): "Add Goal" moved
+                // here from this screen's own FAB now that the global "+" renders on every tab,
+                // including Goals - a FAB here would be a second, visually adjacent "+" doing
+                // the same job the global one now does (the exact DEV-025 CRITICAL finding this
+                // screen's FAB was originally added to avoid, just the other way around).
+                // Hidden while SignedOut for the same reason the FAB was: this tab becomes
+                // unreachable the instant sign-out happens (StepwiseNavHost pops to Sign In).
+                action =
+                    if (state !is GoalsListUiState.SignedOut) {
+                        StepwiseTopBarAction(
+                            icon = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.goals_add_content_description),
+                            onClick = onAddGoalClick,
+                        )
+                    } else {
+                        null
+                    },
+            )
         },
     ) { padding ->
         GoalsListScreen(

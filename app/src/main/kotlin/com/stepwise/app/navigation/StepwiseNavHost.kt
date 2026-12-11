@@ -8,8 +8,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,8 +32,9 @@ import com.stepwise.app.R
 import com.stepwise.app.calendar.CalendarConflictNotice
 import com.stepwise.app.calendar.TaskCalendarRoute
 import com.stepwise.app.isLocalOnlyBuild
-import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
+import com.stepwise.core.designsystem.component.StepwiseFloatingTabBar
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.TaskId
@@ -131,21 +130,20 @@ private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
-// DEV-025 user-flow review (CRITICAL): the global FAB must NOT also render on ROUTE_GOALS -
-// GoalsRoute (feature/goals/GoalsListScreen.kt) already renders its own "Add Goal" FAB in its
-// own Scaffold, and a first pass gated the global one on the same TAB_ROUTES set, stacking two
-// unlabeled "+" circles in the same corner. This set is TAB_ROUTES minus Goals specifically,
-// not "every drilled-down destination" - Goals is a primary tab, not a drill-down.
-private val QUICK_ADD_FAB_ROUTES = TAB_ROUTES - ROUTE_GOALS
-
 /**
  * `/ROADMAP.md` DEV-017 grows this graph from DEV-016's Today/Goals shape into Today/Goals/Plan
- * as sibling tabs under one [StepwiseBottomNavigation]; DEV-024 completes the set with Progress,
+ * as sibling tabs under one [StepwiseFloatingTabBar]; DEV-024 completes the set with Progress,
  * the 4th tab `/PRODUCT_CANON.md` §70 names. The bottom bar is hidden below [TAB_ROUTES] — Goal/
  * Activity/Habit Detail/Create/Edit (DEV-018 adds the latter two, reached from the Goals tab per
  * `/PRODUCT_CANON.md`'s "no separate main tab per internal entity") are destinations reached
  * *from* a tab, not tabs themselves. [SessionViewModel] remains the single source of truth for
  * Sign In vs. authenticated.
+ *
+ * FB-D03 (owner-approved redesign, 2026-12-11, `DESIGN_HANDOFF.md` §7.1/§7.3): the global "+"
+ * now renders on every tab, including Goals — previously excluded via a `QUICK_ADD_FAB_ROUTES`
+ * set because `GoalsRoute` rendered its own competing "Add Goal" FAB in the same corner (DEV-025
+ * CRITICAL finding). That FAB moved into `GoalsRoute`'s own top-bar action instead (see
+ * `GoalsListScreen.kt`), so there is exactly one "+" affordance on Goals again, not two.
  */
 @Composable
 fun StepwiseNavHost(
@@ -176,20 +174,11 @@ fun StepwiseNavHost(
     Scaffold(
         bottomBar = {
             if (currentRoute in TAB_ROUTES) {
-                StepwiseTabBar(navController = navController, currentRoute = currentRoute)
-            }
-        },
-        floatingActionButton = {
-            // DEV-025: the global "+" (/PRODUCT_CANON.md §36) - on the primary tabs except
-            // Goals, which already has its own "Add Goal" FAB (see QUICK_ADD_FAB_ROUTES's own
-            // comment for why Goals is excluded, not just "any drilled-down destination").
-            if (currentRoute in QUICK_ADD_FAB_ROUTES) {
-                FloatingActionButton(onClick = { showQuickAdd = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.quick_add_content_description),
-                    )
-                }
+                StepwiseTabBar(
+                    navController = navController,
+                    currentRoute = currentRoute,
+                    onQuickAddClick = { showQuickAdd = true },
+                )
             }
         },
     ) { padding ->
@@ -217,8 +206,9 @@ fun StepwiseNavHost(
 private fun StepwiseTabBar(
     navController: NavController,
     currentRoute: String?,
+    onQuickAddClick: () -> Unit,
 ) {
-    StepwiseBottomNavigation(
+    StepwiseFloatingTabBar(
         items =
             listOf(
                 StepwiseNavigationItem(
@@ -249,6 +239,12 @@ private fun StepwiseTabBar(
                     selected = currentRoute == ROUTE_PROGRESS,
                     onClick = { navController.navigateToTab(ROUTE_PROGRESS) },
                 ),
+            ),
+        quickAdd =
+            StepwiseTopBarAction(
+                icon = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.quick_add_content_description),
+                onClick = onQuickAddClick,
             ),
     )
 }

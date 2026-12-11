@@ -18,10 +18,11 @@ import com.stepwise.core.designsystem.theme.StepwiseElevation
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
- * DESIGN_HANDOFF.md §3's floating capsule tab bar, replacing [StepwiseBottomNavigation] +
- * a screen-hidden FAB (owner-approved redesign, 2026-12-11, §7.1/§7.3): the ＋ button now
- * renders beside the tab capsule on every tab, including Goals — no caller filters it out
- * per route the way `StepwiseNavHost.kt`'s old `QUICK_ADD_FAB_ROUTES` did.
+ * DESIGN_HANDOFF.md §3's floating capsule tab bar, replacing the former `StepwiseBottomNavigation`
+ * (removed, zero callers once this replaced it) + a screen-hidden FAB (owner-approved redesign,
+ * 2026-12-11, §7.1/§7.3): the ＋ button now renders beside the tab capsule on every tab, including
+ * Goals — no caller filters it out per route the way `StepwiseNavHost.kt`'s old
+ * `QUICK_ADD_FAB_ROUTES` did.
  *
  * [quickAdd] is a single [StepwiseTopBarAction] rather than a raw `onClick`, for the same
  * compile-time content-description guarantee that type already gives [StepwiseTopBar].

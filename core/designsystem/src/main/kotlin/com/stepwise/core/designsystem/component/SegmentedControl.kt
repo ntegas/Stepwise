@@ -40,20 +40,14 @@ fun <T> StepwiseSegmentedControl(
         Row(modifier = Modifier.padding(StepwiseSpacing.extraSmall)) {
             options.forEach { option ->
                 val isSelected = option == selected
+                val background =
+                    if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant
                 Box(
                     modifier =
                         Modifier
                             .weight(1f)
                             .clickable { onSelectedChange(option) }
-                            .background(
-                                color =
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.surface
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    },
-                                shape = RoundedCornerShape(StepwiseSpacing.small),
-                            )
+                            .background(background, RoundedCornerShape(StepwiseSpacing.small))
                             .padding(vertical = StepwiseSpacing.small),
                     contentAlignment = Alignment.Center,
                 ) {
