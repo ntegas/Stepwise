@@ -3,5 +3,4 @@
     <string name="quickadd_title">Add</string>
     <string name="quickadd_type_task">Action</string>
     <string name="quickadd_type_goal">Goal</string>
-    <string name="quickadd_type_routine">Routine</string>
 </resources>
