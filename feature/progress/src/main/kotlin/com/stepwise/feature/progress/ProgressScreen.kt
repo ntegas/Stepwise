@@ -19,7 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
+import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
@@ -172,23 +172,29 @@ private fun resolveLifetimeHoursRows(
     }
 }
 
-// itemLabel is a plain (T) -> String, not a @Composable lambda (StepwiseSingleSelectChipRow's
-// own signature) - calling a @Composable string lookup from inside it fails to compile
-// (COMPOSABLE_INVOCATION), caught by DEV-024's own CI run. Every label is resolved up front, in
-// this @Composable's own body, into a plain Map the non-composable itemLabel lambda just reads -
-// the same shape GoalFormScreen's own chip rows already use for their archived-item suffix.
+// optionLabel is a plain (T) -> String, not a @Composable lambda (StepwiseSegmentedControl's own
+// signature) - calling a @Composable string lookup from inside it fails to compile
+// (COMPOSABLE_INVOCATION), caught by DEV-024's own CI run against the chip row this replaces.
+// Every label is resolved up front, in this @Composable's own body, into a plain Map the
+// non-composable optionLabel lambda just reads - the same shape GoalFormScreen's own chip rows
+// already use for their archived-item suffix.
+//
+// FB-D05: DESIGN_HANDOFF.md §3 names this screen's Week/Month/Year/All-time and
+// Goals/Activities/Habits/LifeAreas pickers as exactly StepwiseSegmentedControl's own worked
+// examples (a short, fixed option set in one continuous pill) - StepwiseSingleSelectChipRow's
+// separately-outlined, scrollable chips are the right shape for a long/variable list (e.g. Life
+// Areas elsewhere in this app), not this screen's two always-four-item pickers.
 @Composable
 private fun PeriodSelector(
     selected: PeriodKind,
     onPeriodChanged: (PeriodKind) -> Unit,
 ) {
     val labels = periodLabels()
-    StepwiseSingleSelectChipRow(
-        items = PeriodKind.entries,
-        selectedId = selected.name,
-        itemId = { it.name },
-        itemLabel = { labels.getValue(it) },
-        onSelectedChange = { id -> id?.let { onPeriodChanged(PeriodKind.valueOf(it)) } },
+    StepwiseSegmentedControl(
+        options = PeriodKind.entries,
+        selected = selected,
+        optionLabel = { labels.getValue(it) },
+        onSelectedChange = onPeriodChanged,
     )
 }
 
@@ -199,12 +205,11 @@ private fun CategorySelector(
     modifier: Modifier = Modifier,
 ) {
     val labels = categoryLabels()
-    StepwiseSingleSelectChipRow(
-        items = ProgressCategory.entries,
-        selectedId = selected.name,
-        itemId = { it.name },
-        itemLabel = { labels.getValue(it) },
-        onSelectedChange = { id -> id?.let { onCategoryChanged(ProgressCategory.valueOf(it)) } },
+    StepwiseSegmentedControl(
+        options = ProgressCategory.entries,
+        selected = selected,
+        optionLabel = { labels.getValue(it) },
+        onSelectedChange = onCategoryChanged,
         modifier = modifier,
     )
 }
