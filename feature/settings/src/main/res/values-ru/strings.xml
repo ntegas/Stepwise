@@ -5,6 +5,11 @@
     <string name="settings_loading">Загрузка настроек…</string>
     <string name="settings_error_generic">Не удалось загрузить настройки</string>
 
+    <string name="settings_section_my_life">Моя жизнь</string>
+    <string name="settings_my_vision">Моё видение</string>
+    <string name="settings_life_areas">Сферы жизни</string>
+    <string name="settings_archive">Архив</string>
+
     <string name="settings_section_preferences">Предпочтения</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_en">English</string>

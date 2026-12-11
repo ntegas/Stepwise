@@ -288,6 +288,9 @@ private fun NavGraphBuilder.settingsNavGraph(navController: NavHostController) {
     composable(ROUTE_SETTINGS) {
         SettingsRoute(
             onBack = back,
+            onVisionClick = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
+            onLifeAreasClick = { navController.navigate(ROUTE_LIFE_PLAN) },
+            onArchiveClick = { navController.navigate(ROUTE_GOALS) },
             showCloudSettings = !isLocalOnlyBuild,
             onPhoneCalendarClick = { navController.navigate(ROUTE_PHONE_CALENDAR) },
         )

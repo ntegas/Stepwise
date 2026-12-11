@@ -5,6 +5,11 @@
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_error_generic">Couldn\'t load settings</string>
 
+    <string name="settings_section_my_life">My life</string>
+    <string name="settings_my_vision">My Vision</string>
+    <string name="settings_life_areas">Life Areas</string>
+    <string name="settings_archive">Archive</string>
+
     <string name="settings_section_preferences">Preferences</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_en">English</string>

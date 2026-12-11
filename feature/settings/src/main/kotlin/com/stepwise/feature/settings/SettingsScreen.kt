@@ -40,6 +40,9 @@ import java.io.File
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     showCloudSettings: Boolean = true,
     onPhoneCalendarClick: (() -> Unit)? = null,
@@ -92,6 +95,9 @@ fun SettingsRoute(
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
             onDeleteAccountDismissed = viewModel::onDeleteAccountDismissed,
+            onVisionClick = onVisionClick,
+            onLifeAreasClick = onLifeAreasClick,
+            onArchiveClick = onArchiveClick,
         )
     }
 }
@@ -112,6 +118,9 @@ fun SettingsScreen(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
     onPhoneCalendarClick: (() -> Unit)? = null,
@@ -138,6 +147,9 @@ fun SettingsScreen(
                 onDeleteAccountClick = onDeleteAccountClick,
                 onDeleteAccountConfirmed = onDeleteAccountConfirmed,
                 onDeleteAccountDismissed = onDeleteAccountDismissed,
+                onVisionClick = onVisionClick,
+                onLifeAreasClick = onLifeAreasClick,
+                onArchiveClick = onArchiveClick,
             )
     }
 }
@@ -158,6 +170,9 @@ private fun SettingsContent(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
     onPhoneCalendarClick: (() -> Unit)? = null,
@@ -173,6 +188,13 @@ private fun SettingsContent(
 
     val sections =
         listOf<@Composable () -> Unit>(
+            {
+                MyLifeSection(
+                    onVisionClick = onVisionClick,
+                    onLifeAreasClick = onLifeAreasClick,
+                    onArchiveClick = onArchiveClick,
+                )
+            },
             {
                 PreferencesSection(
                     settings = state.settings,

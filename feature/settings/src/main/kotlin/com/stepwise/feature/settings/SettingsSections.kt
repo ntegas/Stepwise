@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwiseGroupedList
+import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -33,6 +35,36 @@ private fun SectionCard(
         Text(text = title, style = MaterialTheme.typography.titleMedium)
         Column(modifier = Modifier.padding(top = StepwiseSpacing.small)) {
             content()
+        }
+    }
+}
+
+// DESIGN_HANDOFF.md's Settings mockup leads with this section - 3 shortcuts into screens that
+// already exist and already hold this data (LifePlanOverviewScreen's own Vision/Life-Areas
+// sections, GoalsListScreen's own Archived group) rather than new destinations. Navigation only:
+// no new domain code, no live Life-Area count (StepwiseListRow's trailingValue is unused here -
+// wiring one would mean injecting a new Use Case into SettingsViewModel for a single number).
+//
+// Unlike every other section here, the mockup puts this section's heading ABOVE a grouped-list
+// card rather than inside a SectionCard - StepwiseGroupedList/StepwiseListRow (FB-D02) already
+// is that exact shape, so this builds on it directly instead of nesting a card inside SectionCard's
+// own card.
+@Composable
+internal fun MyLifeSection(
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
+        Text(
+            text = stringResource(R.string.settings_section_my_life),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+        )
+        StepwiseGroupedList {
+            StepwiseListRow(label = stringResource(R.string.settings_my_vision), onClick = onVisionClick)
+            StepwiseListRow(label = stringResource(R.string.settings_life_areas), onClick = onLifeAreasClick)
+            StepwiseListRow(label = stringResource(R.string.settings_archive), onClick = onArchiveClick, isLast = true)
         }
     }
 }
