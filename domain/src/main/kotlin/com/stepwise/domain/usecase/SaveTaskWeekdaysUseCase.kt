@@ -92,20 +92,22 @@ class SaveTaskWeekdaysUseCase(
         // discarding the other edit with no conflict signal, and on two offline devices each
         // minting their own new rule, leaving two simultaneously-active unbounded weekly rules
         // on one Task (found by this project's own adversarial review of this exact file).
-        if (current?.id?.value != expectedCurrentRuleId) {
-            return scheduleChanged()
-        }
+        val concurrentEditConflict = current?.id?.value != expectedCurrentRuleId
         val startsWhileArchived = current == null && (command.archived ?: task.archived)
         val scheduleUnavailable = current != null && (!current.isEditableTaskWeekdays || owned.overlaps(current))
-        if (startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable) {
-            return unsupportedSchedule()
-        }
-        val cutover = today.plusDays(1)
-        val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
-        val placedDate = task.date?.takeIf { it < start } ?: start
-        val updated = command.copy(date = placedDate, clearDate = false)
-        return editTask.execute(updated).andThen { saved ->
-            replaceFutureRule(saved, current, pattern, command.time, start, cutover).map { saved }
+        val unsupported = startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable
+        return when {
+            concurrentEditConflict -> scheduleChanged()
+            unsupported -> unsupportedSchedule()
+            else -> {
+                val cutover = today.plusDays(1)
+                val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
+                val placedDate = task.date?.takeIf { it < start } ?: start
+                val updated = command.copy(date = placedDate, clearDate = false)
+                editTask.execute(updated).andThen { saved ->
+                    replaceFutureRule(saved, current, pattern, command.time, start, cutover).map { saved }
+                }
+            }
         }
     }
 
