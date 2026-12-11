@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -188,10 +187,7 @@ private fun SettingsContent(
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
             {
                 if (onPhoneCalendarClick != null) {
-                    StepwiseTextButton(
-                        text = stringResource(R.string.settings_phone_calendar),
-                        onClick = onPhoneCalendarClick,
-                    )
+                    CalendarSection(onPhoneCalendarClick = onPhoneCalendarClick)
                 }
             },
             {

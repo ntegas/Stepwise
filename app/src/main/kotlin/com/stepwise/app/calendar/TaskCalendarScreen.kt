@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,6 +34,8 @@ import com.stepwise.app.R
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
@@ -89,6 +90,10 @@ private fun TaskCalendarContent(
     onOpenTask: (String) -> Unit,
     modifier: Modifier,
 ) {
+    if (state.overview == null && state.busy) {
+        StepwiseLoadingState(modifier = modifier, label = stringResource(R.string.phone_calendar_loading))
+        return
+    }
     var pending by remember { mutableStateOf<Task?>(null) }
     val overview = state.overview
     LazyColumn(
@@ -191,10 +196,14 @@ private fun CalendarConnectDialog(
     var minutes by rememberSaveable { mutableStateOf("") }
     val needsDuration = task.time != null && (task.durationMinutes ?: 0) <= 0
     val duration = minutes.toIntOrNull()?.takeIf { it > 0 }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(task.title) },
-        text = {
+    StepwiseDialog(
+        title = task.title,
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.phone_calendar_confirm),
+        onConfirm = { selected?.let { onConnect(it, duration) } },
+        confirmEnabled = selected != null && (!needsDuration || duration != null),
+        dismissLabel = stringResource(R.string.phone_calendar_cancel),
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
                 Text(stringResource(R.string.phone_calendar_sharing))
                 CalendarDestinationPicker(overview, selected) { selected = it }
@@ -208,14 +217,6 @@ private fun CalendarConnectDialog(
                 }
             }
         },
-        confirmButton = {
-            StepwiseTextButton(
-                stringResource(R.string.phone_calendar_confirm),
-                { selected?.let { onConnect(it, duration) } },
-                enabled = selected != null && (!needsDuration || duration != null),
-            )
-        },
-        dismissButton = { StepwiseTextButton(stringResource(R.string.phone_calendar_cancel), onDismiss) },
     )
 }
 

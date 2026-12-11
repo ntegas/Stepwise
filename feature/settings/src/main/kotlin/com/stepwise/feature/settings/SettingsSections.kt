@@ -158,6 +158,13 @@ internal fun DataSection(
 }
 
 @Composable
+internal fun CalendarSection(onPhoneCalendarClick: () -> Unit) {
+    SectionCard(title = stringResource(R.string.settings_section_calendar)) {
+        StepwiseOutlinedButton(text = stringResource(R.string.settings_phone_calendar), onClick = onPhoneCalendarClick)
+    }
+}
+
+@Composable
 internal fun AccountSection(
     isDeletingAccount: Boolean,
     onSignOutClick: () -> Unit,

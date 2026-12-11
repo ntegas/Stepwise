@@ -43,18 +43,26 @@ class ScheduleListTasksUseCase(
         date: LocalDate,
     ): AppResult<Unit> =
         tasks.forProject(userId, projectId).first().andThen { rows ->
+            val byId = rows.associateBy { it.task.id }
             val eligible = rows.filter { it.task.date == null && it.status != TaskStatus.DONE }
             val eligibleIds = eligible.mapTo(mutableSetOf()) { it.task.id }
-            if (selected.all { it in eligibleIds }) {
-                selected.fold<TaskId, AppResult<Unit>>(AppResult.Success(Unit)) { result, id ->
-                    result.andThen {
-                        editTask.execute(EditTaskCommand(userId, id, date = date)).andThen { edited ->
-                            if (edited.date == date) AppResult.Success(Unit) else selectionChanged()
+            when {
+                // A retry of an already-applied selection (the exact scenario a double-tap or a
+                // request replay produces) finds every selected task already dated `date` - the
+                // state the caller wanted is already true, so this is success, not a stale-selection
+                // error (found by this project's own logic review: the all-or-nothing check below is
+                // correct for a genuinely stale selection, but it previously also rejected this
+                // harmless retry-after-success case).
+                selected.all { id -> byId[id]?.task?.date == date } -> AppResult.Success(Unit)
+                selected.all { it in eligibleIds } ->
+                    selected.fold<TaskId, AppResult<Unit>>(AppResult.Success(Unit)) { result, id ->
+                        result.andThen {
+                            editTask.execute(EditTaskCommand(userId, id, date = date)).andThen { edited ->
+                                if (edited.date == date) AppResult.Success(Unit) else selectionChanged()
+                            }
                         }
                     }
-                }
-            } else {
-                selectionChanged()
+                else -> selectionChanged()
             }
         }
 

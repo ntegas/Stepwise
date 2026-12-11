@@ -119,6 +119,11 @@ class SaveTaskWeekdaysUseCase(
     ): AppResult<Task> {
         val cutover = today.plusDays(1)
         val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
+        // When editing an already-active schedule, `start` binds to the OLD rule's own
+        // `startsOn`, not `cutover` - this only keeps `task.date` meaningful because no other
+        // path ever moves `task.date` on a recurring Task (`EditTaskUseCase` strips date/time
+        // edits to no-ops whenever a recurrence rule exists). If that ever changes, this line
+        // would silently regress the date backward to the old rule's historical start.
         val placedDate = task.date?.takeIf { it < start } ?: start
         val updated = command.copy(date = placedDate, clearDate = false)
         return editTask.execute(updated).andThen { saved ->

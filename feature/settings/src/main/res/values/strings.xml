@@ -23,6 +23,7 @@
     <string name="settings_widget_detail_hidden">Hide sensitive values</string>
 
     <string name="settings_section_data">Your data</string>
+    <string name="settings_section_calendar">Calendar</string>
     <string name="settings_export_data">Export data</string>
     <string name="settings_exporting">Preparing export…</string>
     <string name="settings_export_share_title">Export Stepwise data</string>

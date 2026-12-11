@@ -145,6 +145,9 @@ private fun GoalFormContent(
             modifier = Modifier.padding(top = StepwiseSpacing.medium),
         )
         if (state.moreOptionsExpanded) {
+            // Target/Unit live under More Options, not among the primary fields PRODUCT_CANON.md
+            // §12 shows, because a goal is created and left open-ended far more often than it is
+            // given a numeric target up front; measurement can be added later from Goal Detail.
             GoalMeasurementFields(
                 state = state,
                 onTargetValueChanged = onTargetValueChanged,

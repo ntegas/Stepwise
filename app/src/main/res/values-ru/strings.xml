@@ -11,6 +11,7 @@
     <string name="nav_tab_progress_content_description">Прогресс</string>
     <string name="quick_add_content_description">Добавить</string>
     <string name="phone_calendar_title">Календарь телефона</string>
+    <string name="phone_calendar_loading">Загрузка календаря…</string>
     <string name="phone_calendar_back">Назад</string>
     <string name="phone_calendar_enable">Разрешить доступ к календарю</string>
     <string name="phone_calendar_refresh">Синхронизировать календарь</string>

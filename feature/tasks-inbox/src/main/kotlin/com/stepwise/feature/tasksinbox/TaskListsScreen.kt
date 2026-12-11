@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -240,19 +241,24 @@ private fun ListedTaskRow(
             TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
             TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
         }
-    Column(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = StepwiseSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+    StepwiseCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = StepwiseSpacing.small)
+                .clickable(onClick = onClick),
     ) {
-        Text(row.task.title, style = MaterialTheme.typography.titleMedium)
-        val date = row.task.date?.toDisplayString() ?: stringResource(R.string.task_list_no_date)
-        val detail =
-            if (repeating) {
-                stringResource(R.string.task_list_repeating)
-            } else {
-                stringResource(R.string.task_list_row_detail, date, stringResource(status))
-            }
-        Text(detail)
+        Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+            Text(row.task.title, style = MaterialTheme.typography.titleMedium)
+            val date = row.task.date?.toDisplayString() ?: stringResource(R.string.task_list_no_date)
+            val detail =
+                if (repeating) {
+                    stringResource(R.string.task_list_repeating)
+                } else {
+                    stringResource(R.string.task_list_row_detail, date, stringResource(status))
+                }
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -265,28 +271,19 @@ private fun AddListItemDialog(
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     val saving = save == ListSaveState.SAVING
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(stringResource(if (list) R.string.task_lists_add else R.string.task_list_add_task)) },
-        text = {
+    StepwiseDialog(
+        title = stringResource(if (list) R.string.task_lists_add else R.string.task_list_add_task),
+        onDismiss = { if (!saving) onDismiss() },
+        confirmLabel = stringResource(R.string.task_form_save),
+        onConfirm = { onSave(title) },
+        confirmEnabled = title.isNotBlank() && !saving,
+        dismissLabel = stringResource(R.string.inbox_cancel_action),
+        dismissEnabled = !saving,
+        content = {
             Column {
                 StepwiseTextField(title, { title = it }, stringResource(R.string.task_list_name))
                 if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_save_failed))
             }
-        },
-        confirmButton = {
-            StepwiseButton(
-                text = stringResource(R.string.task_form_save),
-                enabled = title.isNotBlank() && !saving,
-                onClick = { onSave(title) },
-            )
-        },
-        dismissButton = {
-            StepwiseTextButton(
-                text = stringResource(R.string.inbox_cancel_action),
-                enabled = !saving,
-                onClick = onDismiss,
-            )
         },
     )
 }

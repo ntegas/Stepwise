@@ -1,6 +1,8 @@
 package com.stepwise.feature.goals
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
@@ -95,8 +99,27 @@ private fun AreaGoalCard(
     onActionClick: (AreaGoalAction) -> Unit,
     onAddAction: (GoalId) -> Unit,
 ) {
+    val goal = entry.goal
     StepwiseCard(modifier = Modifier.fillMaxWidth()) {
-        StepwiseTextButton(text = entry.goal.title, onClick = { onGoalClick(entry.goal.id) })
+        Column(
+            modifier = Modifier.fillMaxWidth().clickable { onGoalClick(goal.id) },
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+        ) {
+            Text(text = goal.title, style = MaterialTheme.typography.titleMedium)
+            val targetValue = goal.targetValue
+            val unit = goal.unit
+            // Goal is defined in :core:model, a different module - Kotlin won't smart-cast
+            // its nullable properties across a module boundary, so bind to locals first.
+            if (targetValue != null && unit != null) {
+                Text(
+                    text = stringResource(R.string.goals_target_label, formatTargetValue(targetValue), unit),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            goal.deadline?.let { deadline ->
+                Text(text = deadline.toDisplayString(), style = MaterialTheme.typography.bodySmall)
+            }
+        }
         entry.actions.forEach { action ->
             StepwiseTextButton(
                 text = action.title,
@@ -106,7 +129,7 @@ private fun AreaGoalCard(
         }
         StepwiseTextButton(
             text = stringResource(R.string.goals_area_add_action),
-            onClick = { onAddAction(entry.goal.id) },
+            onClick = { onAddAction(goal.id) },
         )
     }
 }

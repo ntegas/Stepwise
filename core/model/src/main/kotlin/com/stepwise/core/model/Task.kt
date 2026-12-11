@@ -50,6 +50,11 @@ data class Task(
     val createdAt: Instant,
     val sync: SyncMetadata,
     val steps: List<TaskStep> = emptyList(),
+    /**
+     * Set once, by the final checklist step's own write - [com.stepwise.domain.usecase.SetTaskStepCheckedUseCase]
+     * is the only legitimate writer. It feeds [SessionIdentity.deterministicId] (the completion Session's
+     * own date), so a direct write to this field anywhere else would desync the two.
+     */
     val checklistCompletedOn: LocalDate? = null,
 )
 

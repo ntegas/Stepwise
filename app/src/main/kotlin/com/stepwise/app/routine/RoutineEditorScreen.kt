@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
+import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -135,25 +135,19 @@ private fun NewRoutineStepDialog(
     onAdd: (String) -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        title = { Text(stringResource(R.string.routine_new_step)) },
-        onDismissRequest = onDismiss,
-        text = {
+    StepwiseDialog(
+        title = stringResource(R.string.routine_new_step),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.routine_add_step_confirm),
+        onConfirm = { onAdd(title) },
+        confirmEnabled = title.isNotBlank(),
+        dismissLabel = stringResource(R.string.routine_shift_cancel),
+        content = {
             StepwiseTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = stringResource(R.string.routine_step_name),
             )
-        },
-        confirmButton = {
-            StepwiseTextButton(
-                text = stringResource(R.string.routine_add_step_confirm),
-                enabled = title.isNotBlank(),
-                onClick = { onAdd(title) },
-            )
-        },
-        dismissButton = {
-            StepwiseTextButton(text = stringResource(R.string.routine_shift_cancel), onClick = onDismiss)
         },
     )
 }

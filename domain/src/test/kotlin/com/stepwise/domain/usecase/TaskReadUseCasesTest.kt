@@ -115,6 +115,23 @@ class ScheduleListTasksUseCaseTest {
             assertTrue(result is AppResult.Failure)
             assertEquals(listOf(undated, dated), taskRepository.observeAll(OWNER).first())
         }
+
+    @Test
+    fun `retrying an already-applied selection succeeds instead of erroring`() =
+        runTest {
+            projectRepository.seed(Project(listId, OWNER, null, null, "Home", false, SyncMetadata(NOW, 1, null)))
+            val task = task("solo", "Paint").copy(projectId = listId)
+            taskRepository.seed(task)
+            val today = clock.todayIn(TimeZone.UTC)
+
+            val first = useCase.forToday(OWNER, listId, setOf(task.id), TimeZone.UTC)
+            assertTrue(first is AppResult.Success)
+
+            val retry = useCase.forToday(OWNER, listId, setOf(task.id), TimeZone.UTC)
+
+            assertTrue(retry is AppResult.Success)
+            assertEquals(today, (taskRepository.getById(task.id) as AppResult.Success).value?.date)
+        }
 }
 
 class GetTaskInboxUseCaseTest {

@@ -11,6 +11,7 @@
     <string name="nav_tab_progress_content_description">Progress</string>
     <string name="quick_add_content_description">Add</string>
     <string name="phone_calendar_title">Phone calendar</string>
+    <string name="phone_calendar_loading">Loading your calendar…</string>
     <string name="phone_calendar_back">Back</string>
     <string name="phone_calendar_enable">Allow calendar access</string>
     <string name="phone_calendar_refresh">Sync calendar</string>

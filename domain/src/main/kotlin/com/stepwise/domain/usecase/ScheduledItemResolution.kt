@@ -11,7 +11,6 @@ import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.Task
-import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.TodayItemKind
 import com.stepwise.core.model.UserId
@@ -76,7 +75,11 @@ internal suspend fun <T> resolveScheduledItems(
                     goalImpactScore = impactScore,
                     recurrenceRuleId = rule.id,
                     occurrenceDate = occurrence.occurrenceDate,
-                    taskStatus = if (sourceType == ExecutableKind.TASK) session.toTaskStatus() else null,
+                    // Exactly one component owns the Session->TaskStatus formula (DEVELOPMENT_PROTOCOL.md
+                    // rule A9) - [Task.statusFrom], which also knows about checklist-derived PARTIAL. T is
+                    // actually a Task whenever sourceType is TASK (every caller passes a Map<String, Task>
+                    // for that call), so this cast is safe.
+                    taskStatus = if (sourceType == ExecutableKind.TASK) (owner as Task).statusFrom(session) else null,
                 )
         }
     }
@@ -93,13 +96,6 @@ private fun isScheduledItemCompleted(
     skipped: Boolean,
     session: Session?,
 ): Boolean = skipped || (isOneOffSessionCompleted(session) && session?.status != ExecutionStatus.RESCHEDULED)
-
-private fun Session?.toTaskStatus(): TaskStatus =
-    when (this?.status) {
-        ExecutionStatus.DONE -> TaskStatus.DONE
-        ExecutionStatus.PARTIAL -> TaskStatus.PARTIAL
-        else -> TaskStatus.NOT_DONE
-    }
 
 private fun ResolvedOccurrence.virtualSessionId(): SessionId? =
     if (isMaterialized) null else SessionIdentity.deterministicId(id)
