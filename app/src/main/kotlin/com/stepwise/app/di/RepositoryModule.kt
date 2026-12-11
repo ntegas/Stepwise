@@ -91,7 +91,7 @@ object RepositoryModule {
         WidgetConfigurationRepositoryImpl(dao)
 
     @Provides
-    fun provideLocalDataEraser(
+    internal fun provideLocalDataEraser(
         database: StepwiseDatabase,
         dispatchers: DispatcherProvider,
         calendarLinks: CalendarLinks,
