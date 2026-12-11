@@ -32,7 +32,7 @@
     <string name="settings_delete_account">Удалить аккаунт</string>
     <string name="settings_deleting_account">Удаление аккаунта…</string>
     <string name="settings_delete_account_confirm_title">Удалить ваш аккаунт?</string>
-    <string name="settings_delete_account_confirm_text">Это навсегда удалит ваш аккаунт и все записанные Цели, Задачи, Активности, Привычки и Сессии. Это действие необратимо.</string>
+    <string name="settings_delete_account_confirm_text">Это навсегда удалит ваш аккаунт и все записанные Цели, Действия, Активности, Привычки и Сессии. Это действие необратимо.</string>
     <string name="settings_delete_account_confirm_button">Удалить навсегда</string>
     <string name="settings_delete_account_cancel_button">Отмена</string>
 

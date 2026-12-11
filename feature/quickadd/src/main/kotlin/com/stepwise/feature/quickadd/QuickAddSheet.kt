@@ -62,4 +62,5 @@ private fun QuickAddType.labelRes(): Int =
     when (this) {
         QuickAddType.TASK -> R.string.quickadd_type_task
         QuickAddType.GOAL -> R.string.quickadd_type_goal
+        QuickAddType.ROUTINE -> R.string.quickadd_type_routine
     }

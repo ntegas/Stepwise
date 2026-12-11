@@ -65,12 +65,13 @@ class SaveTaskWeekdaysUseCase(
         command: EditTaskCommand,
         days: Set<DayOfWeek>,
         zone: TimeZone,
+        expectedCurrentRuleId: String?,
     ): AppResult<Task> {
         if (days.isEmpty()) return editTask.execute(command)
         val today = clock.todayIn(zone)
         return transaction.run {
             TaskAccess.verifyOwnedTask(tasks, command.userId, command.taskId).andThen { task ->
-                saveEdit(task, command, RecurrencePattern.Weekly(days), today)
+                saveEdit(task, command, RecurrencePattern.Weekly(days), today, expectedCurrentRuleId)
             }
         }
     }
@@ -80,9 +81,20 @@ class SaveTaskWeekdaysUseCase(
         command: EditTaskCommand,
         pattern: RecurrencePattern.Weekly,
         today: LocalDate,
+        expectedCurrentRuleId: String?,
     ): AppResult<Task> {
         val owned = ownedRules(task.userId, task.id)
         val current = owned.filter { (it.endsOn ?: today) >= today }.maxByOrNull(RecurrenceRule::startsOn)
+        // Optimistic-concurrency guard: the caller observed `expectedCurrentRuleId` (or no rule
+        // at all) before editing. If a concurrent edit (another device, or a second open editor
+        // on this one) already replaced/created the "current" rule since then, re-resolving it
+        // fresh above would otherwise silently mutate whatever rule happens to be current now -
+        // discarding the other edit with no conflict signal, and on two offline devices each
+        // minting their own new rule, leaving two simultaneously-active unbounded weekly rules
+        // on one Task (found by this project's own adversarial review of this exact file).
+        if (current?.id?.value != expectedCurrentRuleId) {
+            return scheduleChanged()
+        }
         val startsWhileArchived = current == null && (command.archived ?: task.archived)
         val scheduleUnavailable = current != null && (!current.isEditableTaskWeekdays || owned.overlaps(current))
         if (startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable) {
@@ -157,3 +169,8 @@ val RecurrenceRule.isEditableTaskWeekdays: Boolean
 
 private fun unsupportedSchedule(): AppResult.Failure =
     AppResult.Failure(AppError.Validation("This action's weekly schedule cannot be changed here", field = "weekdays"))
+
+private fun scheduleChanged(): AppResult.Failure =
+    AppResult.Failure(
+        AppError.Validation("This action's schedule changed elsewhere - reopen it and try again", field = "weekdays"),
+    )

@@ -5,11 +5,11 @@
     <string name="search_query_label">Search</string>
     <string name="search_loading">Loading…</string>
     <string name="search_error_generic">Couldn\'t search right now — please try again.</string>
-    <string name="search_empty_prompt">Search your Goals, Activities, Habits, Projects, and Tasks.</string>
+    <string name="search_empty_prompt">Search your Goals, Activities, Habits, Projects, and Actions.</string>
     <string name="search_empty_no_results">No results.</string>
     <string name="search_type_goal">Goal</string>
     <string name="search_type_activity">Activity</string>
     <string name="search_type_habit">Habit</string>
     <string name="search_type_project">Project</string>
-    <string name="search_type_task">Task</string>
+    <string name="search_type_task">Action</string>
 </resources>

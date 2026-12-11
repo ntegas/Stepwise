@@ -5,11 +5,11 @@
     <string name="search_query_label">Поиск</string>
     <string name="search_loading">Загрузка…</string>
     <string name="search_error_generic">Не удалось выполнить поиск — попробуйте снова.</string>
-    <string name="search_empty_prompt">Ищите среди целей, активностей, привычек, проектов и задач.</string>
+    <string name="search_empty_prompt">Ищите среди целей, активностей, привычек, проектов и действий.</string>
     <string name="search_empty_no_results">Ничего не найдено.</string>
     <string name="search_type_goal">Цель</string>
     <string name="search_type_activity">Активность</string>
     <string name="search_type_habit">Привычка</string>
     <string name="search_type_project">Проект</string>
-    <string name="search_type_task">Задача</string>
+    <string name="search_type_task">Действие</string>
 </resources>

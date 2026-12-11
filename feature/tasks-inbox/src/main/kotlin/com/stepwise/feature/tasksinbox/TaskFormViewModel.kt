@@ -81,6 +81,7 @@ class TaskFormViewModel
         private var loadedSteps: List<TaskStep> = emptyList()
         private var loadedRepeatDays: Set<DayOfWeek> = emptySet()
         private var loadedRepeatTime: String = ""
+        private var loadedRepeatRuleId: String? = null
 
         private val _state =
             MutableStateFlow(
@@ -124,6 +125,7 @@ class TaskFormViewModel
                     val draft = _state.value.copyFrom(result.value)
                     loadedRepeatDays = (rule?.pattern as? RecurrencePattern.Weekly)?.daysOfWeek.orEmpty()
                     loadedRepeatTime = if (rule == null) draft.time else rule.time?.toString().orEmpty()
+                    loadedRepeatRuleId = rule?.id?.value
                     _state.value =
                         draft.copy(
                             hasRepeatRule = rule != null,
@@ -391,7 +393,7 @@ class TaskFormViewModel
             val repeatChanged = current.repeatDays != loadedRepeatDays || current.time != loadedRepeatTime
             if (current.canEditRepeat && current.repeatDays.isNotEmpty() && repeatChanged) {
                 val zone = TimeZone.currentSystemDefault()
-                return weekdays.edit(command, current.repeatDays, zone).andThen { task ->
+                return weekdays.edit(command, current.repeatDays, zone, loadedRepeatRuleId).andThen { task ->
                     updateRecurringReminder(task, validated, current, userId)
                 }
             }

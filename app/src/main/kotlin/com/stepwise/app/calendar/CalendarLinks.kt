@@ -87,6 +87,19 @@ internal class CalendarLinks
             check(prefs.edit().remove(prefix(owner) + id.value).commit())
         }
 
+        /**
+         * Wipes every stored link and calendar selection for every owner - the Calendar-link
+         * counterpart to [com.stepwise.domain.repository.LocalDataEraser.eraseAll]'s own
+         * unscoped "clear the whole local database" semantics (this app has no per-owner
+         * scoping at that layer either, matching its single-account-per-device model). Called
+         * from [com.stepwise.app.calendar.CalendarAwareLocalDataEraser] so Delete Account also
+         * removes this device-local bookkeeping, not just Room - found missing by this
+         * project's own security review of the FB-W13 calendar batch.
+         */
+        fun clearAll() {
+            check(prefs.edit().clear().commit())
+        }
+
         private fun prefix(owner: UserId) = "link:${owner.value}:"
 
         private fun PhoneCalendar.toJson() =

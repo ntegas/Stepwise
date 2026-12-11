@@ -2,16 +2,16 @@
 <resources>
     <string name="task_lists_title">My lists</string>
     <string name="task_lists_add">New list</string>
-    <string name="task_list_add_task">Add task</string>
+    <string name="task_list_add_task">Add action</string>
     <string name="task_list_name">Name</string>
-    <string name="task_list_empty">No tasks in this list yet</string>
+    <string name="task_list_empty">No actions in this list yet</string>
     <string name="task_lists_error">Couldn’t open this list</string>
     <string name="task_list_save_failed">Couldn’t save. Try again.</string>
     <string name="task_list_no_date">No date</string>
     <string name="task_list_repeating">Repeating · See Plan</string>
-    <string name="task_list_select">Select tasks</string>
+    <string name="task_list_select">Select actions</string>
     <string name="task_list_today">Schedule for today</string>
-    <string name="task_list_schedule_failed">Couldn’t schedule these tasks. Check the selection and try again.</string>
+    <string name="task_list_schedule_failed">Couldn’t schedule these actions. Check the selection and try again.</string>
     <string name="task_list_row_detail">%1$s · %2$s</string>
     <string name="task_repeat_days">Repeat</string>
     <string name="task_repeat_step_schedule">Different days for each step</string>
@@ -58,19 +58,19 @@
     <string name="task_form_project_label">Project</string>
     <string name="task_form_project_none">None</string>
     <string name="task_form_archived_label">Archived</string>
-    <string name="task_form_error_generic">Couldn\'t save this task — please try again.</string>
+    <string name="task_form_error_generic">Couldn\'t save this action — please try again.</string>
     <string name="task_form_save">Save</string>
 
     <string name="inbox_title">Inbox</string>
     <string name="inbox_back_content_description">Back</string>
-    <string name="inbox_add_content_description">New task</string>
+    <string name="inbox_add_content_description">New action</string>
     <string name="inbox_loading">Loading inbox…</string>
     <string name="inbox_error_generic">Couldn\'t load your inbox — please try again.</string>
-    <string name="inbox_empty">Inbox is empty — tap + to capture a task.</string>
+    <string name="inbox_empty">Inbox is empty — tap + to capture an action.</string>
     <string name="inbox_archive_action">Archive</string>
     <string name="inbox_delete_action">Delete</string>
     <string name="inbox_cancel_action">Cancel</string>
-    <string name="inbox_delete_confirm_title">Delete this task?</string>
+    <string name="inbox_delete_confirm_title">Delete this action?</string>
     <string name="inbox_delete_confirm_message">This can\'t be undone.</string>
     <string name="inbox_action_error">Something went wrong — please try again.</string>
     <string name="task_form_priority_none">No priority</string>

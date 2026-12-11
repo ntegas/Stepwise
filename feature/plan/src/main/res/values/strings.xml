@@ -14,7 +14,7 @@
     <string name="plan_reschedule_confirm">Move</string>
     <string name="plan_reschedule_cancel">Cancel</string>
     <string name="plan_reschedule_hint_recurring">This moves only this occurrence — the rest of the series keeps its normal schedule.</string>
-    <string name="plan_reschedule_hint_one_off">This moves the task to the new date.</string>
+    <string name="plan_reschedule_hint_one_off">This moves the action to the new date.</string>
     <string name="plan_open_inbox">Inbox</string>
     <string name="plan_open_lists">Lists</string>
     <string name="plan_month">Month</string>

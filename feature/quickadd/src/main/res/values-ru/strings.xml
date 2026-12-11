@@ -3,4 +3,5 @@
     <string name="quickadd_title">Добавить</string>
     <string name="quickadd_type_task">Действие</string>
     <string name="quickadd_type_goal">Цель</string>
+    <string name="quickadd_type_routine">Рутина</string>
 </resources>

@@ -58,19 +58,19 @@
     <string name="task_form_project_label">Проект</string>
     <string name="task_form_project_none">Не выбрано</string>
     <string name="task_form_archived_label">В архиве</string>
-    <string name="task_form_error_generic">Не удалось сохранить задачу — попробуйте снова.</string>
+    <string name="task_form_error_generic">Не удалось сохранить действие — попробуйте снова.</string>
     <string name="task_form_save">Сохранить</string>
 
     <string name="inbox_title">Входящие</string>
     <string name="inbox_back_content_description">Назад</string>
-    <string name="inbox_add_content_description">Новая задача</string>
+    <string name="inbox_add_content_description">Новое действие</string>
     <string name="inbox_loading">Загрузка входящих…</string>
     <string name="inbox_error_generic">Не удалось загрузить входящие — попробуйте снова.</string>
-    <string name="inbox_empty">Входящие пусты — нажмите +, чтобы добавить задачу.</string>
+    <string name="inbox_empty">Входящие пусты — нажмите +, чтобы добавить действие.</string>
     <string name="inbox_archive_action">Архивировать</string>
     <string name="inbox_delete_action">Удалить</string>
     <string name="inbox_cancel_action">Отмена</string>
-    <string name="inbox_delete_confirm_title">Удалить эту задачу?</string>
+    <string name="inbox_delete_confirm_title">Удалить это действие?</string>
     <string name="inbox_delete_confirm_message">Это действие нельзя отменить.</string>
     <string name="inbox_action_error">Что-то пошло не так — попробуйте снова.</string>
     <string name="task_form_priority_none">Без приоритета</string>

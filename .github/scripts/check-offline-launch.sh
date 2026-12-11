@@ -946,7 +946,7 @@ adb shell input text 'Home%srepairs'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
 tap_label 'Home repairs'
-tap_label 'Add task'
+tap_label 'Add action'
 tap_label Name
 adb shell input text 'Buy%sdoor%shandle'
 adb shell input keyevent KEYCODE_BACK
@@ -974,7 +974,7 @@ wait_for_label "$programme_day_label · Done" > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
 
 add_list_task() {
-  tap_label 'Add task' true
+  tap_label 'Add action' true
   tap_label Name
   adb shell input text "$1"
   adb shell input keyevent KEYCODE_BACK
@@ -999,7 +999,7 @@ tap_label 'Check Primer'
 wait_for_label 'Partially complete' > /dev/null
 tap_label Back
 
-tap_label 'Select tasks'
+tap_label 'Select actions'
 wait_for_label 'Collect paint' > /dev/null
 assert_label_absent 'Buy door handle'
 tap_label 'Collect paint'

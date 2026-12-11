@@ -32,7 +32,7 @@
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_deleting_account">Deleting account…</string>
     <string name="settings_delete_account_confirm_title">Delete your account?</string>
-    <string name="settings_delete_account_confirm_text">This permanently deletes your account and every Goal, Task, Activity, Habit, and Session you\'ve recorded. This cannot be undone.</string>
+    <string name="settings_delete_account_confirm_text">This permanently deletes your account and every Goal, Action, Activity, Habit, and Session you\'ve recorded. This cannot be undone.</string>
     <string name="settings_delete_account_confirm_button">Delete permanently</string>
     <string name="settings_delete_account_cancel_button">Cancel</string>
 

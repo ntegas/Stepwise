@@ -101,4 +101,5 @@ internal fun routeForQuickAddType(type: QuickAddType): String =
     when (type) {
         QuickAddType.TASK -> ROUTE_TASK_CREATE
         QuickAddType.GOAL -> ROUTE_GOAL_CREATE
+        QuickAddType.ROUTINE -> routineCreateRoute("")
     }
