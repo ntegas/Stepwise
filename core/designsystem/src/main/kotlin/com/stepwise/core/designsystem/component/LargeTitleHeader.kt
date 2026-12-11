@@ -16,7 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+
+// Matches StepwiseButton-family's own MinTouchTarget (Button.kt) / StepwiseCheckState.kt's
+// TouchTarget - StepwiseSpacing.extraLarge (32.dp) is a gap/padding value, not a touch-target
+// size, and using it here for RoundHeaderIconButton's own size shrank it below Compose
+// Material3's 48dp minimum interactive size (design review, HIGH, 2026-12-11 - caught once
+// TodayScreen.kt became this component's first real consumer).
+private val TouchTarget = 48.dp
 
 /**
  * DESIGN_HANDOFF.md §3's large-title header: a row of round icon buttons (search, an
@@ -43,7 +51,7 @@ fun StepwiseLargeTitleHeader(
             if (leadingAction != null) {
                 RoundHeaderIconButton(leadingAction)
             } else {
-                Spacer(Modifier.size(StepwiseSpacing.extraLarge))
+                Spacer(Modifier.size(TouchTarget))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
                 trailingActions.forEach { action -> RoundHeaderIconButton(action) }
@@ -63,7 +71,7 @@ private fun RoundHeaderIconButton(action: StepwiseTopBarAction) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
     ) {
-        IconButton(onClick = action.onClick, modifier = Modifier.size(StepwiseSpacing.extraLarge)) {
+        IconButton(onClick = action.onClick, modifier = Modifier.size(TouchTarget)) {
             Icon(action.icon, contentDescription = action.contentDescription)
         }
     }
