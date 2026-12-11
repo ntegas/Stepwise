@@ -47,12 +47,18 @@ wait_for_label() {
     adb shell rm -f /sdcard/stepwise-window.xml || continue
     adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
     adb pull /sdcard/stepwise-window.xml "$window" > /dev/null || continue
-    if point=$(python3 - "$window" "$label" <<'PY'
+    if point=$(python3 - "$window" "$label" "${3:-any}" <<'PY'
 import re
 import sys
 from xml.etree import ElementTree
 
-for node in ElementTree.parse(sys.argv[1]).iter("node"):
+root = ElementTree.parse(sys.argv[1])
+nodes = root.iter("node")
+if sys.argv[3] == "choice":
+    nodes = (child for control in nodes if control.get("clickable") == "true"
+             and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
+             for child in control.iter("node"))
+for node in nodes:
     if node.get("package") != "com.stepwise.app.local":
         continue
     if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
@@ -87,7 +93,7 @@ PY
 
 tap_label() {
   local point x y
-  point=$(wait_for_label "$1" "${2:-false}")
+  point=$(wait_for_label "$1" "${2:-false}" "${3:-any}")
   read -r x y <<< "$point"
   adb shell input tap "$x" "$y"
 }
@@ -605,7 +611,7 @@ tap_label Plan
 wait_for_label Partial true > /dev/null
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
-tap_label Done true
+tap_label Done true choice
 tap_label 'Offline routine ▴' up
 wait_for_label Done up > /dev/null
 launch_app

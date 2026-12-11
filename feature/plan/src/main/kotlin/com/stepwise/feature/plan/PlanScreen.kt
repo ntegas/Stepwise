@@ -199,13 +199,12 @@ private fun PlanContent(
     LaunchedEffect(selectedDay) { selectedDay?.let(onOpenDay) }
     val days = if (month) state.agenda.days.filter { it.date == selectedDay } else state.agenda.days
     Column(modifier = modifier.fillMaxSize()) {
-        StepwiseTextButton(
-            text = stringResource(if (month) R.string.plan_week else R.string.plan_month),
-            onClick = { month = !month },
-        )
-        if (!month) {
+        if (month) {
+            StepwiseTextButton(text = stringResource(R.string.plan_week), onClick = { month = false })
+        } else {
             WeekHeader(
                 agenda = state.agenda,
+                onOpenMonth = { month = true },
                 onPreviousWeek = onPreviousWeek,
                 onNextWeek = onNextWeek,
                 onJumpToToday = onJumpToToday,
@@ -244,6 +243,7 @@ private fun PlanContent(
 @Composable
 private fun WeekHeader(
     agenda: PlanAgenda,
+    onOpenMonth: () -> Unit,
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
@@ -269,6 +269,7 @@ private fun WeekHeader(
                     contentDescription = stringResource(R.string.plan_previous_week_content_description),
                 )
             }
+            StepwiseTextButton(text = stringResource(R.string.plan_month), onClick = onOpenMonth)
             StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
             IconButton(onClick = onNextWeek) {
                 Icon(

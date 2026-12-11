@@ -996,3 +996,5 @@ The [next run](https://github.com/ntegas/Stepwise/actions/runs/48568114825) veri
 ## List planning — Month
 
 The selected calendar date drives the existing Plan week query and day row. The same task editor serves both Plan and Lists. The Android scenario opens a dated checklist, checks its marks, and switches to a second date with a different named task. Kotlin formatting and static analysis passed locally.
+
+API 35 run 48752336603 built successfully, then the routine scenario landed in the Offline test task editor when it tapped Done. Week now includes Month in its existing navigation row. The harness selects the clickable Done choice and retains the collapse, persisted outcome and restart checks.
