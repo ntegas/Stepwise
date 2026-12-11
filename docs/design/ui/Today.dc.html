@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сегодня</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+ <div class="sc">
+  <div class="row" style="justify-content:space-between;padding-top:16px">
+    <a href="Settings.dc.html" aria-label="Настройки и профиль" class="ib" style="font-weight:700;font-size:15px;color:#0B63E5">М</a>
+    <a href="Search.dc.html" aria-label="Поиск" class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></a>
+  </div>
+  <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end">
+    <div><h1 class="lt">Сегодня</h1><div class="cap" style="font-size:15px;margin-top:4px">Четверг, 10 декабря</div></div>
+    <div style="text-align:right"><div style="font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1">{{doneCount}}<span style="color:#6A6A70;font-weight:500"> / 5</span></div><div class="cap" style="margin-top:2px">выполнено</div></div>
+  </div>
+  <div style="height:8px;border-radius:4px;background:#E1E1E8;margin-top:12px;overflow:hidden"><div style="height:100%;width:{{pct}}%;background:#197A32;border-radius:4px;transition:width .4s"></div></div>
+
+  <a href="GoalDetail.dc.html" class="card" style="display:block;margin-top:18px;padding:16px;background:#0B63E5;color:#fff">
+    <div style="font-size:13px;font-weight:600;opacity:.9;letter-spacing:.3px">ФОКУС ДНЯ</div>
+    <div style="font-size:20px;font-weight:700;letter-spacing:-.3px;margin-top:4px">Закончить интеграцию оплаты</div>
+    <div class="row" style="margin-top:10px;font-size:14px;gap:6px;opacity:.95">Цель «Запуск Stepwise» · 68%<svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+  </a>
+
+  <div class="row" style="margin-top:12px;gap:8px">
+    <a href="Inbox.dc.html" class="row" style="background:#fff;border-radius:22px;padding:0 14px;height:44px;gap:8px;font-size:15px;font-weight:600"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg>Входящие<span style="background:#0B63E5;color:#fff;border-radius:10px;padding:1px 8px;font-size:13px">3</span></a>
+    <a href="WeeklyReview.dc.html" class="row" style="background:#fff;border-radius:22px;padding:0 14px;height:44px;gap:8px;font-size:15px;font-weight:600">Итоги недели</a>
+  </div>
+
+  <div class="sh">Просрочено</div>
+  <div class="card" style="padding:14px 16px">
+    <div style="font-size:17px;font-weight:600">Оформить страховку</div><div class="cap" style="color:#B3261E;margin-top:2px">Вчера</div>
+    <div class="row" style="gap:8px;margin-top:8px"><a href="Today.dc.html" style="flex:1;height:44px;border-radius:22px;background:#EEEEF3;font-size:15px;font-weight:600;color:#0B63E5;display:flex;align-items:center;justify-content:center">Сделал</a><a href="Plan.dc.html" style="flex:1;height:44px;border-radius:22px;background:#EEEEF3;font-size:15px;font-weight:600;color:#0B63E5;display:flex;align-items:center;justify-content:center">Перенести</a></div>
+  </div>
+
+  <div class="sh">План на сегодня</div>
+  <div class="card" style="overflow:hidden">
+   <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+    <div class="row" style="padding:10px 8px 10px 14px;border-top:{{it.bt}};min-height:64px">
+      <button aria-label="{{it.aria}}" onClick="{{it.toggle}}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none">
+        <span style="width:30px;height:30px;border-radius:15px;border:2px solid {{it.ring}};background:{{it.fill}};display:flex;align-items:center;justify-content:center;transition:all .2s"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:{{it.checkOp}}" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+      </button>
+      <a href="Activity.dc.html" style="flex:1;min-width:0;display:block">
+        <div style="font-size:17px;font-weight:600;color:{{it.tc}};text-decoration:{{it.td}}">{{it.title}}</div>
+        <div class="cap" style="margin-top:1px">{{it.sub}}</div>
+      </a>
+      <a href="Timer.dc.html" aria-label="Запустить таймер" style="width:44px;height:44px;display:{{it.timerDisp}};align-items:center;justify-content:center;color:#0B63E5"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></a>
+      <button aria-label="Ещё действия" onClick="{{it.more}}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#6A6A70"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+    </div>
+   </sc-for>
+  </div>
+  <div class="cap" style="text-align:center;margin-top:14px">Один тап ✓ — остальное Stepwise посчитает сам</div>
+ </div>
+
+ <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
+  <a href="GoalDetail.dc.html" style="position:absolute;left:16px;right:16px;top:12px;background:rgba(28,28,30,.94);color:#fff;border-radius:20px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:block">
+    <div style="font-size:15px;font-weight:600">{{toastTitle}}</div>
+    <div style="font-size:13px;opacity:.85;margin-top:4px;line-height:1.4">{{toastLine}}</div>
+  </a>
+ </sc-if>
+
+ <dc-import name="TabBar" active="today" hint-size="390px,112px"></dc-import>
+
+ <sc-if value="{{sheetOn}}" hint-placeholder-val="{{false}}">
+  <button aria-label="Закрыть" onClick="{{closeSheet}}" style="position:absolute;inset:0;background:rgba(0,0,0,.35)"></button>
+  <div style="position:absolute;left:8px;right:8px;bottom:8px;background:#F2F2F7;border-radius:28px;padding:12px 12px 16px">
+    <div style="width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 10px"></div>
+    <div style="text-align:center;font-weight:600;font-size:15px;margin-bottom:10px">{{sheetTitle}}</div>
+    <div class="card" style="overflow:hidden">
+      <button onClick="{{doPartial}}" style="width:100%;text-align:left;padding:15px 16px;font-size:17px;min-height:52px">Частично выполнено — 40 мин</button>
+      <a href="Plan.dc.html" style="display:block;padding:15px 16px;font-size:17px;border-top:1px solid #EBEBF0;min-height:52px;box-sizing:border-box">Перенести на другой день</a>
+      <button onClick="{{closeSheet}}" style="width:100%;text-align:left;padding:15px 16px;font-size:17px;border-top:1px solid #EBEBF0;min-height:52px">Пропустить сегодня</button>
+      <a href="Activity.dc.html" style="display:block;padding:15px 16px;font-size:17px;border-top:1px solid #EBEBF0;min-height:52px;box-sizing:border-box">Открыть дело и историю</a>
+    </div>
+    <button onClick="{{closeSheet}}" class="card" style="width:100%;margin-top:8px;padding:15px;font-size:17px;font-weight:600;color:#0B63E5;min-height:52px">Отмена</button>
+  </div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: { english: 1, meditation: 1 }, partial: {}, toast: null, sheet: null }; }
+  renderVals() {
+    const s = this.state;
+    const defs = [
+      { id: 'boxing', title: 'Бокс', sub: '19:00 · 1 ч · Здоровье', timer: true, gain: '+1 ч → «100 часов бокса» 73/100 ч' },
+      { id: 'stepwise', title: 'Stepwise — разработка', sub: '2 ч · Карьера', timer: true, gain: '+2 ч → «Запуск Stepwise» 70%' },
+      { id: 'english', title: 'Английский', sub: '30 мин · Развитие', timer: true, gain: '+30 мин → «B2 к лету»' },
+      { id: 'meditation', title: 'Медитация', sub: 'Привычка · 15 мин каждый день', timer: true, gain: '+15 мин → Здоровье' },
+      { id: 'onboarding', title: 'Закончить онбординг', sub: 'Задача · Запуск Stepwise', timer: false, gain: 'Прогресс цели → 71%' }
+    ];
+    const mk = (d, i) => {
+      const done = !!s.done[d.id], part = !!s.partial[d.id];
+      const on = done || part;
+      return {
+        title: d.title, sub: part ? 'Частично · 40 из 60 мин' : done ? 'Выполнено' : d.sub,
+        bt: i ? '1px solid #EBEBF0' : 'none',
+        aria: (on ? 'Отменить отметку: ' : 'Отметить выполненным: ') + d.title,
+        ring: part ? '#E08A00' : on ? '#197A32' : '#B8B8C0', fill: part ? '#E08A00' : on ? '#197A32' : 'transparent', checkOp: on ? 1 : 0,
+        tc: on ? '#6A6A70' : '#111114', td: done ? 'line-through' : 'none',
+        timerDisp: d.timer && !on ? 'flex' : 'none',
+        toggle: () => {
+          const nd = { ...this.state.done }; const np = { ...this.state.partial };
+          delete np[d.id];
+          if (nd[d.id]) { delete nd[d.id]; this.setState({ done: nd, partial: np, toast: null }); }
+          else { nd[d.id] = 1; this.setState({ done: nd, partial: np, toast: d }); setTimeout(() => this.setState({ toast: null }), 3600); }
+        },
+        more: () => this.setState({ sheet: d })
+      };
+    };
+    const items = defs.map(mk);
+    const cnt = Object.keys(s.done).length + Object.keys(s.partial).length;
+    const t = s.toast;
+    return {
+      items, doneCount: cnt, pct: cnt * 20,
+      toastOn: !!t, toastTitle: t ? t.title + ' ✓ отмечено' : '', toastLine: t ? t.gain + ' · прогноз и баланс жизни обновлены' : '',
+      sheetOn: !!s.sheet, sheetTitle: s.sheet ? s.sheet.title : '',
+      closeSheet: () => this.setState({ sheet: null }),
+      doPartial: () => { const id = this.state.sheet.id; const nd = { ...this.state.done }; delete nd[id]; this.setState({ done: nd, partial: { ...this.state.partial, [id]: 1 }, sheet: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

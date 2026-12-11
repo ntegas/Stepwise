@@ -21,6 +21,7 @@ This file is auto-loaded at the start of every Claude Code session opened agains
 - `/docs/functional-analysis.md`, `/docs/scope-of-work.md`, `/docs/play-store-checklist.md` — supporting breakdowns, referenced from the canonical docs above.
 - `/docs/dev-plan-detailed.md` — per-DEV-task prompt/expected-result/verification-checklist detail for the same DEV-000...DEV-037 sequence `/ROADMAP.md` governs; `/ROADMAP.md` and the repository stay authoritative where the two disagree.
 - `.claude/agents/stepwise-*.md` — the internal review panel (architecture/design/logic/security/adversarial/user-flow reviewers + an administrator) invoked per DEV task before commit; see `/ROADMAP.md`'s "Internal Review Panel" section for when each runs and what it does and doesn't substitute for.
+- `/docs/design/DESIGN_HANDOFF.md` + `/docs/design/ui/` — proposed Apple-HIG-style UI redesign (23 mockup screens, tokens, nav map, code mapping). A proposal, not canon: its §7 lists conflicts that need an owner decision before implementation.
 - `/docs/android-stack.md`, `/docs/android-architecture.md` — superseded (React Native/Expo era). Historical only; never build against them.
 
 ## The one rule that overrides convenience
