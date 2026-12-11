@@ -486,10 +486,13 @@ tap_label Save
 wait_for_label 'Offline test task' > /dev/null
 tap_label 'Mark done'
 wait_for_label Done > /dev/null
-wait_for_label 'Progress: 1/1' > /dev/null
+# FB-D03: TodayRoute's header is now the taller StepwiseLargeTitleHeader (large title below a
+# row of round icon buttons), so on this flow's native/reset screen size the Progress summary
+# no longer fits above the fold without a scroll, unlike the old single-row StepwiseTopBar.
+wait_for_label 'Progress: 1/1' true > /dev/null
 launch_app
 wait_for_label 'Offline test task' > /dev/null
-wait_for_label 'Progress: 1/1' > /dev/null
+wait_for_label 'Progress: 1/1' true > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
 tap_label Goals
