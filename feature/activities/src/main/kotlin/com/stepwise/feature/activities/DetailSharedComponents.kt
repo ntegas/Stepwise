@@ -2,6 +2,7 @@
 
 package com.stepwise.feature.activities
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ internal fun GoalLinksSection(
     metrics: List<Metric>,
     onLinkGoalClicked: () -> Unit,
     onUnlinkClicked: (GoalActivityLinkId) -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
 ) {
     Text(
         text = stringResource(R.string.detail_goal_links_header),
@@ -62,6 +64,7 @@ internal fun GoalLinksSection(
                 goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
                 metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
                 onUnlinkClicked = onUnlinkClicked,
+                onGoalClicked = onGoalClicked,
             )
         }
     }
@@ -72,19 +75,25 @@ internal fun GoalLinksSection(
     )
 }
 
+// FB-D06 (design-alignment review finding): this row previously had no tap target at all onto
+// its own linked Goal - confirmed by DESIGN_HANDOFF.md §5's nav map ("Activity -> Timer, History,
+// GoalDetail, GoalForm"), the same "nowhere to go" pattern Today's Activity/Habit rows had before
+// FB-D03's fix. Shared by both ActivityDetailScreen.kt and HabitDetailScreen.kt, so this one fix
+// covers both.
 @Composable
 private fun GoalLinkRow(
     link: GoalActivityLink,
     goalTitle: String?,
     metricLabel: String?,
     onUnlinkClicked: (GoalActivityLinkId) -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.clickable { onGoalClicked(link.goalId) }) {
             Text(text = goalTitle ?: link.goalId.value, style = MaterialTheme.typography.bodyLarge)
             metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
         }

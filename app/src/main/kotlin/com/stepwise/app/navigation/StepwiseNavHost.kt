@@ -466,6 +466,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         ActivityDetailRoute(
             onBack = { navController.popBackStack() },
             onEditClicked = { navController.navigate("activityEdit/$activityId") },
+            onGoalClicked = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
         )
     }
     composable(ROUTE_HABITS) {
@@ -491,6 +492,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         HabitDetailRoute(
             onBack = { navController.popBackStack() },
             onEditClicked = { navController.navigate("habitEdit/$habitId") },
+            onGoalClicked = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
         )
     }
 }

@@ -43,6 +43,7 @@ import com.stepwise.core.model.SessionId
 fun HabitDetailRoute(
     onBack: () -> Unit,
     onEditClicked: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     viewModel: HabitDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -76,6 +77,7 @@ fun HabitDetailRoute(
             state = state,
             onEditClicked = onEditClicked,
             onToggleArchived = viewModel::toggleArchived,
+            onGoalClicked = onGoalClicked,
             onLinkGoalClicked = viewModel::onLinkGoalClicked,
             onLinkGoalDialogDismissed = viewModel::onLinkGoalDialogDismissed,
             onLinkGoalSelected = viewModel::onLinkGoalSelected,
@@ -107,6 +109,7 @@ private fun HabitDetailContent(
     state: HabitDetailUiState,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -144,6 +147,7 @@ private fun HabitDetailContent(
                 modifier = modifier,
                 onEditClicked = onEditClicked,
                 onToggleArchived = onToggleArchived,
+                onGoalClicked = onGoalClicked,
                 onLinkGoalClicked = onLinkGoalClicked,
                 onLinkGoalDialogDismissed = onLinkGoalDialogDismissed,
                 onLinkGoalSelected = onLinkGoalSelected,
@@ -178,6 +182,7 @@ private fun HabitDetailContentBody(
     modifier: Modifier,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -219,6 +224,7 @@ private fun HabitDetailContentBody(
             metrics = state.metrics,
             onLinkGoalClicked = onLinkGoalClicked,
             onUnlinkClicked = onUnlinkClicked,
+            onGoalClicked = onGoalClicked,
         )
         SessionHistorySection(
             sessions = state.sessions,
