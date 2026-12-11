@@ -15,12 +15,16 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeSessionRepository
+import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
@@ -71,12 +75,23 @@ class GoalDetailViewModelTest {
     private val goalRepository = FakeGoalRepository()
     private val milestoneRepository = FakeMilestoneRepository()
     private val projectRepository = FakeProjectRepository()
+    private val goalActivityLinkRepository = FakeGoalActivityLinkRepository()
+    private val sessionRepository = FakeSessionRepository()
+    private val taskRepository = FakeTaskRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val idGenerator = FakeIdGenerator()
     private val clock = FakeClock(NOW)
     private val observeGoalUseCase = ObserveGoalUseCase(goalRepository)
     private val getMilestonesUseCase = GetMilestonesUseCase(goalRepository, milestoneRepository)
     private val getProjectByIdUseCase = GetProjectByIdUseCase(projectRepository)
+    private val getGoalProgressUseCase =
+        GetGoalProgressUseCase(
+            goalRepository,
+            milestoneRepository,
+            goalActivityLinkRepository,
+            sessionRepository,
+            taskRepository,
+        )
     private val updateGoalStatusUseCase = UpdateGoalStatusUseCase(goalRepository, clock)
     private val addMilestoneUseCase = AddMilestoneUseCase(goalRepository, milestoneRepository, idGenerator, clock)
     private val editMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
@@ -99,10 +114,12 @@ class GoalDetailViewModelTest {
             observeGoalUseCase,
             getMilestonesUseCase,
             getProjectByIdUseCase,
+            getGoalProgressUseCase,
             updateGoalStatusUseCase,
             addMilestoneUseCase,
             editMilestoneUseCase,
             deleteMilestoneUseCase,
+            clock,
         )
 
     @Test
@@ -216,6 +233,29 @@ class GoalDetailViewModelTest {
 
             check(state is GoalDetailUiState.Content)
             assertEquals(null, state.project)
+        }
+
+    @Test
+    fun `a Goal's progress is surfaced in state from GetGoalProgressUseCase`() =
+        runTest {
+            goalRepository.seed(goal())
+            milestoneRepository.seed(milestone().copy(completed = true))
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals(100.0, state.progress?.percent)
+        }
+
+    @Test
+    fun `a Goal with no milestones yet surfaces a null progress percent`() =
+        runTest {
+            goalRepository.seed(goal())
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals(null, state.progress?.percent)
         }
 
     @Test

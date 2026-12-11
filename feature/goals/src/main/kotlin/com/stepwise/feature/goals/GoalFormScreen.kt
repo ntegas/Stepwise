@@ -139,20 +139,23 @@ private fun GoalFormContent(
             onTitleChanged = onTitleChanged,
             onDeadlineChanged = onDeadlineChanged,
         )
+        // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
+        // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
+        // among the "More Options" list it gives separately. A prior comment here defended the
+        // opposite placement as deliberate; that directly contradicted already-decided canon
+        // text, so this is a confirmed bug fix (FB-D04 design-alignment review), not a design
+        // preference needing an owner decision.
+        GoalMeasurementFields(
+            state = state,
+            onTargetValueChanged = onTargetValueChanged,
+            onUnitChanged = onUnitChanged,
+        )
         StepwiseTextButton(
             text = stringResource(R.string.goal_form_more_options),
             onClick = onMoreOptionsToggled,
             modifier = Modifier.padding(top = StepwiseSpacing.medium),
         )
         if (state.moreOptionsExpanded) {
-            // Target/Unit live under More Options, not among the primary fields PRODUCT_CANON.md
-            // §12 shows, because a goal is created and left open-ended far more often than it is
-            // given a numeric target up front; measurement can be added later from Goal Detail.
-            GoalMeasurementFields(
-                state = state,
-                onTargetValueChanged = onTargetValueChanged,
-                onUnitChanged = onUnitChanged,
-            )
             MoreOptions(
                 state = state,
                 onCategoryChanged = onCategoryChanged,

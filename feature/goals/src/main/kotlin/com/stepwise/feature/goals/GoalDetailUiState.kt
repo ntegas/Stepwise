@@ -1,5 +1,6 @@
 package com.stepwise.feature.goals
 
+import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
@@ -27,6 +28,12 @@ import com.stepwise.core.model.Project
  * write succeeded). `null` covers both "no Project attached" and "failed to load" identically,
  * the same non-disclosure [NotFound]/[Error] already use elsewhere on this screen - a missing
  * Project link is never treated as a Goal-detail-level error.
+ *
+ * [Content.progress] wires `GetGoalProgressUseCase` (DEV-019's Calculation Engine) into this
+ * screen for the first time (FB-D04 design-alignment review's single largest finding: the engine
+ * had no UI consumer outside `:feature:progress`). `null` covers "`GoalProgressMode.MANUAL` has no
+ * stored value," any load failure, and "not loaded yet" identically - the same non-disclosure
+ * convention [project] already uses, not a new Goal-detail-level error state.
  */
 sealed interface GoalDetailUiState {
     data object Loading : GoalDetailUiState
@@ -50,5 +57,6 @@ sealed interface GoalDetailUiState {
         val milestonePendingDeleteId: MilestoneId? = null,
         val milestoneDeleteError: Boolean = false,
         val project: Project? = null,
+        val progress: GoalProgressResult? = null,
     ) : GoalDetailUiState
 }
