@@ -107,6 +107,23 @@ This is the detailed coding sequence for the existing FB-01–06 / FB-R01 / FB-P
 
 W12 is a local APK milestone, not final sign-off of the expanded scope; W13 may be developed earlier once W08 is stable if environment and ownership permit. W14 requires calendar evidence or an explicit owner-approved deferral. No live Supabase project currently documented; local beta must not depend on cloud login. Detailed workout logging, AI import, gamification and new RPG state are not authorized work packages.
 
+### FB-D — Apple-HIG UI redesign (owner-approved 2026-12-11)
+
+Owner supplied a full design handoff (`/docs/design/DESIGN_HANDOFF.md` + `/docs/design/ui/*.dc.html`, 23 screens + tab bar) and approved it wholesale after a 5-reviewer alignment check against current code (see `PROJECT_STATE.md`'s "Design-alignment review" entry) - including its §7 conflicts (floating tab bar, always-visible context-aware ＋, library tiles replacing Goals' management row). Owner also approved building Weekly Review and Personal History/Skills (canonical per `PRODUCT_CANON.md` §53/§51, previously unbuilt) as part of this same effort, and approved starting implementation immediately on screens the still-open sub-decisions (NL quick add sequencing, theme/dark-mode finalization) don't block. Sequence follows `DESIGN_HANDOFF.md` §8's own order; each package follows the same per-package engineering contract below (preflight/implementation/verification/mechanical sweep/review/closeout) as the FB-W packages.
+
+| Package | Scope | Exit evidence |
+|---|---|---|
+| FB-D01 | Tokens: colors (accent/background-surface split/status colors/life-area palette), shape radii, motion durations, per DESIGN_HANDOFF.md §2 | Updated `theme/Color.kt`/`Shape.kt`/`StepwiseMotion.kt`, CI green |
+| FB-D02 | Shared components per §3: `StepwiseFloatingTabBar`, `StepwiseLargeTitleHeader`, `StepwiseGroupedList`/`StepwiseListRow`, `StepwiseSegmentedControl<T>`, `StepwiseBottomSheet`, `StepwiseCheckCircle`, `StepwiseStatusPill`, `StepwiseToast` (`StepwiseProgressBar` = existing `StepwiseLinearProgressIndicator`, gained a `color` param) | New files in `core/designsystem/.../component/`, CI green, none wired into a screen yet |
+| FB-D03 | Today: floating tab bar wiring, focus card → goal, avatar→Settings, search icon, Входящие/Итоги-недели chips, overdue Сделал/Перенести, row ✓·title→Activity·▶timer·⋯sheet, cascade toast | R-AC/canon §18/§25 reachability fixes from the 5-reviewer findings; CI green |
+| FB-D04 | Goals/GoalDetail/GoalForm: library tiles replace ManageRow, status badges, big progress + Pace&Forecast card wired to existing `GetGoalPaceForecastUseCase`, Target/Unit restored to primary fields (canon §12) | Goal screens show progress/pace/forecast the calculation engine already computes; CI green |
+| FB-D05 | Plan/Progress: segmented control, week strip, month grid with per-day density, year bars, execution hero, status bar, areas→activities drill-down | CI green, Plan's disclosed "bare DatePicker" debt closed |
+| FB-D06 | Activity/History/Timer: lifetime totals wired, full-screen timer, linked-Goal tap-through, edit-session sheet with recompute notice (canon §61) | CI green |
+| FB-D07 | Quick Add: natural-language parse + confirm chips (canon §37, new parser - ANTI_ERROR §5 applies), context-aware inside an Activity | Parser design reviewed before merge; CI green |
+| FB-D08 | Remaining screens (Inbox/Search/Settings/LifePlan/Vision/Projects/Habits/Activities/LifeArea/Auth) + two NEW screens (WeeklyReview, PersonalHistory with derived Skills - RPG-mechanics guardrail applies, canon §51) | Full screen set matches DESIGN_HANDOFF.md §4's table; CI + device evidence |
+
+Not yet resolved at FB-D01/D02's start, tracked per DESIGN_HANDOFF.md §7 and re-visited as each blocks a specific package: theme/dark-mode finalization (§7.6, blocks nothing yet - dark theme untouched), NL quick-add parser design (§7.4, blocks only FB-D07).
+
 ### Per-package engineering contract
 
 1. Preflight: fresh source/branch/ADR/test reads, anti-duplication search, requirements and consumer inventory; identify canonical data owner and unresolved semantics. Do not invent interfaces or physical tables in this plan.
