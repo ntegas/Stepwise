@@ -6,7 +6,6 @@ import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Goal
-import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.UserId
