@@ -45,10 +45,11 @@ private fun SectionCard(
 // no new domain code, no live Life-Area count (StepwiseListRow's trailingValue is unused here -
 // wiring one would mean injecting a new Use Case into SettingsViewModel for a single number).
 //
-// Unlike every other section here, the mockup puts this section's heading ABOVE a grouped-list
-// card rather than inside a SectionCard - StepwiseGroupedList/StepwiseListRow (FB-D02) already
-// is that exact shape, so this builds on it directly instead of nesting a card inside SectionCard's
-// own card.
+// The mockup puts every section's heading above its own card, including this one - built
+// directly on StepwiseGroupedList/StepwiseListRow (FB-D02, that exact shape) rather than this
+// file's SectionCard helper, which nests the heading inside the card instead (every other
+// section here still uses SectionCard and so still doesn't match the mockup's shape either -
+// migrating them is its own future slice, not something this change does).
 @Composable
 internal fun MyLifeSection(
     onVisionClick: () -> Unit,
