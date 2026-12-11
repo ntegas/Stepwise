@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>План</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc">
+  <div class="row" style="justify-content:flex-end;padding-top:16px;gap:10px"><a href="Search.dc.html" aria-label="Поиск" class="ib"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM16 16l4.5 4.5"/></svg></a></div>
+  <h1 class="lt" style="margin-top:6px">План</h1>
+  <div class="seg" style="margin-top:14px">
+    <sc-for list="{{views}}" as="v" hint-placeholder-count="4"><button onClick="{{v.pick}}" style="{{v.st}}">{{v.label}}</button></sc-for>
+  </div>
+  <sc-if value="{{isWeek}}" hint-placeholder-val="{{true}}">
+    <div class="row" style="justify-content:space-between;margin-top:14px"><button onClick="{{noop}}" aria-label="Предыдущая неделя" class="ib"><svg class="ic" style="width:20px;height:20px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div style="font-size:17px;font-weight:600">7 – 13 декабря</div><button onClick="{{noop}}" aria-label="Следующая неделя" class="ib"><svg class="ic" style="width:20px;height:20px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button onClick="{{d.pick}}" aria-label="{{d.aria}}" style="flex:1;min-height:68px;border-radius:18px;background:{{d.bg}};color:{{d.fg}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="font-size:12px;font-weight:600;opacity:.8">{{d.wd}}</span><span style="font-size:20px;font-weight:700">{{d.n}}</span><span style="width:5px;height:5px;border-radius:3px;background:{{d.dot}}"></span></button></sc-for>
+    </div>
+    <div class="row" style="justify-content:space-between;margin:20px 4px 8px"><div style="font-size:20px;font-weight:700;letter-spacing:-.3px">{{dayTitle}}</div><button onClick="{{goToday}}" style="font-size:15px;font-weight:600;color:#0B63E5;min-height:44px">Сегодня</button></div>
+    <div class="card" style="overflow:hidden">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="4">
+        <div class="li" style="border-top:{{it.bt}};min-height:64px"><div style="width:46px;font-size:15px;font-weight:600;color:#6A6A70;font-variant-numeric:tabular-nums">{{it.time}}</div><span style="width:4px;height:36px;border-radius:2px;background:{{it.c}};flex:none"></span><a href="Activity.dc.html" style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">{{it.t}}</div><div class="cap">{{it.s}}</div></a><button onClick="{{it.move}}" aria-label="Перенести: {{it.t}}" style="font-size:15px;font-weight:600;color:#0B63E5;min-width:44px;min-height:44px">Перенести</button></div>
+      </sc-for>
+    </div>
+    <div class="cap" style="margin:10px 4px;line-height:1.4">Повторяющиеся занятия создаются сами по расписанию — один раз настроили, дальше они появляются сами.</div>
+  </sc-if>
+  <sc-if value="{{isMonth}}" hint-placeholder-val="{{false}}">
+    <div style="font-size:20px;font-weight:700;margin:20px 4px 10px">Декабрь 2026</div>
+    <div class="card" style="padding:12px 8px">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center" class="cap"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;margin-top:6px">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;background:{{c.bg}};color:{{c.fg}}"><span style="font-size:16px;font-weight:{{c.fw}}">{{c.n}}</span><span style="width:5px;height:5px;border-radius:3px;background:{{c.dot}}"></span></button></sc-for>
+      </div>
+    </div>
+    <div class="cap" style="margin:10px 4px">Нажмите на день, чтобы открыть его план. Дедлайны целей: 17 дек — прогноз по «100 часов бокса», 31 дек — срок.</div>
+  </sc-if>
+  <sc-if value="{{isYear}}" hint-placeholder-val="{{false}}">
+    <div style="font-size:20px;font-weight:700;margin:20px 4px 10px">2026</div>
+    <div class="card" style="padding:16px;display:flex;gap:6px;align-items:flex-end;height:190px;box-sizing:border-box">
+      <sc-for list="{{months}}" as="m" hint-placeholder-count="12"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:100%"><div style="width:100%;height:{{m.h}}px;border-radius:6px;background:{{m.c}}"></div><span class="cap" style="font-size:11px">{{m.l}}</span></div></sc-for>
+    </div>
+    <div class="cap" style="margin:10px 4px;line-height:1.4">Запланированный объём по месяцам. Текущий месяц выделен.</div>
+  </sc-if>
+</div>
+<sc-if value="{{sheetOn}}" hint-placeholder-val="{{false}}">
+  <button aria-label="Закрыть" onClick="{{closeSheet}}" style="position:absolute;inset:0;background:rgba(0,0,0,.35)"></button>
+  <div style="position:absolute;left:8px;right:8px;bottom:8px;background:#F2F2F7;border-radius:28px;padding:12px 16px 20px">
+    <div style="width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 12px"></div>
+    <div style="font-size:20px;font-weight:700">Перенести «{{sheetTitle}}»</div>
+    <div class="cap" style="margin-top:6px;line-height:1.4;font-size:14px">Переносится только это занятие — расписание серии не меняется.</div>
+    <div class="row" style="gap:8px;margin-top:14px"><button onClick="{{closeSheet}}" class="card" style="flex:1;min-height:52px;font-weight:600;font-size:16px">Завтра</button><button onClick="{{closeSheet}}" class="card" style="flex:1;min-height:52px;font-weight:600;font-size:16px">Пн, 14</button><button onClick="{{closeSheet}}" class="card" style="flex:1;min-height:52px;font-weight:600;font-size:16px;color:#0B63E5">Дата…</button></div>
+    <button onClick="{{closeSheet}}" style="width:100%;margin-top:10px;min-height:48px;font-size:17px;font-weight:600;color:#0B63E5">Отмена</button>
+  </div>
+</sc-if>
+<dc-import name="TabBar" active="plan" hint-size="390px,112px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={view:'week',day:10,sheet:null}; }
+  renderVals(){
+    const s=this.state;
+    const D={
+      7:[['—','Программирование','2 ч · Карьера','#0B63E5'],['—','Английский','30 мин · Развитие','#8944AB']],
+      8:[['19:00','Бокс','1 ч · Здоровье','#197A32'],['—','Программирование','2 ч · Карьера','#0B63E5']],
+      9:[['—','Английский','30 мин · Развитие','#8944AB'],['—','Чтение','30 мин · Развитие','#8944AB']],
+      10:[['19:00','Бокс','1 ч · Здоровье','#197A32'],['—','Программирование','2 ч · Карьера','#0B63E5'],['—','Английский','30 мин · Развитие','#8944AB'],['—','Медитация','15 мин · Здоровье','#197A32']],
+      11:[['—','Платежи: сдать этап','Дедлайн · Запуск Stepwise','#B3261E'],['—','Программирование','2 ч · Карьера','#0B63E5']],
+      12:[['10:00','Пробежка','8 км · Здоровье','#197A32']],
+      13:[['—','Итоги недели','Автоматически готовы','#6A6A70'],['—','Планирование недели','20 мин','#0B63E5']]
+    };
+    const wd=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const days=wd.map((w,i)=>{ const n=7+i, sel=n===s.day; return { wd:w, n, aria:w+', '+n+' декабря', bg: sel?'#0B63E5':'#fff', fg: sel?'#fff':'#111114', dot: n===10?(sel?'#fff':'#0B63E5'):((D[n]||[]).length?(sel?'#fff':'#B8B8C0'):'transparent'), pick:()=>this.setState({day:n}) }; });
+    const names=['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
+    const items=(D[s.day]||[]).map((r,i)=>({ time:r[0], t:r[1], s:r[2], c:r[3], bt:i?'1px solid #EBEBF0':'none', move:()=>this.setState({sheet:r[1]}) }));
+    const cells=[]; for(let i=0;i<35;i++){ const n=i-0; const dn=i-1; /* 1 dec = Tue = index 1 */ const real=dn>=1&&dn<=31; const day=real?dn:(dn<1?30+dn:dn-31); const sel=real&&dn===s.day;
+      cells.push({ n:day, aria:real?dn+' декабря':'', bg:sel?'#0B63E5':(real&&dn===10?'#E5EEFC':'transparent'), fg:sel?'#fff':(real?'#111114':'#B0B0B8'), fw:real&&dn===10?700:500, dot:real&&(dn%3!==0)?(sel?'#fff':'#197A32'):'transparent', pick:()=>{ if(real) this.setState({view:'week',day:Math.min(Math.max(dn,7),13)}); } }); }
+    const mv=[40,52,48,60,66,72,70,64,78,84,90,56];
+    const ml='ЯФМАМИИАСОНД'.split('');
+    const months=mv.map((h,i)=>({h:h,l:ml[i],c:i===11?'#0B63E5':'#C9D9F5'}));
+    const mkv=(id,l)=>({label:l, st: s.view===id?'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)':'color:#3A3A40', pick:()=>this.setState({view:id==='day'?'week':id})});
+    const vs=[mkv('day','День'),mkv('week','Неделя'),mkv('month','Месяц'),mkv('year','Год')];
+    vs[0].st=''; vs[0].st = s.view==='week'&&false?'':'color:#3A3A40';
+    return { views:vs, isWeek:s.view==='week', isMonth:s.view==='month', isYear:s.view==='year', days, items, cells, months,
+      dayTitle:(s.day===10?'Сегодня, ':'')+names[s.day-7]+', '+s.day+' декабря', goToday:()=>this.setState({day:10}), noop:()=>{},
+      sheetOn:!!s.sheet, sheetTitle:s.sheet||'', closeSheet:()=>this.setState({sheet:null}) };
+  }
+}
+</script>
+</body>
+</html>

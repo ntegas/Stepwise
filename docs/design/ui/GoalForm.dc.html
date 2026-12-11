@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Новая цель</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc" style="padding-bottom:110px">
+  <div class="row" style="padding-top:16px;justify-content:space-between"><a href="Goals.dc.html" style="font-size:17px;color:#0B63E5;min-height:44px;display:flex;align-items:center">Отмена</a><div style="font-weight:600;font-size:17px">Новая цель</div><a href="Goals.dc.html" style="font-size:17px;font-weight:700;color:#0B63E5;min-height:44px;display:flex;align-items:center">Сохранить</a></div>
+  <div class="card" style="margin-top:20px;overflow:hidden"><label class="li" style=""><span style="width:96px;font-size:17px">Название</span><input value="100 часов бокса" placeholder="" style="flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;text-align:right"></label><label class="li" style="border-top:1px solid #EBEBF0;"><span style="width:96px;font-size:17px">Цель</span><input value="100" placeholder="Число" style="flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;text-align:right"></label><label class="li" style="border-top:1px solid #EBEBF0;"><span style="width:96px;font-size:17px">Единица</span><input value="часов" placeholder="" style="flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;text-align:right"></label>
+    <div class="li" style="border-top:1px solid #EBEBF0"><div style="flex:1;font-size:17px">Срок</div><span style="background:#E5EEFC;color:#0A4FB8;border-radius:10px;padding:8px 14px;font-size:17px;font-weight:600">31 дек 2026</span></div>
+  </div>
+  <div class="cap" style="margin:8px 4px;line-height:1.4">Это всё, что нужно. Тип цели (накопление, значение, частота) Stepwise определит по единице.</div>
+  <button onClick="{{toggle}}" class="card row" style="width:100%;margin-top:14px;padding:0 16px;min-height:52px;font-size:17px;font-weight:600;color:#0B63E5;justify-content:space-between;text-align:left"><span>{{moreLabel}}</span><svg class="ic" style="width:18px;height:18px;transform:rotate({{rot}}deg)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+  <div class="card" style="margin-top:10px;overflow:hidden">
+    <div class="li"><div style="flex:1;font-size:17px">Сфера жизни</div><span class="pill" style="background:#E3F1E8;color:#14672C">Здоровье</span></div>
+    <div class="li" style="border-top:1px solid #EBEBF0"><div style="flex:1;font-size:17px">Проект</div><span class="cap" style="font-size:17px">Нет</span><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+    <div class="li" style="border-top:1px solid #EBEBF0"><div style="flex:1;font-size:17px">Привязать дело</div><span class="pill" style="background:#E5EEFC;color:#0A4FB8">Бокс</span></div>
+    <div class="li" style="border-top:1px solid #EBEBF0"><div style="flex:1;font-size:17px">Приоритет</div><div class="seg" style="width:170px"><span>Низ</span><span style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)">Сред</span><span>Выс</span></div></div>
+    <div class="li" style="border-top:1px solid #EBEBF0;align-items:flex-start;min-height:80px"><textarea placeholder="Описание или заметка" aria-label="Описание" style="width:100%;border:0;outline:0;background:none;font-size:17px;height:56px;resize:none"></textarea></div>
+  </div>
+  </sc-if>
+</div>
+<div style="position:absolute;left:16px;right:16px;bottom:28px"><a href="Goals.dc.html" style="height:54px;border-radius:27px;background:#0B63E5;color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center">Создать цель</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={open:false}; }
+  renderVals(){ const o=this.state.open; return { open:o, rot:o?90:0, moreLabel:o?'Скрыть параметры':'Ещё параметры', toggle:()=>this.setState({open:!this.state.open}) }; }
+}
+</script>
+</body>
+</html>
