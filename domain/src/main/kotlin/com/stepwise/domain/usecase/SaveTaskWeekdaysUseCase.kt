@@ -92,22 +92,37 @@ class SaveTaskWeekdaysUseCase(
         // discarding the other edit with no conflict signal, and on two offline devices each
         // minting their own new rule, leaving two simultaneously-active unbounded weekly rules
         // on one Task (found by this project's own adversarial review of this exact file).
-        val concurrentEditConflict = current?.id?.value != expectedCurrentRuleId
+        return when {
+            current?.id?.value != expectedCurrentRuleId -> scheduleChanged()
+            isUnsupportedEdit(task, command, current, owned) -> unsupportedSchedule()
+            else -> applyScheduleEdit(task, command, pattern, today, current)
+        }
+    }
+
+    private fun isUnsupportedEdit(
+        task: Task,
+        command: EditTaskCommand,
+        current: RecurrenceRule?,
+        owned: List<RecurrenceRule>,
+    ): Boolean {
         val startsWhileArchived = current == null && (command.archived ?: task.archived)
         val scheduleUnavailable = current != null && (!current.isEditableTaskWeekdays || owned.overlaps(current))
-        val unsupported = startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable
-        return when {
-            concurrentEditConflict -> scheduleChanged()
-            unsupported -> unsupportedSchedule()
-            else -> {
-                val cutover = today.plusDays(1)
-                val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
-                val placedDate = task.date?.takeIf { it < start } ?: start
-                val updated = command.copy(date = placedDate, clearDate = false)
-                editTask.execute(updated).andThen { saved ->
-                    replaceFutureRule(saved, current, pattern, command.time, start, cutover).map { saved }
-                }
-            }
+        return startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable
+    }
+
+    private suspend fun applyScheduleEdit(
+        task: Task,
+        command: EditTaskCommand,
+        pattern: RecurrencePattern.Weekly,
+        today: LocalDate,
+        current: RecurrenceRule?,
+    ): AppResult<Task> {
+        val cutover = today.plusDays(1)
+        val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
+        val placedDate = task.date?.takeIf { it < start } ?: start
+        val updated = command.copy(date = placedDate, clearDate = false)
+        return editTask.execute(updated).andThen { saved ->
+            replaceFutureRule(saved, current, pattern, command.time, start, cutover).map { saved }
         }
     }
 
