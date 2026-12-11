@@ -278,22 +278,29 @@ private fun TodayItemRow(
                         contentDescription = stringResource(R.string.today_open_steps),
                     )
                 }
-            } else if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
-                // Routes to the existing Activity Detail screen's own Timer UI (DEV-026) rather
-                // than duplicating timer-start logic inline on this row - same resolution
-                // RoutineNavGraph.kt's links.activityDetail already uses (ADR-025 decision 4).
-                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(R.string.today_open_activity),
-                    )
-                }
             } else {
-                val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
-                val descriptionRes =
-                    if (item.isCompleted) R.string.today_item_completed else R.string.today_item_mark_done
-                IconButton(onClick = { onQuickDone(item) }, enabled = !item.isCompleted) {
-                    Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
+                        // Routes to the existing Activity Detail screen's own Timer UI (DEV-026)
+                        // rather than duplicating timer-start logic inline on this row - same
+                        // resolution RoutineNavGraph.kt's links.activityDetail already uses
+                        // (ADR-025 decision 4). Shown alongside, not instead of, Quick Done below
+                        // - user-flow review (CRITICAL): an earlier draft let this icon replace
+                        // the checkmark outright, breaking the one-tap "Boxing ✓" promise
+                        // PRODUCT_CANON.md §9 makes for every ExecutableKind, not just Task.
+                        IconButton(onClick = { onOpenActivity(item.sourceId) }) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(R.string.today_open_activity),
+                            )
+                        }
+                    }
+                    val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
+                    val descriptionRes =
+                        if (item.isCompleted) R.string.today_item_completed else R.string.today_item_mark_done
+                    IconButton(onClick = { onQuickDone(item) }, enabled = !item.isCompleted) {
+                        Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
+                    }
                 }
             }
         }
