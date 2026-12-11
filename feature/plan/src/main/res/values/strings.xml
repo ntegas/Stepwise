@@ -17,4 +17,6 @@
     <string name="plan_reschedule_hint_one_off">This moves the task to the new date.</string>
     <string name="plan_open_inbox">Inbox</string>
     <string name="plan_open_lists">Lists</string>
+    <string name="plan_month">Month</string>
+    <string name="plan_week">Week</string>
 </resources>

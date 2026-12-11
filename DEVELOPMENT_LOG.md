@@ -992,3 +992,7 @@ The approved interaction separates a named group of standalone tasks from the st
 [The first CI run](https://github.com/ntegas/Stepwise/actions/runs/48567207321) caught the missing Material 3 opt-in at the shared top bar call. Scoped the opt-in to that composable and checked the changed file again.
 
 The [next run](https://github.com/ntegas/Stepwise/actions/runs/48568114825) verified the first Android slice. Added planning milestones to ROADMAP and a CLAUDE handoff. The next implementation applies Today to selected eligible actions with the existing edit and transaction paths while keeping checklist state and existing dated actions.
+
+## List planning — Month
+
+The selected calendar date drives the existing Plan week query and day row. The same task editor serves both Plan and Lists. The Android scenario opens a dated checklist, checks its marks, and switches to a second date with a different named task. Kotlin formatting and static analysis passed locally.

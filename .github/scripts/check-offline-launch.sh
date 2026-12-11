@@ -1012,6 +1012,47 @@ wait_for_label 'Compare prices' > /dev/null
 wait_for_label 'No date · Not done' > /dev/null
 echo 'Stepwise scheduled selected list tasks for Today and kept checklist marks and the unselected task'
 
+# Choose another date in the same displayed month using its date-picker accessibility label.
+if [[ "${programme_day:8:2}" == 01 ]]; then
+  other_plan_day=$(date -u -d "$programme_day +1 day" +%F)
+else
+  other_plan_day=$(date -u -d "$programme_day -1 day" +%F)
+fi
+other_picker_label=$(LC_ALL=C date -u -d "$other_plan_day" '+%A, %B %-d, %Y')
+other_plan_label=$(LC_ALL=C date -u -d "$other_plan_day" '+%-d %B %Y')
+add_list_task 'Collect%sreceipt'
+tap_label 'Collect receipt' true
+tap_label 'Date (YYYY-MM-DD)'
+adb shell input text "$other_plan_day"
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label "$other_plan_label · Not done" true > /dev/null
+launch_app
+tap_label Plan
+tap_label Month
+wait_for_label Week > /dev/null
+wait_for_label "Today, $programme_day_label" true > /dev/null
+wait_for_label 'Buy door handle' true > /dev/null
+wait_for_label 'Collect paint' true > /dev/null
+wait_for_label 'Call plumber' true > /dev/null
+assert_label_absent 'Compare prices'
+tap_label 'Collect paint' up
+wait_for_label 'Edit action' > /dev/null
+assert_checkbox 'Check Primer' true
+assert_checkbox 'Check Brush' false
+tap_label Back
+wait_for_label Week > /dev/null
+
+tap_label "$other_picker_label" up
+wait_for_label "$other_plan_label" true > /dev/null
+wait_for_label 'Collect receipt' true > /dev/null
+assert_label_absent 'Buy door handle'
+assert_label_absent 'Collect paint'
+assert_label_absent 'Call plumber'
+tap_label Week up
+wait_for_label Month > /dev/null
+echo 'Stepwise showed scheduled list tasks on their selected Plan day and opened the existing editor from Month'
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true

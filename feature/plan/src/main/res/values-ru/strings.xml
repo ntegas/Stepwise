@@ -17,4 +17,6 @@
     <string name="plan_reschedule_hint_one_off">Задача будет перенесена на новую дату.</string>
     <string name="plan_open_inbox">Входящие</string>
     <string name="plan_open_lists">Списки</string>
+    <string name="plan_month">Месяц</string>
+    <string name="plan_week">Неделя</string>
 </resources>

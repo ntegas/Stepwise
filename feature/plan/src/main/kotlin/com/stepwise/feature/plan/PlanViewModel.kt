@@ -59,7 +59,7 @@ class PlanViewModel
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
     ) : ViewModel() {
-        private val weekStart = MutableStateFlow(today().startOfWeek())
+        private val weekStart = MutableStateFlow(today.startOfWeek())
         private var currentUserId: UserId? = null
 
         private val _state = MutableStateFlow<PlanUiState>(PlanUiState.Loading)
@@ -68,7 +68,7 @@ class PlanViewModel
         private val _events = MutableSharedFlow<PlanEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<PlanEvent> = _events.asSharedFlow()
 
-        private fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
+        private val today: LocalDate get() = clock.todayIn(TimeZone.currentSystemDefault())
 
         init {
             viewModelScope.launch {
@@ -95,12 +95,16 @@ class PlanViewModel
                     is AppResult.Success -> {
                         val current = _state.value
                         if (current is PlanUiState.Content) {
-                            current.copy(agenda = result.value, today = today())
+                            current.copy(agenda = result.value, today = today)
                         } else {
-                            PlanUiState.Content(agenda = result.value, today = today())
+                            PlanUiState.Content(agenda = result.value, today = today)
                         }
                     }
                 }
+        }
+
+        fun onOpenDay(date: LocalDate) {
+            weekStart.value = date.startOfWeek()
         }
 
         fun onPreviousWeek() {
@@ -112,7 +116,7 @@ class PlanViewModel
         }
 
         fun onJumpToToday() {
-            weekStart.value = today().startOfWeek()
+            weekStart.value = today.startOfWeek()
         }
 
         fun onRescheduleClicked(item: TodayItem) {

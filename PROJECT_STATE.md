@@ -2274,3 +2274,7 @@ Evidence: commits `f4fa46e`, `3e386a9`, `6957ea3`, `005fb5a`, `c538630`, `70b2a5
 
 - Verification: [CI on `ab12e0b`](https://github.com/ntegas/Stepwise/actions/runs/48568114825) passed all jobs. The [Android log](https://github.com/ntegas/Stepwise/actions/runs/48568114825/job/149228386799) confirms the same list membership, date and completion after restart. [APK](https://github.com/ntegas/Stepwise/actions/runs/48568114825/artifacts/16418844900).
 - Follow-through: list selection schedules only eligible undated actions in one local transaction and revalidates the whole selection before writing. It uses the canonical editor write, preserves partial checklist marks, and returns to Today. The suite adds a two-action selection with an unselected control. Remaining plan and acceptance evidence are in [ROADMAP](ROADMAP.md#lists-and-daily-planning--continuation-after-fb-w14).
+
+### Plan month view
+
+Plan opens in Week. Month opens a calendar, and tapping a date shows its existing actions and routines. Lists keep their undated actions. The API 35 workflow exercises two dates and a partially completed checklist. See PR #3 checks for the result on the current revision.
