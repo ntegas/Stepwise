@@ -269,39 +269,57 @@ private fun TodayItemRow(
                 )
                 item.taskStatus?.let { TodayTaskStatus(it) }
             }
-            if (isPending) {
-                CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
-            } else if (item.hasChecklist && !item.isCompleted && open != null) {
-                IconButton(onClick = { open(item.sourceId) }) {
+            TodayItemTrailingIcon(
+                item = item,
+                isPending = isPending,
+                onQuickDone = onQuickDone,
+                open = open,
+                onOpenActivity = onOpenActivity,
+            )
+        }
+    }
+}
+
+// Split out of TodayItemRow (detekt CyclomaticComplexMethod, 2026-12-11 CI) once the
+// Activity play-icon branch pushed that function's complexity past the module's threshold.
+@Composable
+private fun TodayItemTrailingIcon(
+    item: TodayItem,
+    isPending: Boolean,
+    onQuickDone: (TodayItem) -> Unit,
+    open: ((String) -> Unit)?,
+    onOpenActivity: ((String) -> Unit)?,
+) {
+    if (isPending) {
+        CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
+    } else if (item.hasChecklist && !item.isCompleted && open != null) {
+        IconButton(onClick = { open(item.sourceId) }) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.List,
+                contentDescription = stringResource(R.string.today_open_steps),
+            )
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
+                // Routes to the existing Activity Detail screen's own Timer UI (DEV-026) rather
+                // than duplicating timer-start logic inline on this row - same resolution
+                // RoutineNavGraph.kt's links.activityDetail already uses (ADR-025 decision 4).
+                // Shown alongside, not instead of, Quick Done below - user-flow review
+                // (CRITICAL): an earlier draft let this icon replace the checkmark outright,
+                // breaking the one-tap "Boxing ✓" promise PRODUCT_CANON.md §9 makes for every
+                // ExecutableKind, not just Task.
+                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.List,
-                        contentDescription = stringResource(R.string.today_open_steps),
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.today_open_activity),
                     )
                 }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
-                        // Routes to the existing Activity Detail screen's own Timer UI (DEV-026)
-                        // rather than duplicating timer-start logic inline on this row - same
-                        // resolution RoutineNavGraph.kt's links.activityDetail already uses
-                        // (ADR-025 decision 4). Shown alongside, not instead of, Quick Done below
-                        // - user-flow review (CRITICAL): an earlier draft let this icon replace
-                        // the checkmark outright, breaking the one-tap "Boxing ✓" promise
-                        // PRODUCT_CANON.md §9 makes for every ExecutableKind, not just Task.
-                        IconButton(onClick = { onOpenActivity(item.sourceId) }) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(R.string.today_open_activity),
-                            )
-                        }
-                    }
-                    val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
-                    val descriptionRes =
-                        if (item.isCompleted) R.string.today_item_completed else R.string.today_item_mark_done
-                    IconButton(onClick = { onQuickDone(item) }, enabled = !item.isCompleted) {
-                        Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
-                    }
-                }
+            }
+            val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
+            val descriptionRes = if (item.isCompleted) R.string.today_item_completed else R.string.today_item_mark_done
+            IconButton(onClick = { onQuickDone(item) }, enabled = !item.isCompleted) {
+                Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
             }
         }
     }
