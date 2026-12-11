@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.theme.StepwiseIconSize
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
@@ -89,7 +90,7 @@ private fun QuickAddTile(
             Box(
                 modifier =
                     Modifier
-                        .size(StepwiseSpacing.extraExtraLarge)
+                        .size(StepwiseIconSize.extraLarge)
                         .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
                 contentAlignment = Alignment.Center,
             ) {
