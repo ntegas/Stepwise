@@ -187,9 +187,9 @@ private fun GoalsListContent(
         if (isEmpty) {
             item { Text(text = stringResource(R.string.goals_empty), style = MaterialTheme.typography.bodyMedium) }
         } else {
-            goalSection(state.active, activeHeader, onGoalClick)
-            goalSection(state.completed, completedHeader, onGoalClick)
-            goalSection(state.archived, archivedHeader, onGoalClick)
+            goalSection(state.active, activeHeader, onGoalClick, state.progressByGoalId)
+            goalSection(state.completed, completedHeader, onGoalClick, state.progressByGoalId)
+            goalSection(state.archived, archivedHeader, onGoalClick, state.progressByGoalId)
         }
     }
 }
@@ -255,16 +255,20 @@ private fun LazyListScope.goalSection(
     goals: List<Goal>,
     header: String,
     onGoalClick: (GoalId) -> Unit,
+    progressByGoalId: Map<GoalId, Double>,
 ) {
     if (goals.isEmpty()) return
     item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
-    items(goals, key = { it.id.value }) { goal -> GoalRow(goal = goal, onGoalClick = onGoalClick) }
+    items(goals, key = { it.id.value }) { goal ->
+        GoalRow(goal = goal, onGoalClick = onGoalClick, percent = progressByGoalId[goal.id])
+    }
 }
 
 @Composable
 private fun GoalRow(
     goal: Goal,
     onGoalClick: (GoalId) -> Unit,
+    percent: Double?,
 ) {
     StepwiseCard(
         modifier =
@@ -292,6 +296,14 @@ private fun GoalRow(
                 }
                 goal.deadline?.let { deadline ->
                     Text(text = deadline.toDisplayString(), style = MaterialTheme.typography.bodySmall)
+                }
+                // FB-D04 slice 4b - reuses GoalDetailScreen's own goal_detail_progress_label
+                // string (same module) rather than a second copy of the same text.
+                percent?.let {
+                    Text(
+                        text = stringResource(R.string.goal_detail_progress_label, it.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
             if (goal.status == LifecycleStatus.PAUSED) {
