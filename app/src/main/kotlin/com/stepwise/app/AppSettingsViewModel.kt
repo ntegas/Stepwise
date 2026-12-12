@@ -6,6 +6,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.AppTheme
+import com.stepwise.core.model.UnitSystem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.GetSettingsUseCase
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -28,11 +29,7 @@ import javax.inject.Inject
  * privacy toggle), so a theme change made in Settings takes effect immediately in the same
  * process, not only after a cold start.
  *
- * `Settings.language`/`units`/`currency` remain write-only as of this fix - see `PROJECT_STATE.md`'s
- * DEV-030 entry for why those are disclosed as carried-forward VERIFICATION DEBT rather than
- * wired here too (locale-switching needs Activity-recreation handling this sandbox cannot verify
- * on a real device; unit/currency conversion is a cross-cutting display change, not a
- * composition-root one).
+ * The application also reads the saved language. Units and currency are separate display preferences.
  */
 @HiltViewModel
 class AppSettingsViewModel
@@ -44,22 +41,31 @@ class AppSettingsViewModel
     ) : ViewModel() {
         private val _theme = MutableStateFlow(AppTheme.SYSTEM)
         val theme: StateFlow<AppTheme> = _theme.asStateFlow()
+        private val _language = MutableStateFlow<String?>(null)
+        val language: StateFlow<String?> = _language.asStateFlow()
+        private val _units = MutableStateFlow(UnitSystem.METRIC)
+        val units: StateFlow<UnitSystem> = _units.asStateFlow()
 
         init {
             viewModelScope.launch {
-                authRepository.observeUserId().filterNotNull().collectLatest { userId ->
-                    refreshTheme(userId)
-                    domainEventBus.events
-                        .filter { it is DomainEvent.DataChanged && it.entityKind == "Settings" }
-                        .collectLatest { refreshTheme(userId) }
+                authRepository.observeUserId().collectLatest { userId ->
+                    _units.value = UnitSystem.METRIC
+                    if (userId != null) {
+                        domainEventBus.events
+                            .onSubscription { refreshSettings(userId) }
+                            .filter { it is DomainEvent.DataChanged && it.entityKind == "Settings" }
+                            .collectLatest { refreshSettings(userId) }
+                    }
                 }
             }
         }
 
-        private suspend fun refreshTheme(userId: UserId) {
+        private suspend fun refreshSettings(userId: UserId) {
             val result = getSettingsUseCase.execute(userId)
             if (result is AppResult.Success) {
                 _theme.value = result.value.theme
+                _language.value = result.value.language
+                _units.value = result.value.units
             }
         }
     }

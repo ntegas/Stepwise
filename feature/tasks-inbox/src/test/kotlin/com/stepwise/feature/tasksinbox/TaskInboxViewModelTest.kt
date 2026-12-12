@@ -5,12 +5,15 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeReminderRepository
 import com.stepwise.domain.fake.FakeReminderScheduler
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
@@ -64,7 +67,15 @@ class TaskInboxViewModelTest {
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val clock = FakeClock(NOW)
     private val editTaskUseCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            clock,
+            DirectCompositionBatchTransaction,
+            FakeRecurrenceRuleRepository(),
+        )
     private val reminderRepository = FakeReminderRepository()
     private val reminderScheduler = FakeReminderScheduler()
     private val cancelReminderUseCase = CancelReminderUseCase(reminderRepository, reminderScheduler, clock)
@@ -81,7 +92,12 @@ class TaskInboxViewModelTest {
     }
 
     private fun viewModel() =
-        TaskInboxViewModel(authRepository, GetTaskInboxUseCase(taskRepository), editTaskUseCase, deleteTaskUseCase)
+        TaskInboxViewModel(
+            authRepository,
+            GetTaskInboxUseCase(taskRepository, FakeSessionRepository()),
+            editTaskUseCase,
+            deleteTaskUseCase,
+        )
 
     @Test
     fun `the Inbox lists only undated Tasks for the signed-in user`() =
@@ -93,7 +109,7 @@ class TaskInboxViewModelTest {
             val state = viewModel().state.value
 
             check(state is TaskInboxUiState.Content)
-            assertEquals(listOf("mine"), state.tasks.map { it.id.value })
+            assertEquals(listOf("mine"), state.tasks.map { it.task.id.value })
         }
 
     @Test
@@ -116,7 +132,7 @@ class TaskInboxViewModelTest {
 
             val state = vm.state.value
             check(state is TaskInboxUiState.Content)
-            assertEquals(emptyList<String>(), state.tasks.map { it.id.value })
+            assertEquals(emptyList<String>(), state.tasks.map { it.task.id.value })
         }
 
     @Test
@@ -130,7 +146,7 @@ class TaskInboxViewModelTest {
 
             val state = vm.state.value
             check(state is TaskInboxUiState.Content)
-            assertEquals(emptyList<String>(), state.tasks.map { it.id.value })
+            assertEquals(emptyList<String>(), state.tasks.map { it.task.id.value })
             assertNull(state.taskPendingDeleteId)
         }
 
@@ -145,7 +161,7 @@ class TaskInboxViewModelTest {
 
             val state = vm.state.value
             check(state is TaskInboxUiState.Content)
-            assertEquals(listOf("mine"), state.tasks.map { it.id.value })
+            assertEquals(listOf("mine"), state.tasks.map { it.task.id.value })
             assertNull(state.taskPendingDeleteId)
         }
 }

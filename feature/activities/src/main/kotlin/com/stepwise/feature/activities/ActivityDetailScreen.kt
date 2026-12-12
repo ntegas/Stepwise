@@ -39,6 +39,7 @@ import com.stepwise.core.model.SessionId
 fun ActivityDetailRoute(
     onBack: () -> Unit,
     onEditClicked: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     viewModel: ActivityDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,6 +63,7 @@ fun ActivityDetailRoute(
             state = state,
             onEditClicked = onEditClicked,
             onToggleArchived = viewModel::toggleArchived,
+            onGoalClicked = onGoalClicked,
             onLinkGoalClicked = viewModel::onLinkGoalClicked,
             onLinkGoalDialogDismissed = viewModel::onLinkGoalDialogDismissed,
             onLinkGoalSelected = viewModel::onLinkGoalSelected,
@@ -118,6 +120,7 @@ private fun ActivityDetailContent(
     state: ActivityDetailUiState,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -160,6 +163,7 @@ private fun ActivityDetailContent(
                 modifier = modifier,
                 onEditClicked = onEditClicked,
                 onToggleArchived = onToggleArchived,
+                onGoalClicked = onGoalClicked,
                 onLinkGoalClicked = onLinkGoalClicked,
                 onLinkGoalDialogDismissed = onLinkGoalDialogDismissed,
                 onLinkGoalSelected = onLinkGoalSelected,
@@ -199,6 +203,7 @@ private fun ActivityDetailContentBody(
     modifier: Modifier,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -247,6 +252,7 @@ private fun ActivityDetailContentBody(
             metrics = state.metrics,
             onLinkGoalClicked = onLinkGoalClicked,
             onUnlinkClicked = onUnlinkClicked,
+            onGoalClicked = onGoalClicked,
         )
         SessionHistorySection(
             sessions = state.sessions,

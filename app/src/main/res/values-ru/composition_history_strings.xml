@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="composition_history_title">История</string>
+    <string name="composition_history_loading">Загрузка истории</string>
+    <string name="composition_history_error">Не удалось загрузить историю</string>
+    <string name="composition_history_empty">За этот период действий нет</string>
+    <string name="composition_history_week">Неделя</string>
+    <string name="composition_history_month">Месяц</string>
+    <string name="composition_history_year">Год</string>
+    <string name="composition_history_range">%1$s – %2$s</string>
+    <string name="composition_history_previous">Назад</string>
+    <string name="composition_history_next">Вперёд</string>
+    <string name="composition_history_adherence">По плану · Выполнено %1$d · Частично %2$d · Не выполнено %3$d · Ожидает %4$d</string>
+    <string name="composition_history_actual">Записано выполнений · %1$d</string>
+    <string name="composition_history_day">%1$s · %2$s</string>
+    <string name="composition_history_action">%1$s · %2$s</string>
+    <string name="composition_history_optional_action">%1$s · %2$s · По запросу</string>
+    <string name="composition_history_pending">Ожидает</string>
+</resources>

@@ -4,7 +4,6 @@ package com.stepwise.feature.goals
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,29 +11,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -43,8 +33,6 @@ import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.ProjectId
-import java.time.Instant
-import java.time.ZoneOffset
 
 @Composable
 fun GoalFormRoute(
@@ -149,9 +137,18 @@ private fun GoalFormContent(
         GoalFormPrimaryFields(
             state = state,
             onTitleChanged = onTitleChanged,
+            onDeadlineChanged = onDeadlineChanged,
+        )
+        // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
+        // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
+        // among the "More Options" list it gives separately. A prior comment here defended the
+        // opposite placement as deliberate; that directly contradicted already-decided canon
+        // text, so this is a confirmed bug fix (FB-D04 design-alignment review), not a design
+        // preference needing an owner decision.
+        GoalMeasurementFields(
+            state = state,
             onTargetValueChanged = onTargetValueChanged,
             onUnitChanged = onUnitChanged,
-            onDeadlineChanged = onDeadlineChanged,
         )
         StepwiseTextButton(
             text = stringResource(R.string.goal_form_more_options),
@@ -188,8 +185,6 @@ private fun GoalFormContent(
 private fun GoalFormPrimaryFields(
     state: GoalFormUiState,
     onTitleChanged: (String) -> Unit,
-    onTargetValueChanged: (String) -> Unit,
-    onUnitChanged: (String) -> Unit,
     onDeadlineChanged: (String) -> Unit,
 ) {
     StepwiseTextField(
@@ -199,6 +194,31 @@ private fun GoalFormPrimaryFields(
         isError = state.titleError,
         supportingText = if (state.titleError) stringResource(R.string.goal_form_name_required) else null,
     )
+    // Free-text ISO yyyy-MM-dd input stays as a fallback (so an already-valid value pasted in or
+    // loaded from Edit mode still works), but the calendar icon is the primary affordance -
+    // DEV-016 user-flow review (HIGH): /PRODUCT_CANON.md's own Goal-creation example types a
+    // deadline as "31 December," which the strict ISO-only text field rejected with no feedback
+    // until Save. Extracted to :core:designsystem's StepwiseDatePickerField once TaskFormScreen
+    // needed the identical fix (DEVELOPMENT_PROTOCOL.md rule 20).
+    StepwiseDatePickerField(
+        value = state.deadline,
+        onValueChange = onDeadlineChanged,
+        label = stringResource(R.string.goal_form_deadline_label),
+        confirmLabel = stringResource(R.string.milestone_save),
+        cancelLabel = stringResource(R.string.milestone_cancel),
+        pickerContentDescription = stringResource(R.string.goal_form_deadline_picker_content_description),
+        isError = state.deadlineError,
+        supportingText = if (state.deadlineError) stringResource(R.string.goal_form_deadline_invalid) else null,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+}
+
+@Composable
+private fun GoalMeasurementFields(
+    state: GoalFormUiState,
+    onTargetValueChanged: (String) -> Unit,
+    onUnitChanged: (String) -> Unit,
+) {
     StepwiseTextField(
         value = state.targetValue,
         onValueChange = onTargetValueChanged,
@@ -214,72 +234,8 @@ private fun GoalFormPrimaryFields(
         label = stringResource(R.string.goal_form_unit_label),
         isError = state.unitError,
         supportingText = if (state.unitError) stringResource(R.string.goal_form_unit_required) else null,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
+        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
     )
-    DeadlineField(
-        value = state.deadline,
-        onValueChange = onDeadlineChanged,
-        isError = state.deadlineError,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
-}
-
-/**
- * Free-text ISO `yyyy-MM-dd` input stays as a fallback (so an already-valid value pasted in or
- * loaded from Edit mode still works), but the calendar icon is the primary affordance - DEV-016
- * user-flow review (HIGH): `/PRODUCT_CANON.md`'s own Goal-creation example types a deadline as
- * "31 December," which the strict ISO-only text field rejected with no feedback until Save.
- */
-@Composable
-private fun DeadlineField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    isError: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    var pickerVisible by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        StepwiseTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = stringResource(R.string.goal_form_deadline_label),
-            isError = isError,
-            supportingText = if (isError) stringResource(R.string.goal_form_deadline_invalid) else null,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { pickerVisible = true }) {
-            Icon(
-                imageVector = Icons.Filled.DateRange,
-                contentDescription = stringResource(R.string.goal_form_deadline_picker_content_description),
-            )
-        }
-    }
-    if (pickerVisible) {
-        val datePickerState = rememberDatePickerState()
-        DatePickerDialog(
-            onDismissRequest = { pickerVisible = false },
-            confirmButton = {
-                StepwiseTextButton(
-                    text = stringResource(R.string.milestone_save),
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            val localDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                            onValueChange(localDate.toString())
-                        }
-                        pickerVisible = false
-                    },
-                )
-            },
-            dismissButton = {
-                StepwiseTextButton(
-                    text = stringResource(R.string.milestone_cancel),
-                    onClick = { pickerVisible = false },
-                )
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
 }
 
 @Composable

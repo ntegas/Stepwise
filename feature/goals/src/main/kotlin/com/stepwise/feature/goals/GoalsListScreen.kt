@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,48 +33,65 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifeArea
+import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.LifecycleStatus
 
 @Composable
 @Suppress("LongParameterList") // One nav callback per "Manage" row destination - its own genuine surface.
 fun GoalsRoute(
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onAddGoalClick: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = { StepwiseTopBar(title = stringResource(R.string.goals_title)) },
-        floatingActionButton = {
-            // Hidden while SignedOut - this tab becomes unreachable the instant sign-out happens
-            // (StepwiseNavHost pops to Sign In), but a FAB that's visible for an instant with no
-            // working destination behind it is still worth not rendering in the first place.
-            if (state !is GoalsListUiState.SignedOut) {
-                FloatingActionButton(onClick = onAddGoalClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.goals_add_content_description),
-                    )
-                }
-            }
+        topBar = {
+            StepwiseTopBar(
+                title = stringResource(R.string.goals_title),
+                // FB-D03 (owner-approved redesign, DESIGN_HANDOFF.md §7.1): "Add Goal" moved
+                // here from this screen's own FAB now that the global "+" renders on every tab,
+                // including Goals - a FAB here would be a second, visually adjacent "+" doing
+                // the same job the global one now does (the exact DEV-025 CRITICAL finding this
+                // screen's FAB was originally added to avoid, just the other way around).
+                // Hidden while SignedOut for the same reason the FAB was: this tab becomes
+                // unreachable the instant sign-out happens (StepwiseNavHost pops to Sign In).
+                action =
+                    if (state !is GoalsListUiState.SignedOut) {
+                        StepwiseTopBarAction(
+                            icon = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.goals_add_content_description),
+                            onClick = onAddGoalClick,
+                        )
+                    } else {
+                        null
+                    },
+            )
         },
     ) { padding ->
         GoalsListScreen(
             state = state,
             onGoalClick = onGoalClick,
+            onLifeAreaClick = onLifeAreaClick,
+            onAddLifeArea = onAddLifeArea,
             onActivitiesClick = onActivitiesClick,
             onHabitsClick = onHabitsClick,
             onLifePlanClick = onLifePlanClick,
             onProjectsClick = onProjectsClick,
+            onProgrammesClick = onProgrammesClick,
             onInboxClick = onInboxClick,
             onSearchClick = onSearchClick,
             modifier = Modifier.padding(padding),
@@ -89,10 +104,13 @@ fun GoalsRoute(
 fun GoalsListScreen(
     state: GoalsListUiState,
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -110,10 +128,13 @@ fun GoalsListScreen(
                 modifier = modifier,
                 state = state,
                 onGoalClick = onGoalClick,
+                onLifeAreaClick = onLifeAreaClick,
+                onAddLifeArea = onAddLifeArea,
                 onActivitiesClick = onActivitiesClick,
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onProgrammesClick = onProgrammesClick,
                 onInboxClick = onInboxClick,
                 onSearchClick = onSearchClick,
             )
@@ -126,10 +147,13 @@ fun GoalsListScreen(
 private fun GoalsListContent(
     state: GoalsListUiState.Content,
     onGoalClick: (GoalId) -> Unit,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,6 +166,7 @@ private fun GoalsListContent(
     val archivedHeader = stringResource(R.string.goals_section_archived)
     val isEmpty = state.active.isEmpty() && state.completed.isEmpty() && state.archived.isEmpty()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+        item { LifeAreasSection(state.lifeAreas, onLifeAreaClick, onAddLifeArea) }
         // Activities/Habits deliberately have no bottom-nav tab of their own
         // (/PRODUCT_CANON.md: no separate main tab per internal entity - they open from the
         // main screens instead). Surfaced here rather than Today/Plan, since GoalActivityLink
@@ -154,6 +179,7 @@ private fun GoalsListContent(
                 onHabitsClick = onHabitsClick,
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
+                onProgrammesClick = onProgrammesClick,
                 onInboxClick = onInboxClick,
                 onSearchClick = onSearchClick,
             )
@@ -161,10 +187,26 @@ private fun GoalsListContent(
         if (isEmpty) {
             item { Text(text = stringResource(R.string.goals_empty), style = MaterialTheme.typography.bodyMedium) }
         } else {
-            goalSection(state.active, activeHeader, onGoalClick)
-            goalSection(state.completed, completedHeader, onGoalClick)
-            goalSection(state.archived, archivedHeader, onGoalClick)
+            goalSection(state.active, activeHeader, onGoalClick, state.progressByGoalId)
+            goalSection(state.completed, completedHeader, onGoalClick, state.progressByGoalId)
+            goalSection(state.archived, archivedHeader, onGoalClick, state.progressByGoalId)
         }
+    }
+}
+
+@Composable
+private fun LifeAreasSection(
+    areas: List<LifeArea>,
+    onLifeAreaClick: (LifeAreaId) -> Unit,
+    onAddLifeArea: () -> Unit,
+) {
+    Text(text = stringResource(R.string.goals_life_areas), style = MaterialTheme.typography.titleMedium)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+    ) {
+        areas.forEach { area -> StepwiseAssistChip(label = area.name, onClick = { onLifeAreaClick(area.id) }) }
+        StepwiseAssistChip(label = stringResource(R.string.goals_add_life_area), onClick = onAddLifeArea)
     }
 }
 
@@ -175,6 +217,7 @@ private fun ManageRow(
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
+    onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
 ) {
@@ -202,6 +245,7 @@ private fun ManageRow(
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_habits), onClick = onHabitsClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_projects), onClick = onProjectsClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_programmes), onClick = onProgrammesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_inbox), onClick = onInboxClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_search), onClick = onSearchClick)
     }
@@ -211,16 +255,20 @@ private fun LazyListScope.goalSection(
     goals: List<Goal>,
     header: String,
     onGoalClick: (GoalId) -> Unit,
+    progressByGoalId: Map<GoalId, Double>,
 ) {
     if (goals.isEmpty()) return
     item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
-    items(goals, key = { it.id.value }) { goal -> GoalRow(goal = goal, onGoalClick = onGoalClick) }
+    items(goals, key = { it.id.value }) { goal ->
+        GoalRow(goal = goal, onGoalClick = onGoalClick, percent = progressByGoalId[goal.id])
+    }
 }
 
 @Composable
 private fun GoalRow(
     goal: Goal,
     onGoalClick: (GoalId) -> Unit,
+    percent: Double?,
 ) {
     StepwiseCard(
         modifier =
@@ -248,6 +296,14 @@ private fun GoalRow(
                 }
                 goal.deadline?.let { deadline ->
                     Text(text = deadline.toDisplayString(), style = MaterialTheme.typography.bodySmall)
+                }
+                // FB-D04 slice 4b - reuses GoalDetailScreen's own goal_detail_progress_label
+                // string (same module) rather than a second copy of the same text.
+                percent?.let {
+                    Text(
+                        text = stringResource(R.string.goal_detail_progress_label, it.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
             if (goal.status == LifecycleStatus.PAUSED) {

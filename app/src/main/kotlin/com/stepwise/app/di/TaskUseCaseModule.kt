@@ -1,18 +1,25 @@
 package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
+import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
+import com.stepwise.domain.repository.RecurrenceRuleRepository
+import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
+import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTaskByIdUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.GetTasksUseCase
+import com.stepwise.domain.usecase.ScheduleListTasksUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,11 +37,36 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 object TaskUseCaseModule {
     @Provides
+    fun provideScheduleListTasksUseCase(
+        projects: ProjectRepository,
+        tasks: GetTaskInboxUseCase,
+        edit: EditTaskUseCase,
+        transaction: CompositionBatchTransaction,
+        clock: Clock,
+    ): ScheduleListTasksUseCase = ScheduleListTasksUseCase(projects, tasks, edit, transaction, clock)
+
+    @Provides
+    @Suppress("LongParameterList") // Mirrors the use case's contracts.
+    fun provideSetTaskStepCheckedUseCase(
+        tasks: TaskRepository,
+        rules: RecurrenceRuleRepository,
+        sessions: SessionRepository,
+        transaction: CompositionBatchTransaction,
+        complete: CompleteOccurrenceUseCase,
+        clock: Clock,
+        events: DomainEventBus,
+        occurrences: com.stepwise.domain.repository.RecurrenceOccurrenceRepository,
+    ): SetTaskStepCheckedUseCase =
+        SetTaskStepCheckedUseCase(tasks, rules, sessions, transaction, complete, clock, events, occurrences)
+
+    @Provides
     fun provideGetTasksUseCase(taskRepository: TaskRepository): GetTasksUseCase = GetTasksUseCase(taskRepository)
 
     @Provides
-    fun provideGetTaskInboxUseCase(taskRepository: TaskRepository): GetTaskInboxUseCase =
-        GetTaskInboxUseCase(taskRepository)
+    fun provideGetTaskInboxUseCase(
+        taskRepository: TaskRepository,
+        sessionRepository: SessionRepository,
+    ): GetTaskInboxUseCase = GetTaskInboxUseCase(taskRepository, sessionRepository)
 
     @Provides
     fun provideGetTaskByIdUseCase(taskRepository: TaskRepository): GetTaskByIdUseCase =
@@ -60,7 +92,18 @@ object TaskUseCaseModule {
         projectRepository: ProjectRepository,
         lifeAreaRepository: LifeAreaRepository,
         clock: Clock,
-    ): EditTaskUseCase = EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, clock)
+        transaction: CompositionBatchTransaction,
+        recurrenceRules: RecurrenceRuleRepository,
+    ): EditTaskUseCase =
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            clock,
+            transaction,
+            recurrenceRules,
+        )
 
     @Provides
     fun provideDeleteTaskUseCase(

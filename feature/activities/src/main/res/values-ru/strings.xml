@@ -57,6 +57,8 @@
     <string name="detail_log_session_action">Записать сессию</string>
     <string name="session_edit_action">Изменить</string>
     <string name="session_delete_action">Удалить</string>
+    <string name="session_edit_content_description">Изменить сессию за %1$s</string>
+    <string name="session_delete_content_description">Удалить сессию за %1$s</string>
 
     <string name="detail_timer_header">Таймер</string>
     <string name="timer_start">Запустить таймер</string>

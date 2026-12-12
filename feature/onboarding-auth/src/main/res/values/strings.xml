@@ -9,4 +9,5 @@
     <string name="sign_in_error_network">Couldn\'t reach Stepwise — check your connection and try again.</string>
     <string name="sign_in_error_generic">Something went wrong — please try again.</string>
     <string name="sign_up_confirm_email">Check your email to confirm your account.</string>
+    <string name="sign_in_sync_caption">Your data syncs across your devices and works offline.</string>
 </resources>

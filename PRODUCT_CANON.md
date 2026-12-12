@@ -177,6 +177,8 @@ Task — конкретное действие («Finish onboarding screen»). �
 
 Пользователь должен быстро добавить мысль или задачу без организации («Buy insurance»). Если дата и другие параметры не указаны — Task попадает в Inbox/Unscheduled. Позже можно добавить дату, связать с Goal/Project, задать priority, удалить, архивировать. Принцип: **Capture now. Organize later.**
 
+«План → Списки» даёт быстрый доступ к именованным группам действий и к «Входящим». Список, например «Дом» или «Дела на январь», объединяет самостоятельные дела. У каждого своя дата и отметка. Добавление из списка сразу связывает дело с ним. После назначения даты то же дело отображается в плане и в нужный день в «Сегодня». Список создаётся из экрана списков. В общем меню добавления остаются «Действие» и «Цель». Шаги одного дела редактируются внутри него.
+
 ### 18. OVERDUE
 
 Невыполненные действия не должны просто исчезать. Today может иметь блок OVERDUE («Finish payment integration — Yesterday») с действиями Complete/Reschedule/Skip/Edit. Но приложение не должно автоматически переносить все просроченные задачи на сегодня — иначе Today перегрузится.
@@ -251,7 +253,9 @@ Day/Week/Month/Year. Отображает Tasks, Activities, Habits, events, dea
 
 ### 36. QUICK ADD
 
-Глобальная кнопка ＋, доступна почти везде. Базовые действия: Task, Goal, Activity, Habit, Session, Project, Note/Idea. Context-aware: внутри Boxing ＋ сразу предлагает «Add Boxing Session».
+Глобальная кнопка ＋ показывает «Действие» и «Цель». В форме действия пользователь может назначить дату, добавить шаги или настроить повтор. Разное расписание для шагов доступно в настройках повтора и использует существующие правила рутин. Для существующих записей сохраняются их редакторы и история. В подходящем контексте ＋ может предложить связанное действие, например добавление занятия на экране бокса.
+
+Действие может содержать упорядоченные шаги. Например, «Покупки» содержит «Молоко» и «Хлеб» и создаётся через «Действие». Когда пользователь отмечает последний оставшийся шаг, действие завершается сразу. Отдельная кнопка «Список» для этого сценария не нужна. Форма действия с шагами и выполнение шагов должны проверяться отдельно от меню добавления.
 
 ### 37. NATURAL LANGUAGE QUICK ADD
 
@@ -438,6 +442,15 @@ Calendar: «Boxing 19:00.» Stepwise: «Boxing 19:00 → Actual Session → Goal
 При дальнейшей работе нельзя произвольно удалять, упрощать или переосмысливать функции из этого документа. Если техническая реализация требует изменения концепции: (1) объяснить проблему, (2) показать затронутые функции и consumers, (3) предложить варианты, (4) дождаться выбора, (5) только потом менять архитектуру. Техническая последовательность разработки не означает сокращение функциональности продукта — все части проектируются как элементы одного полноценного приложения. При любых изменениях архитектуры учитывать: все связанные entities, all consumers, migrations, historical data, offline sync, idempotency, recalculation, regression impact, UX simplicity.
 
 Главный критерий: Stepwise может быть сложным внутри, но для пользователя должен оставаться простым, быстрым и логичным каждый день.
+
+
+### 78. ROUTINES / СОСТАВНЫЕ РИТУАЛЫ (approved 2026-12-04)
+
+Routine — один раскрываемый пункт Today/Plan, объединяющий упорядоченные действия с независимым расписанием. Пример: утренний ритуал в 07:00, зубы ежедневно, очищение через день, бритьё каждые три дня. Сегодня видны только запланированные действия; завтра состав меняется автоматически. Настройка заранее, отдельные галочки и общая галочка для всех сегодняшних действий. Все выполнены — Done; часть — Partial; ни одного к концу дня — Missed. Незапланированные действия не входят в знаменатель. Пустой день не считается пропуском. История каждого действия сохраняется. Общая галочка не создаёт дубликаты уже выполненных действий. Ритуал универсален: уход, работа, дом, обучение, тренировки. Принципы §§24,33,59–62,68,77 сохраняются. Родительская сводка не является дополнительным фактом выполнения и не удваивает время, метрики или прогресс целей. Редактирование и удаление пересчитывают сводку. Технический контракт и критерии приёмки: ARCHITECTURE.md, Routine extension; порядок: ROADMAP.md.
+
+### 79. PROGRAMMES AND FLEXIBLE EXECUTION (owner-approved 2026-12-04)
+
+Plan once, follow daily. Standalone activities, routines (§78) and date-varying programmes share execution infrastructure. Prepare or load a week/month/year plan once; review imports before activation. Scheduling is independent: timed, date-only, recurring or on-demand. Activity Library grouped by life area; no mandatory goal link. Today prioritizes commitments; optional activities never count as missed when unused. Done/Partial/Missed outcomes, pending distinct; expandable child instructions, bulk completion without duplication. Partial is not automatically 50%; parent-only partial vs derived child status requires design reconciliation. Week/month/year history and drill-down by programme/activity/day/child; distinguish adherence, actual effort and goal progress. Move one occurrence or explicitly shift remaining programme, preview conflicts and preserve history; unrelated schedules unchanged. Bidirectional external calendar sync, opt-in, timed/all-day events, one event per composite, no on-demand export unless scheduled. External edits update schedule not completion. Existing widget shares canonical commands and projections. Optional timer, planned duration and correction in detail/history; lifetime practice hours and targets in secondary Progress map. Distinguish estimated and measured duration; no invented partial duration or double-counting. Detailed workout logging and gamification deferred; existing optional metrics and RPG guardrail remain. Import formats, calendar providers/conflicts/deletion, duration attribution, reschedule reporting and exact navigation require design review. No physical schema authorized by this section.
 
 ## Product/engineering decisions made so far (outside the concept text)
 

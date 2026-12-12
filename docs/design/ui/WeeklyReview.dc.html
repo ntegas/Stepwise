@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Итоги недели</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc" style="padding-bottom:110px">
+  <div class="row" style="padding-top:16px;justify-content:space-between"><a href="Today.dc.html" aria-label="Закрыть" class="ib"><svg class="ic" style="width:20px;height:20px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="cap" style="font-weight:600">Собрано автоматически</span></div>
+  <div class="cap" style="font-size:15px;margin-top:16px;font-weight:600">4 – 10 ДЕКАБРЯ</div>
+  <h1 class="lt" style="margin-top:2px">Ваша неделя</h1>
+  <div class="card" style="margin-top:16px;padding:20px 16px;background:#0B63E5;color:#fff">
+    <div style="font-size:15px;font-weight:600;opacity:.9">ИСПОЛНЕНИЕ</div>
+    <div style="font-size:64px;font-weight:700;letter-spacing:-2px;line-height:1.05">84<span style="font-size:30px">%</span></div>
+    <div style="font-size:17px;margin-top:4px;opacity:.95">Сделано 18 ч 40 м из 22 ч по плану</div>
+  </div>
+  <div class="card" style="margin-top:12px;overflow:hidden"><div class="li" style="min-height:50px"><div style="flex:1;font-size:17px">Цели сдвинулись</div><div style="font-size:17px;font-weight:600;color:#111114">4 из 6</div></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:50px"><div style="flex:1;font-size:17px">Сильнейшая сфера</div><div style="font-size:17px;font-weight:600;color:#197A32">Здоровье</div></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:50px"><div style="flex:1;font-size:17px">Отстаёт</div><div style="font-size:17px;font-weight:600;color:#B3261E">Разработка Stepwise</div></div></div>
+  <div class="sh">Совет</div>
+  <div class="card" style="padding:14px 16px">
+    <div style="font-size:17px;line-height:1.45">Для «Запуск Stepwise» нужно 5,1 ч в неделю, сейчас 3,2 ч. Добавьте примерно <b>2 часа</b> в неделю.</div>
+    <div class="row" style="gap:8px;margin-top:12px"><a href="Plan.dc.html" style="flex:1;height:48px;border-radius:24px;background:#0B63E5;color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center">Применить</a><a href="Plan.dc.html" style="flex:1;height:48px;border-radius:24px;background:#EEEEF3;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center">Изменить</a><a href="Today.dc.html" style="flex:1;height:48px;font-weight:600;font-size:16px;color:#6A6A70;display:flex;align-items:center;justify-content:center">Не нужно</a></div>
+  </div>
+  <div class="cap" style="margin:12px 4px;line-height:1.4">Решаете вы. Мы показываем данные и варианты — без оценок.</div>
+</div>
+<a href="Plan.dc.html" style="position:absolute;left:16px;right:16px;bottom:28px;height:54px;border-radius:27px;background:#111114;color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center">Спланировать следующую неделю</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

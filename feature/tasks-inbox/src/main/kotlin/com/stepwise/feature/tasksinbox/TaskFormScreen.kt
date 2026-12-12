@@ -21,9 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
+import com.stepwise.core.designsystem.component.StepwiseTimePickerField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -36,10 +38,14 @@ fun TaskFormRoute(
     onSaved: () -> Unit,
     onBack: () -> Unit,
     viewModel: TaskFormViewModel = hiltViewModel(),
+    onSavedWithoutDate: () -> Unit = onSaved,
+    onScheduleSteps: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
-        if (state.saved) onSaved()
+        if (state.saved) {
+            if (state.savedWithoutDate) onSavedWithoutDate() else onSaved()
+        }
     }
     TaskFormScreen(
         state = state,
@@ -53,6 +59,22 @@ fun TaskFormRoute(
         onPriorityChanged = viewModel::onPriorityChanged,
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
+        stepsEditor = {
+            if (!state.hasRepeatRule || state.steps.isNotEmpty()) {
+                TaskStepsEditor(
+                    state = state,
+                    onAdd = viewModel::addStep,
+                    onRename = viewModel::renameStep,
+                    onRemove = viewModel::removeStep,
+                    onCheck = viewModel::checkStep,
+                )
+            }
+            TaskWeekdaysPicker(
+                state,
+                viewModel::selectRepeatDay,
+                onScheduleSteps?.let { navigate -> { navigate(state.title) } },
+            )
+        },
     )
 }
 
@@ -70,6 +92,7 @@ fun TaskFormScreen(
     onPriorityChanged: (String) -> Unit,
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
+    stepsEditor: @Composable () -> Unit = {},
 ) {
     val titleRes =
         if (state.mode is TaskFormMode.Edit) R.string.task_form_title_edit else R.string.task_form_title_create
@@ -97,6 +120,7 @@ fun TaskFormScreen(
             onPriorityChanged = onPriorityChanged,
             onArchivedChanged = onArchivedChanged,
             onSave = onSave,
+            stepsEditor = stepsEditor,
             modifier = Modifier.padding(padding),
         )
     }
@@ -115,6 +139,7 @@ private fun TaskFormFields(
     onPriorityChanged: (String) -> Unit,
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
+    stepsEditor: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -131,18 +156,15 @@ private fun TaskFormFields(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.task_form_title_required) else null,
         )
-        StepwiseTextField(
-            value = state.date,
-            onValueChange = onDateChanged,
-            label = stringResource(R.string.task_form_date_label),
-            isError = state.dateError,
-            supportingText = if (state.dateError) stringResource(R.string.task_form_date_invalid) else null,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-        StepwiseTextField(
+        stepsEditor()
+        if (!state.hasRepeatRule) TaskDateField(state, onDateChanged)
+        StepwiseTimePickerField(
             value = state.time,
             onValueChange = onTimeChanged,
             label = stringResource(R.string.task_form_time_label),
+            confirmLabel = stringResource(R.string.task_form_picker_confirm),
+            cancelLabel = stringResource(R.string.task_form_picker_cancel),
+            pickerContentDescription = stringResource(R.string.task_form_time_picker_content_description),
             isError = state.timeError,
             supportingText = if (state.timeError) stringResource(R.string.task_form_time_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
@@ -152,14 +174,7 @@ private fun TaskFormFields(
         // point 3), so the dependency should be visually adjacent, the same way this form
         // already keeps Date/Time next to each other.
         TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
-        StepwiseTextField(
-            value = state.priority,
-            onValueChange = onPriorityChanged,
-            label = stringResource(R.string.task_form_priority_label),
-            isError = state.priorityError,
-            supportingText = if (state.priorityError) stringResource(R.string.task_form_priority_invalid) else null,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+        TaskPriorityPicker(state.priority, onPriorityChanged)
         TaskFormAttachmentPickers(
             state = state,
             onGoalSelected = onGoalSelected,
@@ -169,13 +184,60 @@ private fun TaskFormFields(
     }
 }
 
+@Composable
+private fun TaskDateField(
+    state: TaskFormUiState,
+    onDateChanged: (String) -> Unit,
+) {
+    val label = if (state.repeatDays.isEmpty()) R.string.task_form_date_label else R.string.task_repeat_start
+    StepwiseDatePickerField(
+        value = state.date,
+        onValueChange = onDateChanged,
+        label = stringResource(label),
+        confirmLabel = stringResource(R.string.task_form_picker_confirm),
+        cancelLabel = stringResource(R.string.task_form_picker_cancel),
+        pickerContentDescription = stringResource(R.string.task_form_date_picker_content_description),
+        isError = state.dateError,
+        supportingText = if (state.dateError) stringResource(R.string.task_form_date_invalid) else null,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+}
+
+@Composable
+private fun TaskPriorityPicker(
+    priority: String,
+    onSelected: (String) -> Unit,
+) {
+    val labels =
+        mapOf(
+            "1" to stringResource(R.string.task_form_priority_low),
+            "2" to stringResource(R.string.task_form_priority_normal),
+            "3" to stringResource(R.string.task_form_priority_high),
+        )
+    val items = if (priority.isNotBlank() && priority !in labels) labels.keys + priority else labels.keys
+    Text(
+        text = stringResource(R.string.task_form_priority_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = items.toList(),
+        selectedId = priority.takeIf { it.isNotBlank() },
+        itemId = { it },
+        itemLabel = { labels[it] ?: it },
+        onSelectedChange = { onSelected(it.orEmpty()) },
+        noneLabel = stringResource(R.string.task_form_priority_none),
+    )
+}
+
 /**
  * `ADR-019` point 3: a reminder needs a concrete time to anchor to, so this picker only becomes
  * usable once [TaskFormUiState.time] parses to a real [LocalTime] - shown disabled with an
  * explanatory hint otherwise, rather than letting a user pick a reminder that can never actually
  * fire. [REMINDER_PRESETS_MINUTES] are plain preset values, not a free-text field - this form's
- * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc), the same reason
- * `priority`/`date` stay plain fields here instead of a fuller picker.
+ * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc); `priority` stays
+ * a plain field for the same reason (`date`/`time` gained real pickers - `StepwiseDatePickerField`/
+ * `StepwiseTimePickerField`, closing the standing DEV-016/DEV-027 disclosed gap).
  */
 @Composable
 private fun TaskFormReminderPicker(

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="today_open_steps">Открыть шаги</string>
     <string name="today_title">Сегодня</string>
     <string name="today_settings_content_description">Настройки</string>
+    <string name="today_search_content_description">Поиск</string>
+    <string name="today_open_activity">Открыть · таймер и история</string>
     <string name="today_loading">Загрузка…</string>
     <string name="today_empty">На сегодня пока ничего не запланировано — всё, что вы запланируете, появится здесь.</string>
     <string name="today_focus">Главное: %1$s</string>

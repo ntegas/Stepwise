@@ -148,6 +148,7 @@ class SessionRepositoryImpl(
                     }
 
                 dao.upsertSessionWithMetricValues(sessionToWrite.toEntity(), metricValuesToWrite.map { it.toEntity() })
+                database.compositionUndoDao().invalidateSession(session.userId.value, session.id.value)
 
                 val outbox = database.outboxDao()
                 outbox.enqueue(

@@ -5,6 +5,11 @@
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_error_generic">Couldn\'t load settings</string>
 
+    <string name="settings_section_my_life">My life</string>
+    <string name="settings_my_vision">My Vision</string>
+    <string name="settings_life_areas">Life Areas</string>
+    <string name="settings_archive">Archive</string>
+
     <string name="settings_section_preferences">Preferences</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_en">English</string>
@@ -23,6 +28,7 @@
     <string name="settings_widget_detail_hidden">Hide sensitive values</string>
 
     <string name="settings_section_data">Your data</string>
+    <string name="settings_section_calendar">Calendar</string>
     <string name="settings_export_data">Export data</string>
     <string name="settings_exporting">Preparing export…</string>
     <string name="settings_export_share_title">Export Stepwise data</string>
@@ -32,7 +38,7 @@
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_deleting_account">Deleting account…</string>
     <string name="settings_delete_account_confirm_title">Delete your account?</string>
-    <string name="settings_delete_account_confirm_text">This permanently deletes your account and every Goal, Task, Activity, Habit, and Session you\'ve recorded. This cannot be undone.</string>
+    <string name="settings_delete_account_confirm_text">This permanently deletes your account and every Goal, Action, Activity, Habit, and Session you\'ve recorded. This cannot be undone.</string>
     <string name="settings_delete_account_confirm_button">Delete permanently</string>
     <string name="settings_delete_account_cancel_button">Cancel</string>
 
@@ -41,4 +47,5 @@
 
     <string name="settings_section_backup_sync">Backup &amp; sync</string>
     <string name="settings_backup_sync_text">Your data syncs automatically across your signed-in devices.</string>
+    <string name="settings_phone_calendar">Phone calendar</string>
 </resources>

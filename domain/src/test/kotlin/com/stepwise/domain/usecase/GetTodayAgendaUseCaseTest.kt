@@ -19,6 +19,7 @@ import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItemKind
 import com.stepwise.core.model.UserId
@@ -461,6 +462,17 @@ class GetTodayAgendaUseCaseTest {
         }
 
     @Test
+    fun `ranking puts a task timed at 23 59 before an untimed task at the same impact`() =
+        runTest {
+            taskRepository.seed(task(id = "untimed", title = "A untimed"))
+            taskRepository.seed(task(id = "timed", title = "Z timed").copy(time = LocalTime(23, 59)))
+
+            val result = agenda()
+
+            assertEquals(listOf("Z timed", "A untimed"), result.items.map { it.title })
+        }
+
+    @Test
     fun `an archived Activity with a RecurrenceRule never appears on the agenda`() =
         runTest {
             activityRepository.seed(activity().copy(archived = true))
@@ -523,6 +535,26 @@ class GetTodayAgendaUseCaseTest {
         }
 
     @Test
+    fun `a recurring Task shows the recorded mark before its occurrence link is saved`() =
+        runTest {
+            taskRepository.seed(task(date = null))
+            val rule = recurrenceRule(ExecutableKind.TASK, "task-1")
+            ruleRepository.seed(rule)
+            val occurrenceId = OccurrenceIdentity.deterministicId(rule.id, TODAY)
+            val recorded = oneOffSession(ExecutableKind.TASK, "task-1", TODAY)
+            sessionRepository.upsertSessionWithMetricValues(
+                recorded.copy(id = SessionIdentity.deterministicId(occurrenceId)),
+                emptyList(),
+            )
+
+            val result = agenda()
+
+            val item = result.items.single()
+            assertTrue(item.isCompleted)
+            assertEquals(TaskStatus.DONE, item.taskStatus)
+        }
+
+    @Test
     fun `a recurring item carries its recurrenceRuleId and today's own occurrenceDate`() =
         runTest {
             habitRepository.seed(habit())
@@ -560,6 +592,35 @@ class GetTodayAgendaUseCaseTest {
             assertEquals(rule.id, item.recurrenceRuleId)
             assertEquals(YESTERDAY, item.occurrenceDate)
             assertEquals(TODAY, item.date)
+        }
+
+    @Test
+    fun `a recurring occurrence linked to a reschedule remains actionable on its new date`() =
+        runTest {
+            habitRepository.seed(habit())
+            val rule = recurrenceRule(ExecutableKind.HABIT, "habit-1").copy(endsOn = YESTERDAY)
+            ruleRepository.seed(rule)
+            val occurrenceId = OccurrenceIdentity.deterministicId(rule.id, YESTERDAY)
+            val sessionId = SessionIdentity.deterministicId(occurrenceId)
+            val session = oneOffSession(ExecutableKind.HABIT, "habit-1", YESTERDAY, ExecutionStatus.RESCHEDULED)
+            sessionRepository.upsertSessionWithMetricValues(session.copy(id = sessionId), emptyList())
+            occurrenceRepository.seed(
+                RecurrenceOccurrence(
+                    id = occurrenceId,
+                    recurrenceRuleId = rule.id,
+                    occurrenceDate = YESTERDAY,
+                    rescheduledToDate = TODAY,
+                    skipped = false,
+                    sessionId = sessionId,
+                    sync = SYNC,
+                ),
+            )
+
+            val result = agenda()
+
+            val item = result.items.single()
+            assertEquals(item, result.focus)
+            assertEquals(0, result.completedCount)
         }
 
     @Test

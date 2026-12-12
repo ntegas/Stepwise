@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="programme_editor">Редактор программы</string>
+    <string name="programme_back">Назад</string>
+    <string name="programme_title">Название программы</string>
+    <string name="programme_next_day">Изменения вступят в силу завтра.</string>
+    <string name="programme_editor_no_activities">Сначала создай активность в разделе «Цели → Активности».</string>
+    <string name="programme_add_activity">Добавить «%1$s»</string>
+    <string name="programme_activity_unavailable">Недоступное действие</string>
+    <string name="programme_error">Не удалось обновить программу.</string>
+    <string name="programme_load_error">Не удалось открыть эту программу.</string>
+    <string name="programme_starts_on">Начинается %1$s</string>
+    <string name="programme_save">Сохранить</string>
+    <string name="programme_move_up">Переместить выше</string>
+    <string name="programme_remove">Убрать</string>
+    <string name="programme_on_demand">По запросу</string>
+    <string name="programme_scheduled">По расписанию</string>
+    <string name="programme_ungrouped_life_area">Без категории</string>
+    <string name="programme_list_title">Программы</string>
+    <string name="programme_add">Новая программа</string>
+    <string name="programme_list_empty">Пока нет программ. Нажми +, чтобы создать.</string>
+    <string name="programme_list_error">Не удалось загрузить программы.</string>
+    <string name="programme_choose_date">Выбрать дату</string>
+    <string name="programme_cancel_date">Отмена</string>
+    <string name="programme_date_minimum">Не раньше %1$s</string>
+    <string name="programme_linked_schedule">Задаётся своей периодичностью — измени её, чтобы перенести</string>
+</resources>

@@ -5,6 +5,11 @@
     <string name="settings_loading">Загрузка настроек…</string>
     <string name="settings_error_generic">Не удалось загрузить настройки</string>
 
+    <string name="settings_section_my_life">Моя жизнь</string>
+    <string name="settings_my_vision">Моё видение</string>
+    <string name="settings_life_areas">Сферы жизни</string>
+    <string name="settings_archive">Архив</string>
+
     <string name="settings_section_preferences">Предпочтения</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_en">English</string>
@@ -23,6 +28,7 @@
     <string name="settings_widget_detail_hidden">Скрывать чувствительные значения</string>
 
     <string name="settings_section_data">Ваши данные</string>
+    <string name="settings_section_calendar">Календарь</string>
     <string name="settings_export_data">Экспорт данных</string>
     <string name="settings_exporting">Подготовка экспорта…</string>
     <string name="settings_export_share_title">Экспорт данных Stepwise</string>
@@ -32,7 +38,7 @@
     <string name="settings_delete_account">Удалить аккаунт</string>
     <string name="settings_deleting_account">Удаление аккаунта…</string>
     <string name="settings_delete_account_confirm_title">Удалить ваш аккаунт?</string>
-    <string name="settings_delete_account_confirm_text">Это навсегда удалит ваш аккаунт и все записанные Цели, Задачи, Активности, Привычки и Сессии. Это действие необратимо.</string>
+    <string name="settings_delete_account_confirm_text">Это навсегда удалит ваш аккаунт и все записанные Цели, Действия, Активности, Привычки и Сессии. Это действие необратимо.</string>
     <string name="settings_delete_account_confirm_button">Удалить навсегда</string>
     <string name="settings_delete_account_cancel_button">Отмена</string>
 
@@ -41,4 +47,5 @@
 
     <string name="settings_section_backup_sync">Резервное копирование и синхронизация</string>
     <string name="settings_backup_sync_text">Ваши данные автоматически синхронизируются между вашими устройствами, где вы вошли в аккаунт.</string>
+    <string name="settings_phone_calendar">Календарь телефона</string>
 </resources>

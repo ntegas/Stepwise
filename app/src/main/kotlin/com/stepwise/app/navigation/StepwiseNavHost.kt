@@ -8,8 +8,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,10 +29,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stepwise.app.R
+import com.stepwise.app.calendar.CalendarConflictNotice
+import com.stepwise.app.calendar.TaskCalendarRoute
 import com.stepwise.app.isLocalOnlyBuild
-import com.stepwise.core.designsystem.component.StepwiseBottomNavigation
+import com.stepwise.core.designsystem.component.StepwiseFloatingTabBar
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.TaskId
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
 import com.stepwise.feature.activities.ActivityFormRoute
@@ -44,26 +47,25 @@ import com.stepwise.feature.activities.HabitsRoute
 import com.stepwise.feature.goals.GoalDetailRoute
 import com.stepwise.feature.goals.GoalFormRoute
 import com.stepwise.feature.goals.GoalsRoute
+import com.stepwise.feature.goals.LifeAreaGoalsRoute
 import com.stepwise.feature.goals.ProjectFormRoute
 import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
-import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.settings.SettingsRoute
-import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
 import com.stepwise.feature.vision.LifeAreaListRoute
 import com.stepwise.feature.vision.LifePlanRoute
 import com.stepwise.feature.vision.VisionFormRoute
 
 private const val ROUTE_SIGN_IN = "signIn"
-private const val ROUTE_TODAY = "today"
+internal const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
-private const val ROUTE_PLAN = "plan"
+internal const val ROUTE_PLAN = "plan"
 internal const val ROUTE_GOAL_CREATE = "goalCreate" // internal: TasksSearchNavGraph.kt's routeForQuickAddType too
-private const val ARG_GOAL_ID = "goalId"
+internal const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
 private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 
@@ -123,28 +125,31 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 
 // DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
 // reasoning as every other drill-down destination above.
-private const val ROUTE_SETTINGS = "settings"
+internal const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
 
-// DEV-025 user-flow review (CRITICAL): the global FAB must NOT also render on ROUTE_GOALS -
-// GoalsRoute (feature/goals/GoalsListScreen.kt) already renders its own "Add Goal" FAB in its
-// own Scaffold, and a first pass gated the global one on the same TAB_ROUTES set, stacking two
-// unlabeled "+" circles in the same corner. This set is TAB_ROUTES minus Goals specifically,
-// not "every drilled-down destination" - Goals is a primary tab, not a drill-down.
-private val QUICK_ADD_FAB_ROUTES = TAB_ROUTES - ROUTE_GOALS
-
 /**
  * `/ROADMAP.md` DEV-017 grows this graph from DEV-016's Today/Goals shape into Today/Goals/Plan
- * as sibling tabs under one [StepwiseBottomNavigation]; DEV-024 completes the set with Progress,
+ * as sibling tabs under one [StepwiseFloatingTabBar]; DEV-024 completes the set with Progress,
  * the 4th tab `/PRODUCT_CANON.md` §70 names. The bottom bar is hidden below [TAB_ROUTES] — Goal/
  * Activity/Habit Detail/Create/Edit (DEV-018 adds the latter two, reached from the Goals tab per
  * `/PRODUCT_CANON.md`'s "no separate main tab per internal entity") are destinations reached
  * *from* a tab, not tabs themselves. [SessionViewModel] remains the single source of truth for
  * Sign In vs. authenticated.
+ *
+ * FB-D03 (owner-approved redesign, 2026-12-11, `DESIGN_HANDOFF.md` §7.1/§7.3): the global "+"
+ * now renders on every tab, including Goals — previously excluded via a `QUICK_ADD_FAB_ROUTES`
+ * set because `GoalsRoute` rendered its own competing "Add Goal" FAB in the same corner (DEV-025
+ * CRITICAL finding). That FAB moved into `GoalsRoute`'s own top-bar action instead (see
+ * `GoalsListScreen.kt`), so there is exactly one "+" affordance on Goals again, not two.
  */
 @Composable
-fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
+fun StepwiseNavHost(
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    calendarConflicts: Set<TaskId> = emptySet(),
+) {
     val navController = rememberNavController()
     if (!isLocalOnlyBuild) {
         val userId by sessionViewModel.userId.collectAsStateWithLifecycle()
@@ -169,20 +174,11 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
     Scaffold(
         bottomBar = {
             if (currentRoute in TAB_ROUTES) {
-                StepwiseTabBar(navController = navController, currentRoute = currentRoute)
-            }
-        },
-        floatingActionButton = {
-            // DEV-025: the global "+" (/PRODUCT_CANON.md §36) - on the primary tabs except
-            // Goals, which already has its own "Add Goal" FAB (see QUICK_ADD_FAB_ROUTES's own
-            // comment for why Goals is excluded, not just "any drilled-down destination").
-            if (currentRoute in QUICK_ADD_FAB_ROUTES) {
-                FloatingActionButton(onClick = { showQuickAdd = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.quick_add_content_description),
-                    )
-                }
+                StepwiseTabBar(
+                    navController = navController,
+                    currentRoute = currentRoute,
+                    onQuickAddClick = { showQuickAdd = true },
+                )
             }
         },
     ) { padding ->
@@ -201,14 +197,18 @@ fun StepwiseNavHost(sessionViewModel: SessionViewModel = hiltViewModel()) {
             onDismiss = { showQuickAdd = false },
         )
     }
+    CalendarConflictNotice(calendarConflicts, currentRoute in TAB_ROUTES && !showQuickAdd) {
+        navController.navigate(ROUTE_PHONE_CALENDAR)
+    }
 }
 
 @Composable
 private fun StepwiseTabBar(
     navController: NavController,
     currentRoute: String?,
+    onQuickAddClick: () -> Unit,
 ) {
-    StepwiseBottomNavigation(
+    StepwiseFloatingTabBar(
         items =
             listOf(
                 StepwiseNavigationItem(
@@ -240,6 +240,12 @@ private fun StepwiseTabBar(
                     onClick = { navController.navigateToTab(ROUTE_PROGRESS) },
                 ),
             ),
+        quickAdd =
+            StepwiseTopBarAction(
+                icon = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.quick_add_content_description),
+                onClick = onQuickAddClick,
+            ),
     )
 }
 
@@ -254,41 +260,8 @@ private fun StepwiseNavGraph(
         modifier = modifier,
     ) {
         composable(ROUTE_SIGN_IN) { SignInRoute() }
-        composable(ROUTE_TODAY) { TodayRoute(onSettingsClick = { navController.navigate(ROUTE_SETTINGS) }) }
-        composable(ROUTE_PLAN) { PlanRoute() }
-        composable(ROUTE_SETTINGS) {
-            SettingsRoute(onBack = { navController.popBackStack() }, showCloudSettings = !isLocalOnlyBuild)
-        }
-        composable(ROUTE_GOALS) {
-            GoalsRoute(
-                onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
-                onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
-                onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
-                onHabitsClick = { navController.navigate(ROUTE_HABITS) },
-                onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
-                onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
-                onInboxClick = { navController.navigate(ROUTE_INBOX) },
-                onSearchClick = { navController.navigate(ROUTE_SEARCH) },
-            )
-        }
-        composable(ROUTE_GOAL_CREATE) {
-            GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-        }
-        composable(
-            route = ROUTE_GOAL_EDIT,
-            arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
-        ) {
-            GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-        }
-        composable(
-            route = ROUTE_GOAL_DETAIL,
-            arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
-        ) {
-            GoalDetailRoute(
-                onEditClick = { goalId: GoalId -> navController.navigate("goalEdit/${goalId.value}") },
-                onBack = { navController.popBackStack() },
-            )
-        }
+        settingsNavGraph(navController)
+        goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
@@ -304,7 +277,72 @@ private fun StepwiseNavGraph(
         // Defined in TasksSearchNavGraph.kt, not this file - DEV-025's own additions pushed this
         // file's top-level function count past detekt's per-file TooManyFunctions threshold.
         tasksInboxNavGraph(navController)
+        routineNavGraph(navController)
+        programmeNavGraph(navController)
         searchNavGraph(navController)
+    }
+}
+
+private fun NavGraphBuilder.settingsNavGraph(navController: NavHostController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    composable(ROUTE_SETTINGS) {
+        SettingsRoute(
+            onBack = back,
+            onVisionClick = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
+            onLifeAreasClick = { navController.navigate(ROUTE_LIFE_PLAN) },
+            onArchiveClick = { navController.navigate(ROUTE_GOALS) },
+            showCloudSettings = !isLocalOnlyBuild,
+            onPhoneCalendarClick = { navController.navigate(ROUTE_PHONE_CALENDAR) },
+        )
+    }
+    composable(ROUTE_PHONE_CALENDAR) {
+        TaskCalendarRoute(onBack = back, onOpenTask = { navController.navigate(taskEditRoute(it)) })
+    }
+}
+
+private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
+    composable(ROUTE_GOALS) {
+        GoalsRoute(
+            onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
+            onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
+            onLifeAreaClick = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
+            onAddLifeArea = { navController.navigate(ROUTE_LIFE_AREA_CREATE) },
+            onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
+            onHabitsClick = { navController.navigate(ROUTE_HABITS) },
+            onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
+            onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
+            onProgrammesClick = { navController.navigate(ROUTE_PROGRAMMES) },
+            onInboxClick = { navController.navigate(ROUTE_INBOX) },
+            onSearchClick = { navController.navigate(ROUTE_SEARCH) },
+        )
+    }
+    composable(
+        route = "$ROUTE_GOAL_CREATE?$ARG_LIFE_AREA_ID={$ARG_LIFE_AREA_ID}",
+        arguments =
+            listOf(
+                navArgument(ARG_LIFE_AREA_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
+        GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_GOAL_EDIT,
+        arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
+    ) {
+        GoalFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    }
+    composable(
+        route = ROUTE_GOAL_DETAIL,
+        arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
+    ) {
+        GoalDetailRoute(
+            onEditClick = { goalId: GoalId -> navController.navigate("goalEdit/${goalId.value}") },
+            onBack = { navController.popBackStack() },
+        )
     }
 }
 
@@ -351,6 +389,26 @@ private fun NavGraphBuilder.projectsNavGraph(navController: NavHostController) {
 
 // Split out of StepwiseNavGraph the same way activitiesNavGraph was (detekt LongMethod).
 private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
+    composable(
+        route = "lifeAreaGoals/{$ARG_LIFE_AREA_ID}",
+        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
+    ) {
+        LifeAreaGoalsRoute(
+            onBack = { navController.popBackStack() },
+            onGoalClick = { navController.navigate("goalDetail/${Uri.encode(it.value)}") },
+            onAddGoal = { navController.navigate("$ROUTE_GOAL_CREATE?$ARG_LIFE_AREA_ID=${Uri.encode(it.value)}") },
+            onActionClick = { action ->
+                val route =
+                    when (action.kind) {
+                        ExecutableKind.TASK -> taskEditRoute(action.id)
+                        ExecutableKind.ACTIVITY -> "activityDetail/${Uri.encode(action.id)}"
+                        ExecutableKind.HABIT -> "habitDetail/${Uri.encode(action.id)}"
+                    }
+                navController.navigate(route)
+            },
+            onAddAction = { navController.navigate("$ROUTE_TASK_CREATE?$ARG_GOAL_ID=${Uri.encode(it.value)}") },
+        )
+    }
     composable(ROUTE_LIFE_PLAN) {
         LifePlanRoute(
             onEditWholeLifeVision = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
@@ -411,6 +469,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         ActivityDetailRoute(
             onBack = { navController.popBackStack() },
             onEditClicked = { navController.navigate("activityEdit/$activityId") },
+            onGoalClicked = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
         )
     }
     composable(ROUTE_HABITS) {
@@ -436,6 +495,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         HabitDetailRoute(
             onBack = { navController.popBackStack() },
             onEditClicked = { navController.navigate("habitEdit/$habitId") },
+            onGoalClicked = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
         )
     }
 }

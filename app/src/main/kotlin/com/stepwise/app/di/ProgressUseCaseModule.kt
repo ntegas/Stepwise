@@ -9,6 +9,8 @@ import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.GetActivityStatsUseCase
 import com.stepwise.domain.usecase.GetGoalPaceForecastUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
+import com.stepwise.domain.usecase.GetLifetimePracticeHoursUseCase
+import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryUseCase
 import dagger.Module
@@ -61,4 +63,10 @@ object ProgressUseCaseModule {
         getGoalProgressUseCase: GetGoalProgressUseCase,
         clock: Clock,
     ): GetGoalPaceForecastUseCase = GetGoalPaceForecastUseCase(goalRepository, getGoalProgressUseCase, clock)
+
+    @Provides
+    fun provideGetLifetimePracticeHoursUseCase(
+        sessionRepository: SessionRepository,
+        getMetricsUseCase: GetMetricsUseCase,
+    ): GetLifetimePracticeHoursUseCase = GetLifetimePracticeHoursUseCase(sessionRepository, getMetricsUseCase)
 }

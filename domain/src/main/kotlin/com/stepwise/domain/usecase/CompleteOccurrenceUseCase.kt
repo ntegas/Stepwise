@@ -104,13 +104,35 @@ class CompleteOccurrenceUseCase(
     // occurrence, so publishing here covers the Widget's Today view AND StopTimerUseCase (which
     // delegates here per this class's own "one entry point" KDoc) with one publish call, not two.
     suspend fun execute(command: CompleteOccurrenceCommand): AppResult<Session> =
+        executeWithoutEvent(command)
+            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
+
+    internal suspend fun executeWithoutEvent(
+        command: CompleteOccurrenceCommand,
+        restoreUndone: Boolean = false,
+    ): AppResult<Session> =
         validateCommand(command)
             .andThen { verifyRecurrenceRuleOwnership(command.userId, command.target) }
+            .andThen { verifyChecklistCompletion(command) }
             .andThen { metricResolver.resolve(command.userId, command.target, command.status, command.metricValues) }
-            .andThen { resolvedMetrics -> writeSession(command, resolvedMetrics) }
-            .andThen { session -> linkOccurrenceIfRecurring(command, session).map { session } }
+            .andThen { resolvedMetrics -> writeSession(command, resolvedMetrics, restoreUndone) }
+            .andThen { session -> linkOccurrenceIfRecurring(command, session, restoreUndone).map { session } }
             .andThen { session -> rescheduleOneOffTaskIfNeeded(command).map { session } }
-            .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
+
+    private suspend fun verifyChecklistCompletion(command: CompleteOccurrenceCommand): AppResult<Unit> {
+        val target = command.target
+        if (target.sourceType != ExecutableKind.TASK || command.status != ExecutionStatus.DONE) {
+            return AppResult.Success(Unit)
+        }
+        return TaskAccess.verifyOwnedTask(taskRepository, command.userId, TaskId(target.sourceId)).andThen { task ->
+            val day = if (target is CompletionTarget.Recurring) task.forChecklistDay(target.date) else task
+            if (day.steps.isNotEmpty() && day.checklistCompletedOn != target.date) {
+                AppResult.Failure(AppError.Validation("Check the action's steps before completing it", field = "steps"))
+            } else {
+                AppResult.Success(Unit)
+            }
+        }
+    }
 
     private fun validateCommand(command: CompleteOccurrenceCommand): AppResult<Unit> {
         if (command.status == ExecutionStatus.RESCHEDULED && command.rescheduledToDate == null) {
@@ -128,18 +150,36 @@ class CompleteOccurrenceUseCase(
         if (target !is CompletionTarget.Recurring) {
             return AppResult.Success(Unit)
         }
-        return RecurrenceRuleAccess.verifyOwnedRule(recurrenceRuleRepository, userId, target.recurrenceRuleId).map { }
+        return RecurrenceRuleAccess
+            .verifyOwnedRule(recurrenceRuleRepository, userId, target.recurrenceRuleId)
+            .andThen { rule ->
+                if (rule.ownerType != target.sourceType || rule.ownerId != target.sourceId) {
+                    AppResult.Failure(
+                        AppError.Validation("Recurrence rule does not match the source", field = "recurrenceRuleId"),
+                    )
+                } else {
+                    AppResult.Success(Unit)
+                }
+            }
     }
 
     private suspend fun writeSession(
         command: CompleteOccurrenceCommand,
         resolvedMetrics: List<MetricEntry>,
+        restoreUndone: Boolean,
     ): AppResult<Session> {
-        val sessionId = sessionIdFor(command.target)
+        val sessionId = command.target.sessionId()
         return sessionRepository.getById(sessionId).andThen { existing ->
             verifySessionOwnership(existing, command.userId).andThen {
                 sessionRepository.getMetricValuesForSession(sessionId).andThen { existingMetricValues ->
-                    writeSessionAndMetrics(command, sessionId, existing, resolvedMetrics, existingMetricValues)
+                    writeSessionAndMetrics(
+                        command,
+                        sessionId,
+                        existing,
+                        resolvedMetrics,
+                        existingMetricValues,
+                        restoreUndone,
+                    )
                 }
             }
         }
@@ -163,11 +203,12 @@ class CompleteOccurrenceUseCase(
         existing: Session?,
         resolvedMetrics: List<MetricEntry>,
         existingMetricValues: List<SessionMetricValue>,
+        restoreUndone: Boolean,
     ): AppResult<Session> {
         val sync =
             existing
                 ?.sync
-                ?.copy(updatedAt = clock.now())
+                ?.let { it.copy(updatedAt = clock.now(), deletedAt = it.deletedAt.takeUnless { restoreUndone }) }
                 ?: SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null)
         val session =
             Session(
@@ -233,16 +274,6 @@ class CompleteOccurrenceUseCase(
         return current + tombstoned
     }
 
-    private fun sessionIdFor(target: CompletionTarget): SessionId =
-        when (target) {
-            is CompletionTarget.OneOff ->
-                SessionIdentity.deterministicId(target.sourceType, target.sourceId, target.date)
-            is CompletionTarget.Recurring -> {
-                val occurrenceId = OccurrenceIdentity.deterministicId(target.recurrenceRuleId, target.date)
-                SessionIdentity.deterministicId(occurrenceId)
-            }
-        }
-
     /**
      * [RecurrenceOccurrence.sessionId] is "set once this occurrence has been executed"
      * (`/core/model/.../Schedule.kt`'s own KDoc) — a best-effort follow-up write, deliberately not
@@ -269,6 +300,7 @@ class CompleteOccurrenceUseCase(
     private suspend fun linkOccurrenceIfRecurring(
         command: CompleteOccurrenceCommand,
         session: Session,
+        restoreUndone: Boolean,
     ): AppResult<Unit> {
         val target = command.target
         if (target !is CompletionTarget.Recurring) {
@@ -277,7 +309,9 @@ class CompleteOccurrenceUseCase(
         val occurrenceId = OccurrenceIdentity.deterministicId(target.recurrenceRuleId, target.date)
         return recurrenceOccurrenceRepository
             .upsertAtomically(occurrenceId) { existing ->
-                AppResult.Success(buildLinkedOccurrence(command, target, occurrenceId, session, existing))
+                val occurrence = buildLinkedOccurrence(command, target, occurrenceId, session, existing)
+                val sync = if (restoreUndone) occurrence.sync.copy(deletedAt = null) else occurrence.sync
+                AppResult.Success(occurrence.copy(sync = sync))
             }.map { }
     }
 

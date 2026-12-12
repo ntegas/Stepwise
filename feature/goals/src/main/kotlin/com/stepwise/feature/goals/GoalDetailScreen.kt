@@ -31,11 +31,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -187,7 +189,7 @@ private fun GoalDetailContent(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        GoalMetadata(goal = state.goal, project = state.project)
+        GoalMetadata(goal = state.goal, project = state.project, progress = state.progress)
         LifecycleActions(
             goal = state.goal,
             onEditClick = onEditClick,
@@ -308,6 +310,7 @@ private fun MilestonesSection(
 private fun GoalMetadata(
     goal: Goal,
     project: Project?,
+    progress: GoalProgressResult?,
 ) {
     val targetValue = goal.targetValue
     val unit = goal.unit
@@ -317,6 +320,23 @@ private fun GoalMetadata(
         Text(
             text = stringResource(R.string.goals_target_label, formatTargetValue(targetValue), unit),
             style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    // FB-D04: GetGoalProgressUseCase's first UI consumer outside :feature:progress. Only the
+    // percent/bar render here, deliberately NOT a "currentValue / targetValue unit" line - the
+    // five GoalProgressMode variants don't share a unit convention (MILESTONES/TASKS progress
+    // isn't expressed in goal.unit at all), so a generic value+unit line would misrepresent some
+    // modes. percent == null (GoalProgressMode.MANUAL, no data yet, or load failure) renders
+    // nothing - the same non-disclosure [project] already uses on this screen.
+    progress?.percent?.let { percent ->
+        Text(
+            text = stringResource(R.string.goal_detail_progress_label, percent.toInt()),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
+        )
+        StepwiseLinearProgressIndicator(
+            progress = (percent / PERCENT_SCALE).toFloat(),
+            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
         )
     }
     goal.deadline?.let { deadline ->

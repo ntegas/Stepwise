@@ -14,10 +14,13 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.time.Instant
 
 @Entity(
@@ -44,10 +47,12 @@ data class TaskEntity(
     val archived: Boolean,
     val createdAt: Instant,
     @Embedded val sync: SyncColumns,
+    val stepsJson: String? = null,
 )
 
-fun TaskEntity.toDomain(): Task =
-    Task(
+fun TaskEntity.toDomain(): Task {
+    val checklist = stepsJson?.takeIf { it.startsWith('{') }?.let(::JSONObject)
+    return Task(
         id = TaskId(id),
         userId = UserId(userId),
         goalId = goalId?.let(::GoalId),
@@ -66,7 +71,15 @@ fun TaskEntity.toDomain(): Task =
         archived = archived,
         createdAt = createdAt,
         sync = sync.toDomain(),
+        steps = decodeTaskSteps(checklist?.getJSONArray("steps") ?: stepsJson?.let(::JSONArray)),
+        checklistCompletedOn =
+            checklist
+                ?.optString("completedOn")
+                ?.ifBlank { null }
+                ?.let { LocalDate.parse(it) },
+        stepChecksByDate = decodeStepChecks(checklist?.optJSONObject("stepChecksByDate")),
     )
+}
 
 fun Task.toEntity(): TaskEntity =
     TaskEntity(
@@ -88,7 +101,44 @@ fun Task.toEntity(): TaskEntity =
         archived = archived,
         createdAt = createdAt,
         sync = sync.toColumns(),
+        stepsJson = encodeTaskSteps(steps, checklistCompletedOn, stepChecksByDate),
     )
+
+private fun decodeTaskSteps(steps: JSONArray?): List<TaskStep> {
+    if (steps == null) return emptyList()
+    return List(steps.length()) { index ->
+        val step = steps.getJSONObject(index)
+        TaskStep(id = step.getString("id"), title = step.getString("title"), checked = step.optBoolean("checked"))
+    }
+}
+
+private fun decodeStepChecks(encoded: JSONObject?): Map<LocalDate, Set<String>> {
+    if (encoded == null) return emptyMap()
+    return encoded.keys().asSequence().associate { date ->
+        val ids = encoded.getJSONArray(date)
+        LocalDate.parse(date) to (0 until ids.length()).map(ids::getString).toSet()
+    }
+}
+
+private fun encodeTaskSteps(
+    steps: List<TaskStep>,
+    completedOn: LocalDate?,
+    stepChecksByDate: Map<LocalDate, Set<String>>,
+): String? {
+    if (steps.isEmpty() && stepChecksByDate.isEmpty()) return null
+    val encoded = JSONArray()
+    steps.forEach { step ->
+        encoded.put(JSONObject().put("id", step.id).put("title", step.title).put("checked", step.checked))
+    }
+    val checklist = JSONObject().put("steps", encoded)
+    if (completedOn != null) checklist.put("completedOn", completedOn.toString())
+    if (stepChecksByDate.isNotEmpty()) {
+        val checks = JSONObject()
+        stepChecksByDate.forEach { (date, ids) -> checks.put(date.toString(), JSONArray(ids)) }
+        checklist.put("stepChecksByDate", checks)
+    }
+    return checklist.toString()
+}
 
 @Dao
 interface TaskDao {

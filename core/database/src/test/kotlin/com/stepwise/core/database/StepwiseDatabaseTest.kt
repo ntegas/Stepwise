@@ -20,6 +20,7 @@ import com.stepwise.core.model.Settings
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UnitSystem
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.Vision
@@ -243,6 +244,36 @@ class StepwiseDatabaseTest {
             val loaded = database.settingsDao().getByUserId("user-1")?.toDomain()
 
             assertEquals(settings, loaded)
+        }
+
+    @Test
+    fun `task checklists retain dated marks and decode legacy rows`() =
+        runTest {
+            val day = LocalDate(2026, 12, 12)
+            val nextDay = LocalDate(2026, 12, 13)
+            val base = taskWithDefaults("checklist", null, archived = false)
+            val steps = listOf(TaskStep("water", "Water"), TaskStep("prune", "Prune"))
+            val recurring =
+                base.copy(
+                    steps = steps,
+                    stepChecksByDate = mapOf(day to setOf("water"), nextDay to setOf("water", "prune")),
+                )
+            val dao = database.taskDao()
+            dao.upsert(recurring.toEntity())
+            assertEquals(recurring, dao.getById(base.id.value)?.toDomain())
+
+            val withoutCurrentSteps = recurring.copy(steps = emptyList())
+            dao.upsert(withoutCurrentSteps.toEntity())
+            assertEquals(withoutCurrentSteps, dao.getById(base.id.value)?.toDomain())
+
+            val legacyStepsJson = """[{"id":"water","title":"Water","checked":true}]"""
+            val legacy = base.copy(steps = listOf(TaskStep("water", "Water", checked = true)))
+            dao.upsert(base.toEntity().copy(stepsJson = legacyStepsJson))
+            assertEquals(legacy, dao.getById(base.id.value)?.toDomain())
+
+            val completedJson = """{"steps":$legacyStepsJson,"completedOn":"$day"}"""
+            dao.upsert(base.toEntity().copy(stepsJson = completedJson))
+            assertEquals(legacy.copy(checklistCompletedOn = day), dao.getById(base.id.value)?.toDomain())
         }
 
     private fun taskWithDefaults(

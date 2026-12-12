@@ -1,23 +1,17 @@
 package com.stepwise.feature.quickadd
 
 /**
- * `/PRODUCT_CANON.md` §36 names Task, Goal, Activity, Habit, Session, Project, Note/Idea as
- * Quick Add's base actions.
- *
- * **Disclosed v1 scope, same autonomous-decision-disclosure class as DEV-025's other narrow-scope
- * calls**: [Session] and Note/Idea are both left out here. Session has no title field of its own
- * to capture with "just a title, organize later" (concept §17) - it already has a dedicated,
- * richer entry point (manual Session logging from an Activity/Habit's own Detail screen,
- * DEV-009), so routing Quick Add's thin picker into it would need real fields (which Activity,
- * date, duration) this sheet deliberately doesn't ask for. Note/Idea has no backing entity in
- * `/DATA_MODEL.md` at all yet - nothing exists for this picker to route into. §36's own
- * context-aware "+ suggests Add Boxing Session" behavior, and §37's Natural Language Quick Add,
- * are both later enhancements layered onto this same global entry point, not this pass's job.
+ * Deliberately `TASK`/`GOAL` only - `.github/scripts/check-offline-launch.sh` device-verifies
+ * that Activity/Habit/Project/Routine/"More" are all ABSENT from this sheet
+ * (`assert_label_absent Routine` etc.), so this narrowing is Codex's own tested intent, not an
+ * oversight. This project's own internal review panel independently found that Routine's only
+ * remaining creation path (a detour through a blank Task/Action form's "Different days for each
+ * step" button) is a real discoverability regression - see `/PROJECT_STATE.md`'s review entry for
+ * this batch. That conflict between two AI agents' work on this same branch is flagged there for
+ * the owner to resolve, not silently picked one way or the other here - this enum, and the device
+ * test it must match, stay as Codex left them until that's decided.
  */
 enum class QuickAddType {
     TASK,
     GOAL,
-    ACTIVITY,
-    HABIT,
-    PROJECT,
 }

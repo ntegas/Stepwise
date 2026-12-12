@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +96,95 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
             val trendLabel = stringResource(R.string.progress_execution_trend, trend.roundToInt())
             "$rateLabel ($trendLabel)"
         }
+    }
+}
+
+/**
+ * One already-title-resolved Lifetime Hours entry. The caller ([ProgressScreen]) resolves
+ * [title] from the same already-loaded Activities list [sourceStatsRows] above renders from, at
+ * render time rather than once at load time (FB-W10 logic review, MEDIUM: the two loads race, so
+ * baking a title in at load time could permanently freeze a raw id).
+ */
+internal data class LifetimeHoursRow(
+    val sourceId: String,
+    val title: String,
+    val totalMinutes: Double,
+)
+
+/**
+ * `ADR-025`'s "lifetime map" (`ARCHITECTURE.md` P11: "secondary map/optional controls") - a
+ * collapsed-by-default section under Activities, never loaded until [onToggle] first expands it
+ * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard). Each card shares
+ * [onSourceClick] with [sourceStatsRows]' own `SourceStatsCard` (FB-W10 design review, MEDIUM) -
+ * the same Activity shown twice on this screen drills into the same place either time.
+ */
+internal fun LazyListScope.lifetimeHoursSection(
+    expanded: Boolean,
+    isLoading: Boolean,
+    rows: List<LifetimeHoursRow>,
+    onToggle: () -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
+) {
+    item { LifetimeHoursHeader(expanded = expanded, onToggle = onToggle) }
+    if (expanded) {
+        when {
+            isLoading -> item { ProgressListLoadingRow() }
+            rows.isEmpty() -> {
+                item {
+                    Text(
+                        text = stringResource(R.string.progress_lifetime_hours_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            else -> {
+                items(rows, key = { "lifetime-${it.sourceId}" }) { row ->
+                    LifetimeHoursCard(
+                        title = row.title,
+                        totalMinutes = row.totalMinutes,
+                        onClick = { onSourceClick(ExecutableKind.ACTIVITY, row.sourceId, row.title) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Parameterized the same way routine_expand/routine_collapse already are ("%1$s ▾"/"%1$s ▴",
+// `app/src/main/res/values/routine_strings.xml`) rather than baking the label into two separate
+// strings (FB-W10 design review, MEDIUM: one expand/collapse affordance had drifted into two
+// shapes in the same app) - :feature:progress can't reference :app's own string resources, so
+// this is the same shape under a module-local string, not the literal shared string.
+@Composable
+private fun LifetimeHoursHeader(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val title = stringResource(R.string.progress_lifetime_hours_title)
+    TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+        val label = if (expanded) R.string.progress_lifetime_hours_collapse else R.string.progress_lifetime_hours_expand
+        Text(text = stringResource(label, title))
+    }
+}
+
+@Composable
+private fun LifetimeHoursCard(
+    title: String,
+    totalMinutes: Double,
+    onClick: () -> Unit,
+) {
+    StepwiseCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = StepwiseSpacing.small)
+                .clickable(onClick = onClick),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = formatDurationMinutes(totalMinutes.roundToInt()),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

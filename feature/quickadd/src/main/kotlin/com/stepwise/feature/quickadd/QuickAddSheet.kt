@@ -2,30 +2,48 @@
 
 package com.stepwise.feature.quickadd
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
+import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.theme.StepwiseIconSize
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
- * The global "+" entry point (`/PRODUCT_CANON.md` §36) — a stateless entity-type picker, no
- * ViewModel or domain logic of its own. [onTypeSelected] is the caller's job to route: `:app`'s
- * `StepwiseNavHost` is the only thing in this project that already knows every entity's Create
- * route, so this sheet hands back a plain [QuickAddType] rather than importing five Create
- * routes and duplicating that routing table here.
+ * The global "+" entry point for actions and goals.
  *
- * `skipPartiallyExpanded = true` - this sheet's content is a short, fixed-height list of
- * buttons, never tall/scrollable, so the half-open `PartiallyExpanded` state a default
- * [rememberModalBottomSheetState] can get stuck in has no reason to exist here.
+ * The sheet opens directly and scrolls inside the available height on compact screens.
+ *
+ * FB-D07 scoping found the mockup's full feature (free-text natural-language parsing with
+ * confirm chips, and a 6-type grid adding Session/Habit/Activity/Project) each reopen an
+ * open owner question - DESIGN_HANDOFF.md §7's still-unresolved NL-parser sequencing, and
+ * an explicit owner ruling (PROJECT_STATE.md) keeping QuickAddType at TASK/GOAL-only to
+ * match check-offline-launch.sh's own assertions. Neither is touched here. This slice is
+ * the mockup's manual-picker visual shape only (icon-tile grid instead of a vertical
+ * outlined-button stack) applied to the existing 2-type set - a 1:1 restyle, zero type-set
+ * or domain change.
  */
 @Composable
 fun QuickAddSheet(
@@ -44,14 +62,45 @@ fun QuickAddSheet(
 
 @Composable
 private fun QuickAddOptions(onTypeSelected: (QuickAddType) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium)) {
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(StepwiseSpacing.medium)) {
         Text(text = stringResource(R.string.quickadd_title), style = MaterialTheme.typography.titleMedium)
-        QuickAddType.entries.forEach { type ->
-            StepwiseOutlinedButton(
-                text = stringResource(type.labelRes()),
-                onClick = { onTypeSelected(type) },
-                modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            QuickAddType.entries.forEach { type ->
+                QuickAddTile(type = type, onTypeSelected = onTypeSelected, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickAddTile(
+    type: QuickAddType,
+    onTypeSelected: (QuickAddType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StepwiseCard(modifier = modifier.clickable { onTypeSelected(type) }) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(StepwiseIconSize.extraLarge)
+                        .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = type.icon(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            Text(text = stringResource(type.labelRes()), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -60,7 +109,10 @@ private fun QuickAddType.labelRes(): Int =
     when (this) {
         QuickAddType.TASK -> R.string.quickadd_type_task
         QuickAddType.GOAL -> R.string.quickadd_type_goal
-        QuickAddType.ACTIVITY -> R.string.quickadd_type_activity
-        QuickAddType.HABIT -> R.string.quickadd_type_habit
-        QuickAddType.PROJECT -> R.string.quickadd_type_project
+    }
+
+private fun QuickAddType.icon(): ImageVector =
+    when (this) {
+        QuickAddType.TASK -> Icons.Filled.CheckCircle
+        QuickAddType.GOAL -> Icons.Filled.List
     }

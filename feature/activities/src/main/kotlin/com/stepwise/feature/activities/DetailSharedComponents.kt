@@ -2,6 +2,7 @@
 
 package com.stepwise.feature.activities
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
@@ -41,6 +44,7 @@ internal fun GoalLinksSection(
     metrics: List<Metric>,
     onLinkGoalClicked: () -> Unit,
     onUnlinkClicked: (GoalActivityLinkId) -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
 ) {
     Text(
         text = stringResource(R.string.detail_goal_links_header),
@@ -60,6 +64,7 @@ internal fun GoalLinksSection(
                 goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
                 metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
                 onUnlinkClicked = onUnlinkClicked,
+                onGoalClicked = onGoalClicked,
             )
         }
     }
@@ -70,19 +75,25 @@ internal fun GoalLinksSection(
     )
 }
 
+// FB-D06 (design-alignment review finding): this row previously had no tap target at all onto
+// its own linked Goal - confirmed by DESIGN_HANDOFF.md §5's nav map ("Activity -> Timer, History,
+// GoalDetail, GoalForm"), the same "nowhere to go" pattern Today's Activity/Habit rows had before
+// FB-D03's fix. Shared by both ActivityDetailScreen.kt and HabitDetailScreen.kt, so this one fix
+// covers both.
 @Composable
 private fun GoalLinkRow(
     link: GoalActivityLink,
     goalTitle: String?,
     metricLabel: String?,
     onUnlinkClicked: (GoalActivityLinkId) -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.clickable { onGoalClicked(link.goalId) }) {
             Text(text = goalTitle ?: link.goalId.value, style = MaterialTheme.typography.bodyLarge)
             metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
         }
@@ -134,13 +145,16 @@ private fun SessionRow(
     onEditClicked: (SessionId) -> Unit,
     onDeleteClicked: (SessionId) -> Unit,
 ) {
+    val date = session.date.toDisplayString()
+    val editLabel = stringResource(R.string.session_edit_content_description, date)
+    val deleteLabel = stringResource(R.string.session_delete_content_description, date)
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f, fill = false)) {
-            Text(text = session.date.toDisplayString(), style = MaterialTheme.typography.bodyMedium)
+            Text(text = date, style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = stringResource(executionStatusLabelRes(session.status)),
                 style = MaterialTheme.typography.bodySmall,
@@ -150,10 +164,12 @@ private fun SessionRow(
             StepwiseTextButton(
                 text = stringResource(R.string.session_edit_action),
                 onClick = { onEditClicked(session.id) },
+                modifier = Modifier.semantics { contentDescription = editLabel },
             )
             StepwiseTextButton(
                 text = stringResource(R.string.session_delete_action),
                 onClick = { onDeleteClicked(session.id) },
+                modifier = Modifier.semantics { contentDescription = deleteLabel },
             )
         }
     }

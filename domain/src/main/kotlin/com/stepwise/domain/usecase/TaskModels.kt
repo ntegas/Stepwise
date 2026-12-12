@@ -6,6 +6,7 @@ import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -25,6 +26,7 @@ data class CreateTaskCommand(
     val metricId: MetricId? = null,
     val plannedResult: Double? = null,
     val goalImpactScore: Int? = null,
+    val steps: List<TaskStep> = emptyList(),
 )
 
 /**
@@ -49,9 +51,7 @@ data class CreateTaskCommand(
  * set but never explicitly cleared back to `null` through this command once attached - none of
  * these are a named product state the way Inbox is, and none of them has a picker UI that
  * visibly offers "None" yet, so this remains accepted rather than given a clear-escape-hatch.
- * [priority] is in the same category - `TaskFormScreen`'s priority field has no "None" chip
- * (it's a free-text number field, blank on save means "leave unchanged," not "clear"), the same
- * convention `GoalFormViewModel`'s own priority field already carries.
+ * [clearPriority] supports explicitly removing a priority in the task editor.
  *
  * [clearReminder] is a DEV-027 addition, the same `clearGoal`/`clearProject` escape-hatch shape
  * applied to [reminderId] once `TaskFormScreen` gained a reminder picker with a real "None"
@@ -79,4 +79,6 @@ data class EditTaskCommand(
     val plannedResult: Double? = null,
     val goalImpactScore: Int? = null,
     val archived: Boolean? = null,
+    val clearPriority: Boolean = false,
+    val steps: List<TaskStep>? = null,
 )

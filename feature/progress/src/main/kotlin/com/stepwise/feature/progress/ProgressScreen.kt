@@ -19,11 +19,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
+import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.domain.usecase.LifetimePracticeEntry
 
 @Composable
 fun ProgressRoute(
@@ -41,6 +42,7 @@ fun ProgressRoute(
             onCategoryChanged = viewModel::onCategoryChanged,
             onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
+            onLifetimeHoursToggled = viewModel::onLifetimeHoursToggled,
             modifier = Modifier.padding(padding),
         )
     }
@@ -53,6 +55,7 @@ fun ProgressScreen(
     onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -70,6 +73,7 @@ fun ProgressScreen(
                 onCategoryChanged = onCategoryChanged,
                 onGoalClick = onGoalClick,
                 onSourceClick = onSourceClick,
+                onLifetimeHoursToggled = onLifetimeHoursToggled,
                 modifier = modifier,
             )
         }
@@ -83,6 +87,7 @@ private fun ProgressContent(
     onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
@@ -92,45 +97,13 @@ private fun ProgressContent(
             onCategoryChanged = onCategoryChanged,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        ProgressList(state = state, onGoalClick = onGoalClick, onSourceClick = onSourceClick)
+        ProgressList(
+            state = state,
+            onGoalClick = onGoalClick,
+            onSourceClick = onSourceClick,
+            onLifetimeHoursToggled = onLifetimeHoursToggled,
+        )
     }
-}
-
-// itemLabel is a plain (T) -> String, not a @Composable lambda (StepwiseSingleSelectChipRow's
-// own signature) - calling a @Composable string lookup from inside it fails to compile
-// (COMPOSABLE_INVOCATION), caught by DEV-024's own CI run. Every label is resolved up front, in
-// this @Composable's own body, into a plain Map the non-composable itemLabel lambda just reads -
-// the same shape GoalFormScreen's own chip rows already use for their archived-item suffix.
-@Composable
-private fun PeriodSelector(
-    selected: PeriodKind,
-    onPeriodChanged: (PeriodKind) -> Unit,
-) {
-    val labels = periodLabels()
-    StepwiseSingleSelectChipRow(
-        items = PeriodKind.entries,
-        selectedId = selected.name,
-        itemId = { it.name },
-        itemLabel = { labels.getValue(it) },
-        onSelectedChange = { id -> id?.let { onPeriodChanged(PeriodKind.valueOf(it)) } },
-    )
-}
-
-@Composable
-private fun CategorySelector(
-    selected: ProgressCategory,
-    onCategoryChanged: (ProgressCategory) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val labels = categoryLabels()
-    StepwiseSingleSelectChipRow(
-        items = ProgressCategory.entries,
-        selectedId = selected.name,
-        itemId = { it.name },
-        itemLabel = { labels.getValue(it) },
-        onSelectedChange = { id -> id?.let { onCategoryChanged(ProgressCategory.valueOf(it)) } },
-        modifier = modifier,
-    )
 }
 
 @Composable
@@ -138,6 +111,7 @@ private fun ProgressList(
     state: ProgressUiState.Content,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifetimeHoursToggled: () -> Unit,
 ) {
     val isEmpty =
         when (state.category) {
@@ -168,7 +142,76 @@ private fun ProgressList(
                 }
             }
         }
+        if (state.category == ProgressCategory.ACTIVITIES) {
+            lifetimeHoursSection(
+                expanded = state.lifetimeHoursExpanded,
+                isLoading = state.isLoadingLifetimeHours,
+                rows = resolveLifetimeHoursRows(state.lifetimeHours, state.activities),
+                onToggle = onLifetimeHoursToggled,
+                onSourceClick = onSourceClick,
+            )
+        }
     }
+}
+
+// Split out of ProgressList's own body (detekt CyclomaticComplexMethod - the title lookup's
+// elvis fallback pushed that function's branch count past the threshold) rather than suppressed;
+// resolving titles still happens on every ProgressList render, same render-time guarantee the
+// lifetimeHoursSection KDoc documents.
+private fun resolveLifetimeHoursRows(
+    entries: List<LifetimePracticeEntry>,
+    activities: List<SourceStatsRow>,
+): List<LifetimeHoursRow> {
+    val titles = activities.associateBy({ it.sourceId }, { it.title })
+    return entries.map { entry ->
+        LifetimeHoursRow(
+            sourceId = entry.sourceId,
+            title = titles[entry.sourceId] ?: entry.sourceId,
+            totalMinutes = entry.totalMinutes,
+        )
+    }
+}
+
+// optionLabel is a plain (T) -> String, not a @Composable lambda (StepwiseSegmentedControl's own
+// signature) - calling a @Composable string lookup from inside it fails to compile
+// (COMPOSABLE_INVOCATION), caught by DEV-024's own CI run against the chip row this replaces.
+// Every label is resolved up front, in this @Composable's own body, into a plain Map the
+// non-composable optionLabel lambda just reads - the same shape GoalFormScreen's own chip rows
+// already use for their archived-item suffix.
+//
+// FB-D05: DESIGN_HANDOFF.md §3 names this screen's Week/Month/Year/All-time and
+// Goals/Activities/Habits/LifeAreas pickers as exactly StepwiseSegmentedControl's own worked
+// examples (a short, fixed option set in one continuous pill) - StepwiseSingleSelectChipRow's
+// separately-outlined, scrollable chips are the right shape for a long/variable list (e.g. Life
+// Areas elsewhere in this app), not this screen's two always-four-item pickers.
+@Composable
+private fun PeriodSelector(
+    selected: PeriodKind,
+    onPeriodChanged: (PeriodKind) -> Unit,
+) {
+    val labels = periodLabels()
+    StepwiseSegmentedControl(
+        options = PeriodKind.entries,
+        selected = selected,
+        optionLabel = { labels.getValue(it) },
+        onSelectedChange = onPeriodChanged,
+    )
+}
+
+@Composable
+private fun CategorySelector(
+    selected: ProgressCategory,
+    onCategoryChanged: (ProgressCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val labels = categoryLabels()
+    StepwiseSegmentedControl(
+        options = ProgressCategory.entries,
+        selected = selected,
+        optionLabel = { labels.getValue(it) },
+        onSelectedChange = onCategoryChanged,
+        modifier = modifier,
+    )
 }
 
 @Composable

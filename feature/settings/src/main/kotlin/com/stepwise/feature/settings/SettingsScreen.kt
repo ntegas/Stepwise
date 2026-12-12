@@ -40,8 +40,12 @@ import java.io.File
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -86,10 +90,14 @@ fun SettingsRoute(
             onNotificationsEnabledChanged = viewModel::onNotificationsEnabledChanged,
             onWidgetDetailLevelChanged = viewModel::onWidgetDetailLevelChanged,
             onExportDataClick = viewModel::onExportDataClick,
+            onPhoneCalendarClick = onPhoneCalendarClick,
             onSignOutClick = viewModel::onSignOutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
             onDeleteAccountDismissed = viewModel::onDeleteAccountDismissed,
+            onVisionClick = onVisionClick,
+            onLifeAreasClick = onLifeAreasClick,
+            onArchiveClick = onArchiveClick,
         )
     }
 }
@@ -110,8 +118,12 @@ fun SettingsScreen(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     when (state) {
         is SettingsUiState.Loading ->
@@ -130,10 +142,14 @@ fun SettingsScreen(
                 onNotificationsEnabledChanged = onNotificationsEnabledChanged,
                 onWidgetDetailLevelChanged = onWidgetDetailLevelChanged,
                 onExportDataClick = onExportDataClick,
+                onPhoneCalendarClick = onPhoneCalendarClick,
                 onSignOutClick = onSignOutClick,
                 onDeleteAccountClick = onDeleteAccountClick,
                 onDeleteAccountConfirmed = onDeleteAccountConfirmed,
                 onDeleteAccountDismissed = onDeleteAccountDismissed,
+                onVisionClick = onVisionClick,
+                onLifeAreasClick = onLifeAreasClick,
+                onArchiveClick = onArchiveClick,
             )
     }
 }
@@ -154,8 +170,12 @@ private fun SettingsContent(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     // DEV-030 review fix (user-flow reviewer, MEDIUM): isDeletingAccount previously only
     // disabled AccountSection's own two buttons, leaving Preferences/Data fully interactive
@@ -169,6 +189,13 @@ private fun SettingsContent(
     val sections =
         listOf<@Composable () -> Unit>(
             {
+                MyLifeSection(
+                    onVisionClick = onVisionClick,
+                    onLifeAreasClick = onLifeAreasClick,
+                    onArchiveClick = onArchiveClick,
+                )
+            },
+            {
                 PreferencesSection(
                     settings = state.settings,
                     onLanguageChanged = onLanguageChanged,
@@ -180,6 +207,11 @@ private fun SettingsContent(
                 )
             },
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
+            {
+                if (onPhoneCalendarClick != null) {
+                    CalendarSection(onPhoneCalendarClick = onPhoneCalendarClick)
+                }
+            },
             {
                 if (showCloudSettings) {
                     AccountSection(

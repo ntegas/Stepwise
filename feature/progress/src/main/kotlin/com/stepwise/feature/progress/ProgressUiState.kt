@@ -4,6 +4,7 @@ import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeAreaId
+import com.stepwise.domain.usecase.LifetimePracticeEntry
 
 /**
  * The four categories this pass of the Progress tab (`/ROADMAP.md` DEV-024, `/PRODUCT_CANON.md`
@@ -61,5 +62,13 @@ sealed interface ProgressUiState {
         val habits: List<SourceStatsRow> = emptyList(),
         val lifeAreas: List<LifeAreaBalanceRow> = emptyList(),
         val isLoadingCategory: Boolean = false,
+        // ADR-025's "lifetime map" (PRODUCT_CANON.md §79, ARCHITECTURE.md P10/P11) - a secondary,
+        // progressively-disclosed section under Activities (Timer is Activity-only), never
+        // loaded until the user expands it (ProgressViewModel.onLifetimeHoursToggled). Titles are
+        // resolved against [activities] at render time, not baked in here - baking them in at
+        // load time raced against activities' own independent load (FB-W10 logic review, MEDIUM).
+        val lifetimeHoursExpanded: Boolean = false,
+        val isLoadingLifetimeHours: Boolean = false,
+        val lifetimeHours: List<LifetimePracticeEntry> = emptyList(),
     ) : ProgressUiState
 }

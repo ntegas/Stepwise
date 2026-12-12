@@ -3,7 +3,9 @@ package com.stepwise.feature.goals
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.Clock
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
@@ -18,6 +20,7 @@ import com.stepwise.domain.usecase.DeleteMilestoneCommand
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneCommand
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
 private const val KEY_GOAL_ID = "goalId"
@@ -59,10 +63,12 @@ class GoalDetailViewModel
         private val observeGoalUseCase: ObserveGoalUseCase,
         private val getMilestonesUseCase: GetMilestonesUseCase,
         private val getProjectByIdUseCase: GetProjectByIdUseCase,
+        private val getGoalProgressUseCase: GetGoalProgressUseCase,
         private val updateGoalStatusUseCase: UpdateGoalStatusUseCase,
         private val addMilestoneUseCase: AddMilestoneUseCase,
         private val editMilestoneUseCase: EditMilestoneUseCase,
         private val deleteMilestoneUseCase: DeleteMilestoneUseCase,
+        private val clock: Clock,
     ) : ViewModel() {
         private val goalId: GoalId = GoalId(checkNotNull(savedStateHandle.get<String>(KEY_GOAL_ID)))
 
@@ -98,6 +104,7 @@ class GoalDetailViewModel
         ) {
             _state.value = goalDetailStateFrom(_state.value, goalResult, milestonesResult)
             loadAttachedProject(userId, (goalResult as? AppResult.Success)?.value?.projectId)
+            loadProgress(userId, (goalResult as? AppResult.Success)?.value)
         }
 
         // DEV-023 user-flow review, HIGH: the Goal's own attached Project (set from the Project's
@@ -117,6 +124,28 @@ class GoalDetailViewModel
             viewModelScope.launch {
                 val result = getProjectByIdUseCase.execute(userId, projectId)
                 updateContent { it.copy(project = (result as? AppResult.Success)?.value) }
+            }
+        }
+
+        // FB-D04 design-alignment review's single largest cross-cutting finding: the
+        // Calculation Engine (DEV-019) was built with no UI consumer anywhere outside
+        // :feature:progress. A Failure here (GoalProgressMode.MANUAL has no stored value, per
+        // GetGoalProgressUseCase's own KDoc, or any other error) collapses to "no progress to
+        // show" rather than a Goal-detail-level error, the same non-disclosure convention
+        // [project]/[NotFound]/[Error] already use on this screen - a Goal without a numeric
+        // progress isn't broken, it's just not measured that way.
+        private fun loadProgress(
+            userId: UserId?,
+            goal: Goal?,
+        ) {
+            if (userId == null || goal == null) {
+                updateContent { it.copy(progress = null) }
+                return
+            }
+            viewModelScope.launch {
+                val today = clock.todayIn(TimeZone.currentSystemDefault())
+                val result = getGoalProgressUseCase.execute(userId, goal.id, PeriodRange.allTime(today))
+                updateContent { it.copy(progress = (result as? AppResult.Success)?.value) }
             }
         }
 

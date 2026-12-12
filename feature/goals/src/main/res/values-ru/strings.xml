@@ -16,15 +16,16 @@
     <string name="goals_manage_habits">Привычки</string>
     <string name="goals_manage_life_plan">Жизненный план</string>
     <string name="goals_manage_projects">Проекты</string>
+    <string name="goals_manage_programmes">Программы</string>
     <string name="goals_manage_inbox">Входящие</string>
     <string name="goals_manage_search">Поиск</string>
 
     <string name="goal_form_title_create">Новая цель</string>
     <string name="goal_form_title_edit">Редактировать цель</string>
     <string name="goal_form_name_label">Название цели</string>
-    <string name="goal_form_target_label">Цель (значение)</string>
-    <string name="goal_form_unit_label">Единица измерения</string>
-    <string name="goal_form_deadline_label">Срок (ГГГГ-ММ-ДД)</string>
+    <string name="goal_form_target_label">Целевое число (необязательно)</string>
+    <string name="goal_form_unit_label">Единица (например, часы)</string>
+    <string name="goal_form_deadline_label">Срок (необязательно)</string>
     <string name="goal_form_deadline_picker_content_description">Выбрать дату</string>
     <string name="goal_form_more_options">Дополнительные параметры</string>
     <string name="goal_form_life_area_label">Сфера жизни</string>
@@ -46,6 +47,7 @@
     <string name="goal_form_back_content_description">Назад</string>
 
     <string name="goal_detail_project_label">Проект: %1$s</string>
+    <string name="goal_detail_progress_label">Выполнено на %1$d%%</string>
     <string name="goal_detail_milestones_header">Этапы</string>
     <string name="goal_detail_no_milestones">Пока нет этапов.</string>
     <string name="goal_detail_add_milestone">Добавить этап</string>
@@ -94,4 +96,10 @@
     <string name="project_form_save">Сохранить</string>
     <string name="project_form_error_generic">Не удалось сохранить проект — попробуйте снова.</string>
     <string name="project_form_back_content_description">Назад</string>
+    <string name="goals_life_areas">Сферы жизни</string>
+    <string name="goals_add_life_area">Добавить сферу</string>
+    <string name="goals_area_empty">В этой сфере пока нет целей</string>
+    <string name="goals_area_missing">Эта сфера жизни недоступна</string>
+    <string name="goals_area_back">Назад</string>
+    <string name="goals_area_add_action">Добавить действие</string>
 </resources>

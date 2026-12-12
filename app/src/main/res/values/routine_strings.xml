@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_editor">Step schedule</string>
+    <string name="routine_back">Back</string>
+    <string name="routine_title">Action name</string>
+    <string name="routine_next_day">Changes take effect tomorrow.</string>
+    <string name="routine_new_step">Create a step</string>
+    <string name="routine_step_name">Step name</string>
+    <string name="routine_add_step_confirm">Add step</string>
+    <string name="routine_pick_weekdays">Pick weekdays</string>
+    <string name="routine_weekdays">Weekdays</string>
+    <string name="routine_pick_weekday">Choose at least one weekday.</string>
+    <string name="routine_weekday_description">%1$s, %2$s</string>
+    <string name="routine_add_activity">Add %1$s</string>
+    <string name="routine_activity_unavailable">Unavailable activity</string>
+    <string name="routine_error">Could not update the routine.</string>
+    <string name="routine_save">Save</string>
+    <string name="routine_move_up">Move up</string>
+    <string name="routine_remove">Remove</string>
+    <string name="routine_daily">Daily</string>
+    <string name="routine_alternate">Every other day</string>
+    <string name="routine_every_third">Every three days</string>
+    <string name="routine_collapse">%1$s ▴</string>
+    <string name="routine_expand">%1$s ▾</string>
+    <string name="routine_bulk_done">Complete all</string>
+    <string name="routine_undo">Undo</string>
+    <string name="routine_edit">Edit routine</string>
+    <string name="routine_done">Done</string>
+    <string name="routine_not_done">Not done</string>
+    <string name="routine_partial">Partial</string>
+    <string name="routine_shift_remaining">Move remaining days by one day</string>
+    <string name="routine_shift_confirm_title">Shift the remaining days?</string>
+    <string name="routine_shift_preview">The next action moves from %1$s to %2$s. The remaining days move together. Past marks stay in place.</string>
+    <string name="routine_shift_confirm">Move</string>
+    <string name="routine_shift_cancel">Cancel</string>
+    <string name="routine_shift_done">Shifted - the remaining days moved one day later.</string>
+    <string name="routine_shift_failed">Could not shift this routine. It may have changed - try again.</string>
+    <string name="routine_child_open_activity">Open · timer &amp; history</string>
+</resources>

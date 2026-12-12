@@ -945,3 +945,72 @@ A research fork did the actual audit before any code was written, specifically t
 **One recommendation deliberately left unbuilt, not abandoned.** Adaptive UI (window size classes) has zero existing infrastructure — a from-scratch build the roadmap line itself anticipates, not a gap introduced here. A quick check of the current `material3-adaptive` library found its main entry point mid-migration (a V1→V2 API transition as of late 2025/2026) — adding an unfamiliar dependency and API surface this sandbox cannot compile-verify, for a feature with no existing defect driving it, was judged a worse trade than naming the exact next step in `DESIGN_SYSTEM.md` and leaving it there. This is the same calculus DEV-018/DEV-030 already applied to "would this fix swap one undisclosed gap for another, just hidden behind a passing build" — a guessed API call that happens to compile but behaves wrong is worse than an honest "not done yet."
 
 Proceeding into DEV-034 (Full Cybersecurity Audit, checkpoint) under continuous autonomous mode, once CI confirms this merge green.
+
+
+## 2026-12-04 — Owner-approved Routine concept extension
+
+Owner approved the morning-routine example and universal grouping proposal. Updated product canon §78, roadmap FB-R01, state, data-model design gate, architecture acceptance mapping and supporting scope/analysis. Reuse candidates found in baseline source inventory; no new execution engine, schema or runtime code introduced. Physical model and migration require preflight; no tests executed. Documentation handoff via PR #3.
+
+
+## 2026-12-04 — Programme owner handoff
+Recorded canon §79, architecture test mapping, model design gate, roadmap, state, Claude instructions and supporting scope/analysis. Existing timer/session/history/widget candidates confirmed by tree. Calendar new boundary; unresolved semantics documented. No runtime edits or tests. PR #3.
+
+
+## 2026-12-04 — Functional Beta coding plan
+Added FB-W00–14 dependency-ordered work packages and per-package verification contract; mapped existing R/P criteria without duplicating test strategies. Synced Claude instructions, detailed playbook and state. No runtime or schema edits. Calendar is a separate integration gate; existing security and anti-error rules retained. No tests run.
+
+## FB-W01 — Android daily-loop evidence
+
+Reused the tested emulator setup from PR #2 on the Functional Beta branch. Added a packaged-APK check that creates a task for today, marks it complete and checks the task and its progress after restart. Device coverage is Android API 35 on an emulator. This work does not close the product inventory or the phone acceptance gate.
+
+## 2026-12-09 — FB-W13 Android calendar
+
+Implemented opt-in Android Calendar Provider links for dated one-off actions in PR #3. Phase reviews focused on local completion history, the Android provider row identity and conditional writes, per-owner access, interrupted inserts, and the isolated emulator fixture. The first run exposed that Android's event-item URI ignored the extra row selection. Verified the provider implementation, moved writes to the collection URI with the indexed event and expected snapshot in the predicate, and kept the round-trip assertions. The [first successful round trip](https://github.com/ntegas/Stepwise/actions/runs/48277540943) confirmed both date directions, conflict resolution, deletion handling, check retention, the duration prompt and revocation. The [implementation CI at `c198cdf`](https://github.com/ntegas/Stepwise/actions/runs/48279669840) also exercises return to an open editor and checks an unrelated calendar event. See PROJECT_STATE for scope and remaining evidence.
+
+## 2026-12-09 — FB-W14 Android regression and retrospective
+
+Reviewed the published APK run against the acceptance matrix. Added Android checks to the existing smoke suite for a paused Timer and a recorded Session surviving restart, a Programme's saved schedule and optional placement, and pending-only adherence in Programme history. The Programme empty screen pointed at Quick Add after Activity creation moved to Goals → Activities. Updated the two localized resources and asserted the instruction on a fresh fixture. The published baseline is [100105f](https://github.com/ntegas/Stepwise/actions/runs/48284800593). The regression expands the same Android workflow and preserves its existing assertions. Two read-only Codex reviewers checked acceptance scope, selectors and fixture isolation against source. This review covers the resource and scenario change; the remaining checkpoint and production gates are recorded in PROJECT_STATE. The retrospective found no new process rule beyond matching every assertion to the real user flow and checking for stale paths after navigation changes.
+
+## 2026-12-09 — FB-W14 archive regression
+
+Routine and Programme editors filtered archived Activities before looking up existing placements, causing Save to be disabled after archiving a linked Activity. Applied the active filter only to new choices and preserved the existing owner and deletion checks. Added an Android regression for archiving an attached Activity, then renaming and reopening its Programme and checking separate new selections. Reused the existing emulator scenario and kept earlier assertions.
+
+The [first archive-fix run](https://github.com/ntegas/Stepwise/actions/runs/48327976603) stopped in the existing upgrade scenario. Its Android snapshot showed `6.21 mi` after Metric was tapped and the process was immediately force-stopped. The harness now leaves Settings through Back, checks the converted target in the running app and requires the same target after a separate cold restart. It still checks that Imperial and all fixture records survive APK replacement.
+
+## 2026-12-10 — FB-W14 Goal progress on Android
+
+Extended the existing offline Android scenario to verify numeric Goal progress after writing and editing a linked Activity Session and after deleting its final reading. The prior fixture verified that links exist, while this scenario verifies what those links display in Progress. The accessibility snapshot now distinguishes Activity editing from editing a dated Session, with localized date-aware names in the shared Activity/Habit history row. Existing computation and writes are reused.
+
+In [the first run](https://github.com/ntegas/Stepwise/actions/runs/48511759802), the emulator snapshot showed that only 28 pixels remained for the Progress list at the default 320-pixel width and configured density. The goal title was clipped and its percentage was outside the viewport. The added flow uses the same larger phone viewport as the existing Timer and Programme journeys and restores the default size for subsequent scenarios.
+
+[The second run](https://github.com/ntegas/Stepwise/actions/runs/48534227919) confirmed numeric Goal recalculation after create, edit and delete. The following Routine Plan assertion had only a 72-pixel list area and showed the collapsed title without room for the outcome. The 600 × 980 compact viewport already used for the Routine shift now also covers the preceding status parity checks.
+
+## 2026-12-10 — Action lists entry and persistence
+
+The approved interaction separates a named group of standalone tasks from the steps of one task. Added the Lists entry to Plan, a name-only list/task creator and a dated action view backed by existing Projects, Tasks and Session status. Reused the Task editor for dates and steps. Read-only review identified an archive race and misleading one-off status for repeating actions. Creation now checks the active list inside the Room transaction, and repeating rows use the Plan for occurrence details. The Android regression covers scheduling and completion of the same listed task without another write model.
+
+[The first CI run](https://github.com/ntegas/Stepwise/actions/runs/48567207321) caught the missing Material 3 opt-in at the shared top bar call. Scoped the opt-in to that composable and checked the changed file again.
+
+The [next run](https://github.com/ntegas/Stepwise/actions/runs/48568114825) verified the first Android slice. Added planning milestones to ROADMAP and a CLAUDE handoff. The next implementation applies Today to selected eligible actions with the existing edit and transaction paths while keeping checklist state and existing dated actions.
+
+## List planning — Month
+
+The selected calendar date drives the existing Plan week query and day row. The same task editor serves both Plan and Lists. The Android scenario opens a dated checklist, checks its marks, and switches to a second date with a different named task. Kotlin formatting and static analysis passed locally.
+
+API 35 run 48752336603 built successfully, then the routine scenario landed in the Offline test task editor when it tapped Done. Week now includes Month in its existing navigation row. The harness selects the clickable Done choice and retains the collapse, persisted outcome and restart checks.
+
+## CI retrospective and FB-D05 Plan controls
+
+Reviewed Claude's work through de654b0 (green run 48944914182). Repeated independent lint failures in SaveTaskWeekdaysUseCase and Today illustrate the cost of stopping at the first failing Gradle task. Run 48752336603 entered the wrong editor during the compact routine flow. Run 48857759369 reached the Android timeout and lost its detailed job log. The precise slow operation remains unknown. The successful baseline Android step took 41m30s of 52m. Section 17 now covers failure evidence, regression checks and reruns. Gradle can report independent failures together, and Android records elapsed seconds and script line numbers for failure diagnosis.
+
+Plan now reuses the same segmented control as Progress. Both modes are visible, so their labels alone cannot prove navigation. The Android scenario checks the week-only arrow before, during and after Month, plus the existing dated fixtures and retained marks. Week range scrolls with the agenda to protect compact screens. Selection semantics also apply to Progress. No scheduling, persistence or sync changes.
+
+Run 48951376278 (9151c44) passed compilation and the compact routine flow. After selecting Buy milk, the emulator timed out looking for the date in the editor. Its XML showed the preceding week in Plan. The exact touch point was unavailable. The title alone was clickable and label coordinates lacked a viewport check. Both Plan editor paths now target the clickable title/status column inside the visible agenda bounds, preserving the separate reschedule control. The checklist scenario verifies Edit action before editing the date. Local Kotlin checks and shell syntax passed.
+
+Run 48954936315 (82db66f) passed the previously failing Plan edit and retained checklist marks. The Month lookup then rejected a visible Collect paint row because the complete agenda fit on screen and Android exposed zero scrollable nodes. Use app bounds for that case and retain viewport clipping for scrollable lists. Two small XML fixtures exercise the production selector before emulator startup, including the observed 1080-wide row and a synthetic partially clipped compact row.
+
+## Daily action steps
+
+One-off checks stay in Task.steps. Recurring checks use step IDs by original local date in the same Room JSON envelope. The last check and recurring Session share the existing transaction. Today and Plan share the same daily projection. Review caught a future-rule cutover and skipped-occurrence risk. The writer now checks the applicable rule, original date, occurrence state and existing Session. Coverage includes legacy Room reads, two dates across a schedule replacement, duplicate final taps and API 35 restart. Physical-device review remains open.
+
+Daily steps CI run 48968701463. Attempt one passed build, then failed opening Action on the cold baseline APK before the candidate install. XML still showed Today and Add. Input focus at the original tap is unknown, so explicitly wait for the local app window to own focus before tapping. The one unchanged retry exposed Java heap exhaustion during staging ART profile compilation alongside prod packaging. Bound Gradle concurrency to two workers on CI while retaining the complete build and tests.

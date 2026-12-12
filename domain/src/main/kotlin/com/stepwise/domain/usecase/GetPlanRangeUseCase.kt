@@ -10,7 +10,6 @@ import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
-import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.TodayItemKind
@@ -79,8 +78,7 @@ class GetPlanRangeUseCase(
         val rulesByOwner = rules.filterNot { it.sync.isDeleted }.groupBy { it.ownerType to it.ownerId }
         val sessionsById = sessions.filterNot { it.sync.isDeleted }.associateBy { it.id }
         val liveTasks = tasks.filterNot { it.sync.isDeleted || it.archived }
-        val (tasksWithRule, tasksWithoutRule) =
-            liveTasks.partition { (ExecutableKind.TASK to it.id.value) in rulesByOwner }
+        val tasksWithoutRule = liveTasks.withStandaloneDate(rulesByOwner, sessionsById)
         val oneOffItems = buildOneOffTaskItems(range, tasksWithoutRule, sessionsById)
 
         val recurringTasksResult =
@@ -89,7 +87,7 @@ class GetPlanRangeUseCase(
                 range,
                 TodayItemKind.TASK,
                 ExecutableKind.TASK,
-                tasksWithRule.associateBy { it.id.value },
+                liveTasks.associateBy { it.id.value },
                 rulesByOwner,
                 sessionsById,
                 resolveOccurrencesUseCase,
@@ -138,11 +136,12 @@ class GetPlanRangeUseCase(
         range: ClosedRange<LocalDate>,
         tasksWithoutRule: List<Task>,
         sessionsById: Map<SessionId, Session>,
-    ): List<TodayItem> =
-        tasksWithoutRule.mapNotNull { task ->
+    ): List<TodayItem> {
+        val executions = OneOffTaskExecutions(sessionsById)
+        return tasksWithoutRule.mapNotNull { task ->
             val date = task.date
             if (date == null || date !in range) return@mapNotNull null
-            val session = sessionsById[SessionIdentity.deterministicId(ExecutableKind.TASK, task.id.value, date)]
+            val session = executions.forTask(task)
             TodayItem(
                 kind = TodayItemKind.TASK,
                 sourceType = ExecutableKind.TASK,
@@ -154,8 +153,11 @@ class GetPlanRangeUseCase(
                 goalImpactScore = task.goalImpactScore,
                 recurrenceRuleId = null,
                 occurrenceDate = null,
+                hasChecklist = task.steps.isNotEmpty(),
+                taskStatus = task.statusFrom(session),
             )
         }
+    }
 
     private fun assemblePlan(
         range: ClosedRange<LocalDate>,
@@ -177,7 +179,7 @@ class GetPlanRangeUseCase(
         // natural order, deliberately not GetTodayAgendaUseCase's goalImpactScore-first ranking:
         // Plan shows a day's full shape as scheduled, not a "what matters most" priority list.
         private val PLAN_ITEM_ORDER =
-            compareBy<TodayItem> { it.time ?: LocalTime(hour = 23, minute = 59) }
+            compareBy<TodayItem, LocalTime?>(nullsLast()) { it.time }
                 .thenBy { it.title }
     }
 }

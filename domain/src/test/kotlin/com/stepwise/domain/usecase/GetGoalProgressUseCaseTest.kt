@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.minusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -19,8 +21,8 @@ import com.stepwise.core.model.MilestoneId
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SessionMetricValue
-import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -116,7 +118,7 @@ class GetGoalProgressUseCaseTest {
         date: LocalDate,
         status: ExecutionStatus = ExecutionStatus.DONE,
         vararg metricValues: Pair<MetricId, Double>,
-    ) {
+    ): SessionId {
         val sessionId = SessionId("session-${nextSessionSuffix++}")
         sessionRepository.upsertSessionWithMetricValues(
             Session(
@@ -130,9 +132,9 @@ class GetGoalProgressUseCaseTest {
                 notes = null,
                 sync = SYNC,
             ),
-            metricValues.mapIndexed { index, (metricId, actualValue) ->
+            metricValues.map { (metricId, actualValue) ->
                 SessionMetricValue(
-                    id = SessionMetricValueId("${sessionId.value}-metric-$index"),
+                    id = SessionIdentity.deterministicMetricValueId(sessionId, metricId),
                     sessionId = sessionId,
                     metricId = metricId,
                     plannedValue = null,
@@ -141,6 +143,7 @@ class GetGoalProgressUseCaseTest {
                 )
             },
         )
+        return sessionId
     }
 
     @Test
@@ -178,6 +181,34 @@ class GetGoalProgressUseCaseTest {
             check(result is AppResult.Success)
             assertEquals(70.0, result.value.currentValue)
             assertEquals(70.0, result.value.percent)
+        }
+
+    @Test
+    fun `editing and deleting a session recomputes linked goal progress from current facts`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.METRIC, targetValue = 100.0))
+            seedLink()
+            val editedSession = seedSessionWithMetric(DATE, actualValue = 60.0)
+            seedSessionWithMetric(DATE.minusDays(1), actualValue = 20.0)
+            val period = PeriodRange.allTime(DATE)
+            val clock = FakeClock(NOW)
+            val eventBus = DomainEventBusImpl()
+            val editSession = EditSessionUseCase(sessionRepository, clock, eventBus)
+            val deleteSession = DeleteSessionUseCase(sessionRepository, clock, eventBus)
+
+            val before = useCase.execute(USER, GOAL_ID, period)
+            check(before is AppResult.Success)
+            assertEquals(80.0, before.value.currentValue)
+            val correction = MetricEntry(DURATION_METRIC, plannedValue = 60.0, actualValue = 40.0)
+            val edit = EditSessionCommand(USER, editedSession, metricValues = listOf(correction))
+            assertTrue(editSession.execute(edit) is AppResult.Success)
+            val corrected = useCase.execute(USER, GOAL_ID, period)
+            check(corrected is AppResult.Success)
+            assertEquals(60.0, corrected.value.currentValue)
+            assertEquals(AppResult.Success(Unit), deleteSession.execute(USER, editedSession))
+            val remaining = useCase.execute(USER, GOAL_ID, period)
+            check(remaining is AppResult.Success)
+            assertEquals(20.0, remaining.value.currentValue)
         }
 
     @Test

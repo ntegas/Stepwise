@@ -1,15 +1,31 @@
 package com.stepwise.app.navigation
 
+import android.net.Uri
+import androidx.compose.runtime.DisposableEffect
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.stepwise.app.calendar.TaskCalendarViewModel
+import com.stepwise.core.model.TaskId
 import com.stepwise.feature.quickadd.QuickAddType
 import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
 import com.stepwise.feature.tasksinbox.TaskFormRoute
 import com.stepwise.feature.tasksinbox.TaskInboxRoute
+import kotlinx.datetime.LocalDate
+
+private const val ARG_OCCURRENCE_DATE = "occurrenceDate"
+
+internal fun taskEditRoute(
+    id: String,
+    occurrenceDate: LocalDate? = null,
+): String {
+    val route = "taskEdit/${Uri.encode(id)}"
+    return if (occurrenceDate == null) route else "$route?$ARG_OCCURRENCE_DATE=$occurrenceDate"
+}
 
 /**
  * DEV-025's Inbox/Task Create-Edit/Search routes, plus the global "+" FAB's own routing table -
@@ -18,27 +34,65 @@ import com.stepwise.feature.tasksinbox.TaskInboxRoute
  * detekt's function-count threshold, applied here to a file instead of a class) once adding
  * these pushed that file's top-level function count from 8 to 12 against its 11-function
  * `TooManyFunctions` limit. The route constants these functions need
- * ([ROUTE_INBOX]/[ROUTE_SEARCH]/[ROUTE_TASK_CREATE]/[ARG_TASK_ID]/[ROUTE_TASK_EDIT]/
- * [ROUTE_GOAL_CREATE]/[ROUTE_ACTIVITY_CREATE]/[ROUTE_HABIT_CREATE]/[ROUTE_PROJECT_CREATE]) stay
+ * ([ROUTE_INBOX]/[ROUTE_SEARCH]/[ROUTE_TASK_CREATE]/[ARG_TASK_ID]/[ROUTE_TASK_EDIT]/[ROUTE_GOAL_CREATE]) stay
  * declared in `StepwiseNavHost.kt` as `internal`, not `private`, so this file can see them -
  * Kotlin's top-level `private` is file-scoped, not package-scoped.
  */
 internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController) {
+    actionListsNavGraph(navController)
     composable(ROUTE_INBOX) {
         TaskInboxRoute(
-            onTaskClick = { taskId -> navController.navigate("taskEdit/${taskId.value}") },
+            onTaskClick = { taskId -> navController.navigate(taskEditRoute(taskId.value)) },
             onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
             onBack = { navController.popBackStack() },
         )
     }
-    composable(ROUTE_TASK_CREATE) {
-        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+    composable(
+        route = "$ROUTE_TASK_CREATE?$ARG_GOAL_ID={$ARG_GOAL_ID}",
+        arguments =
+            listOf(
+                navArgument(ARG_GOAL_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { entry ->
+        val fromGoal = entry.arguments?.getString(ARG_GOAL_ID) != null
+        TaskFormRoute(
+            onSaved = { navController.popBackStack() },
+            onBack = { navController.popBackStack() },
+            onScheduleSteps = if (fromGoal) null else { title -> navController.navigate(routineCreateRoute(title)) },
+            onSavedWithoutDate = {
+                navController.popBackStack()
+                if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {
+                    navController.navigate(ROUTE_INBOX)
+                }
+            },
+        )
     }
     composable(
-        route = ROUTE_TASK_EDIT,
-        arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
-    ) {
-        TaskFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+        route = "$ROUTE_TASK_EDIT?$ARG_OCCURRENCE_DATE={$ARG_OCCURRENCE_DATE}",
+        arguments =
+            listOf(
+                navArgument(ARG_TASK_ID) { type = NavType.StringType },
+                navArgument(ARG_OCCURRENCE_DATE) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { entry ->
+        val calendar: TaskCalendarViewModel = hiltViewModel()
+        val task = TaskId(checkNotNull(entry.arguments?.getString(ARG_TASK_ID)))
+        DisposableEffect(task) {
+            calendar.beginTaskEdit(task)
+            onDispose { calendar.endTaskEdit(task) }
+        }
+        TaskFormRoute(
+            onSaved = { calendar.afterTaskSave(task) { navController.popBackStack() } },
+            onBack = { navController.popBackStack() },
+        )
     }
 }
 
@@ -57,14 +111,11 @@ private fun routeForSearchResult(result: SearchResult): String =
         is SearchResult.ActivityResult -> "activityDetail/${result.id.value}"
         is SearchResult.HabitResult -> "habitDetail/${result.id.value}"
         is SearchResult.ProjectResult -> "projectEdit/${result.id.value}"
-        is SearchResult.TaskResult -> "taskEdit/${result.id.value}"
+        is SearchResult.TaskResult -> taskEditRoute(result.id.value)
     }
 
 internal fun routeForQuickAddType(type: QuickAddType): String =
     when (type) {
         QuickAddType.TASK -> ROUTE_TASK_CREATE
         QuickAddType.GOAL -> ROUTE_GOAL_CREATE
-        QuickAddType.ACTIVITY -> ROUTE_ACTIVITY_CREATE
-        QuickAddType.HABIT -> ROUTE_HABIT_CREATE
-        QuickAddType.PROJECT -> ROUTE_PROJECT_CREATE
     }

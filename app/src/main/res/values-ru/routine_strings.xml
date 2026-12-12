@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_editor">Расписание шагов</string>
+    <string name="routine_back">Назад</string>
+    <string name="routine_title">Название действия</string>
+    <string name="routine_next_day">Изменения вступят в силу завтра.</string>
+    <string name="routine_new_step">Создать шаг</string>
+    <string name="routine_step_name">Название шага</string>
+    <string name="routine_add_step_confirm">Добавить шаг</string>
+    <string name="routine_pick_weekdays">Выбрать дни недели</string>
+    <string name="routine_weekdays">Дни недели</string>
+    <string name="routine_pick_weekday">Выбери хотя бы один день недели.</string>
+    <string name="routine_weekday_description">%1$s, %2$s</string>
+    <string name="routine_add_activity">Добавить «%1$s»</string>
+    <string name="routine_activity_unavailable">Недоступное действие</string>
+    <string name="routine_error">Не удалось обновить рутину.</string>
+    <string name="routine_save">Сохранить</string>
+    <string name="routine_move_up">Переместить выше</string>
+    <string name="routine_remove">Убрать</string>
+    <string name="routine_daily">Каждый день</string>
+    <string name="routine_alternate">Через день</string>
+    <string name="routine_every_third">Каждые три дня</string>
+    <string name="routine_collapse">%1$s ▴</string>
+    <string name="routine_expand">%1$s ▾</string>
+    <string name="routine_bulk_done">Выполнить всё</string>
+    <string name="routine_undo">Отменить</string>
+    <string name="routine_edit">Изменить рутину</string>
+    <string name="routine_done">Выполнено</string>
+    <string name="routine_not_done">Не выполнено</string>
+    <string name="routine_partial">Частично</string>
+    <string name="routine_shift_remaining">Сдвинуть оставшиеся на день</string>
+    <string name="routine_shift_confirm_title">Сдвинуть оставшиеся дни?</string>
+    <string name="routine_shift_preview">Ближайшее действие переносится с %1$s на %2$s. Остальные дни сдвинутся вместе. Прошлые отметки сохранятся.</string>
+    <string name="routine_shift_confirm">Сдвинуть</string>
+    <string name="routine_shift_cancel">Отмена</string>
+    <string name="routine_shift_done">Сдвинуто — оставшиеся дни перенесены на день позже.</string>
+    <string name="routine_shift_failed">Не удалось сдвинуть рутину. Возможно, она изменилась — попробуй снова.</string>
+    <string name="routine_child_open_activity">Открыть · таймер и история</string>
+</resources>
