@@ -60,6 +60,23 @@ if sys.argv[3] == "choice":
     nodes = (child for control in nodes if control.get("clickable") == "true"
              and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
              for child in control.iter("node"))
+if sys.argv[3] == "agenda":
+    # A partially scrolled title can report bounds under the fixed week controls.
+    # Tap only the visible intersection of its clickable row and the agenda.
+    for agenda in root.iter("node"):
+        if agenda.get("scrollable") != "true" or agenda.get("package") != "com.stepwise.app.local":
+            continue
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", agenda.get("bounds", "")))
+        for row in agenda.iter("node"):
+            if row.get("clickable") != "true" or not any(n.get("text") == sys.argv[2] for n in row.iter("node")):
+                continue
+            left, top, right, bottom = map(int, re.findall(r"\d+", row.get("bounds", "")))
+            left, top = max(x1, left), max(y1, top)
+            right, bottom = min(x2, right), min(y2, bottom)
+            if right > left and bottom > top:
+                print((left + right) // 2, (top + bottom) // 2)
+                sys.exit(0)
+    sys.exit(1)
 for node in nodes:
     if node.get("package") != "com.stepwise.app.local":
         continue
@@ -712,7 +729,8 @@ tap_label Plan
 wait_for_label 'Buy milk' true > /dev/null
 wait_for_label 'Partially complete' true > /dev/null
 
-tap_label 'Buy milk' true
+tap_label 'Buy milk' up agenda
+wait_for_label 'Edit action' > /dev/null
 tap_label "$new_due" true
 adb shell input keyevent KEYCODE_MOVE_END
 delete_date=()
@@ -1049,7 +1067,7 @@ wait_for_label 'Buy door handle' true > /dev/null
 wait_for_label 'Collect paint' true > /dev/null
 wait_for_label 'Call plumber' true > /dev/null
 assert_label_absent 'Compare prices'
-tap_label 'Collect paint' up
+tap_label 'Collect paint' up agenda
 wait_for_label 'Edit action' > /dev/null
 assert_checkbox 'Check Primer' true
 assert_checkbox 'Check Brush' false

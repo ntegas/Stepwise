@@ -280,12 +280,11 @@ private fun PlanItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f, fill = false)) {
+            Column(modifier = Modifier.weight(1f).then(titleClick)) {
                 Text(
                     text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = titleClick,
                 )
                 val statusLabel =
                     when (item.taskStatus) {
