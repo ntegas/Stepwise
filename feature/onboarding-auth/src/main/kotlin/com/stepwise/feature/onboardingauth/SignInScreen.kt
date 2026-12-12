@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
+import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 @Composable
@@ -46,21 +46,19 @@ fun SignInScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text = stringResource(R.string.sign_in_app_name), style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
+        StepwiseTextField(
             value = state.email,
             onValueChange = onEmailChanged,
-            label = { Text(stringResource(R.string.sign_in_email_label)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            label = stringResource(R.string.sign_in_email_label),
+            keyboardType = KeyboardType.Email,
             modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
         )
-        OutlinedTextField(
+        StepwiseTextField(
             value = state.password,
             onValueChange = onPasswordChanged,
-            label = { Text(stringResource(R.string.sign_in_password_label)) },
-            singleLine = true,
+            label = stringResource(R.string.sign_in_password_label),
+            keyboardType = KeyboardType.Password,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
         )
         if (state.error != null) {
@@ -87,6 +85,13 @@ fun SignInScreen(
             onClick = onSignUp,
             enabled = !state.isSubmitting,
             modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+        )
+        Text(
+            text = stringResource(R.string.sign_in_sync_caption),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     }
 }
