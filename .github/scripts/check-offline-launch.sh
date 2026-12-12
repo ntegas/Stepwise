@@ -1109,6 +1109,17 @@ wait_for_label 'Collect receipt' true > /dev/null
 assert_label_absent 'Buy door handle'
 assert_label_absent 'Collect paint'
 assert_label_absent 'Call plumber'
+tap_label Day
+wait_for_label 'Next day' > /dev/null
+wait_for_label 'Collect receipt' true > /dev/null
+assert_label_absent 'Collect paint'
+tap_label Year
+wait_for_label "Planned actions · ${other_plan_day:0:4}" > /dev/null
+tap_label "$(LC_ALL=C date -u -d "$other_plan_day" '+%B')" true
+wait_for_label 'Next month' > /dev/null
+tap_label "$other_picker_label" true
+wait_for_label 'Collect receipt' true > /dev/null
+echo 'Stepwise opened the same scheduled action through Day and the annual month chart'
 tap_label Week up
 wait_for_label Month > /dev/null
 wait_for_label 'Next week' > /dev/null

@@ -19,4 +19,13 @@
     <string name="plan_open_lists">Списки</string>
     <string name="plan_month">Месяц</string>
     <string name="plan_week">Неделя</string>
+    <string name="plan_day">День</string>
+    <string name="plan_year">Год</string>
+    <string name="plan_previous_day">Предыдущий день</string>
+    <string name="plan_next_day">Следующий день</string>
+    <string name="plan_previous_month">Предыдущий месяц</string>
+    <string name="plan_next_month">Следующий месяц</string>
+    <string name="plan_previous_year">Предыдущий год</string>
+    <string name="plan_next_year">Следующий год</string>
+    <string name="plan_year_summary">Запланировано действий · %1$s</string>
 </resources>

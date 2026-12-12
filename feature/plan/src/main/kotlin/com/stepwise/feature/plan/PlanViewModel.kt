@@ -4,9 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
-import com.stepwise.core.common.minusDays
-import com.stepwise.core.common.plusDays
-import com.stepwise.core.common.startOfWeek
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.TaskId
@@ -27,6 +24,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -35,13 +33,7 @@ import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
 /**
- * `:feature:plan`'s Week view (`/ROADMAP.md` DEV-017, first pass — see [PlanUiState]'s own KDoc
- * for the Day/Month/Year scope-narrowing). [GetPlanRangeUseCase] reactively drives [state] over
- * the currently-selected week (`weekStart`); [onPreviousWeek]/[onNextWeek] shift it by seven
- * days and simply re-subscribe, the same `flatMapLatest`-over-a-changing-key shape
- * `:feature:goals`'s own Goal Detail screen already established for a different changing key
- * (the selected Goal id).
- *
+ * [GetPlanRangeUseCase] observes the calendar interval selected in [PlanWindow].
  * Reschedule uses [EditTaskUseCase] to move a checklist's schedule while preserving its execution.
  * Other rows keep using [CompleteOccurrenceUseCase]. [toCompletionTarget] is the exact same mapping
  * `:feature:today`'s Quick Done already uses, shared from `:domain` rather than re-derived here,
@@ -59,7 +51,7 @@ class PlanViewModel
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
     ) : ViewModel() {
-        private val weekStart = MutableStateFlow(today.startOfWeek())
+        private val window = MutableStateFlow(PlanWindow(today))
         private var currentUserId: UserId? = null
 
         private val _state = MutableStateFlow<PlanUiState>(PlanUiState.Loading)
@@ -76,11 +68,11 @@ class PlanViewModel
                     .observeUserId()
                     .flatMapLatest { userId ->
                         currentUserId = userId
-                        weekStart.flatMapLatest { start ->
+                        window.distinctUntilChangedBy { it.range }.flatMapLatest { selection ->
                             if (userId == null) {
                                 flowOf<AppResult<PlanAgenda>?>(null)
                             } else {
-                                getPlanRangeUseCase.execute(userId, start..start.plusDays(DAYS_IN_WEEK - 1))
+                                getPlanRangeUseCase.execute(userId, selection.range)
                             }
                         }
                     }.collect { result -> applyLoaded(result) }
@@ -88,6 +80,8 @@ class PlanViewModel
         }
 
         private fun applyLoaded(result: AppResult<PlanAgenda>?) {
+            val selection = window.value
+            if (result is AppResult.Success && result.value.range != selection.range) return
             _state.value =
                 when (result) {
                     null -> PlanUiState.SignedOut
@@ -95,28 +89,31 @@ class PlanViewModel
                     is AppResult.Success -> {
                         val current = _state.value
                         if (current is PlanUiState.Content) {
-                            current.copy(agenda = result.value, today = today)
+                            current.copy(agenda = result.value, today = today, window = selection)
                         } else {
-                            PlanUiState.Content(agenda = result.value, today = today)
+                            PlanUiState.Content(agenda = result.value, today = today, window = selection)
                         }
                     }
                 }
         }
 
-        fun onOpenDay(date: LocalDate) {
-            weekStart.value = date.startOfWeek()
+        fun selectWindow(selection: PlanWindow) {
+            window.value = selection
+            updateContent { current ->
+                if (current.agenda.range == selection.range) current.copy(window = selection) else current
+            }
         }
 
         fun onPreviousWeek() {
-            weekStart.value = weekStart.value.minusDays(DAYS_IN_WEEK)
+            window.value = window.value.shift(-1)
         }
 
         fun onNextWeek() {
-            weekStart.value = weekStart.value.plusDays(DAYS_IN_WEEK)
+            window.value = window.value.shift(1)
         }
 
         fun onJumpToToday() {
-            weekStart.value = today.startOfWeek()
+            selectWindow(window.value.copy(date = today))
         }
 
         fun onRescheduleClicked(item: TodayItem) {
@@ -182,8 +179,3 @@ class PlanViewModel
             }
         }
     }
-
-// startOfWeek()/plusDays()/minusDays() moved to :core:common's DateMath.kt at DEV-019, once
-// :core:calculation needed the identical Monday-start week boundary - one shared implementation
-// now, not a second hand-copied one.
-private const val DAYS_IN_WEEK = 7

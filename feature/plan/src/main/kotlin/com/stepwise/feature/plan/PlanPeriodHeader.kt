@@ -20,70 +20,98 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.model.PlanAgenda
+import kotlinx.datetime.toJavaLocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 internal fun PlanPeriodHeader(
-    month: Boolean,
-    onMonthChange: (Boolean) -> Unit,
-    onPreviousWeek: () -> Unit,
-    onNextWeek: () -> Unit,
+    window: PlanWindow,
+    onWindow: (PlanWindow) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onJumpToToday: () -> Unit,
 ) {
-    val weekLabel = stringResource(R.string.plan_week)
-    val monthLabel = stringResource(R.string.plan_month)
-    StepwiseSegmentedControl(
-        options = listOf(false, true),
-        selected = month,
-        optionLabel = { if (it) monthLabel else weekLabel },
-        onSelectedChange = onMonthChange,
-        modifier = Modifier.padding(horizontal = StepwiseSpacing.medium),
-    )
-    if (!month) {
-        WeekHeader(
-            onPreviousWeek = onPreviousWeek,
-            onNextWeek = onNextWeek,
-            onJumpToToday = onJumpToToday,
+    val labels =
+        mapOf(
+            PlanPeriod.DAY to stringResource(R.string.plan_day),
+            PlanPeriod.WEEK to stringResource(R.string.plan_week),
+            PlanPeriod.MONTH to stringResource(R.string.plan_month),
+            PlanPeriod.YEAR to stringResource(R.string.plan_year),
         )
-    }
-}
-
-@Composable
-internal fun WeekRange(agenda: PlanAgenda) {
-    Text(
-        text = "${agenda.range.start.toDisplayString()} – ${agenda.range.endInclusive.toDisplayString()}",
-        style = MaterialTheme.typography.titleMedium,
-    )
-}
-
-@Composable
-private fun WeekHeader(
-    onPreviousWeek: () -> Unit,
-    onNextWeek: () -> Unit,
-    onJumpToToday: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = StepwiseSpacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
+        StepwiseSegmentedControl(
+            options = PlanPeriod.entries,
+            selected = window.period,
+            optionLabel = labels::getValue,
+            onSelectedChange = { onWindow(window.copy(period = it)) },
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPreviousWeek) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.plan_previous_week_content_description),
-                )
+            val (previous, next) = window.period.navigationLabels()
+            IconButton(onClick = onPrevious) {
+                Icon(Icons.Filled.KeyboardArrowLeft, stringResource(previous))
             }
             StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
-            IconButton(onClick = onNextWeek) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.plan_next_week_content_description),
-                )
+            IconButton(onClick = onNext) {
+                Icon(Icons.Filled.KeyboardArrowRight, stringResource(next))
             }
         }
     }
+}
+
+private fun PlanPeriod.navigationLabels(): Pair<Int, Int> =
+    when (this) {
+        PlanPeriod.DAY -> R.string.plan_previous_day to R.string.plan_next_day
+        PlanPeriod.WEEK ->
+            R.string.plan_previous_week_content_description to
+                R.string.plan_next_week_content_description
+        PlanPeriod.MONTH -> R.string.plan_previous_month to R.string.plan_next_month
+        PlanPeriod.YEAR -> R.string.plan_previous_year to R.string.plan_next_year
+    }
+
+@Composable
+internal fun CalendarOverview(
+    state: PlanUiState.Content,
+    onWindow: (PlanWindow) -> Unit,
+) {
+    val window = state.window
+    val days = state.agenda.days
+    Column {
+        CalendarHeading(window)
+        when (window.period) {
+            PlanPeriod.DAY -> Unit
+            PlanPeriod.WEEK ->
+                PlanWeekStrip(
+                    days,
+                    window.date,
+                    state.today,
+                ) { onWindow(PlanWindow(it, PlanPeriod.DAY)) }
+            PlanPeriod.MONTH -> PlanMonthGrid(days, window.date, state.today) { onWindow(window.copy(date = it)) }
+            PlanPeriod.YEAR -> PlanYear(days, state.today) { onWindow(PlanWindow(it, PlanPeriod.MONTH)) }
+        }
+    }
+}
+
+@Composable
+internal fun CalendarHeading(window: PlanWindow) {
+    val range = window.range
+    val title =
+        when (window.period) {
+            PlanPeriod.DAY -> return
+            PlanPeriod.WEEK -> "${range.start.toDisplayString()} – ${range.endInclusive.toDisplayString()}"
+            PlanPeriod.MONTH ->
+                window.date.toJavaLocalDate().format(
+                    DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()),
+                )
+            PlanPeriod.YEAR -> stringResource(R.string.plan_year_summary, window.date.year.toString())
+        }
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+    )
 }

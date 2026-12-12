@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
@@ -31,10 +30,8 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -57,7 +54,6 @@ import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import java.time.Instant
 import java.time.ZoneOffset
@@ -77,7 +73,7 @@ fun PlanRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
-    val visible = (state as? PlanUiState.Content)?.agenda?.days
+    val visible = (state as? PlanUiState.Content)?.displayedDays
     LaunchedEffect(visible?.map { it.date }) {
         onVisibleDates(visible?.mapTo(mutableSetOf()) { it.date }.orEmpty())
     }
@@ -118,7 +114,7 @@ fun PlanRoute(
             state = state,
             modifier = Modifier.padding(padding),
             onPreviousWeek = viewModel::onPreviousWeek,
-            onOpenDay = viewModel::onOpenDay,
+            onWindow = viewModel::selectWindow,
             onNextWeek = viewModel::onNextWeek,
             onJumpToToday = viewModel::onJumpToToday,
             onRescheduleClicked = viewModel::onRescheduleClicked,
@@ -146,7 +142,7 @@ fun PlanScreen(
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
-    onOpenDay: (LocalDate) -> Unit = {},
+    onWindow: (PlanWindow) -> Unit = {},
 ) {
     when (state) {
         is PlanUiState.Loading -> {
@@ -159,7 +155,7 @@ fun PlanScreen(
                 state = state,
                 modifier = modifier,
                 onPreviousWeek = onPreviousWeek,
-                onOpenDay = onOpenDay,
+                onWindow = onWindow,
                 onNextWeek = onNextWeek,
                 onJumpToToday = onJumpToToday,
                 onRescheduleClicked = onRescheduleClicked,
@@ -188,39 +184,25 @@ private fun PlanContent(
     routineDates: Set<LocalDate>,
     routineRows: @Composable (LocalDate) -> Unit,
     onOpenTask: ((String, LocalDate?) -> Unit)?,
-    onOpenDay: (LocalDate) -> Unit,
+    onWindow: (PlanWindow) -> Unit,
 ) {
-    var month by rememberSaveable { mutableStateOf(false) }
-    val start = state.today.takeIf { it in state.agenda.range } ?: state.agenda.range.start
-    val picker = if (month) rememberDatePickerState(initialSelectedDateMillis = start.toPickerMillis()) else null
-    val selectedDay = picker?.selectedDateMillis?.toPickerDate()
-    LaunchedEffect(selectedDay) { selectedDay?.let(onOpenDay) }
-    val days = if (month) state.agenda.days.filter { it.date == selectedDay } else state.agenda.days
+    val window = state.window
     Column(modifier = modifier.fillMaxSize()) {
-        PlanPeriodHeader(month, { month = it }, onPreviousWeek, onNextWeek, onJumpToToday)
-        val weekScroll = rememberLazyListState()
-        val monthScroll = rememberLazyListState()
-        LazyColumn(
-            state = if (month) monthScroll else weekScroll,
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium),
-        ) {
-            if (picker != null) {
-                item(
-                    key = "calendar",
-                ) { DatePicker(state = picker, title = null, headline = null, showModeToggle = false) }
-            } else {
-                item(key = "weekRange") { WeekRange(state.agenda) }
-            }
-            items(days, key = { it.date.toString() }) { day ->
-                PlanDayRow(
-                    day = day,
-                    today = state.today,
-                    onRescheduleClicked = onRescheduleClicked,
-                    routineTargets = routineTargets[day.date].orEmpty(),
-                    hasRoutines = day.date in routineDates,
-                    routineRows = routineRows,
-                    onOpenTask = onOpenTask,
-                )
+        PlanPeriodHeader(window, onWindow, onPreviousWeek, onNextWeek, onJumpToToday)
+        key(window.period, state.agenda.range.start) {
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
+                item(key = "calendar") { CalendarOverview(state, onWindow) }
+                items(state.displayedDays, key = { it.date.toString() }) { day ->
+                    PlanDayRow(
+                        day = day,
+                        today = state.today,
+                        onRescheduleClicked = onRescheduleClicked,
+                        routineTargets = routineTargets[day.date].orEmpty(),
+                        hasRoutines = day.date in routineDates,
+                        routineRows = routineRows,
+                        onOpenTask = onOpenTask,
+                    )
+                }
             }
         }
     }
@@ -357,8 +339,6 @@ private fun RescheduleDialog(
         DatePicker(state = datePickerState)
     }
 }
-
-private fun LocalDate.toPickerMillis(): Long = toJavaLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 private fun Long.toPickerDate(): LocalDate =
     Instant

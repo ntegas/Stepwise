@@ -2513,3 +2513,7 @@ Baseline de654b0 passed CI 48944914182. Plan exposes Week and Month together usi
 ### Daily action steps
 
 Use Add → Action → Add step → Repeat → Every day. The seven-day preset uses the existing weekly scheduler. Today checks only the local day. Plan opens the original occurrence date for review. Active recurring templates retain their step definitions, and changing repeat days uses the existing future cutover. Past days are read-only. Identical daily occurrences can be left unfinished. Dated marks are local and included in export. Check PR #3 for the Android result.
+
+### FB-D05 calendar — four periods
+
+Plan defaults to Week. Tap a weekday to open Day, select a date in Month for its agenda, or tap a Year bar to open that month. Today and arrows operate on the selected period. Dots show up to three scheduled actions per day. Year shows monthly action counts as labeled horizontal bars for readable month names and touch targets. Counts use PlanDay items, including completed actions and excluding undated items. Routine groups are rendered only for visible agenda dates and are not counted as extra tasks. API 35 coverage is in PR #3. Physical phone and large-font visual review remain open.

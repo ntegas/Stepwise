@@ -137,6 +137,49 @@ class PlanViewModelTest {
         )
 
     @Test
+    fun `month loads leap February and shows only the selected date with its original task`() =
+        runTest {
+            val leapDay = LocalDate(2028, 2, 29)
+            taskRepository.seed(task(leapDay))
+            val vm = viewModel()
+            vm.selectWindow(PlanWindow(LocalDate(2028, 1, 31), PlanPeriod.MONTH))
+            vm.onNextWeek()
+            val month = vm.state.value as PlanUiState.Content
+            assertEquals(29, month.agenda.days.size)
+            assertEquals(leapDay, month.displayedDays.single().date)
+            assertEquals(
+                "task-1",
+                month.displayedDays
+                    .single()
+                    .items
+                    .single()
+                    .sourceId,
+            )
+            vm.selectWindow(PlanWindow(leapDay, PlanPeriod.DAY))
+            vm.onNextWeek()
+            assertEquals(
+                LocalDate(2028, 3, 1),
+                (vm.state.value as PlanUiState.Content)
+                    .agenda.days
+                    .single()
+                    .date,
+            )
+        }
+
+    @Test
+    fun `year switches across December and requests no individual routine rows`() =
+        runTest {
+            val vm = viewModel()
+            vm.selectWindow(PlanWindow(LocalDate(2027, 12, 31), PlanPeriod.YEAR))
+            vm.onNextWeek()
+            val year = vm.state.value as PlanUiState.Content
+            assertEquals(366, year.agenda.days.size)
+            assertEquals(LocalDate(2028, 1, 1), year.agenda.range.start)
+            assertEquals(LocalDate(2028, 12, 31), year.agenda.range.endInclusive)
+            assertEquals(0, year.displayedDays.size)
+        }
+
+    @Test
     fun `a signed-out user sees SignedOut, not Content or an error`() =
         runTest {
             authRepository.setUserId(null)

@@ -6,12 +6,6 @@ import com.stepwise.domain.usecase.CompletionTarget
 import kotlinx.datetime.LocalDate
 
 /**
- * `:feature:plan`'s own state (`/ROADMAP.md` DEV-017). First pass is Week-only — `Day` is
- * already `:feature:today`'s own screen, and `Month`/`Year` are read-mostly zoom levels this
- * task defers rather than building all four granularities at once; disclosed here, not silently
- * narrowed, the same "narrower than the roadmap line reads" pattern several prior DEV tasks
- * already named explicitly rather than assumed.
- *
  * [Content.today] lets [PlanScreen] highlight the current day without reading platform time
  * itself (`/DEVELOPMENT_PROTOCOL.md` rule 11's "no raw system time API outside Clock" — the
  * ViewModel is the one place that reads [com.stepwise.core.common.Clock], same as
@@ -34,7 +28,16 @@ sealed interface PlanUiState {
         val agenda: PlanAgenda,
         val today: LocalDate,
         val rescheduleTarget: PlanRescheduleTarget? = null,
-    ) : PlanUiState
+        val window: PlanWindow = PlanWindow(today),
+    ) : PlanUiState {
+        val displayedDays
+            get() =
+                when (window.period) {
+                    PlanPeriod.WEEK, PlanPeriod.DAY -> agenda.days
+                    PlanPeriod.MONTH -> agenda.days.filter { it.date == window.date }
+                    PlanPeriod.YEAR -> emptyList()
+                }
+    }
 }
 
 /** A one-off, non-persisted signal for `PlanScreen` to show (a Snackbar) and then forget. */

@@ -19,4 +19,13 @@
     <string name="plan_open_lists">Lists</string>
     <string name="plan_month">Month</string>
     <string name="plan_week">Week</string>
+    <string name="plan_day">Day</string>
+    <string name="plan_year">Year</string>
+    <string name="plan_previous_day">Previous day</string>
+    <string name="plan_next_day">Next day</string>
+    <string name="plan_previous_month">Previous month</string>
+    <string name="plan_next_month">Next month</string>
+    <string name="plan_previous_year">Previous year</string>
+    <string name="plan_next_year">Next year</string>
+    <string name="plan_year_summary">Planned actions · %1$s</string>
 </resources>
