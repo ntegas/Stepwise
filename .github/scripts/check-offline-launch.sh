@@ -153,6 +153,16 @@ for node in ElementTree.parse(sys.argv[1]).iter("node"):
 PY
 }
 
+# Separate injected key events so the focused editor can settle between characters.
+enter_iso_date() {
+  local value=$1 index
+  [[ "$value" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 1
+  adb shell input keyevent KEYCODE_MOVE_END
+  for ((index=0; index<${#value}; index++)); do
+    adb shell input text "${value:index:1}"
+  done
+}
+
 set_fixture_date() {
   local day=$1 fixture_time
   fixture_time=$(date -u -d "$day 12:00:00 UTC" +%m%d%H%M%Y.00)
@@ -227,7 +237,7 @@ verify_in_place_update() {
   adb shell input text 'Upgrade%sdone'
   adb shell input keyevent KEYCODE_BACK
   tap_label 'Date (YYYY-MM-DD)'
-  adb shell input text "$(adb shell date +%F | tr -d '\r')"
+  enter_iso_date "$(adb shell date +%F | tr -d '\r')"
   adb shell input keyevent KEYCODE_BACK
   tap_label Save true
   wait_for_label 'Upgrade done' > /dev/null
@@ -374,7 +384,7 @@ replace_calendar_task_date() {
   tap_label "$1" true
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input keyevent "${delete_date[@]}"
-  if [[ -n "$2" ]]; then adb shell input text "$2"; fi
+  if [[ -n "$2" ]]; then enter_iso_date "$2"; fi
   adb shell input keyevent KEYCODE_BACK
   if [[ -n "$2" ]]; then wait_for_label "$2" true > /dev/null; fi
   tap_label Save true
@@ -411,7 +421,7 @@ tap_label 'Step 2'
 adb shell input text Second
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Date (YYYY-MM-DD)' true
-adb shell input text "$calendar_today"
+enter_iso_date "$calendar_today"
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
 tap_label 'Calendar check' true
@@ -480,7 +490,7 @@ tap_label 'Action name'
 adb shell input text 'Timed%scalendar%scheck'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Date (YYYY-MM-DD)' true
-adb shell input text "$calendar_today"
+enter_iso_date "$calendar_today"
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Time (HH:MM)' true
 adb shell input text '09:00'
@@ -523,7 +533,7 @@ adb shell input text 'Offline%stest%stask'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Date (YYYY-MM-DD)'
 today=$(adb shell date +%F | tr -d '\r')
-adb shell input text "$today"
+enter_iso_date "$today"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$today" > /dev/null
 wait_for_label 'Offline test task' > /dev/null
@@ -744,7 +754,7 @@ wait_for_label 'Partially complete' > /dev/null
 
 tap_label 'Buy milk'
 tap_label 'Date (YYYY-MM-DD)' true
-adb shell input text "$new_due"
+enter_iso_date "$new_due"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$new_due" > /dev/null
 tap_label Save true
@@ -1008,7 +1018,7 @@ wait_for_label 'No date · Not done' > /dev/null
 open_home_list
 tap_label 'Buy door handle'
 tap_label 'Date (YYYY-MM-DD)'
-adb shell input text "$programme_day"
+enter_iso_date "$programme_day"
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Add step' true
 tap_label 'Step 1'
@@ -1081,7 +1091,7 @@ other_plan_label=$(LC_ALL=C date -u -d "$other_plan_day" '+%-d %B %Y')
 add_list_task 'Collect%sreceipt'
 tap_label 'Collect receipt' true
 tap_label 'Date (YYYY-MM-DD)'
-adb shell input text "$other_plan_day"
+enter_iso_date "$other_plan_day"
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
 wait_for_label "$other_plan_label · Not done" true > /dev/null
