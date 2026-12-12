@@ -45,7 +45,7 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         PlanWithRoutines(
             links = links,
             onInbox = { navController.navigate(ROUTE_INBOX) },
-            onOpenTask = openTask,
+            onOpenTask = { id, occurrenceDate -> navController.navigate(taskEditRoute(id, occurrenceDate)) },
             onLists = { navController.navigate(ROUTE_ACTION_LISTS) },
         )
     }

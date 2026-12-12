@@ -79,7 +79,8 @@ internal suspend fun <T> resolveScheduledItems(
                     // rule A9) - [Task.statusFrom], which also knows about checklist-derived PARTIAL. T is
                     // actually a Task whenever sourceType is TASK (every caller passes a Map<String, Task>
                     // for that call), so this cast is safe.
-                    taskStatus = if (sourceType == ExecutableKind.TASK) (owner as Task).statusFrom(session) else null,
+                    taskStatus = (owner as? Task)?.forChecklistDay(occurrence.occurrenceDate)?.statusFrom(session),
+                    hasChecklist = owner is Task && owner.steps.isNotEmpty(),
                 )
         }
     }

@@ -1108,6 +1108,60 @@ wait_for_label Month > /dev/null
 wait_for_label 'Next week' > /dev/null
 echo 'Stepwise showed scheduled list tasks on their selected Plan day and opened the existing editor from Month'
 
+# Use two future fixture dates so this action does not affect the preceding scenarios.
+saved_fixture_day=$(adb shell date +%F | tr -d '\r')
+daily_checklist_first=$(date -u -d "$saved_fixture_day +1 day" +%F)
+daily_checklist_next=$(date -u -d "$daily_checklist_first +1 day" +%F)
+set_fixture_date "$daily_checklist_first"
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Daily%schecklist'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step' true
+tap_label 'Step 1'
+adb shell input text Prepare
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Add step' true
+tap_label 'Step 2'
+adb shell input text Review
+adb shell input keyevent KEYCODE_BACK
+tap_label Repeat true
+tap_label 'Every day' true
+tap_label Save true
+
+tap_label 'Daily checklist' true
+wait_for_label 'Edit action' > /dev/null
+tap_label 'Check Prepare' true
+wait_for_label 'Partially complete' true > /dev/null
+tap_label 'Check Review' true
+wait_for_label 'Action completed' true > /dev/null
+
+set_fixture_date "$daily_checklist_next"
+launch_app
+tap_label 'Daily checklist' true
+wait_for_label 'Edit action' > /dev/null
+assert_checkbox 'Check Prepare' false
+assert_checkbox 'Check Review' false
+tap_label 'Check Prepare' true
+wait_for_label 'Partially complete' true > /dev/null
+launch_app
+tap_label 'Daily checklist' true
+wait_for_label 'Edit action' > /dev/null
+assert_checkbox 'Check Prepare' true
+assert_checkbox 'Check Review' false
+
+set_fixture_date "$daily_checklist_first"
+launch_app
+tap_label 'Daily checklist' true
+wait_for_label 'Edit action' > /dev/null
+wait_for_label 'Action completed' true > /dev/null
+assert_checkbox 'Check Prepare' true
+assert_checkbox 'Check Review' true
+set_fixture_date "$saved_fixture_day"
+echo 'Stepwise completed a daily checklist and preserved separate marks for each day across restarts'
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true

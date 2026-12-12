@@ -56,6 +56,8 @@ data class Task(
      * own date), so a direct write to this field anywhere else would desync the two.
      */
     val checklistCompletedOn: LocalDate? = null,
+    /** Checked step IDs keyed by the recurring occurrence date. One-off marks live in [steps]. */
+    val stepChecksByDate: Map<LocalDate, Set<String>> = emptyMap(),
 )
 
 data class TaskStep(

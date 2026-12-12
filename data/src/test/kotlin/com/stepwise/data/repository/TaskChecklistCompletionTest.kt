@@ -9,6 +9,9 @@ import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.RecurrenceRule
+import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
@@ -20,8 +23,10 @@ import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
+import com.stepwise.domain.usecase.forChecklistDay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -75,10 +80,60 @@ class TaskChecklistCompletionTest {
             completion,
             clock,
             events,
+            RecurrenceOccurrenceRepositoryImpl(database),
         )
 
     @After
     fun closeDatabase() = database.close()
+
+    @Test
+    fun `daily marks survive a rule cutover without completing the next day or duplicating sessions`() =
+        runTest {
+            seedTask(listOf(TaskStep("milk", "Milk"), TaskStep("bread", "Bread")))
+            val rule =
+                RecurrenceRule(
+                    RecurrenceRuleId("original"),
+                    owner,
+                    ExecutableKind.TASK,
+                    taskId.value,
+                    RecurrencePattern.Weekly(DayOfWeek.values().toSet()),
+                    null,
+                    day,
+                    null,
+                    SyncMetadata(updatedAt = now, version = 1, deletedAt = null),
+                )
+            assertTrue(rules.upsert(rule) is AppResult.Success)
+            val target = CompletionTarget.Recurring(ExecutableKind.TASK, taskId.value, day, rule.id)
+            val done = CompleteOccurrenceCommand(owner, target, ExecutionStatus.DONE)
+            assertTrue(completion.execute(done) is AppResult.Failure)
+            for (id in listOf("milk", "bread", "bread")) {
+                assertTrue(steps.execute(owner, taskId, id, true, TimeZone.UTC, day) is AppResult.Success)
+            }
+            val tomorrow = LocalDate(2026, 12, 6)
+            val next =
+                rule.copy(
+                    id = RecurrenceRuleId("replacement"),
+                    startsOn = tomorrow,
+                    pattern = RecurrencePattern.Weekly(setOf(tomorrow.dayOfWeek)),
+                )
+            assertTrue(rules.upsert(rule.copy(endsOn = day)) is AppResult.Success)
+            assertTrue(rules.upsert(next) is AppResult.Success)
+            clock.advanceTo(Instant.parse("2026-12-06T12:00:00Z"))
+            assertTrue(steps.execute(owner, taskId, "milk", false, TimeZone.UTC, day) is AppResult.Failure)
+            assertTrue(steps.execute(owner, taskId, "bread", true, TimeZone.UTC, tomorrow) is AppResult.Success)
+            val task = tasks.observeAll(owner).first().single()
+            assertTrue(task.forChecklistDay(day).steps.all { it.checked })
+            assertEquals(listOf(false, true), task.forChecklistDay(tomorrow).steps.map { it.checked })
+            assertTrue(task.steps.none { it.checked })
+            assertEquals(
+                day,
+                sessions
+                    .observeAll(owner)
+                    .first()
+                    .single()
+                    .date,
+            )
+        }
 
     @Test
     fun `outbox failure rolls back the final step and its execution`() =

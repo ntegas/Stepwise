@@ -39,11 +39,11 @@ class EditTaskUseCase(
         transaction.run {
             TaskAccess.verifyOwnedTask(taskRepository, command.userId, command.taskId).andThen { existing ->
                 val wantsScheduleFields =
-                    command.date != null || command.clearDate || command.time != null || !command.steps.isNullOrEmpty()
+                    command.date != null || command.clearDate || command.time != null || command.steps != null
                 val recurring = wantsScheduleFields && hasRecurrence(existing)
-                if (recurring && !command.steps.isNullOrEmpty()) {
+                if (recurring && command.steps != null) {
                     AppResult.Failure(
-                        AppError.Validation("Repeating actions cannot have checklist steps", field = "steps"),
+                        AppError.Validation("A running checklist keeps its original steps", field = "steps"),
                     )
                 } else {
                     val edit = if (recurring) command.copy(date = null, time = null, clearDate = false) else command

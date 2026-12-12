@@ -23,7 +23,7 @@ internal fun TaskWeekdaysPicker(
     onDaySelected: (DayOfWeek, Boolean) -> Unit,
     onScheduleSteps: (() -> Unit)?,
 ) {
-    if (state.steps.isNotEmpty() || !state.canEditRepeat) return
+    if (!state.canEditRepeat || (!state.hasRepeatRule && state.steps.any { it.checked })) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     if (!expanded && !state.hasRepeatRule) {
         StepwiseTextButton(
@@ -33,6 +33,11 @@ internal fun TaskWeekdaysPicker(
     } else {
         Text(stringResource(R.string.task_repeat_days), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+            StepwiseFilterChip(
+                label = stringResource(R.string.task_repeat_daily),
+                selected = state.repeatDays.size == DayOfWeek.values().size,
+                onSelectedChange = { selected -> DayOfWeek.values().forEach { onDaySelected(it, selected) } },
+            )
             DayOfWeek.values().forEach { day ->
                 StepwiseFilterChip(
                     label = stringResource(day.repeatLabel()),

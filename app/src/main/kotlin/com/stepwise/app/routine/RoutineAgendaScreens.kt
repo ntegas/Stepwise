@@ -70,7 +70,7 @@ internal fun TodayWithRoutines(
 internal fun PlanWithRoutines(
     links: RoutineRowLinks,
     onInbox: () -> Unit,
-    onOpenTask: (String) -> Unit,
+    onOpenTask: (String, LocalDate?) -> Unit,
     onLists: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {

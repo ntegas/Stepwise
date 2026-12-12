@@ -27,6 +27,7 @@ internal fun TaskStepsEditor(
     onRemove: (String) -> Unit,
     onCheck: (String, Boolean) -> Unit,
 ) {
+    state.checklistDay?.let { Text(it) }
     state.steps.forEachIndexed { index, step ->
         key(step.id) {
             Row(
@@ -42,7 +43,7 @@ internal fun TaskStepsEditor(
                         modifier = Modifier.semantics { contentDescription = checkLabel },
                     )
                 }
-                if (state.stepsLocked) {
+                if (state.stepsLocked || state.hasRepeatRule) {
                     Text(step.title)
                 } else {
                     val isError = state.showStepErrors && step.title.isBlank()
@@ -68,6 +69,11 @@ internal fun TaskStepsEditor(
         Text(stringResource(R.string.task_form_checklist_done))
     } else {
         if (state.steps.any { it.checked }) Text(stringResource(R.string.task_form_checklist_partial))
-        StepwiseTextButton(text = stringResource(R.string.task_form_add_step), onClick = onAdd)
+        if (!state.hasRepeatRule) {
+            StepwiseTextButton(
+                text = stringResource(R.string.task_form_add_step),
+                onClick = onAdd,
+            )
+        }
     }
 }

@@ -2509,3 +2509,7 @@ Evidence: `5c88582` (skills-table correction) pushed; CI status recorded once co
 ### FB-D05 follow-up — Plan period selection
 
 Baseline de654b0 passed CI 48944914182. Plan exposes Week and Month together using the shared Progress control. The Android scenario distinguishes modes by the week navigation and dated actions. Verify the new revision in PR #3. Physical-device and large-text review remain open. Day, Year, month density and daily checklist occurrences remain separate work. Daily checklist implementation must address the one-off guard and per-task marks in SetTaskStepCheckedUseCase before exposing repeat in the editor.
+
+### Daily action steps
+
+Use Add → Action → Add step → Repeat → Every day. The seven-day preset uses the existing weekly scheduler. Today checks only the local day. Plan opens the original occurrence date for review. Active recurring templates retain their step definitions, and changing repeat days uses the existing future cutover. Past days are read-only. Identical daily occurrences can be left unfinished. Dated marks are local and included in export. Check PR #3 for the Android result.

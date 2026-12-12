@@ -210,6 +210,7 @@ class TaskFormViewModelTest {
             complete,
             clock,
             events,
+            recurrenceOccurrenceRepository,
         )
 
     @BeforeEach

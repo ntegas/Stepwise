@@ -55,8 +55,9 @@ object TaskUseCaseModule {
         complete: CompleteOccurrenceUseCase,
         clock: Clock,
         events: DomainEventBus,
+        occurrences: com.stepwise.domain.repository.RecurrenceOccurrenceRepository,
     ): SetTaskStepCheckedUseCase =
-        SetTaskStepCheckedUseCase(tasks, rules, sessions, transaction, complete, clock, events)
+        SetTaskStepCheckedUseCase(tasks, rules, sessions, transaction, complete, clock, events, occurrences)
 
     @Provides
     fun provideGetTasksUseCase(taskRepository: TaskRepository): GetTasksUseCase = GetTasksUseCase(taskRepository)

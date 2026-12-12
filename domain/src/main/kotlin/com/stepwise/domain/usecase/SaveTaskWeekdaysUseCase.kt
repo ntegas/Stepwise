@@ -49,7 +49,7 @@ class SaveTaskWeekdaysUseCase(
     ): AppResult<Task> =
         when {
             days.isEmpty() -> createTask.execute(command)
-            command.steps.isNotEmpty() -> unsupportedSchedule()
+            command.steps.any { it.checked } -> unsupportedSchedule()
             else -> {
                 val today = clock.todayIn(zone)
                 val start = maxOf(command.date ?: today, today)
@@ -107,7 +107,8 @@ class SaveTaskWeekdaysUseCase(
     ): Boolean {
         val startsWhileArchived = current == null && (command.archived ?: task.archived)
         val scheduleUnavailable = current != null && (!current.isEditableTaskWeekdays || owned.overlaps(current))
-        return startsWhileArchived || (command.steps ?: task.steps).isNotEmpty() || scheduleUnavailable
+        val priorChecks = current == null && (task.checklistCompletedOn != null || task.steps.any { it.checked })
+        return startsWhileArchived || priorChecks || scheduleUnavailable
     }
 
     private suspend fun applyScheduleEdit(

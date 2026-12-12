@@ -120,6 +120,7 @@ class PlanViewModel
         }
 
         fun onRescheduleClicked(item: TodayItem) {
+            if (item.hasChecklist && item.recurrenceRuleId != null) return
             updateContent {
                 it.copy(
                     rescheduleTarget =

@@ -15,8 +15,17 @@ import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
 import com.stepwise.feature.tasksinbox.TaskFormRoute
 import com.stepwise.feature.tasksinbox.TaskInboxRoute
+import kotlinx.datetime.LocalDate
 
-internal fun taskEditRoute(id: String): String = "taskEdit/${Uri.encode(id)}"
+private const val ARG_OCCURRENCE_DATE = "occurrenceDate"
+
+internal fun taskEditRoute(
+    id: String,
+    occurrenceDate: LocalDate? = null,
+): String {
+    val route = "taskEdit/${Uri.encode(id)}"
+    return if (occurrenceDate == null) route else "$route?$ARG_OCCURRENCE_DATE=$occurrenceDate"
+}
 
 /**
  * DEV-025's Inbox/Task Create-Edit/Search routes, plus the global "+" FAB's own routing table -
@@ -63,8 +72,16 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
         )
     }
     composable(
-        route = ROUTE_TASK_EDIT,
-        arguments = listOf(navArgument(ARG_TASK_ID) { type = NavType.StringType }),
+        route = "$ROUTE_TASK_EDIT?$ARG_OCCURRENCE_DATE={$ARG_OCCURRENCE_DATE}",
+        arguments =
+            listOf(
+                navArgument(ARG_TASK_ID) { type = NavType.StringType },
+                navArgument(ARG_OCCURRENCE_DATE) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
     ) { entry ->
         val calendar: TaskCalendarViewModel = hiltViewModel()
         val task = TaskId(checkNotNull(entry.arguments?.getString(ARG_TASK_ID)))

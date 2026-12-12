@@ -7,15 +7,19 @@ import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.OccurrenceIdentity
+import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.CompositionBatchTransaction
+import com.stepwise.domain.repository.RecurrenceOccurrenceRepository
 import com.stepwise.domain.repository.RecurrenceRuleRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 @Suppress("LongParameterList") // Reads, execution, transaction, clock and post-commit refresh are separate contracts.
@@ -27,27 +31,131 @@ class SetTaskStepCheckedUseCase(
     private val complete: CompleteOccurrenceUseCase,
     private val clock: Clock,
     private val events: DomainEventBus,
+    private val occurrences: RecurrenceOccurrenceRepository,
 ) {
+    fun today(zone: TimeZone): LocalDate = clock.todayIn(zone)
+
+    suspend fun checklistDate(
+        task: Task,
+        date: LocalDate,
+    ): LocalDate? {
+        val first =
+            rules
+                .observeForOwner(ExecutableKind.TASK, task.id.value)
+                .first()
+                .filter { it.userId == task.userId && !it.sync.isDeleted }
+                .minOfOrNull { it.startsOn }
+        return date.takeIf { first != null && date >= first }
+    }
+
+    suspend fun canCheck(
+        task: Task,
+        date: LocalDate?,
+        today: LocalDate,
+        rule: RecurrenceRule?,
+    ): Boolean {
+        if (date == null) return rule == null || (task.date ?: today) < rule.startsOn
+        return date == today &&
+            rules.observeForOwner(ExecutableKind.TASK, task.id.value).first().any {
+                it.userId == task.userId && !it.sync.isDeleted && it.isEditableChecklistDay(date)
+            }
+    }
+
     suspend fun execute(
         userId: UserId,
         taskId: TaskId,
         stepId: String,
         checked: Boolean,
         zone: TimeZone,
+        occurrenceDate: LocalDate? = null,
     ): AppResult<Task> =
         transaction
             .run {
                 TaskAccess.verifyOwnedTask(tasks, userId, taskId).andThen { task ->
                     val taskRules = rules.observeForOwner(ExecutableKind.TASK, taskId.value).first()
-                    if (taskRules.any { !it.sync.isDeleted }) {
+                    if (occurrenceDate != null) {
+                        val rule =
+                            taskRules.singleOrNull {
+                                it.userId == userId && !it.sync.isDeleted && it.isEditableChecklistDay(occurrenceDate)
+                            }
+                        if (rule == null || occurrenceDate != today(zone)) {
+                            AppResult.Failure(AppError.Validation("Unavailable checklist day", field = "steps"))
+                        } else {
+                            val target =
+                                CompletionTarget.Recurring(
+                                    ExecutableKind.TASK,
+                                    taskId.value,
+                                    occurrenceDate,
+                                    rule.id,
+                                )
+                            checkRecurring(task, target, stepId, checked)
+                        }
+                    } else if (taskRules.any { !it.sync.isDeleted && (task.date ?: today(zone)) >= it.startsOn }) {
                         AppResult.Failure(AppError.Validation("Step checks support one-off actions", field = "steps"))
                     } else {
                         setChecked(task, stepId, checked, zone)
                     }
                 }
             }.onSuccess { task ->
-                if (task.checklistCompletedOn != null) events.publish(DomainEvent.DataChanged(entityKind = "Session"))
+                if (occurrenceDate != null || task.checklistCompletedOn != null) {
+                    events.publish(DomainEvent.DataChanged(entityKind = "Session"))
+                }
             }
+
+    private suspend fun checkRecurring(
+        task: Task,
+        target: CompletionTarget.Recurring,
+        stepId: String,
+        checked: Boolean,
+    ): AppResult<Task> {
+        val day = task.forChecklistDay(target.date)
+        val step = day.steps.firstOrNull { it.id == stepId }
+        return when {
+            task.archived || step == null -> AppResult.Failure(AppError.Validation("Unavailable step", field = "steps"))
+            step.checked == checked -> AppResult.Success(task)
+            day.checklistCompletedOn != null -> AppResult.Failure(AppError.Validation("Already done", field = "steps"))
+            else ->
+                validateOccurrence(target).andThen { sessions.getById(target.sessionId()) }.andThen { existing ->
+                    if (existing != null) {
+                        AppResult.Failure(AppError.Validation("An execution is already recorded", field = "steps"))
+                    } else {
+                        writeRecurring(task, target, stepId, checked)
+                    }
+                }
+        }
+    }
+
+    private suspend fun validateOccurrence(target: CompletionTarget.Recurring): AppResult<Unit> =
+        occurrences.getById(OccurrenceIdentity.deterministicId(target.recurrenceRuleId, target.date)).andThen { row ->
+            val changed = row?.run { sync.isDeleted || skipped || rescheduledToDate != null || sessionId != null }
+            if (changed == true) {
+                AppResult.Failure(AppError.Validation("Occurrence already changed", field = "steps"))
+            } else {
+                AppResult.Success(Unit)
+            }
+        }
+
+    private suspend fun writeRecurring(
+        task: Task,
+        target: CompletionTarget.Recurring,
+        stepId: String,
+        checked: Boolean,
+    ): AppResult<Task> {
+        val previous = task.stepChecksByDate[target.date].orEmpty()
+        val checks = if (checked) previous + stepId else previous - stepId
+        val history = task.stepChecksByDate.toMutableMap()
+        if (checks.isEmpty()) history.remove(target.date) else history[target.date] = checks
+        val updated = task.copy(stepChecksByDate = history, sync = task.sync.copy(updatedAt = clock.now()))
+        return tasks.upsert(updated).andThen {
+            if (updated.forChecklistDay(target.date).checklistCompletedOn == null) {
+                AppResult.Success(updated)
+            } else {
+                complete
+                    .executeWithoutEvent(CompleteOccurrenceCommand(task.userId, target, ExecutionStatus.DONE))
+                    .map { updated }
+            }
+        }
+    }
 
     private suspend fun setChecked(
         task: Task,

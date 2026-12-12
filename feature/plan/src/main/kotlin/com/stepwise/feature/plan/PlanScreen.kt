@@ -71,7 +71,7 @@ fun PlanRoute(
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
     onInbox: (() -> Unit)? = null,
-    onOpenTask: ((String) -> Unit)? = null,
+    onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     onLists: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,7 +145,7 @@ fun PlanScreen(
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
-    onOpenTask: ((String) -> Unit)? = null,
+    onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     onOpenDay: (LocalDate) -> Unit = {},
 ) {
     when (state) {
@@ -187,7 +187,7 @@ private fun PlanContent(
     routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     routineDates: Set<LocalDate>,
     routineRows: @Composable (LocalDate) -> Unit,
-    onOpenTask: ((String) -> Unit)?,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     var month by rememberSaveable { mutableStateOf(false) }
@@ -243,7 +243,7 @@ private fun PlanDayRow(
     routineTargets: Set<CompletionTarget>,
     hasRoutines: Boolean,
     routineRows: @Composable (LocalDate) -> Unit,
-    onOpenTask: ((String) -> Unit)?,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
 ) {
     val isToday = day.date == today
     val dayLabel = day.date.toDisplayString()
@@ -270,10 +270,10 @@ private fun PlanDayRow(
 private fun PlanItemRow(
     item: TodayItem,
     onRescheduleClicked: (TodayItem) -> Unit,
-    onOpenTask: ((String) -> Unit)?,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
 ) {
     val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
-    val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
+    val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId, item.occurrenceDate) }
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -303,7 +303,7 @@ private fun PlanItemRow(
                     contentDescription = stringResource(R.string.plan_item_completed),
                     tint = MaterialTheme.colorScheme.primary,
                 )
-            } else {
+            } else if (!item.hasChecklist || item.recurrenceRuleId == null) {
                 IconButton(onClick = { onRescheduleClicked(item) }) {
                     Icon(
                         imageVector = Icons.Filled.DateRange,

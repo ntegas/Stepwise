@@ -121,10 +121,12 @@ class CompleteOccurrenceUseCase(
 
     private suspend fun verifyChecklistCompletion(command: CompleteOccurrenceCommand): AppResult<Unit> {
         val target = command.target
-        val oneOffTask = target is CompletionTarget.OneOff && target.sourceType == ExecutableKind.TASK
-        if (!oneOffTask || command.status != ExecutionStatus.DONE) return AppResult.Success(Unit)
+        if (target.sourceType != ExecutableKind.TASK || command.status != ExecutionStatus.DONE) {
+            return AppResult.Success(Unit)
+        }
         return TaskAccess.verifyOwnedTask(taskRepository, command.userId, TaskId(target.sourceId)).andThen { task ->
-            if (task.steps.isNotEmpty() && task.checklistCompletedOn != target.date) {
+            val day = if (target is CompletionTarget.Recurring) task.forChecklistDay(target.date) else task
+            if (day.steps.isNotEmpty() && day.checklistCompletedOn != target.date) {
                 AppResult.Failure(AppError.Validation("Check the action's steps before completing it", field = "steps"))
             } else {
                 AppResult.Success(Unit)

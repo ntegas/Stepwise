@@ -77,4 +77,5 @@
     <string name="task_form_priority_low">Низкий</string>
     <string name="task_form_priority_normal">Обычный</string>
     <string name="task_form_priority_high">Высокий</string>
+    <string name="task_repeat_daily">Каждый день</string>
 </resources>

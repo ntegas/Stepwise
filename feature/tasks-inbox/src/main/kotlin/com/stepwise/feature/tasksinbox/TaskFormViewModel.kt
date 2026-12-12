@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.ProjectId
@@ -28,6 +29,7 @@ import com.stepwise.domain.usecase.SaveTaskWeekdaysUseCase
 import com.stepwise.domain.usecase.ScheduleReminderUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.UpsertReminderCommand
+import com.stepwise.domain.usecase.forChecklistDay
 import com.stepwise.domain.usecase.isEditableTaskWeekdays
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -79,6 +82,8 @@ class TaskFormViewModel
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
         private val requestedGoalId = savedStateHandle.get<String>("goalId")?.let(::GoalId)
         private var loadedSteps: List<TaskStep> = emptyList()
+        private val requestedDay = savedStateHandle.get<String>("occurrenceDate")?.let { LocalDate.parse(it) }
+        private var checklistDay: LocalDate? = null
         private var loadedRepeatDays: Set<DayOfWeek> = emptySet()
         private var loadedRepeatTime: String = ""
         private var loadedRepeatRuleId: String? = null
@@ -120,15 +125,26 @@ class TaskFormViewModel
         ) {
             when (val result = getTaskByIdUseCase.execute(userId, taskId)) {
                 is AppResult.Success -> {
-                    loadedSteps = result.value.steps
                     val rule = weekdays.currentRule(userId, taskId, TimeZone.currentSystemDefault())
-                    val draft = _state.value.copyFrom(result.value)
+                    val today = setTaskStepChecked.today(TimeZone.currentSystemDefault())
+                    checklistDay =
+                        if (rule != null && result.value.steps.isNotEmpty()) {
+                            setTaskStepChecked.checklistDate(result.value, requestedDay ?: today)
+                        } else {
+                            null
+                        }
+                    val available = setTaskStepChecked.canCheck(result.value, checklistDay, today, rule)
+                    val display = checklistDay?.let { result.value.forChecklistDay(it) } ?: result.value
+                    loadedSteps = display.steps
+                    val draft = _state.value.copyFrom(display)
                     loadedRepeatDays = (rule?.pattern as? RecurrencePattern.Weekly)?.daysOfWeek.orEmpty()
                     loadedRepeatTime = if (rule == null) draft.time else rule.time?.toString().orEmpty()
                     loadedRepeatRuleId = rule?.id?.value
                     _state.value =
                         draft.copy(
                             hasRepeatRule = rule != null,
+                            checklistDay = checklistDay?.toDisplayString(),
+                            canCheckSteps = draft.canCheckSteps && available,
                             repeatDays = loadedRepeatDays,
                             canEditRepeat = rule?.isEditableTaskWeekdays ?: true,
                             time = loadedRepeatTime,
@@ -154,7 +170,7 @@ class TaskFormViewModel
         }
 
         fun addStep() {
-            if (_state.value.hasRepeatRule || _state.value.repeatDays.isNotEmpty()) return
+            if (_state.value.hasRepeatRule) return
             updateSteps { it + TaskStep(idGenerator.newId(), "") }
         }
 
@@ -163,7 +179,7 @@ class TaskFormViewModel
             selected: Boolean,
         ) {
             val current = _state.value
-            if (current.isSubmitting || !current.canEditRepeat || current.steps.isNotEmpty()) return
+            if (current.isSubmitting || !current.canEditRepeat) return
             val days = if (selected) current.repeatDays + day else current.repeatDays - day
             _state.value = current.copy(repeatDays = days, repeatError = false, hasError = false)
         }
@@ -181,7 +197,7 @@ class TaskFormViewModel
 
         private fun updateSteps(edit: (List<TaskStep>) -> List<TaskStep>) {
             val current = _state.value
-            if (current.isSubmitting || current.stepsLocked) return
+            if (current.isSubmitting || current.stepsLocked || current.hasRepeatRule) return
             val edited = edit(current.steps)
             _state.value = current.copy(steps = edited, canCheckSteps = edited == loadedSteps, hasError = false)
         }
@@ -198,17 +214,25 @@ class TaskFormViewModel
                 val owner = authRepository.observeUserId().first()
                 val result =
                     owner?.let {
-                        setTaskStepChecked.execute(it, taskId, id, checked, TimeZone.currentSystemDefault())
+                        setTaskStepChecked.execute(
+                            it,
+                            taskId,
+                            id,
+                            checked,
+                            TimeZone.currentSystemDefault(),
+                            checklistDay,
+                        )
                     }
                 val latest = _state.value
                 _state.value =
                     when (result) {
                         is AppResult.Success -> {
-                            loadedSteps = result.value.steps
+                            val day = checklistDay?.let { result.value.forChecklistDay(it) } ?: result.value
+                            loadedSteps = day.steps
                             latest.copy(
                                 isSubmitting = false,
                                 steps = loadedSteps,
-                                stepsLocked = result.value.checklistCompletedOn != null,
+                                stepsLocked = day.checklistCompletedOn != null,
                             )
                         }
                         else -> latest.copy(isSubmitting = false, hasError = true)

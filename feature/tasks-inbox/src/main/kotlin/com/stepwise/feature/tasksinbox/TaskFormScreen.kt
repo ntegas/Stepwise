@@ -60,7 +60,7 @@ fun TaskFormRoute(
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
         stepsEditor = {
-            if ((!state.hasRepeatRule && state.repeatDays.isEmpty()) || state.steps.isNotEmpty()) {
+            if (!state.hasRepeatRule || state.steps.isNotEmpty()) {
                 TaskStepsEditor(
                     state = state,
                     onAdd = viewModel::addStep,

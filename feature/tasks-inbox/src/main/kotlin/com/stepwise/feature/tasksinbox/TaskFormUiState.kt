@@ -72,6 +72,7 @@ data class TaskFormUiState(
     val showStepErrors: Boolean = false,
     val canCheckSteps: Boolean = false,
     val stepsLocked: Boolean = false,
+    val checklistDay: String? = null,
     val repeatDays: Set<DayOfWeek> = emptySet(),
     val hasRepeatRule: Boolean = false,
     val canEditRepeat: Boolean = true,
