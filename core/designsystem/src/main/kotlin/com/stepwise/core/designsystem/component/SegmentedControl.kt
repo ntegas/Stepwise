@@ -1,11 +1,13 @@
 package com.stepwise.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
@@ -37,7 +40,7 @@ fun <T> StepwiseSegmentedControl(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        Row(modifier = Modifier.padding(StepwiseSpacing.extraSmall)) {
+        Row(modifier = Modifier.selectableGroup().padding(StepwiseSpacing.extraSmall)) {
             options.forEach { option ->
                 val isSelected = option == selected
                 val background =
@@ -46,8 +49,9 @@ fun <T> StepwiseSegmentedControl(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .clickable { onSelectedChange(option) }
+                            .selectable(selected = isSelected, role = Role.Tab) { onSelectedChange(option) }
                             .background(background, RoundedCornerShape(StepwiseSpacing.small))
+                            .heightIn(min = StepwiseSpacing.extraExtraLarge)
                             .padding(vertical = StepwiseSpacing.small),
                     contentAlignment = Alignment.Center,
                 ) {

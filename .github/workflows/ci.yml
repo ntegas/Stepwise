@@ -49,7 +49,7 @@ jobs:
       # wired into the `check` lifecycle task (build.gradle.kts), so one command
       # is the single source of truth for "does this pass," locally and in CI.
       - name: Build
-        run: ./gradlew build
+        run: ./gradlew build --continue
 
       # Room writes schema JSON outside the restored KSP task outputs. A cache hit can leave
       # the schema directory empty even when the APK and Room tests built successfully.
@@ -112,6 +112,14 @@ jobs:
             exit 1
           fi
           bash .github/scripts/check-offline-launch.sh "${apk[0]}" "${baseline[0]}"
+
+      - name: Preserve Android checkpoint times on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-checkpoints
+          path: ${{ runner.temp }}/stepwise-checkpoints.txt
+          if-no-files-found: ignore
 
       - name: Upload offline test APK
         if: success()

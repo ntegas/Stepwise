@@ -998,3 +998,9 @@ The [next run](https://github.com/ntegas/Stepwise/actions/runs/48568114825) veri
 The selected calendar date drives the existing Plan week query and day row. The same task editor serves both Plan and Lists. The Android scenario opens a dated checklist, checks its marks, and switches to a second date with a different named task. Kotlin formatting and static analysis passed locally.
 
 API 35 run 48752336603 built successfully, then the routine scenario landed in the Offline test task editor when it tapped Done. Week now includes Month in its existing navigation row. The harness selects the clickable Done choice and retains the collapse, persisted outcome and restart checks.
+
+## CI retrospective and FB-D05 Plan controls
+
+Reviewed Claude's work through de654b0 (green run 48944914182). Repeated independent lint failures in SaveTaskWeekdaysUseCase and Today illustrate the cost of stopping at the first failing Gradle task. Run 48752336603 entered the wrong editor during the compact routine flow. Run 48857759369 reached the Android timeout and lost its detailed job log. The precise slow operation remains unknown. The successful baseline Android step took 41m30s of 52m. Section 17 now covers failure evidence, regression checks and reruns. Gradle can report independent failures together, and Android records elapsed seconds and script line numbers for failure diagnosis.
+
+Plan now reuses the same segmented control as Progress. Both modes are visible, so their labels alone cannot prove navigation. The Android scenario checks the week-only arrow before, during and after Month, plus the existing dated fixtures and retained marks. Week range scrolls with the agenda to protect compact screens. Selection semantics also apply to Progress. No scheduling, persistence or sync changes.

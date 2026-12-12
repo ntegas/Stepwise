@@ -43,6 +43,8 @@ launch_app() {
 
 wait_for_label() {
   local label=$1 scroll=${2:-false} point previous=''
+  # Only source lines and elapsed seconds are persisted. Labels may contain user data.
+  printf '%ss lines %s\n' "$SECONDS" "${BASH_LINENO[*]}" >> "$RUNNER_TEMP/stepwise-checkpoints.txt"
   for attempt in {1..10}; do
     adb shell rm -f /sdcard/stepwise-window.xml || continue
     adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
@@ -1038,8 +1040,10 @@ tap_label Save true
 wait_for_label "$other_plan_label · Not done" true > /dev/null
 launch_app
 tap_label Plan
+wait_for_label 'Next week' > /dev/null
 tap_label Month
 wait_for_label Week > /dev/null
+assert_label_absent 'Next week'
 wait_for_label "Today, $programme_day_label" true > /dev/null
 wait_for_label 'Buy door handle' true > /dev/null
 wait_for_label 'Collect paint' true > /dev/null
@@ -1060,6 +1064,7 @@ assert_label_absent 'Collect paint'
 assert_label_absent 'Call plumber'
 tap_label Week up
 wait_for_label Month > /dev/null
+wait_for_label 'Next week' > /dev/null
 echo 'Stepwise showed scheduled list tasks on their selected Plan day and opened the existing editor from Month'
 
 launch_app

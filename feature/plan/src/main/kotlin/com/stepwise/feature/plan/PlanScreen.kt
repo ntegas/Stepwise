@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -51,7 +50,6 @@ import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
-import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
@@ -199,22 +197,19 @@ private fun PlanContent(
     LaunchedEffect(selectedDay) { selectedDay?.let(onOpenDay) }
     val days = if (month) state.agenda.days.filter { it.date == selectedDay } else state.agenda.days
     Column(modifier = modifier.fillMaxSize()) {
-        if (month) {
-            StepwiseTextButton(text = stringResource(R.string.plan_week), onClick = { month = false })
-        } else {
-            WeekHeader(
-                agenda = state.agenda,
-                onOpenMonth = { month = true },
-                onPreviousWeek = onPreviousWeek,
-                onNextWeek = onNextWeek,
-                onJumpToToday = onJumpToToday,
-            )
-        }
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
+        PlanPeriodHeader(month, { month = it }, onPreviousWeek, onNextWeek, onJumpToToday)
+        val weekScroll = rememberLazyListState()
+        val monthScroll = rememberLazyListState()
+        LazyColumn(
+            state = if (month) monthScroll else weekScroll,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium),
+        ) {
             if (picker != null) {
                 item(
                     key = "calendar",
                 ) { DatePicker(state = picker, title = null, headline = null, showModeToggle = false) }
+            } else {
+                item(key = "weekRange") { WeekRange(state.agenda) }
             }
             items(days, key = { it.date.toString() }) { day ->
                 PlanDayRow(
@@ -237,47 +232,6 @@ private fun PlanContent(
             onDismiss = onRescheduleDialogDismissed,
             onDateSelected = onRescheduleDateSelected,
         )
-    }
-}
-
-@Composable
-private fun WeekHeader(
-    agenda: PlanAgenda,
-    onOpenMonth: () -> Unit,
-    onPreviousWeek: () -> Unit,
-    onNextWeek: () -> Unit,
-    onJumpToToday: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "${agenda.range.start.toDisplayString()} – ${agenda.range.endInclusive.toDisplayString()}",
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onPreviousWeek) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.plan_previous_week_content_description),
-                )
-            }
-            StepwiseTextButton(text = stringResource(R.string.plan_month), onClick = onOpenMonth)
-            StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
-            IconButton(onClick = onNextWeek) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.plan_next_week_content_description),
-                )
-            }
-        }
     }
 }
 
