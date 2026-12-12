@@ -1186,3 +1186,9 @@ wait_for_label 'Настройки' > /dev/null
 launch_app
 wait_for_label 'Сегодня' > /dev/null
 echo 'Stepwise opened the saved undated task in Inbox and retained the Russian interface after restart'
+tap_label 'План'
+tap_label 'Месяц'
+ru_months=(январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь)
+month_index=$((10#${saved_fixture_day:5:2} - 1))
+wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
+echo 'Stepwise displayed the active Russian month and year in Plan'

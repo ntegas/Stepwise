@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
@@ -22,7 +23,6 @@ import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 internal fun PlanPeriodHeader(
@@ -105,7 +105,7 @@ internal fun CalendarHeading(window: PlanWindow) {
             PlanPeriod.WEEK -> "${range.start.toDisplayString()} – ${range.endInclusive.toDisplayString()}"
             PlanPeriod.MONTH ->
                 window.date.toJavaLocalDate().format(
-                    DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()),
+                    DateTimeFormatter.ofPattern("LLLL yyyy", LocalConfiguration.current.locales[0]),
                 )
             PlanPeriod.YEAR -> stringResource(R.string.plan_year_summary, window.date.year.toString())
         }
