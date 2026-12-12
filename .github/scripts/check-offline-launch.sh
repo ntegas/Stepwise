@@ -1,6 +1,69 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+label_point() {
+  python3 - "$1" "$2" "${3:-any}" <<'PY'
+import re
+import sys
+from xml.etree import ElementTree
+
+root = ElementTree.parse(sys.argv[1])
+nodes = root.iter("node")
+if sys.argv[3] == "choice":
+    nodes = (child for control in nodes if control.get("clickable") == "true"
+             and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
+             for child in control.iter("node"))
+if sys.argv[3] == "agenda":
+    # A partially scrolled title can report bounds under the fixed week controls.
+    # Tap only the visible intersection of its clickable row and the agenda.
+    # When all rows fit, Android exposes no scrollable node. Use the app window in that case.
+    app_nodes = [n for n in root.iter("node") if n.get("package") == "com.stepwise.app.local"]
+    viewports = [n for n in app_nodes if n.get("scrollable") == "true"]
+    for agenda in viewports or app_nodes[:1]:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", agenda.get("bounds", "")))
+        for row in agenda.iter("node"):
+            if row.get("clickable") != "true" or not any(n.get("text") == sys.argv[2] for n in row.iter("node")):
+                continue
+            left, top, right, bottom = map(int, re.findall(r"\d+", row.get("bounds", "")))
+            left, top = max(x1, left), max(y1, top)
+            right, bottom = min(x2, right), min(y2, bottom)
+            if right > left and bottom > top:
+                print((left + right) // 2, (top + bottom) // 2)
+                sys.exit(0)
+    sys.exit(1)
+for node in nodes:
+    if node.get("package") != "com.stepwise.app.local":
+        continue
+    if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
+        continue
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    if right > left and bottom > top:
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+else:
+    sys.exit(1)
+PY
+}
+
+# Exercise the exact row lookup before paying the emulator start-up cost.
+check_agenda_lookup() {
+  local fixture="$RUNNER_TEMP/plan-lookup.xml"
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" bounds="[0,0][1080,1920]">
+  <node clickable="true" bounds="[48,1500][960,1572]"><node text="Collect paint"/></node>
+</node></hierarchy>
+XML
+  [[ "$(label_point "$fixture" 'Collect paint' agenda)" == '504 1536' ]]
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" scrollable="true" bounds="[24,324][576,764]">
+  <node clickable="true" bounds="[48,290][400,350]"><node text="Buy milk"/></node>
+</node></hierarchy>
+XML
+  [[ "$(label_point "$fixture" 'Buy milk' agenda)" == '224 337' ]]
+}
+
+check_agenda_lookup
+
 apk=$1
 baseline_apk=${2:-}
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
@@ -49,47 +112,7 @@ wait_for_label() {
     adb shell rm -f /sdcard/stepwise-window.xml || continue
     adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
     adb pull /sdcard/stepwise-window.xml "$window" > /dev/null || continue
-    if point=$(python3 - "$window" "$label" "${3:-any}" <<'PY'
-import re
-import sys
-from xml.etree import ElementTree
-
-root = ElementTree.parse(sys.argv[1])
-nodes = root.iter("node")
-if sys.argv[3] == "choice":
-    nodes = (child for control in nodes if control.get("clickable") == "true"
-             and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
-             for child in control.iter("node"))
-if sys.argv[3] == "agenda":
-    # A partially scrolled title can report bounds under the fixed week controls.
-    # Tap only the visible intersection of its clickable row and the agenda.
-    for agenda in root.iter("node"):
-        if agenda.get("scrollable") != "true" or agenda.get("package") != "com.stepwise.app.local":
-            continue
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", agenda.get("bounds", "")))
-        for row in agenda.iter("node"):
-            if row.get("clickable") != "true" or not any(n.get("text") == sys.argv[2] for n in row.iter("node")):
-                continue
-            left, top, right, bottom = map(int, re.findall(r"\d+", row.get("bounds", "")))
-            left, top = max(x1, left), max(y1, top)
-            right, bottom = min(x2, right), min(y2, bottom)
-            if right > left and bottom > top:
-                print((left + right) // 2, (top + bottom) // 2)
-                sys.exit(0)
-    sys.exit(1)
-for node in nodes:
-    if node.get("package") != "com.stepwise.app.local":
-        continue
-    if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
-        continue
-    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    if right > left and bottom > top:
-        print((left + right) // 2, (top + bottom) // 2)
-        break
-else:
-    sys.exit(1)
-PY
-    ); then
+    if point=$(label_point "$window" "$label" "${3:-any}"); then
       # A visible label can still be moving while a sheet or navigation transition settles.
       if [[ "$point" == "$previous" ]]; then
         printf '%s\n' "$point"
