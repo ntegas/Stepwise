@@ -3,6 +3,7 @@ package com.stepwise.feature.today
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.designsystem.component.StepwiseCheckState
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
@@ -13,6 +14,7 @@ import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
@@ -128,6 +130,21 @@ class TodayViewModelTest {
 
             check(state is TodayUiState.Content)
             assertEquals(1, state.agenda.items.size)
+        }
+
+    @Test
+    fun `a recorded non-done outcome never gets the green check`() =
+        runTest {
+            taskRepository.seed(task())
+            val state = viewModel().state.value
+            check(state is TodayUiState.Content)
+            val item =
+                state.agenda.items
+                    .single()
+                    .copy(isCompleted = true)
+            assertEquals(StepwiseCheckState.PARTIAL, item.copy(taskStatus = TaskStatus.PARTIAL).checkState())
+            assertEquals(StepwiseCheckState.IDLE, item.copy(taskStatus = TaskStatus.NOT_DONE).checkState())
+            assertEquals(StepwiseCheckState.DONE, item.copy(taskStatus = TaskStatus.DONE).checkState())
         }
 
     @Test

@@ -33,6 +33,8 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         )
     composable(ROUTE_TODAY) {
         TodayWithRoutines(
+            onInbox = { navController.navigate(ROUTE_INBOX) },
+            onOpenGoal = { navController.navigate("goalDetail/${Uri.encode(it)}") },
             onSettings = { navController.navigate(ROUTE_SETTINGS) },
             links = links,
             onOpenTask = openTask,

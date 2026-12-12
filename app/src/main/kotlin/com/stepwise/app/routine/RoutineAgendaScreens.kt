@@ -42,6 +42,8 @@ internal fun TodayWithRoutines(
     onOpenTask: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenHabit: (String) -> Unit,
+    onInbox: () -> Unit,
+    onOpenGoal: (String) -> Unit,
     onSearchClick: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
@@ -57,6 +59,8 @@ internal fun TodayWithRoutines(
         }
     TodayRoute(
         onSettingsClick = onSettings,
+        onInbox = onInbox,
+        onOpenGoal = onOpenGoal,
         routineTargets = state.targets(rows),
         routineRows = content,
         onOpenTask = onOpenTask,

@@ -6,6 +6,7 @@ import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.MetricId
@@ -172,6 +173,20 @@ class GetTodayAgendaUseCaseTest {
         )
 
     private suspend fun agenda() = (useCase.execute(OWNER, TimeZone.UTC).first() as AppResult.Success).value
+
+    @Test
+    fun `inbox count excludes archived tasks and the focus links only to its own goal`() =
+        runTest {
+            val goal = GoalId("goal")
+            taskRepository.seed(task().copy(goalId = goal))
+            taskRepository.seed(task(id = "later", date = null))
+            taskRepository.seed(task(id = "old", date = null).copy(archived = true))
+
+            val result = agenda()
+            assertEquals(1, result.inboxCount)
+            assertEquals(1, result.totalCount)
+            assertEquals(goal, result.focusGoalId)
+        }
 
     @Test
     fun `a one-off Task scheduled today appears as a TASK item, not completed`() =

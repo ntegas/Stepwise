@@ -93,4 +93,6 @@ data class TodayAgenda(
     val overdue: List<TodayItem>,
     val completedCount: Int,
     val totalCount: Int,
+    val inboxCount: Int = 0,
+    val focusGoalId: GoalId? = null,
 )

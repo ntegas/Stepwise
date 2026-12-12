@@ -135,7 +135,7 @@ private fun SessionHistoryRow(session: Session) {
 // internal ConfirmActionDialog (DEV-023's own KDoc on this exact gap): no shared "feature-common"
 // module exists yet for six string lookups, and :core:designsystem can't hold them (no :core:model
 // dependency, ARCHITECTURE.md §5).
-private fun executionStatusLabelRes(status: ExecutionStatus): Int =
+internal fun executionStatusLabelRes(status: ExecutionStatus): Int =
     when (status) {
         ExecutionStatus.DONE -> R.string.execution_status_done
         ExecutionStatus.PARTIAL -> R.string.execution_status_partial

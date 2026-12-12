@@ -121,6 +121,7 @@ private fun ProgressList(
             ProgressCategory.LIFE_AREAS -> state.lifeAreas.isEmpty()
         }
     LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.medium)) {
+        executionSummary(state.execution)
         when {
             // DEV-024 design/user-flow review (MEDIUM): switching to a category/period not yet
             // loaded this session left the list area blank with no feedback at all between the

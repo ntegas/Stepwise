@@ -3,9 +3,11 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.calculation.activityStats
 import com.stepwise.core.calculation.lifeAreaAttention
+import com.stepwise.core.calculation.sessionsExcludedFromCount
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
@@ -44,6 +46,13 @@ data class LifeAreaBalance(
 data class LifeBalanceOverview(
     val period: PeriodRange,
     val areas: List<LifeAreaBalance>,
+    val execution: PeriodExecution? = null,
+)
+
+data class PeriodExecution(
+    val rate: Double?,
+    val trend: Double?,
+    val counts: Map<ExecutionStatus, Int>,
 )
 
 private data class EnrichedSession(
@@ -90,7 +99,9 @@ class GetLifeBalanceUseCase(
         check(contextResult is AppResult.Success)
         val context = contextResult.value
         val balances = context.lifeAreas.map { area -> buildAreaBalance(area, context) }
-        return AppResult.Success(LifeBalanceOverview(period, balances + buildUnmappedBalance(context)))
+        return AppResult.Success(
+            LifeBalanceOverview(period, balances + buildUnmappedBalance(context), context.periodExecution()),
+        )
     }
 
     private suspend fun loadContext(
@@ -151,6 +162,17 @@ class GetLifeBalanceUseCase(
             )
         return listOf(unmapped)
     }
+}
+
+// Each session belongs to exactly one bucket. Rate the sessions themselves so a small
+// area cannot outweigh a larger one, and include unmapped and historically archived sources.
+private fun LifeBalanceContext.periodExecution(): PeriodExecution? {
+    val current = currentGrouped.values.flatten().map { it.toStatsInput() }
+    val counts = current.groupingBy { it.status }.eachCount() - sessionsExcludedFromCount
+    if (counts.isEmpty()) return null
+    val previous = previousGrouped.values.flatten().map { it.toStatsInput() }
+    val stats = activityStats(current, previous)
+    return PeriodExecution(stats.executionRate, stats.trend, counts)
 }
 
 private fun balanceFrom(

@@ -42,7 +42,8 @@ import javax.inject.Inject
  * both Use Cases' own KDoc disclosed that gap explicitly rather than claim coverage that didn't
  * exist.
  *
- * One category's data is loaded at a time (not all four up front) - a per-row suspend call
+ * The execution summary shares its single load with Life Areas. Only the selected category
+ * needs additional per-row work - a per-row suspend call
  * ([GetGoalProgressUseCase.execute]/[GetActivityStatsUseCase.execute]) fanned out over every one
  * of a user's Goals/Activities/Habits would mean loading all four categories' worth of these on
  * first launch, most of which the user may never look at in a given session.
@@ -106,7 +107,7 @@ class ProgressViewModel
 
         fun onPeriodChanged(period: PeriodKind) {
             val current = _state.value as? ProgressUiState.Content ?: return
-            _state.value = current.copy(period = period)
+            _state.value = current.copy(period = period, execution = null)
             reload(current.category, period)
         }
 
@@ -181,11 +182,14 @@ class ProgressViewModel
             updateContent { it.copy(isLoadingCategory = true) }
             val today = clock.todayIn(TimeZone.currentSystemDefault())
             val period = periodKind.toPeriodRange(today)
-            when (category) {
-                ProgressCategory.GOALS -> loadGoals(userId, period)
-                ProgressCategory.ACTIVITIES -> loadActivities(userId, period)
-                ProgressCategory.HABITS -> loadHabits(userId, period)
-                ProgressCategory.LIFE_AREAS -> loadLifeAreas(userId, period)
+            coroutineScope {
+                launch { loadLifeAreas(userId, period) }
+                when (category) {
+                    ProgressCategory.GOALS -> loadGoals(userId, period)
+                    ProgressCategory.ACTIVITIES -> loadActivities(userId, period)
+                    ProgressCategory.HABITS -> loadHabits(userId, period)
+                    ProgressCategory.LIFE_AREAS -> Unit
+                }
             }
             updateContent { it.copy(isLoadingCategory = false) }
         }
@@ -267,9 +271,9 @@ class ProgressViewModel
             userId: UserId,
             period: PeriodRange,
         ) {
-            val result = getLifeBalanceUseCase.execute(userId, period)
+            val overview = (getLifeBalanceUseCase.execute(userId, period) as? AppResult.Success)?.value
             val rows =
-                (result as? AppResult.Success)?.value?.areas.orEmpty().mapNotNull { balance ->
+                overview?.areas.orEmpty().mapNotNull { balance ->
                     val area = balance.lifeArea ?: return@mapNotNull null
                     LifeAreaBalanceRow(
                         lifeAreaId = area.id,
@@ -279,7 +283,7 @@ class ProgressViewModel
                         trendPercent = balance.attentionTrendPercent,
                     )
                 }
-            updateContent { it.copy(lifeAreas = rows) }
+            updateContent { it.copy(lifeAreas = rows, execution = overview?.execution) }
         }
 
         private fun updateContent(transform: (ProgressUiState.Content) -> ProgressUiState.Content) {

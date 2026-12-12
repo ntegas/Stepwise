@@ -18,6 +18,11 @@
     <string name="progress_goal_percent">Выполнено %1$d%%</string>
     <string name="progress_goal_no_data">Пока нет данных о прогрессе</string>
     <string name="progress_execution_rate">Выполнение: %1$d%%</string>
+    <string name="progress_execution_heading">Выполнение</string>
+    <string name="progress_execution_percent">%1$d%%</string>
+    <string name="progress_execution_change">%1$+d п. п. к прошлому периоду</string>
+    <string name="progress_execution_unrated">Нет данных для расчёта</string>
+    <string name="progress_status_count">%1$s · %2$d</string>
     <string name="progress_execution_trend">%1$+d%% к прошлому периоду</string>
     <string name="progress_no_sessions">Нет сессий за этот период</string>
     <string name="progress_attention">%1$s за этот период</string>

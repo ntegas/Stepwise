@@ -2517,3 +2517,7 @@ Use Add → Action → Add step → Repeat → Every day. The seven-day preset u
 ### FB-D05 calendar — four periods
 
 Plan defaults to Week. Tap a weekday to open Day, select a date in Month for its agenda, or tap a Year bar to open that month. Today and arrows operate on the selected period. Dots show up to three scheduled actions per day. Year shows monthly action counts as labeled horizontal bars for readable month names and touch targets. Counts use PlanDay items, including completed actions and excluding undated items. Routine groups are rendered only for visible agenda dates and are not counted as extra tasks. API 35 coverage is in PR #3. Physical phone and large-font visual review remain open.
+
+### FB-D03–05 — Today, Goals and Progress (2026-12-12)
+
+Today surfaces live undated actions when present, linked focus tasks open their goal, and the leading check distinguishes recorded partial and missed task outcomes. Goals has separate Goals and Life areas segments with management tiles under Goals. Progress shows eligible session counts, canonical execution rate and change over the comparison period. The bar is a distribution of recorded statuses, not a second completion percentage. No data migration. Remaining design work includes the overdue action strip, weekly review destination and physical-device visual checks. Track Android acceptance against the latest PR #3 run.

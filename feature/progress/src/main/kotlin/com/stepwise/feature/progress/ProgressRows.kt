@@ -44,6 +44,7 @@ internal fun LazyListScope.goalRows(
                         ?: stringResource(R.string.progress_goal_no_data),
                 style = MaterialTheme.typography.bodySmall,
             )
+            ProgressMeter(row.percent)
         }
     }
 }
@@ -81,6 +82,7 @@ private fun SourceStatsCard(
     ) {
         Text(text = row.title, style = MaterialTheme.typography.titleMedium)
         Text(text = sourceStatsSummary(row), style = MaterialTheme.typography.bodySmall)
+        ProgressMeter(row.executionRate)
     }
 }
 
@@ -199,6 +201,7 @@ internal fun LazyListScope.lifeAreaRows(rows: List<LifeAreaBalanceRow>) {
         StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
             Text(text = row.name, style = MaterialTheme.typography.titleMedium)
             Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
+            ProgressMeter(row.executionRate)
         }
     }
 }

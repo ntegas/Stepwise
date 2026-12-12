@@ -208,7 +208,11 @@ class GetTodayAgendaUseCase(
         return recurringTasksResult.andThen { recurringTaskItems ->
             activityItemsResult.andThen { activityItems ->
                 habitItemsResult.map { habitItems ->
-                    assembleAgenda(todayTaskItems + recurringTaskItems + activityItems + habitItems, overdueItems)
+                    assembleAgenda(
+                        todayTaskItems + recurringTaskItems + activityItems + habitItems,
+                        overdueItems,
+                        liveTasks,
+                    )
                 }
             }
         }
@@ -253,10 +257,15 @@ class GetTodayAgendaUseCase(
     private fun assembleAgenda(
         items: List<TodayItem>,
         overdue: List<TodayItem>,
+        liveTasks: List<Task>,
     ): TodayAgenda {
         val ordered = items.sortedWith(TODAY_ITEM_ORDER)
+        val focus = ordered.firstOrNull { !it.isCompleted }
+        val focusedTask = focus?.takeIf { it.sourceType == ExecutableKind.TASK }
         return TodayAgenda(
-            focus = ordered.firstOrNull { !it.isCompleted },
+            focus = focus,
+            focusGoalId = focusedTask?.let { item -> liveTasks.firstOrNull { it.id.value == item.sourceId }?.goalId },
+            inboxCount = liveTasks.count { it.date == null },
             items = ordered,
             overdue = overdue.sortedWith(TODAY_ITEM_ORDER),
             completedCount = items.count { it.isCompleted },

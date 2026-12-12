@@ -289,6 +289,9 @@ verify_in_place_update() {
   adb shell am force-stop "$package"
   adb install -r "$apk"
   launch_app
+  tap_label 'Inbox · 1'
+  wait_for_label 'Upgrade checklist' > /dev/null
+  launch_app
   wait_for_label 'Upgrade done' > /dev/null
   wait_for_label 'Progress: 1/1' > /dev/null
   tap_label Plan
@@ -541,8 +544,9 @@ scroll_visible_content
 scroll_visible_content
 tap_label Save
 
-wait_for_label 'Offline test task' > /dev/null
-tap_label 'Mark done'
+wait_for_label 'Focus: Offline test task' > /dev/null
+wait_for_label 'Offline test task' true > /dev/null
+tap_label 'Mark done' true
 wait_for_label Done > /dev/null
 # FB-D03: TodayRoute's header is now the taller StepwiseLargeTitleHeader (large title below a
 # row of round icon buttons), so on this flow's native/reset screen size the Progress summary
@@ -576,8 +580,11 @@ open_progress_activity() {
 assert_goal_progress() {
   launch_app
   tap_label Progress
-  wait_for_label 'Offline numeric goal' > /dev/null
-  wait_for_label "$1" > /dev/null
+  if [[ "$1" == '40% complete' ]]; then
+    wait_for_label Execution true > /dev/null
+  fi
+  wait_for_label 'Offline numeric goal' true > /dev/null
+  wait_for_label "$1" true > /dev/null
 }
 
 adb shell wm size 1080x1920
@@ -828,6 +835,7 @@ echo 'Stepwise changed weekly action days and preserved the original Monday comp
 launch_app
 tap_label Goals
 wait_for_label 'Life areas' > /dev/null
+tap_label 'Life areas'
 tap_label 'Add life area'
 tap_label Name
 adb shell input text Health
@@ -849,6 +857,7 @@ wait_for_label 'Practise jab' > /dev/null
 
 launch_app
 tap_label Goals
+tap_label 'Life areas'
 tap_label Health
 wait_for_label 'Boxing goal' > /dev/null
 tap_label 'Practise jab'

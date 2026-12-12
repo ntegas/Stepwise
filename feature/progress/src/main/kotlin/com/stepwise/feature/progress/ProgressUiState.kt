@@ -5,6 +5,7 @@ import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.LifetimePracticeEntry
+import com.stepwise.domain.usecase.PeriodExecution
 
 /**
  * The four categories this pass of the Progress tab (`/ROADMAP.md` DEV-024, `/PRODUCT_CANON.md`
@@ -12,10 +13,8 @@ import com.stepwise.domain.usecase.LifetimePracticeEntry
  * narrowed here the same way DEV-019/DEV-020 each disclosed a narrower-than-the-one-liner scope
  * rather than guess at an invented rollup: [TASKS] is left out because no standalone Task list
  * Use Case or UI exists yet at all (confirmed during DEV-024's own scoping - the same gap
- * DEV-023's closeout already disclosed as open verification debt), and a plain "Overall" number
- * has no existing computed value anywhere in this codebase to call rather than invent - building
- * either here would mean inventing new analytics, the one thing this task's own completion
- * criteria forbids. [GOALS] is first/default, closest to what "Overall" would mean in practice.
+ * DEV-023's closeout already disclosed as open verification debt). Overall execution now appears
+ * above every category, using the same period and sessions as the Life Areas summary.
  */
 enum class ProgressCategory { GOALS, ACTIVITIES, HABITS, LIFE_AREAS }
 
@@ -70,5 +69,6 @@ sealed interface ProgressUiState {
         val lifetimeHoursExpanded: Boolean = false,
         val isLoadingLifetimeHours: Boolean = false,
         val lifetimeHours: List<LifetimePracticeEntry> = emptyList(),
+        val execution: PeriodExecution? = null,
     ) : ProgressUiState
 }

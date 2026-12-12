@@ -16,11 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseCheckCircle
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
@@ -71,6 +72,8 @@ fun TodayRoute(
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
     onSearchClick: (() -> Unit)? = null,
+    onInbox: (() -> Unit)? = null,
+    onOpenGoal: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
@@ -122,6 +125,8 @@ fun TodayRoute(
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
+            onInbox = onInbox,
+            onOpenGoal = onOpenGoal,
             onOpenTask = onOpenTask,
             onOpenActivity = onOpenActivity,
             onOpenHabit = onOpenHabit,
@@ -140,6 +145,8 @@ fun TodayScreen(
     onOpenTask: ((String) -> Unit)? = null,
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
+    onInbox: (() -> Unit)? = null,
+    onOpenGoal: ((String) -> Unit)? = null,
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -155,6 +162,8 @@ fun TodayScreen(
                 onQuickDone = onQuickDone,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
+                onInbox = onInbox,
+                onOpenGoal = onOpenGoal,
                 onOpenTask = onOpenTask,
                 onOpenActivity = onOpenActivity,
                 onOpenHabit = onOpenHabit,
@@ -173,20 +182,25 @@ private fun TodayAgendaContent(
     onOpenTask: ((String) -> Unit)?,
     onOpenActivity: ((String) -> Unit)?,
     onOpenHabit: ((String) -> Unit)?,
+    onInbox: (() -> Unit)?,
+    onOpenGoal: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
-        StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.today_empty))
+        Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+            InboxLink(agenda.inboxCount, onInbox)
+            StepwiseEmptyState(message = stringResource(R.string.today_empty))
+        }
         return
     }
     // Order matches /PRODUCT_CANON.md §9's own mockup: Focus, then the day's list, then
     // Progress as a trailing summary - an earlier draft showed Progress before the list it
     // summarizes (DEV-015 review, design reviewer, MEDIUM).
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+        item { InboxLink(agenda.inboxCount, onInbox) }
         agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
             item {
-                val text = stringResource(R.string.today_focus, focus.title)
-                Text(text = text, style = MaterialTheme.typography.titleMedium)
+                FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal)
             }
             item { Spacer(modifier = Modifier.height(StepwiseSpacing.small)) }
         }
@@ -204,16 +218,7 @@ private fun TodayAgendaContent(
             )
         }
         if (agenda.totalCount > 0) {
-            item {
-                Text(
-                    text = stringResource(R.string.today_progress, agenda.completedCount, agenda.totalCount),
-                    modifier = Modifier.padding(top = StepwiseSpacing.small),
-                )
-                StepwiseLinearProgressIndicator(
-                    progress = agenda.completedCount.toFloat() / agenda.totalCount,
-                    modifier = Modifier.padding(top = StepwiseSpacing.extraSmall, bottom = StepwiseSpacing.medium),
-                )
-            }
+            item { DayProgress(agenda) }
         }
         if (agenda.overdue.isNotEmpty()) {
             item {
@@ -233,6 +238,18 @@ private fun TodayAgendaContent(
             }
         }
     }
+}
+
+@Composable
+private fun DayProgress(agenda: TodayAgenda) {
+    Text(
+        text = stringResource(R.string.today_progress, agenda.completedCount, agenda.totalCount),
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseLinearProgressIndicator(
+        progress = agenda.completedCount.toFloat() / agenda.totalCount,
+        modifier = Modifier.padding(top = StepwiseSpacing.extraSmall, bottom = StepwiseSpacing.medium),
+    )
 }
 
 @Composable
@@ -260,35 +277,69 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f, fill = false)) {
+            TodayCheck(item, isPending, onQuickDone, open)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = titleClick,
                 )
                 item.taskStatus?.let { TodayTaskStatus(it) }
             }
-            TodayItemTrailingIcon(
-                item = item,
-                isPending = isPending,
-                onQuickDone = onQuickDone,
-                open = open,
-                onOpenActivity = onOpenActivity,
-            )
+            val canStart = item.sourceType == ExecutableKind.ACTIVITY && !item.isCompleted && !isPending
+            if (canStart && onOpenActivity != null) {
+                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.today_open_activity))
+                }
+            }
         }
     }
 }
 
-// Split out of TodayItemRow (detekt CyclomaticComplexMethod, 2026-12-11 CI) once the
-// Activity play-icon branch pushed that function's complexity past the module's threshold.
 @Composable
-private fun TodayItemTrailingIcon(
+private fun InboxLink(
+    count: Int,
+    onInbox: (() -> Unit)?,
+) {
+    if (count > 0 && onInbox != null) {
+        StepwiseAssistChip(label = stringResource(R.string.today_inbox, count), onClick = onInbox)
+    }
+}
+
+@Composable
+private fun FocusCard(
+    focus: TodayItem,
+    goalId: String?,
+    onOpenGoal: ((String) -> Unit)?,
+) {
+    val link = if (goalId != null && onOpenGoal != null) Modifier.clickable { onOpenGoal(goalId) } else Modifier
+    Surface(
+        modifier = Modifier.fillMaxWidth().then(link),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(Modifier.padding(StepwiseSpacing.medium)) {
+            Text(
+                stringResource(R.string.today_focus, focus.title),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (goalId != null && onOpenGoal != null) {
+                Text(stringResource(R.string.today_linked_goal), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayCheck(
     item: TodayItem,
     isPending: Boolean,
     onQuickDone: (TodayItem) -> Unit,
     open: ((String) -> Unit)?,
-    onOpenActivity: ((String) -> Unit)?,
 ) {
     if (isPending) {
         CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
@@ -300,28 +351,16 @@ private fun TodayItemTrailingIcon(
             )
         }
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.sourceType == ExecutableKind.ACTIVITY && onOpenActivity != null && !item.isCompleted) {
-                // Routes to the existing Activity Detail screen's own Timer UI (DEV-026) rather
-                // than duplicating timer-start logic inline on this row - same resolution
-                // RoutineNavGraph.kt's links.activityDetail already uses (ADR-025 decision 4).
-                // Shown alongside, not instead of, Quick Done below - user-flow review
-                // (CRITICAL): an earlier draft let this icon replace the checkmark outright,
-                // breaking the one-tap "Boxing ✓" promise PRODUCT_CANON.md §9 makes for every
-                // ExecutableKind, not just Task.
-                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(R.string.today_open_activity),
-                    )
-                }
-            }
-            val icon = if (item.isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
-            val descriptionRes = if (item.isCompleted) R.string.today_item_completed else R.string.today_item_mark_done
-            IconButton(onClick = { onQuickDone(item) }, enabled = !item.isCompleted) {
-                Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
-            }
-        }
+        val state = item.checkState()
+        StepwiseCheckCircle(
+            state = state,
+            onClick = { onQuickDone(item) },
+            enabled = !item.isCompleted,
+            contentDescription =
+                stringResource(
+                    item.checkDescription(),
+                ),
+        )
     }
 }
 
