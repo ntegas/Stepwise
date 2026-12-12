@@ -2469,3 +2469,5 @@ Scoped via a research fork, same depth. `SearchUiState.Content` is `{query, resu
 **Reclassified**: Search moves from bucket 1 to bucket 3 as well, for the same reason as Inbox - no safe 1:1 slice exists without touching at least one of the three real gaps; even the search bar's own pill shape/Cancel link are too thin to be a standalone slice by themselves. Zero smoke-test coverage either way (`check-offline-launch.sh` has no "search" hits at all). No code changed for Search this round.
 
 **Pattern check-in**: 2 of 3 bucket-1 candidates scoped so far (Inbox, Search) turned out to be real structural work once checked at Auth's depth, not restyles - the original scoping fork's bucket-1 classification was too optimistic for screens with list/result rows carrying entity-specific metadata. The remaining unscoped bucket-1 candidates (Projects, Habits, Activities) haven't been checked yet; given this pattern, they should be scoped with the same skepticism before being treated as cheap.
+
+Evidence: `a4f15b8` (Inbox reclassification) + `b7a073c` (Search reclassification) pushed to `codex/functional-beta`; CI confirmed green on both (docs-only commits).
