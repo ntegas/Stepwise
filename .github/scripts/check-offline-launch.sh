@@ -215,6 +215,12 @@ verify_in_place_update() {
   adb shell wm size 1080x1920
   echo 'Preparing data in the previously verified version'
   launch_app
+  # A cold launch can expose the Add node before the activity owns input focus.
+  timeout 30 bash -c '
+    until adb shell dumpsys window | grep -E "mCurrentFocus=.*com[.]stepwise[.]app[.]local" > /dev/null
+    do sleep 1
+    done
+  '
   tap_label Add
   tap_label Action
   tap_label 'Action name'

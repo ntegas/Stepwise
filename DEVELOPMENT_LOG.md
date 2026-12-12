@@ -1012,3 +1012,5 @@ Run 48954936315 (82db66f) passed the previously failing Plan edit and retained c
 ## Daily action steps
 
 One-off checks stay in Task.steps. Recurring checks use step IDs by original local date in the same Room JSON envelope. The last check and recurring Session share the existing transaction. Today and Plan share the same daily projection. Review caught a future-rule cutover and skipped-occurrence risk. The writer now checks the applicable rule, original date, occurrence state and existing Session. Coverage includes legacy Room reads, two dates across a schedule replacement, duplicate final taps and API 35 restart. Physical-device review remains open.
+
+Daily steps CI run 48968701463. Attempt one passed build, then failed opening Action on the cold baseline APK before the candidate install. XML still showed Today and Add. Input focus at the original tap is unknown, so explicitly wait for the local app window to own focus before tapping. The one unchanged retry exposed Java heap exhaustion during staging ART profile compilation alongside prod packaging. Bound Gradle concurrency to two workers on CI while retaining the complete build and tests.
