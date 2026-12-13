@@ -92,3 +92,15 @@ value class GoalActivityLinkId(
 value class ReminderId(
     val value: String,
 )
+
+/** See [Skill] (`ADR-029`). */
+@JvmInline
+value class SkillId(
+    val value: String,
+)
+
+/** See [SkillSource] (`ADR-029`). */
+@JvmInline
+value class SkillSourceId(
+    val value: String,
+)

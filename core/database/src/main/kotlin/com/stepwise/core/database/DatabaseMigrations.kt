@@ -294,6 +294,42 @@ val MIGRATION_11_12 =
         }
     }
 
+/** `skills`/`skill_sources` (`ADR-029`) - `DATA_MODEL.md` §105's shape, never built until now. */
+val MIGRATION_12_13 =
+    object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `skills` (
+                    `id` TEXT NOT NULL,
+                    `userId` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_skills_userId` ON `skills` (`userId`)")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `skill_sources` (
+                    `id` TEXT NOT NULL,
+                    `skillId` TEXT NOT NULL,
+                    `sourceKind` TEXT NOT NULL,
+                    `sourceId` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_skill_sources_skillId` ON `skill_sources` (`skillId`)")
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -314,4 +350,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_9_10,
         MIGRATION_10_11,
         MIGRATION_11_12,
+        MIGRATION_12_13,
     )

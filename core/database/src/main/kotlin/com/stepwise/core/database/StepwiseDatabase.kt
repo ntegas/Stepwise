@@ -16,7 +16,7 @@ import androidx.room.TypeConverters
  * this ever needs one.
  */
 @Database(
-    version = 12,
+    version = 13,
     entities = [
         VisionEntity::class,
         LifeAreaEntity::class,
@@ -40,6 +40,8 @@ import androidx.room.TypeConverters
         CompositionRevisionEntity::class,
         CompositionPlacementEntity::class,
         CompositionUndoEntity::class,
+        SkillEntity::class,
+        SkillSourceEntity::class,
     ],
     exportSchema = true,
 )
@@ -89,6 +91,10 @@ abstract class StepwiseDatabase : RoomDatabase() {
     abstract fun compositionExportDao(): CompositionExportDao
 
     abstract fun compositionUndoDao(): CompositionUndoDao
+
+    abstract fun skillDao(): SkillDao
+
+    abstract fun skillSourceDao(): SkillSourceDao
 
     companion object {
         const val DATABASE_NAME = "stepwise.db"
