@@ -1047,3 +1047,9 @@ Goal list and detail now share the same ownership-checked progress snapshot with
 - Integrated linked goal actions and activity/habit history, entry editing, Progress area links, yearly measured duration and search entry points. Limited session reads for the chart to five weeks and deduplicated multi-metric source links. No database version change.
 - Regression coverage includes duplicate and foreign links, yearly measured duration, timer/detail session selection, library statistics and Inbox submission. Extended API 35 journeys through Search and scheduling, goal history, duration edits, life areas and timer minimize/reopen.
 - Local changed-file ktlint 1.5.0 and detekt 1.23.8 passed after formatting, including untracked sources. Resource XML parsing, duplicate names, shell syntax and whitespace checked. Full build and Android emulator evidence pending GitHub Actions on the combined head. Physical-device comparison pending. No new parser, skills system or currency reinterpretation.
+
+### 2026-12-13 — Android snapshot transport recovery
+
+Run 49134265993 at fb01ab7, job 151144287804, failed in Verify the Android update and offline daily loop. Build, schema, package, update, Search, goal history, edited minutes, Progress links, timer, lists and Russian restart passed. The final month assertion at line 1320 lost ADB after tapping Month. Nine device-offline messages arrived within 17 ms at 17:35:06 UTC. No fresh XML was available. The trigger for the disconnect remains unknown.
+
+Reset coordinate stability on failed capture, bound the wait for transport, add emulator diagnostics and retry only the read. Keep all ten attempts, the exact localized month and two consecutive fresh snapshots. Shell syntax, whitespace and a simulated second-capture disconnect passed locally (success on capture four). Full API 35 verification follows on the corrected PR head.

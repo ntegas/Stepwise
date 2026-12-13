@@ -109,9 +109,20 @@ wait_for_label() {
   # Only source lines and elapsed seconds are persisted. Labels may contain user data.
   printf '%ss lines %s\n' "$SECONDS" "${BASH_LINENO[*]}" >> "$RUNNER_TEMP/stepwise-checkpoints.txt"
   for attempt in {1..10}; do
-    adb shell rm -f /sdcard/stepwise-window.xml || continue
-    adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null || continue
-    adb pull /sdcard/stepwise-window.xml "$window" > /dev/null || continue
+    if ! adb shell rm -f /sdcard/stepwise-window.xml ||
+       ! adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null ||
+       ! adb pull /sdcard/stepwise-window.xml "$window" > /dev/null; then
+      # Never accept a coordinate observed before a transport interruption.
+      previous=''
+      echo "Snapshot unavailable on attempt $attempt at ${SECONDS}s" >&2
+      if ! timeout 15 adb wait-for-device >&2; then
+        echo 'Android transport did not recover' >&2
+        tail -40 "$RUNNER_TEMP/stepwise-emulator.log" >&2
+        return 1
+      fi
+      sleep 1
+      continue
+    fi
     if point=$(label_point "$window" "$label" "${3:-any}"); then
       # A visible label can still be moving while a sheet or navigation transition settles.
       if [[ "$point" == "$previous" ]]; then
@@ -129,7 +140,7 @@ wait_for_label() {
   done
   echo "Timed out waiting for: $label" >&2
   cat "$window" >&2 || true
-  adb logcat -d -b crash >&2
+  timeout 10 adb logcat -d -b crash >&2 || true
   return 1
 }
 
