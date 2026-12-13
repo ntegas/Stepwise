@@ -78,6 +78,7 @@ internal fun PlanWithRoutines(
     onInbox: () -> Unit,
     onOpenTask: (String, LocalDate?) -> Unit,
     onLists: () -> Unit,
+    onSearchClick: () -> Unit,
     openNextWeek: Boolean = false,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
@@ -88,6 +89,7 @@ internal fun PlanWithRoutines(
     val visible = days.filterValues { it.isNotEmpty() }.keys
     val errorDate = today.takeIf { state.failed || state.readFailed }
     PlanRoute(
+        onSearchClick = onSearchClick,
         openNextWeek = openNextWeek,
         onInbox = onInbox,
         onOpenTask = onOpenTask,

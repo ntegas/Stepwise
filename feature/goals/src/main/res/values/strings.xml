@@ -117,4 +117,12 @@
     <string name="goal_estimate">Estimated finish · %1$s</string>
     <string name="goal_estimate_hint">The estimate changes with your pace.</string>
     <string name="goal_due_reached">Deadline reached</string>
+    <string name="goal_sources">Linked actions</string>
+    <string name="goal_source_activity">Activity</string>
+    <string name="goal_source_habit">Habit</string>
+    <string name="goal_source_task">Action</string>
+    <string name="goal_source_history">Session history</string>
+    <string name="goal_source_add">Add action</string>
+    <string name="goal_weekly_sessions">Sessions by week</string>
+    <string name="goal_weekly_explanation">Completed and partial sessions from linked activities and habits</string>
 </resources>

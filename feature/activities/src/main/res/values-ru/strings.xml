@@ -108,4 +108,19 @@
 
     <string name="delete_session_confirm_title">Удалить эту сессию?</string>
     <string name="delete_session_confirm_message">Это действие нельзя отменить.</string>
+    <string name="activities_hint">Связывайте одну активность с разными целями. Все записи останутся вместе.</string>
+    <string name="habits_hint">Точки показывают последние семь дней, включая сегодня. Откройте привычку, чтобы отметить полный или частичный результат.</string>
+    <string name="timer_minimize">Свернуть таймер</string>
+    <string name="timer_open">Открыть таймер</string>
+    <string name="timer_running">Идёт отсчёт</string>
+    <string name="timer_paused">На паузе</string>
+    <string name="timer_review_hint">Сохраните сессию или продолжите отсчёт.</string>
+    <string name="timer_stop_hint">«Стоп» остановит отсчёт. Вы сможете проверить результат перед сохранением.</string>
+    <string name="library_sessions">Сессии</string>
+    <string name="library_week">За неделю</string>
+    <string name="library_month">За месяц</string>
+    <string name="library_all">За всё время</string>
+    <string name="library_total">Сессий за всё время · %1$d</string>
+    <string name="library_no_entry">Нет записи</string>
+    <string name="library_day">%1$s · %2$s</string>
 </resources>

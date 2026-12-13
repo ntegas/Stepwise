@@ -10,6 +10,18 @@ import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
+
+data class PracticeYear(
+    val year: Int,
+    val entries: List<LifetimePracticeEntry>,
+)
+
+private data class TimedPractice(
+    val date: LocalDate,
+    val sourceId: String,
+    val minutes: Double,
+)
 
 /** One Activity's lifetime total, all time, no period bound (ADR-025 decision 5). */
 data class LifetimePracticeEntry(
@@ -40,7 +52,22 @@ class GetLifetimePracticeHoursUseCase(
     private val sessionRepository: SessionRepository,
     private val getMetricsUseCase: GetMetricsUseCase,
 ) {
-    suspend fun execute(userId: UserId): AppResult<List<LifetimePracticeEntry>> =
+    suspend fun execute(userId: UserId): AppResult<List<LifetimePracticeEntry>> = readings(userId).map { it.totals() }
+
+    suspend fun byYear(userId: UserId): AppResult<List<PracticeYear>> =
+        readings(userId).map { readings ->
+            readings
+                .groupBy { it.date.year }
+                .map { (year, data) -> PracticeYear(year, data.totals()) }
+                .sortedByDescending { it.year }
+        }
+
+    private fun List<TimedPractice>.totals(): List<LifetimePracticeEntry> =
+        groupBy { it.sourceId }
+            .map { (id, rows) -> LifetimePracticeEntry(id, rows.sumOf { it.minutes }) }
+            .sortedByDescending { it.totalMinutes }
+
+    private suspend fun readings(userId: UserId): AppResult<List<TimedPractice>> =
         getMetricsUseCase.execute().first().andThen { metrics ->
             val durationMetricId = metrics.firstOrNull { it.key == DURATION_METRIC_KEY }?.id
             if (durationMetricId == null) AppResult.Success(emptyList()) else aggregate(userId, durationMetricId)
@@ -49,7 +76,7 @@ class GetLifetimePracticeHoursUseCase(
     private suspend fun aggregate(
         userId: UserId,
         durationMetricId: MetricId,
-    ): AppResult<List<LifetimePracticeEntry>> {
+    ): AppResult<List<TimedPractice>> {
         val sessions =
             sessionRepository
                 .observeAll(userId)
@@ -59,9 +86,6 @@ class GetLifetimePracticeHoursUseCase(
         return sessionRepository.getMetricValuesForSessions(userId, sessionIds).map { valuesBySession ->
             sessions
                 .mapNotNull { session -> session.durationMinutes(valuesBySession, durationMetricId) }
-                .groupBy({ (id, _) -> id }, { (_, minutes) -> minutes })
-                .map { (sourceId, values) -> LifetimePracticeEntry(sourceId, values.sum()) }
-                .sortedByDescending { it.totalMinutes }
         }
     }
 
@@ -70,12 +94,12 @@ class GetLifetimePracticeHoursUseCase(
     private fun Session.durationMinutes(
         valuesBySession: Map<SessionId, List<SessionMetricValue>>,
         durationMetricId: MetricId,
-    ): Pair<String, Double>? {
+    ): TimedPractice? {
         val minutes =
             valuesBySession[id]
                 ?.firstOrNull { it.metricId == durationMetricId && !it.sync.isDeleted }
                 ?.actualValue
-        return minutes?.let { sourceId to it }
+        return minutes?.let { TimedPractice(date, sourceId, it) }
     }
 
     private companion object {

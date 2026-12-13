@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="progress_title">Прогресс</string>
+    <string name="progress_open_search">Поиск</string>
     <string name="progress_loading">Загрузка прогресса…</string>
     <string name="progress_error_generic">Не удалось загрузить прогресс — попробуйте снова.</string>
     <string name="progress_empty">Пока нет данных за этот период.</string>
@@ -63,4 +64,7 @@
     <string name="week_add">Добавить дело к цели</string>
     <string name="week_edit">Изменить цель</string>
     <string name="week_ignore">Пока не нужно</string>
+    <string name="history_edit_session">Изменить запись</string>
+    <string name="personal_history">Моя история</string>
+    <string name="personal_recorded">Записанное время по занятиям и годам</string>
 </resources>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plan_title">Plan</string>
+    <string name="plan_open_search">Search</string>
     <string name="plan_loading">Loading your plan…</string>
     <string name="plan_error">Couldn\'t load your plan — please try again.</string>
     <string name="plan_action_error">Couldn\'t reschedule — please try again.</string>

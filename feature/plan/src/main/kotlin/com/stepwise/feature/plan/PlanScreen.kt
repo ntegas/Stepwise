@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +71,7 @@ fun PlanRoute(
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     onLists: (() -> Unit)? = null,
     openNextWeek: Boolean = false,
+    onSearchClick: (() -> Unit)? = null,
 ) {
     LaunchedEffect(viewModel, openNextWeek) {
         if (openNextWeek) viewModel.onNextWeek(onlyIfFresh = true)
@@ -91,27 +93,7 @@ fun PlanRoute(
     }
 
     Scaffold(
-        topBar = {
-            StepwiseTopBar(
-                title = stringResource(R.string.plan_title),
-                navigationAction =
-                    onLists?.let {
-                        StepwiseTopBarAction(
-                            Icons.Filled.Menu,
-                            stringResource(R.string.plan_open_lists),
-                            it,
-                        )
-                    },
-                action =
-                    onInbox?.let {
-                        StepwiseTopBarAction(
-                            Icons.AutoMirrored.Filled.List,
-                            stringResource(R.string.plan_open_inbox),
-                            it,
-                        )
-                    },
-            )
-        },
+        topBar = { PlanHeader(onLists, onInbox, onSearchClick) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         PlanScreen(
@@ -352,3 +334,38 @@ private fun Long.toPickerDate(): LocalDate =
         .toKotlinLocalDate()
 
 private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
+
+@Composable
+private fun PlanHeader(
+    onLists: (() -> Unit)?,
+    onInbox: (() -> Unit)?,
+    onSearchClick: (() -> Unit)?,
+) {
+    StepwiseTopBar(
+        title = stringResource(R.string.plan_title),
+        navigationAction =
+            onLists?.let {
+                StepwiseTopBarAction(
+                    Icons.Filled.Menu,
+                    stringResource(R.string.plan_open_lists),
+                    it,
+                )
+            },
+        action =
+            onInbox?.let {
+                StepwiseTopBarAction(
+                    Icons.AutoMirrored.Filled.List,
+                    stringResource(R.string.plan_open_inbox),
+                    it,
+                )
+            },
+        secondaryAction =
+            onSearchClick?.let {
+                StepwiseTopBarAction(
+                    Icons.Filled.Search,
+                    stringResource(R.string.plan_open_search),
+                    it,
+                )
+            },
+    )
+}

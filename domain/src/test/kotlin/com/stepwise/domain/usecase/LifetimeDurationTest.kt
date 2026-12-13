@@ -38,6 +38,18 @@ class LifetimeDurationTest {
     }
 
     @Test
+    fun `personal history separates adjacent years and excludes untimed actions`() =
+        runTest {
+            seedSession("s1", "walk", LocalDate(2026, 12, 31), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)
+            seedSession("s2", "walk", LocalDate(2027, 1, 1), ExecutionStatus.PARTIAL, DURATION_METRIC_ID to 15.0)
+            seedSession("s3", "walk", LocalDate(2027, 1, 2), ExecutionStatus.DONE, metric = null)
+            val years = (useCase.byYear(USER) as AppResult.Success).value
+            assertEquals(listOf(2027, 2026), years.map { it.year })
+            assertEquals(listOf(15.0, 30.0), years.map { it.entries.single().totalMinutes })
+            assertEquals(45.0, (useCase.execute(USER) as AppResult.Success).value.single().totalMinutes)
+        }
+
+    @Test
     fun `a single timed action contributes its own measured minutes`() =
         runTest {
             seedSession("s1", "walking", LocalDate(2026, 12, 1), ExecutionStatus.DONE, DURATION_METRIC_ID to 30.0)

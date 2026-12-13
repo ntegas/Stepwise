@@ -173,30 +173,50 @@ class ActivityDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(activityId: ActivityId = ACTIVITY_ID) =
-        ActivityDetailViewModel(
-            SavedStateHandle(mapOf("activityId" to activityId.value)),
-            authRepository,
-            observeActivityUseCase,
-            getGoalLinksForSourceUseCase,
-            getGoalsUseCase,
-            getMetricsUseCase,
-            getSessionHistoryUseCase,
-            getSessionMetricValuesUseCase,
-            editActivityUseCase,
-            linkActivityToGoalUseCase,
-            unlinkActivityFromGoalUseCase,
-            completeOccurrenceUseCase,
-            editSessionUseCase,
-            deleteSessionUseCase,
-            getActiveTimerUseCase,
-            startTimerUseCase,
-            pauseTimerUseCase,
-            resumeTimerUseCase,
-            stopTimerUseCase,
-            cancelTimerUseCase,
-            FakeClock(NOW),
-        )
+    private fun viewModel(
+        activityId: ActivityId = ACTIVITY_ID,
+        editSessionId: String? = null,
+    ) = ActivityDetailViewModel(
+        SavedStateHandle(mapOf("activityId" to activityId.value, "editSessionId" to editSessionId)),
+        authRepository,
+        observeActivityUseCase,
+        getGoalLinksForSourceUseCase,
+        getGoalsUseCase,
+        getMetricsUseCase,
+        getSessionHistoryUseCase,
+        getSessionMetricValuesUseCase,
+        editActivityUseCase,
+        linkActivityToGoalUseCase,
+        unlinkActivityFromGoalUseCase,
+        completeOccurrenceUseCase,
+        editSessionUseCase,
+        deleteSessionUseCase,
+        getActiveTimerUseCase,
+        startTimerUseCase,
+        pauseTimerUseCase,
+        resumeTimerUseCase,
+        stopTimerUseCase,
+        cancelTimerUseCase,
+        FakeClock(NOW),
+    )
+
+    @Test
+    fun `history opens only the requested session once`() =
+        runTest {
+            activityRepository.seed(activity())
+            val original = viewModel()
+            original.onLogSessionClicked()
+            original.onManualEntryDateChanged("2026-11-15")
+            original.onConfirmManualEntry()
+            val id = (original.state.value as ActivityDetailUiState.Content).sessions.single().id
+            val opened = viewModel(editSessionId = id.value)
+            assertEquals(id, (opened.state.value as ActivityDetailUiState.Content).editSessionDialog?.sessionId)
+            opened.onEditSessionDialogDismissed()
+            opened.toggleArchived()
+            assertEquals(null, (opened.state.value as ActivityDetailUiState.Content).editSessionDialog)
+            val invalid = viewModel(editSessionId = "unknown")
+            assertEquals(null, (invalid.state.value as ActivityDetailUiState.Content).editSessionDialog)
+        }
 
     @Test
     fun `an activity that doesn't exist yields NotFound`() =

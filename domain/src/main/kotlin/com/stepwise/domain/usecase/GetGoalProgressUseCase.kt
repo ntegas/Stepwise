@@ -159,10 +159,7 @@ class GetGoalProgressUseCase(
             sessionsForGoal(goalId)
                 .map { (_, session) -> session }
                 .distinctBy { it.id }
-                .count { session ->
-                    session.date in period &&
-                        (session.status == ExecutionStatus.DONE || session.status == ExecutionStatus.PARTIAL)
-                }
+                .count { it.qualifiesForGoalFrequency(period) }
         return AppResult.Success(count)
     }
 }
@@ -173,7 +170,10 @@ private fun invalidTargetError(): AppResult<GoalProgressResult> =
 private fun Session.isMoreRecentThan(other: Session): Boolean =
     if (date != other.date) date > other.date else sync.updatedAt > other.sync.updatedAt
 
-private fun ProgressSourceKind.toExecutableKind(): ExecutableKind =
+internal fun Session.qualifiesForGoalFrequency(period: PeriodRange): Boolean =
+    date in period && (status == ExecutionStatus.DONE || status == ExecutionStatus.PARTIAL)
+
+internal fun ProgressSourceKind.toExecutableKind(): ExecutableKind =
     when (this) {
         ProgressSourceKind.ACTIVITY -> ExecutableKind.ACTIVITY
         ProgressSourceKind.HABIT -> ExecutableKind.HABIT

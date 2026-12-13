@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,6 +29,7 @@ import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.LifetimePracticeEntry
 
 @Composable
@@ -35,12 +38,27 @@ fun ProgressRoute(
     onSourceClick: (ExecutableKind, String, String) -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
     onWeeklyReview: (() -> Unit)? = null,
+    onPersonalHistory: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             StepwiseTopBar(
                 title = stringResource(R.string.progress_title),
+                navigationAction =
+                    onSearchClick?.let {
+                        StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.progress_open_search), it)
+                    },
+                secondaryAction =
+                    onPersonalHistory?.let {
+                        StepwiseTopBarAction(
+                            Icons.AutoMirrored.Filled.List,
+                            stringResource(R.string.personal_history),
+                            it,
+                        )
+                    },
                 action =
                     onWeeklyReview?.let {
                         StepwiseTopBarAction(Icons.Filled.DateRange, stringResource(R.string.week_review), it)
@@ -54,6 +72,7 @@ fun ProgressRoute(
             onCategoryChanged = viewModel::onCategoryChanged,
             onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
+            onLifeAreaClick = onLifeAreaClick,
             onLifetimeHoursToggled = viewModel::onLifetimeHoursToggled,
             modifier = Modifier.padding(padding),
         )
@@ -69,6 +88,7 @@ fun ProgressScreen(
     onSourceClick: (ExecutableKind, String, String) -> Unit,
     onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)? = null,
 ) {
     when (state) {
         is ProgressUiState.Loading -> {
@@ -85,6 +105,7 @@ fun ProgressScreen(
                 onCategoryChanged = onCategoryChanged,
                 onGoalClick = onGoalClick,
                 onSourceClick = onSourceClick,
+                onLifeAreaClick = onLifeAreaClick,
                 onLifetimeHoursToggled = onLifetimeHoursToggled,
                 modifier = modifier,
             )
@@ -99,6 +120,7 @@ private fun ProgressContent(
     onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)?,
     onLifetimeHoursToggled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,6 +135,7 @@ private fun ProgressContent(
             state = state,
             onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
+            onLifeAreaClick = onLifeAreaClick,
             onLifetimeHoursToggled = onLifetimeHoursToggled,
         )
     }
@@ -123,6 +146,7 @@ private fun ProgressList(
     state: ProgressUiState.Content,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)?,
     onLifetimeHoursToggled: () -> Unit,
 ) {
     val isEmpty =
@@ -151,7 +175,7 @@ private fun ProgressList(
                     ProgressCategory.GOALS -> goalRows(state.goals, onGoalClick)
                     ProgressCategory.ACTIVITIES -> sourceStatsRows(state.activities, onSourceClick)
                     ProgressCategory.HABITS -> sourceStatsRows(state.habits, onSourceClick)
-                    ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas)
+                    ProgressCategory.LIFE_AREAS -> lifeAreaRows(state.lifeAreas, onLifeAreaClick)
                 }
             }
         }

@@ -1,9 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.progress
-
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,14 +24,18 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.stepwise.core.calculation.sessionsExcludedFromCount
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseStatusPill
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.designsystem.theme.StepwiseStatusColors
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
 
@@ -40,6 +43,7 @@ import com.stepwise.core.model.Session
 fun HistoryRoute(
     onBack: () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel(),
+    onEdit: ((Session) -> Unit)? = null,
 ) {
     val pagingItems = viewModel.sessions.collectAsLazyPagingItems()
     val title =
@@ -58,7 +62,7 @@ fun HistoryRoute(
             )
         },
     ) { padding ->
-        HistoryScreen(pagingItems = pagingItems, modifier = Modifier.padding(padding))
+        HistoryScreen(pagingItems = pagingItems, onEdit = onEdit, modifier = Modifier.padding(padding))
     }
 }
 
@@ -66,6 +70,7 @@ fun HistoryRoute(
 fun HistoryScreen(
     pagingItems: LazyPagingItems<Session>,
     modifier: Modifier = Modifier,
+    onEdit: ((Session) -> Unit)? = null,
 ) {
     val refreshState = pagingItems.loadState.refresh
     when {
@@ -78,7 +83,7 @@ fun HistoryScreen(
         pagingItems.itemCount == 0 -> {
             StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.history_empty))
         }
-        else -> HistoryList(pagingItems = pagingItems, modifier = modifier)
+        else -> HistoryList(pagingItems = pagingItems, modifier = modifier, onEdit = onEdit)
     }
 }
 
@@ -86,11 +91,12 @@ fun HistoryScreen(
 private fun HistoryList(
     pagingItems: LazyPagingItems<Session>,
     modifier: Modifier = Modifier,
+    onEdit: ((Session) -> Unit)? = null,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         items(count = pagingItems.itemCount, key = pagingItems.itemKey { it.id.value }) { index ->
             val session = pagingItems[index]
-            if (session != null) SessionHistoryRow(session)
+            if (session != null) SessionHistoryRow(session, onEdit)
         }
         if (pagingItems.loadState.append is LoadState.Loading) {
             item {
@@ -115,17 +121,34 @@ private fun HistoryList(
 }
 
 @Composable
-private fun SessionHistoryRow(session: Session) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Column {
-            Text(text = session.date.toDisplayString(), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = stringResource(executionStatusLabelRes(session.status)),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            session.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-                Text(text = notes, style = MaterialTheme.typography.bodySmall)
+private fun SessionHistoryRow(
+    session: Session,
+    onEdit: ((Session) -> Unit)?,
+) {
+    val editable = session.sourceType != ExecutableKind.TASK && session.status !in sessionsExcludedFromCount
+    val edit = if (editable && onEdit != null) Modifier.clickable { onEdit(session) } else Modifier
+    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).then(edit)) {
+        Text(session.date.toDisplayString(), style = MaterialTheme.typography.titleMedium)
+        val color =
+            when (session.status) {
+                ExecutionStatus.DONE -> StepwiseStatusColors.success
+                ExecutionStatus.MISSED -> StepwiseStatusColors.danger
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
             }
+        StepwiseStatusPill(
+            label = stringResource(executionStatusLabelRes(session.status)),
+            color = color,
+            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+        )
+        session.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+            Text(text = notes, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (editable && onEdit != null) {
+            Text(
+                stringResource(R.string.history_edit_session),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

@@ -2,9 +2,7 @@
 
 package com.stepwise.feature.activities
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +23,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -234,18 +231,8 @@ private fun ActivityDetailContentBody(
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
     Column(modifier = contentModifier) {
-        val archiveRes =
-            if (state.activity.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
-        Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-            StepwiseOutlinedButton(text = stringResource(R.string.activity_detail_edit), onClick = onEditClicked)
-            StepwiseOutlinedButton(text = stringResource(archiveRes), onClick = onToggleArchived)
-        }
-        TimerSection(
-            activeTimer = state.activeTimer,
-            isSubmitting = state.timerSubmitting,
-            hasError = state.timerError,
-            onAction = onTimerAction,
-        )
+        TimerSection(state, onTimerAction, onLogSessionClicked)
+        state.summary?.let { PracticeCounts(it) }
         GoalLinksSection(
             links = state.goalLinks,
             goals = state.goals,
@@ -256,10 +243,10 @@ private fun ActivityDetailContentBody(
         )
         SessionHistorySection(
             sessions = state.sessions,
-            onLogSessionClicked = onLogSessionClicked,
             onEditSessionClicked = onEditSessionClicked,
             onDeleteSessionClicked = onDeleteSessionClicked,
         )
+        LibraryActions(state.activity.archived, onEditClicked, onToggleArchived)
     }
     ActivityDetailDialogs(
         state = state,

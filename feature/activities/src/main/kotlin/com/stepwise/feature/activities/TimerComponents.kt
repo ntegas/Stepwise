@@ -1,18 +1,37 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.stepwise.feature.activities
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.stepwise.core.common.formatElapsedTimer
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
@@ -25,72 +44,102 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Clock as SystemClock
 
 private const val TICK_INTERVAL_MS = 1_000L
+private const val DIAL_WIDTH = 0.8f
 
-/**
- * Timer section (`/ROADMAP.md` DEV-026, `PRODUCT_CANON.md` §34, `ADR-018`) - Start when no
- * Timer is running; otherwise the running/paused controls below. [TimerAction.Stop]/
- * [TimerAction.Save]/[TimerAction.Cancel] are bundled into one callback rather than six separate
- * lambdas (see [TimerAction]'s own KDoc) - this screen's parameter list is already large.
- */
 @Composable
 internal fun TimerSection(
-    activeTimer: ActiveTimer?,
-    isSubmitting: Boolean,
-    hasError: Boolean,
+    state: ActivityDetailUiState.Content,
     onAction: (TimerAction) -> Unit,
+    onLogSession: () -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.detail_timer_header),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = StepwiseSpacing.large),
-    )
-    if (activeTimer == null) {
+    val timer = state.activeTimer
+    var minimized by rememberSaveable(timer?.sessionId?.value) { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
         StepwiseButton(
-            text = stringResource(R.string.timer_start),
-            onClick = { onAction(TimerAction.Start) },
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
+            text = stringResource(if (timer == null) R.string.timer_start else R.string.timer_open),
+            onClick = { if (timer == null) onAction(TimerAction.Start) else minimized = false },
+            enabled = !state.timerSubmitting,
         )
-    } else {
-        TimerRunningControls(activeTimer, isSubmitting, onAction)
+        StepwiseOutlinedButton(stringResource(R.string.detail_log_session_action), onLogSession)
     }
-    if (hasError) {
-        // Reuses this screen's own generic action-failure string (DEV-026 review, design
-        // reviewer, LOW) rather than a byte-identical Timer-specific duplicate.
-        Text(
-            text = stringResource(R.string.activity_detail_action_error),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+    if (timer != null && !minimized && state.editSessionDialog == null) {
+        TimerWindow(state, timer, onAction, onMinimize = { minimized = true })
+    } else if (state.timerError) {
+        TimerError()
     }
 }
 
 @Composable
-private fun TimerRunningControls(
-    activeTimer: ActiveTimer,
-    isSubmitting: Boolean,
+private fun TimerWindow(
+    state: ActivityDetailUiState.Content,
+    timer: ActiveTimer,
     onAction: (TimerAction) -> Unit,
+    onMinimize: () -> Unit,
 ) {
-    val elapsed = rememberElapsed(activeTimer)
-    Text(
-        text = formatElapsedTimer(elapsed),
-        style = MaterialTheme.typography.headlineMedium,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    Dialog(onDismissRequest = onMinimize, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier =
+                    Modifier
+                        .safeDrawingPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(StepwiseSpacing.medium),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium, Alignment.CenterVertically),
+            ) {
+                StepwiseTextButton(stringResource(R.string.timer_minimize), onMinimize)
+                Text(
+                    state.activity.title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    textAlign = TextAlign.Center,
+                )
+                TimerDial(timer)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+                    if (timer.isPaused) {
+                        TimerPausedButtons(state.timerSubmitting, onAction)
+                    } else {
+                        TimerActiveButtons(onAction)
+                    }
+                }
+                if (state.timerError) TimerError()
+                Text(
+                    stringResource(if (timer.isPaused) R.string.timer_review_hint else R.string.timer_stop_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimerError() {
+    Text(stringResource(R.string.activity_detail_action_error), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun TimerDial(timer: ActiveTimer) {
+    val tint = if (timer.isPaused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth(DIAL_WIDTH)
+                .aspectRatio(1f)
+                .border(StepwiseSpacing.extraSmall, tint, CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
-        if (activeTimer.isPaused) {
-            // Paused (via Pause or via Stop-before-Review, ADR-018) always offers Save - DEV-026
-            // review (design reviewer, MEDIUM; user-flow reviewer, HIGH): a paused Timer backed
-            // by the exact same domain state (pausedAt != null) regardless of `reviewing`
-            // previously only showed Resume/Cancel outside Review, forcing an unnecessary
-            // Resume-then-Stop detour, and a Timer reopened paused after a process death during
-            // Review had no way to reach Save at all - contradicting this screen's own stated
-            // guarantee that Resume/Save/Cancel stay available (ActivityDetailUiState.kt's KDoc).
-            TimerPausedButtons(isSubmitting, onAction)
-        } else {
-            TimerActiveButtons(onAction)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = formatElapsedTimer(rememberElapsed(timer)),
+                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(if (timer.isPaused) R.string.timer_paused else R.string.timer_running),
+                style = MaterialTheme.typography.labelLarge,
+                color = tint,
+            )
         }
     }
 }

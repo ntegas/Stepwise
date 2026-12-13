@@ -117,4 +117,12 @@
     <string name="goal_estimate">Ожидаемая дата · %1$s</string>
     <string name="goal_estimate_hint">Если темп изменится, дата прогноза тоже изменится.</string>
     <string name="goal_due_reached">Срок наступил</string>
+    <string name="goal_sources">Связанные действия</string>
+    <string name="goal_source_activity">Занятие</string>
+    <string name="goal_source_habit">Привычка</string>
+    <string name="goal_source_task">Дело</string>
+    <string name="goal_source_history">История занятий</string>
+    <string name="goal_source_add">Добавить дело</string>
+    <string name="goal_weekly_sessions">Занятия по неделям</string>
+    <string name="goal_weekly_explanation">Выполненные и частично выполненные занятия и привычки</string>
 </resources>

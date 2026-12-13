@@ -52,6 +52,7 @@ import com.stepwise.feature.goals.ProjectFormRoute
 import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.progress.HistoryRoute
+import com.stepwise.feature.progress.PersonalHistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.progress.WeeklyReviewRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
@@ -77,12 +78,12 @@ private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 private const val ROUTE_ACTIVITIES = "activities"
 internal const val ROUTE_ACTIVITY_CREATE = "activityCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_ACTIVITY_ID = "activityId"
-private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}"
+private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}?$EDIT_SESSION={$EDIT_SESSION}"
 private const val ROUTE_ACTIVITY_EDIT = "activityEdit/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_HABITS = "habits"
 internal const val ROUTE_HABIT_CREATE = "habitCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_HABIT_ID = "habitId"
-private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}"
+private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}?$EDIT_SESSION={$EDIT_SESSION}"
 private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
 
 // DEV-021: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
@@ -268,6 +269,9 @@ private fun StepwiseNavGraph(
         goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
+                onPersonalHistory = { navController.navigate("personalHistory") },
+                onSearchClick = { navController.navigate(ROUTE_SEARCH) },
+                onLifeAreaClick = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
                 onWeeklyReview = { navController.navigate(ROUTE_WEEK_REVIEW) },
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
                 onSourceClick = { sourceType, sourceId, title ->
@@ -345,6 +349,7 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
         arguments = listOf(navArgument(ARG_GOAL_ID) { type = NavType.StringType }),
     ) {
         GoalDetailRoute(
+            links = navController.goalLinks(),
             onEditClick = { goalId: GoalId -> navController.navigate("goalEdit/${goalId.value}") },
             onBack = { navController.popBackStack() },
         )
@@ -355,6 +360,12 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
 // threshold). ROUTE_PROGRESS itself stays inline above, alongside the other tab routes.
 private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
+    composable("personalHistory") {
+        PersonalHistoryRoute(
+            onBack = { navController.popBackStack() },
+            onOpenActivity = { navController.navigate("activityDetail/${Uri.encode(it)}") },
+        )
+    }
     composable(ROUTE_WEEK_REVIEW) {
         WeeklyReviewRoute(
             onBack = { navController.popBackStack() },
@@ -375,7 +386,7 @@ private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
                 },
             ),
     ) {
-        HistoryRoute(onBack = { navController.popBackStack() })
+        HistoryRoute(onBack = { navController.popBackStack() }, onEdit = { navController.editFromHistory(it) })
     }
 }
 
@@ -461,6 +472,7 @@ private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
 private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController) {
     composable(ROUTE_ACTIVITIES) {
         ActivitiesRoute(
+            onBack = { navController.popBackStack() },
             onActivityClick = { activityId -> navController.navigate("activityDetail/${activityId.value}") },
             onAddActivityClick = { navController.navigate(ROUTE_ACTIVITY_CREATE) },
         )
@@ -476,7 +488,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
     }
     composable(
         route = ROUTE_ACTIVITY_DETAIL,
-        arguments = listOf(navArgument(ARG_ACTIVITY_ID) { type = NavType.StringType }),
+        arguments = detailArguments(ARG_ACTIVITY_ID),
     ) { backStackEntry ->
         val activityId = backStackEntry.arguments?.getString(ARG_ACTIVITY_ID)
         ActivityDetailRoute(
@@ -487,6 +499,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
     }
     composable(ROUTE_HABITS) {
         HabitsRoute(
+            onBack = { navController.popBackStack() },
             onHabitClick = { habitId -> navController.navigate("habitDetail/${habitId.value}") },
             onAddHabitClick = { navController.navigate(ROUTE_HABIT_CREATE) },
         )
@@ -502,7 +515,7 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
     }
     composable(
         route = ROUTE_HABIT_DETAIL,
-        arguments = listOf(navArgument(ARG_HABIT_ID) { type = NavType.StringType }),
+        arguments = detailArguments(ARG_HABIT_ID),
     ) { backStackEntry ->
         val habitId = backStackEntry.arguments?.getString(ARG_HABIT_ID)
         HabitDetailRoute(

@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -59,13 +61,15 @@ internal fun GoalLinksSection(
         )
     } else {
         links.forEach { link ->
-            GoalLinkRow(
-                link = link,
-                goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
-                metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
-                onUnlinkClicked = onUnlinkClicked,
-                onGoalClicked = onGoalClicked,
-            )
+            StepwiseCard(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
+                GoalLinkRow(
+                    link = link,
+                    goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
+                    metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
+                    onUnlinkClicked = onUnlinkClicked,
+                    onGoalClicked = onGoalClicked,
+                )
+            }
         }
     }
     StepwiseTextButton(
@@ -93,7 +97,7 @@ private fun GoalLinkRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.clickable { onGoalClicked(link.goalId) }) {
+        Column(modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) }) {
             Text(text = goalTitle ?: link.goalId.value, style = MaterialTheme.typography.bodyLarge)
             metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
         }
@@ -107,7 +111,6 @@ private fun GoalLinkRow(
 @Composable
 internal fun SessionHistorySection(
     sessions: List<Session>,
-    onLogSessionClicked: () -> Unit,
     onEditSessionClicked: (SessionId) -> Unit,
     onDeleteSessionClicked: (SessionId) -> Unit,
 ) {
@@ -116,7 +119,7 @@ internal fun SessionHistorySection(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(top = StepwiseSpacing.large),
     )
-    val sorted = sessions.sortedByDescending { it.date.toEpochDays() }
+    val sorted = remember(sessions) { sessions.sortedByDescending { it.date.toEpochDays() } }
     if (sorted.isEmpty()) {
         Text(
             text = stringResource(R.string.detail_session_history_empty),
@@ -132,11 +135,6 @@ internal fun SessionHistorySection(
             )
         }
     }
-    StepwiseTextButton(
-        text = stringResource(R.string.detail_log_session_action),
-        onClick = onLogSessionClicked,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
 }
 
 @Composable
@@ -160,6 +158,7 @@ private fun SessionRow(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (session.status == ExecutionStatus.IN_PROGRESS) return@Row
         Row {
             StepwiseTextButton(
                 text = stringResource(R.string.session_edit_action),

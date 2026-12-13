@@ -1,11 +1,11 @@
 package com.stepwise.feature.goals
-
 import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
 import com.stepwise.core.model.Project
+import com.stepwise.domain.usecase.GoalSources
 
 /**
  * `:feature:goals`'s own Goal Detail state. [NotFound] and [Error] are both parameterless —
@@ -60,5 +60,6 @@ sealed interface GoalDetailUiState {
         val project: Project? = null,
         val progress: GoalProgressResult? = null,
         val forecast: PaceForecastResult? = null,
+        val sources: GoalSources? = null,
     ) : GoalDetailUiState
 }

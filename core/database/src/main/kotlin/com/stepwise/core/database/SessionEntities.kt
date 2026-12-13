@@ -141,6 +141,13 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE userId = :userId AND deletedAt IS NULL")
     fun observeAll(userId: String): Flow<List<SessionEntity>>
 
+    @Query("SELECT * FROM sessions WHERE userId = :userId AND deletedAt IS NULL AND date BETWEEN :start AND :endDate")
+    fun observeInRange(
+        userId: String,
+        start: LocalDate,
+        endDate: LocalDate,
+    ): Flow<List<SessionEntity>>
+
     @Query("SELECT * FROM sessions WHERE sourceType = :sourceType AND sourceId = :sourceId AND deletedAt IS NULL")
     fun observeForSource(
         sourceType: ExecutableKind,

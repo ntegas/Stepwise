@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="progress_title">Progress</string>
+    <string name="progress_open_search">Search</string>
     <string name="progress_loading">Loading progress…</string>
     <string name="progress_error_generic">Couldn\'t load your progress — please try again.</string>
     <string name="progress_empty">Nothing here yet for this period.</string>
@@ -63,4 +64,7 @@
     <string name="week_add">Add action to goal</string>
     <string name="week_edit">Edit goal</string>
     <string name="week_ignore">Dismiss for now</string>
+    <string name="history_edit_session">Edit session</string>
+    <string name="personal_history">My history</string>
+    <string name="personal_recorded">Time recorded by activity and year</string>
 </resources>

@@ -47,6 +47,7 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
     for (destination in listOf(ROUTE_PLAN, ROUTE_NEXT_WEEK)) {
         composable(destination) {
             PlanWithRoutines(
+                onSearchClick = { navController.navigate(ROUTE_SEARCH) },
                 openNextWeek = destination == ROUTE_NEXT_WEEK,
                 links = links,
                 onInbox = { navController.navigate(ROUTE_INBOX) },

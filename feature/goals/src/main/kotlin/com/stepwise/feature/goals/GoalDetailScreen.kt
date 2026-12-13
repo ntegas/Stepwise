@@ -1,7 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
@@ -57,9 +58,12 @@ fun GoalDetailRoute(
     onEditClick: (GoalId) -> Unit,
     onBack: () -> Unit,
     viewModel: GoalDetailViewModel = hiltViewModel(),
+    links: GoalSourceLinks? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshDetails() }
     GoalDetailScreen(
+        links = links,
         state = state,
         onBack = onBack,
         onEditClick = onEditClick,
@@ -103,6 +107,7 @@ fun GoalDetailScreen(
     onDeleteMilestoneClick: (MilestoneId) -> Unit,
     onDeleteMilestoneDismiss: () -> Unit,
     onDeleteMilestoneConfirm: () -> Unit,
+    links: GoalSourceLinks? = null,
 ) {
     Scaffold(
         topBar = { GoalHeader(state, onEditClick, onBack) },
@@ -125,6 +130,7 @@ fun GoalDetailScreen(
             }
             is GoalDetailUiState.Content -> {
                 GoalDetailContent(
+                    links = links,
                     modifier = Modifier.padding(padding),
                     state = state,
                     onPause = onPause,
@@ -176,6 +182,7 @@ private fun GoalHeader(
 
 @Composable
 private fun GoalDetailContent(
+    links: GoalSourceLinks?,
     state: GoalDetailUiState.Content,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -210,6 +217,7 @@ private fun GoalDetailContent(
         GoalProgressCard(state)
         GoalMetadata(goal = state.goal, project = state.project)
         GoalForecastCard(state.forecast, state.goal.unit)
+        if (links != null) GoalSourcesSection(state, links)
         LifecycleActions(
             goal = state.goal,
             onPause = onPause,

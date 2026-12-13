@@ -2,9 +2,7 @@
 
 package com.stepwise.feature.activities
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -27,9 +25,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.calculation.formatMetricValue
+import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -209,15 +207,8 @@ private fun HabitDetailContentBody(
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
     Column(modifier = contentModifier) {
         HabitTarget(state)
-        val archiveRes =
-            if (state.habit.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        ) {
-            StepwiseOutlinedButton(text = stringResource(R.string.activity_detail_edit), onClick = onEditClicked)
-            StepwiseOutlinedButton(text = stringResource(archiveRes), onClick = onToggleArchived)
-        }
+        StepwiseButton(stringResource(R.string.detail_log_session_action), onLogSessionClicked)
+        state.summary?.let { PracticeCounts(it) }
         GoalLinksSection(
             links = state.goalLinks,
             goals = state.goals,
@@ -228,10 +219,10 @@ private fun HabitDetailContentBody(
         )
         SessionHistorySection(
             sessions = state.sessions,
-            onLogSessionClicked = onLogSessionClicked,
             onEditSessionClicked = onEditSessionClicked,
             onDeleteSessionClicked = onDeleteSessionClicked,
         )
+        LibraryActions(state.habit.archived, onEditClicked, onToggleArchived)
     }
     HabitDetailDialogs(
         state = state,

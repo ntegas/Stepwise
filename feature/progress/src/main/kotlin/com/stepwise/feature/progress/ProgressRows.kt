@@ -2,11 +2,15 @@ package com.stepwise.feature.progress
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,11 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifeAreaId
 import kotlin.math.roundToInt
 
 // Split out of ProgressScreen.kt (detekt TooManyFunctions - row rendering for all four
@@ -190,16 +196,30 @@ private fun LifetimeHoursCard(
     }
 }
 
-// Not clickable, unlike goalRows/sourceStatsRows above - no screen exists yet to drill a Life
-// Area into (ROUTE_VISION_AREA is the Life Area's own vision-statement editor, not an
-// Activities/Goals-under-this-area view), so there is nowhere for a tap here to go. Disclosed
-// rather than left as a silent gap (DEV-024 design/user-flow review, MEDIUM) - PRODUCT_CANON.md
-// §72's own worked example starts its drill-down at the Life Area level ("Progress → Health →
-// Boxing → Session History"), which this pass doesn't yet reach.
-internal fun LazyListScope.lifeAreaRows(rows: List<LifeAreaBalanceRow>) {
+internal fun LazyListScope.lifeAreaRows(
+    rows: List<LifeAreaBalanceRow>,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)?,
+) {
     items(rows, key = { it.lifeAreaId.value }) { row ->
-        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-            Text(text = row.name, style = MaterialTheme.typography.titleMedium)
+        val open =
+            if (onLifeAreaClick == null) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) {
+                    onLifeAreaClick(row.lifeAreaId)
+                }
+            }
+        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).then(open)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = row.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (onLifeAreaClick != null) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
             ProgressMeter(row.executionRate)
         }

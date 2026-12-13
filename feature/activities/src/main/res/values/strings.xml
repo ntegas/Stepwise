@@ -108,4 +108,19 @@
 
     <string name="delete_session_confirm_title">Delete this session?</string>
     <string name="delete_session_confirm_message">This can\'t be undone.</string>
+    <string name="activities_hint">Use the same activity across goals. Its history stays together.</string>
+    <string name="habits_hint">The dots show the last seven days, ending today. Open a habit to record a full or partial result.</string>
+    <string name="timer_minimize">Minimize timer</string>
+    <string name="timer_open">Open timer</string>
+    <string name="timer_running">Running</string>
+    <string name="timer_paused">Paused</string>
+    <string name="timer_review_hint">Save the session or resume the timer.</string>
+    <string name="timer_stop_hint">Stop freezes the clock. You can review the result before saving.</string>
+    <string name="library_sessions">Sessions</string>
+    <string name="library_week">This week</string>
+    <string name="library_month">This month</string>
+    <string name="library_all">All time</string>
+    <string name="library_total">All-time sessions · %1$d</string>
+    <string name="library_no_entry">No entry</string>
+    <string name="library_day">%1$s · %2$s</string>
 </resources>

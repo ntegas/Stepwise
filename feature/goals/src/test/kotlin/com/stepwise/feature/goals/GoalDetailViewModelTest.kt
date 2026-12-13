@@ -1,5 +1,4 @@
 package com.stepwise.feature.goals
-
 import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.FakeClock
@@ -15,9 +14,11 @@ import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeSessionRepository
@@ -26,8 +27,10 @@ import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
+import com.stepwise.domain.usecase.GetGoalSourcesUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
+import com.stepwise.domain.usecase.GoalSourceReader
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import kotlinx.coroutines.Dispatchers
@@ -122,6 +125,13 @@ class GoalDetailViewModelTest {
             editMilestoneUseCase,
             deleteMilestoneUseCase,
             clock,
+            GetGoalSourcesUseCase(
+                goalRepository,
+                goalActivityLinkRepository,
+                GoalSourceReader(FakeActivityRepository(), FakeHabitRepository()),
+                taskRepository,
+                sessionRepository,
+            ),
         )
 
     @Test

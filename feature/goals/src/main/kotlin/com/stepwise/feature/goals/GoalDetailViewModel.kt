@@ -21,6 +21,7 @@ import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneCommand
 import com.stepwise.domain.usecase.EditMilestoneUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
+import com.stepwise.domain.usecase.GetGoalSourcesUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
@@ -32,9 +33,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -72,6 +75,7 @@ class GoalDetailViewModel
         private val editMilestoneUseCase: EditMilestoneUseCase,
         private val deleteMilestoneUseCase: DeleteMilestoneUseCase,
         private val clock: Clock,
+        private val sources: GetGoalSourcesUseCase,
     ) : ViewModel() {
         private val goalId: GoalId = GoalId(checkNotNull(savedStateHandle.get<String>(KEY_GOAL_ID)))
 
@@ -143,12 +147,23 @@ class GoalDetailViewModel
             goal: Goal?,
         ) {
             progressJob?.cancel()
-            updateContent { it.copy(progress = null, forecast = null) }
+            updateContent { it.copy(progress = null, forecast = null, sources = null) }
             if (userId == null || goal == null) return
             progressJob =
                 viewModelScope.launch {
                     val zone = TimeZone.currentSystemDefault()
                     val today = clock.todayIn(zone)
+                    launch {
+                        flow { emit(sources.execute(userId, goal.id, today)) }
+                            .catch { updateContent { it.copy(sources = null) } }
+                            .collect { data ->
+                                if (data is AppResult.Success &&
+                                    isActive
+                                ) {
+                                    updateContent { it.copy(sources = data.value) }
+                                }
+                            }
+                    }
                     val result = getGoalProgressUseCase.execute(userId, goal.id, PeriodRange.allTime(today))
                     if (result is AppResult.Success && isActive) {
                         val progress = result.value
@@ -156,6 +171,11 @@ class GoalDetailViewModel
                         updateContent { it.copy(progress = progress, forecast = forecast) }
                     }
                 }
+        }
+
+        internal fun refreshDetails() {
+            val content = state.value as? GoalDetailUiState.Content ?: return
+            loadProgress(content.goal.userId, content.goal)
         }
 
         fun pause() = updateStatus(LifecycleStatus.PAUSED)
