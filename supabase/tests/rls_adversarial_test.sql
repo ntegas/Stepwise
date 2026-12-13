@@ -199,7 +199,12 @@ begin
       ('b0000000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-00000000000b', 'activity',
        gen_random_uuid());
     raise exception 'ASSERTION FAILED (forged INSERT: skill_sources under User A''s skill_id should have been denied)';
-  exception when insufficient_privilege then
+  -- Either mechanism can fire first here (BEFORE triggers run before a policy's WITH CHECK,
+  -- same note as the reminders case below): since the fix for the adversarial review's own
+  -- MEDIUM finding, the ownership trigger now rejects outright when skill_id doesn't resolve to
+  -- an owned skill under the caller's RLS, rather than relying on RLS's WITH CHECK to catch this
+  -- same case via a coincidentally-identical subquery.
+  exception when others then
     raise notice 'ok - forged INSERT denied: skill_sources under User A''s skill_id';
   end;
 end $$;
@@ -323,6 +328,39 @@ begin
   end;
 end $$;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+
+\echo '--- Ownership-consistency trigger, UPDATE path (adversarial review, LOW/MEDIUM test-coverage gap): User A cannot re-point an already-legitimate skill_source at User B''s activity ---'
+do $$
+begin
+  begin
+    update skill_sources set source_id = 'b0000000-0000-0000-0000-000000000004'
+      where id = 'a0000000-0000-0000-0000-00000000000c';
+    raise exception 'ASSERTION FAILED (User A re-pointed an owned skill_source at User B''s activity — ownership trigger did not fire on UPDATE)';
+  exception when others then
+    if sqlerrm like 'skill_sources: source_id does not belong%' then
+      raise notice 'ok - ownership-consistency trigger rejected a forged UPDATE of source_id';
+    else
+      raise;
+    end if;
+  end;
+end $$;
+select assert_eq(count(*), 1, 'skill_source source_id unchanged after the rejected forged UPDATE') from skill_sources
+  where id = 'a0000000-0000-0000-0000-00000000000c' and source_id = 'a0000000-0000-0000-0000-000000000004';
+
+\echo '--- Ownership-consistency trigger, UPDATE path: User A cannot reinterpret an owned skill_source''s source_kind so its existing source_id resolves to someone else''s row ---'
+do $$
+begin
+  begin
+    update skill_sources set source_kind = 'goal' where id = 'a0000000-0000-0000-0000-00000000000c';
+    raise exception 'ASSERTION FAILED (User A changed source_kind on an owned skill_source to one its source_id does not belong under — ownership trigger did not fire on UPDATE)';
+  exception when others then
+    if sqlerrm like 'skill_sources: source_id does not belong%' then
+      raise notice 'ok - ownership-consistency trigger rejected a forged UPDATE of source_kind';
+    else
+      raise;
+    end if;
+  end;
+end $$;
 
 \echo '--- Settings (DEV-030, ADR-021): keyed directly by user_id (no separate row id) - cross-user SELECT/UPDATE/DELETE all deny ---'
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);

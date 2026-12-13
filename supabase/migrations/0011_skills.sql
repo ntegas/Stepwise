@@ -84,6 +84,20 @@ $$;
 -- "own rows" policy above only checks that the caller owns the parent skill, never that
 -- source_id actually belongs to that same user. Closed here from this table's first migration,
 -- not retrofitted after the fact the way 0009 had to for reminders.
+-- Adversarial review (FB-D08 bucket 4, MEDIUM): this function has no SECURITY DEFINER, so its
+-- own `select ... from skills`/`resolve_skill_source_owner` lookups run under the CALLER's RLS,
+-- same as every sibling ownership trigger in this schema. If the caller doesn't own `skill_id`,
+-- the first lookup returns NULL under their RLS; if `source_id` also doesn't resolve under their
+-- RLS, the second lookup is NULL too, and `NULL IS DISTINCT FROM NULL` is FALSE - a naive version
+-- of this trigger would silently approve the row. Confirmed by direct exploit attempt that
+-- `skill_sources`' own RLS `WITH CHECK` (the same `skill_id`-owner subquery) happens to reject
+-- that exact case today - but that is a coincidence of the two checks sharing one subquery, not
+-- a guarantee this trigger provides on its own. Fixed by rejecting outright when `v_skill_owner`
+-- itself fails to resolve, so this function is correct independent of whatever RLS policy exists
+-- on this table - the same latent gap exists in `check_goal_activity_link_ownership`/
+-- `check_reminder_owner_ownership` (0002_canonical_schema.sql/0009_reminders_owner_ownership.sql)
+-- and is tracked there as inherited debt, not fixed here (those migrations are already shipped
+-- and reviewed; out of this bucket's scope to touch).
 create or replace function check_skill_source_ownership()
 returns trigger
 language plpgsql
@@ -92,6 +106,9 @@ declare
   v_skill_owner uuid;
 begin
   select user_id into v_skill_owner from skills where id = new.skill_id;
+  if v_skill_owner is null then
+    raise exception 'skill_sources: skill_id does not resolve to an owned skill';
+  end if;
   if resolve_skill_source_owner(new.source_kind::text, new.source_id) is distinct from v_skill_owner then
     raise exception 'skill_sources: source_id does not belong to the same user as skill_id';
   end if;
