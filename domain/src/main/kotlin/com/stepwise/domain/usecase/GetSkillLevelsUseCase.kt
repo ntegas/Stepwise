@@ -76,8 +76,7 @@ class GetSkillLevelsUseCase(
                         SkillSourceKind.ACTIVITY -> setOf(source.sourceId)
                         SkillSourceKind.GOAL -> goalActivityIds[source.sourceId].orEmpty()
                     }
-                }
-                .toSet()
+                }.toSet()
         val total = activityIds.sumOf { minutesByActivityId[it] ?: 0.0 }
         return SkillLevel(skillId = skill.id, title = skill.title, totalMinutes = total)
     }
