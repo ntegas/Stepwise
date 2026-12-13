@@ -13,6 +13,7 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetLifeAreasUseCase
+import com.stepwise.domain.usecase.forecastFromProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -90,18 +91,26 @@ class GoalsListViewModel
             areas: List<LifeArea>,
             userId: UserId,
         ): GoalsListUiState.Content {
-            val today = clock.todayIn(TimeZone.currentSystemDefault())
+            val zone = TimeZone.currentSystemDefault()
+            val today = clock.todayIn(zone)
             val period = PeriodRange.allTime(today)
             val progressResults =
                 coroutineScope {
                     map { goal ->
-                        async { goal.id to getGoalProgressUseCase.execute(userId, goal.id, period) }
+                        async { goal to getGoalProgressUseCase.execute(userId, goal.id, period) }
                     }.awaitAll()
                 }
             val progressByGoalId =
                 progressResults
-                    .mapNotNull { (id, result) -> (result as? AppResult.Success)?.value?.percent?.let { id to it } }
-                    .toMap()
+                    .mapNotNull { (goal, result) ->
+                        (result as? AppResult.Success)?.value?.percent?.let { goal.id to it }
+                    }.toMap()
+            val forecasts =
+                progressResults
+                    .mapNotNull { (goal, result) ->
+                        val progress = (result as? AppResult.Success)?.value ?: return@mapNotNull null
+                        goal.id to forecastFromProgress(goal, progress.currentValue, today, zone)
+                    }.toMap()
             return GoalsListUiState.Content(
                 active = byStatus(LifecycleStatus.ACTIVE, LifecycleStatus.PAUSED),
                 completed = byStatus(LifecycleStatus.COMPLETED),
@@ -111,6 +120,7 @@ class GoalsListViewModel
                         .filter { !it.archived && !it.sync.isDeleted }
                         .sortedWith(compareBy(LifeArea::sortOrder, LifeArea::name)),
                 progressByGoalId = progressByGoalId,
+                forecasts = forecasts,
             )
         }
 

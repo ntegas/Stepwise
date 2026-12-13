@@ -1,5 +1,6 @@
 package com.stepwise.feature.goals
 
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Goal
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -104,6 +106,22 @@ class GoalsListViewModelTest {
             getGoalProgressUseCase,
             clock,
         )
+
+    @Test
+    fun `a target past its deadline is marked due even without a percent`() =
+        runTest {
+            val target =
+                goal("target", "Walk", LifecycleStatus.ACTIVE).copy(
+                    type = GoalType.QUANTITY,
+                    progressMode = GoalProgressMode.TARGET_VALUE,
+                    targetValue = 12.0,
+                    deadline = LocalDate(2026, 11, 12),
+                )
+            goalRepository.seed(target)
+            val state = viewModel().state.first { it is GoalsListUiState.Content } as GoalsListUiState.Content
+            assertEquals(PaceForecastResult.DeadlinePassed(12.0, null), state.forecasts[target.id])
+            assertTrue(target.id !in state.progressByGoalId)
+        }
 
     @Test
     fun `goals are grouped into active, completed, and archived, with paused folded into active`() =

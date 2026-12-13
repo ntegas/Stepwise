@@ -1,5 +1,5 @@
 package com.stepwise.feature.goals
-
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeArea
@@ -28,6 +28,7 @@ sealed interface GoalsListUiState {
         val archived: List<Goal>,
         val lifeAreas: List<LifeArea>,
         val progressByGoalId: Map<GoalId, Double> = emptyMap(),
+        val forecasts: Map<GoalId, PaceForecastResult> = emptyMap(),
     ) : GoalsListUiState
 
     data object Error : GoalsListUiState

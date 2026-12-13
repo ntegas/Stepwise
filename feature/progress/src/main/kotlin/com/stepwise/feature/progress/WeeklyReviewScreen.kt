@@ -21,12 +21,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.formatDurationMinutes
+import com.stepwise.core.common.formatGoalNumber
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
@@ -177,6 +179,7 @@ private fun AdviceCard(
     onIgnore: (GoalId) -> Unit,
 ) {
     val goal = advice.goal
+    val locale = LocalConfiguration.current.locales[0]
     StepwiseCard(modifier = Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.week_advice),
@@ -187,8 +190,8 @@ private fun AdviceCard(
         Text(
             stringResource(
                 R.string.week_pace,
-                advice.pace.requiredPacePerWeek,
-                advice.pace.currentPacePerWeek,
+                formatGoalNumber(advice.pace.requiredPacePerWeek, locale, rate = true),
+                formatGoalNumber(advice.pace.currentPacePerWeek, locale, rate = true),
                 goal.unit.orEmpty(),
             ),
             modifier = Modifier.padding(vertical = StepwiseSpacing.small),

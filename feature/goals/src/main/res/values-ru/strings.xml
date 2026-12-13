@@ -102,4 +102,19 @@
     <string name="goals_area_missing">Эта сфера жизни недоступна</string>
     <string name="goals_area_back">Назад</string>
     <string name="goals_area_add_action">Добавить действие</string>
+    <string name="goal_detail_title">Цель</string>
+    <string name="goal_current_target">%1$s из %2$s %3$s</string>
+    <string name="goal_due">Срок · %1$s</string>
+    <string name="goal_forecast">Темп и прогноз</string>
+    <string name="goal_due_remaining">Срок наступил. Осталось %1$s %2$s</string>
+    <string name="goal_reached">Целевое значение достигнуто</string>
+    <string name="goal_need_history">Для прогноза нужен положительный результат. С момента создания цели должен пройти хотя бы один день.</string>
+    <string name="goal_behind">Не хватает темпа</string>
+    <string name="goal_on_pace">Успеваете в срок</string>
+    <string name="goal_remaining">Осталось · %1$s %2$s</string>
+    <string name="goal_required_pace">Нужно за неделю · %1$s %2$s</string>
+    <string name="goal_actual_pace">Сейчас за неделю · %1$s %2$s</string>
+    <string name="goal_estimate">Ожидаемая дата · %1$s</string>
+    <string name="goal_estimate_hint">Если темп изменится, дата прогноза тоже изменится.</string>
+    <string name="goal_due_reached">Срок наступил</string>
 </resources>

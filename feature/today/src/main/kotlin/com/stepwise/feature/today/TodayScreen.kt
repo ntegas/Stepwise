@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,7 +47,6 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
-import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
@@ -204,18 +204,23 @@ private fun TodayAgendaContent(
     onReschedule: ((TodayItem) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
-        Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-            InboxLink(agenda.inboxCount, onInbox, onWeeklyReview)
-            StepwiseEmptyState(message = stringResource(R.string.today_empty))
-        }
-        return
-    }
-    // Order matches /PRODUCT_CANON.md §9's own mockup: Focus, then the day's list, then
-    // Progress as a trailing summary - an earlier draft showed Progress before the list it
-    // summarizes (DEV-015 review, design reviewer, MEDIUM).
-    LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+    // Chips and empty content share a scroll container even when the remaining viewport
+    // below the header is shorter than one line plus the standard empty-state padding.
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.small),
+    ) {
         item { InboxLink(agenda.inboxCount, onInbox, onWeeklyReview) }
+        if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
+            item {
+                Text(
+                    text = stringResource(R.string.today_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+                )
+            }
+        }
         agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
             item {
                 FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal)

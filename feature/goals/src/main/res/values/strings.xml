@@ -102,4 +102,19 @@
     <string name="goals_area_missing">This life area is unavailable</string>
     <string name="goals_area_back">Back</string>
     <string name="goals_area_add_action">Add action</string>
+    <string name="goal_detail_title">Goal</string>
+    <string name="goal_current_target">%1$s / %2$s %3$s</string>
+    <string name="goal_due">Deadline · %1$s</string>
+    <string name="goal_forecast">Pace and forecast</string>
+    <string name="goal_due_remaining">Deadline reached. Remaining: %1$s %2$s</string>
+    <string name="goal_reached">Target reached</string>
+    <string name="goal_need_history">A forecast needs positive progress and at least one day since the goal was created.</string>
+    <string name="goal_behind">Behind pace</string>
+    <string name="goal_on_pace">On pace</string>
+    <string name="goal_remaining">Remaining · %1$s %2$s</string>
+    <string name="goal_required_pace">Needed per week · %1$s %2$s</string>
+    <string name="goal_actual_pace">Current weekly pace · %1$s %2$s</string>
+    <string name="goal_estimate">Estimated finish · %1$s</string>
+    <string name="goal_estimate_hint">The estimate changes with your pace.</string>
+    <string name="goal_due_reached">Deadline reached</string>
 </resources>

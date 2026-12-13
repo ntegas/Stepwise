@@ -1,7 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,10 +40,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBar
@@ -54,7 +55,7 @@ import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
-import com.stepwise.core.model.LifecycleStatus
+import kotlin.math.roundToInt
 
 @Composable
 @Suppress("LongParameterList") // Each destination has its own navigation callback.
@@ -212,9 +213,9 @@ private fun GoalsListContent(
                             )
                         }
                     }
-                    goalSection(state.active, activeHeader, onGoalClick, state.progressByGoalId)
-                    goalSection(state.completed, completedHeader, onGoalClick, state.progressByGoalId)
-                    goalSection(state.archived, archivedHeader, onGoalClick, state.progressByGoalId)
+                    goalSection(state.active, activeHeader, onGoalClick, state)
+                    goalSection(state.completed, completedHeader, onGoalClick, state)
+                    goalSection(state.archived, archivedHeader, onGoalClick, state)
                 }
             }
         }
@@ -302,12 +303,17 @@ private fun LazyListScope.goalSection(
     goals: List<Goal>,
     header: String,
     onGoalClick: (GoalId) -> Unit,
-    progressByGoalId: Map<GoalId, Double>,
+    state: GoalsListUiState.Content,
 ) {
     if (goals.isEmpty()) return
     item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
     items(goals, key = { it.id.value }) { goal ->
-        GoalRow(goal = goal, onGoalClick = onGoalClick, percent = progressByGoalId[goal.id])
+        GoalRow(
+            goal = goal,
+            onGoalClick = onGoalClick,
+            percent = state.progressByGoalId[goal.id],
+            forecast = state.forecasts[goal.id],
+        )
     }
 }
 
@@ -316,6 +322,7 @@ private fun GoalRow(
     goal: Goal,
     onGoalClick: (GoalId) -> Unit,
     percent: Double?,
+    forecast: PaceForecastResult?,
 ) {
     StepwiseCard(
         modifier =
@@ -324,42 +331,27 @@ private fun GoalRow(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable { onGoalClick(goal.id) },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = goal.title, style = MaterialTheme.typography.titleMedium)
-                val targetValue = goal.targetValue
-                val unit = goal.unit
-                // Goal is defined in :core:model, a different module - Kotlin won't smart-cast
-                // its nullable properties across a module boundary, so bind to locals first.
-                if (targetValue != null && unit != null) {
-                    Text(
-                        text = stringResource(R.string.goals_target_label, formatTargetValue(targetValue), unit),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                goal.deadline?.let { deadline ->
-                    Text(text = deadline.toDisplayString(), style = MaterialTheme.typography.bodySmall)
-                }
-                // FB-D04 slice 4b - reuses GoalDetailScreen's own goal_detail_progress_label
-                // string (same module) rather than a second copy of the same text.
-                percent?.let {
-                    Text(
-                        text = stringResource(R.string.goal_detail_progress_label, it.toInt()),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-            if (goal.status == LifecycleStatus.PAUSED) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+            Text(text = goal.title, style = MaterialTheme.typography.titleMedium)
+            GoalPacePill(goal.status, forecast)
+            goal.targetValue?.let { target ->
                 Text(
-                    text = stringResource(R.string.goals_status_paused),
-                    modifier = Modifier.padding(start = StepwiseSpacing.small),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty()),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+            goal.deadline?.let { deadline ->
+                Text(
+                    stringResource(R.string.goal_due, deadline.toDisplayString()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            percent?.let {
+                Text(
+                    text = stringResource(R.string.goal_detail_progress_label, it.roundToInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                StepwiseLinearProgressIndicator(progress = (it / GOAL_PERCENT_SCALE).toFloat())
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.stepwise.feature.goals
 
 import com.stepwise.core.calculation.GoalProgressResult
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
@@ -58,5 +59,6 @@ sealed interface GoalDetailUiState {
         val milestoneDeleteError: Boolean = false,
         val project: Project? = null,
         val progress: GoalProgressResult? = null,
+        val forecast: PaceForecastResult? = null,
     ) : GoalDetailUiState
 }

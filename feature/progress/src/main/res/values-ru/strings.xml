@@ -59,7 +59,7 @@
     <string name="week_fraction">%1$d из %2$d</string>
     <string name="week_area">Больше всего времени</string>
     <string name="week_advice">Совет по темпу</string>
-    <string name="week_pace">Нужный темп за неделю — %1$.2f %3$s. Сейчас — %2$.2f %3$s. Добавьте действие, чтобы наверстать разницу, или измените цель.</string>
+    <string name="week_pace">Нужно за неделю · %1$s %3$s. Сейчас · %2$s %3$s. Можно добавить дело для напоминания. Чтобы обновить прогресс, запишите результат в связанном занятии.</string>
     <string name="week_add">Добавить дело к цели</string>
     <string name="week_edit">Изменить цель</string>
     <string name="week_ignore">Пока не нужно</string>

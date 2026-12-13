@@ -596,13 +596,13 @@ tap_label Save
 wait_for_label 'Focus: Offline test task' > /dev/null
 wait_for_label 'Offline test task' true > /dev/null
 tap_label 'Mark done' true
-wait_for_label Done > /dev/null
+wait_for_label Done true > /dev/null
 # FB-D03: TodayRoute's header is now the taller StepwiseLargeTitleHeader (large title below a
 # row of round icon buttons), so on this flow's native/reset screen size the Progress summary
 # no longer fits above the fold without a scroll, unlike the old single-row StepwiseTopBar.
 wait_for_label 'Progress: 1/1' true > /dev/null
 launch_app
-wait_for_label 'Offline test task' > /dev/null
+wait_for_label 'Offline test task' true > /dev/null
 wait_for_label 'Progress: 1/1' true > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
@@ -643,6 +643,11 @@ tap_label Goal
 tap_label 'Goal name'
 adb shell input text 'Offline%snumeric%sgoal'
 adb shell input keyevent KEYCODE_BACK
+goal_deadline=$(date -u -d "$today +30 days" +%F)
+tap_label 'Deadline (optional)'
+enter_iso_date "$goal_deadline"
+adb shell input keyevent KEYCODE_BACK
+wait_for_label "$goal_deadline" > /dev/null
 tap_label 'More Options'
 tap_label 'Numeric target (optional)' true
 adb shell input text 10
@@ -675,6 +680,13 @@ tap_label Save
 reading_date=$(LC_ALL=C date -u -d "$today" '+%-d %B %Y')
 wait_for_label "Edit session on $reading_date" true > /dev/null
 assert_goal_progress '40% complete'
+tap_label 'Offline numeric goal' up
+wait_for_label '4 / 10 min' true > /dev/null
+wait_for_label 'Pace and forecast' true > /dev/null
+wait_for_label 'A forecast needs positive progress and at least one day since the goal was created.' true > /dev/null
+tap_label Edit
+wait_for_label "$goal_deadline" > /dev/null
+echo 'Stepwise showed measured goal progress, withheld a same-day forecast and preserved the deadline in Edit'
 
 open_progress_activity
 tap_label "Edit session on $reading_date" true
@@ -707,7 +719,7 @@ wait_for_label 'Offline routine' > /dev/null
 tap_label 'Add Offline routine activity'
 tap_label 'Every other day' true
 tap_label Save true
-wait_for_label 'Offline test task' > /dev/null
+wait_for_label 'Offline test task' true > /dev/null
 
 # Advance the disposable emulator's clock to exercise the actual next-day cutover.
 adb root

@@ -1,9 +1,11 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,13 +34,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.common.toDisplayString
-import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
-import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -105,17 +105,7 @@ fun GoalDetailScreen(
     onDeleteMilestoneConfirm: () -> Unit,
 ) {
     Scaffold(
-        topBar = {
-            StepwiseTopBar(
-                title = (state as? GoalDetailUiState.Content)?.goal?.title ?: stringResource(R.string.goals_title),
-                navigationAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.goal_form_back_content_description),
-                        onClick = onBack,
-                    ),
-            )
-        },
+        topBar = { GoalHeader(state, onEditClick, onBack) },
     ) { padding ->
         when (state) {
             is GoalDetailUiState.Loading -> {
@@ -137,7 +127,6 @@ fun GoalDetailScreen(
                 GoalDetailContent(
                     modifier = Modifier.padding(padding),
                     state = state,
-                    onEditClick = onEditClick,
                     onPause = onPause,
                     onResume = onResume,
                     onComplete = onComplete,
@@ -161,9 +150,33 @@ fun GoalDetailScreen(
 }
 
 @Composable
+private fun GoalHeader(
+    state: GoalDetailUiState,
+    onEditClick: (GoalId) -> Unit,
+    onBack: () -> Unit,
+) {
+    StepwiseTopBar(
+        title = stringResource(R.string.goal_detail_title),
+        action =
+            (state as? GoalDetailUiState.Content)?.let { content ->
+                StepwiseTopBarAction(
+                    icon = Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.goal_detail_edit),
+                    onClick = { onEditClick(content.goal.id) },
+                )
+            },
+        navigationAction =
+            StepwiseTopBarAction(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.goal_form_back_content_description),
+                onClick = onBack,
+            ),
+    )
+}
+
+@Composable
 private fun GoalDetailContent(
     state: GoalDetailUiState.Content,
-    onEditClick: (GoalId) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onComplete: () -> Unit,
@@ -189,10 +202,16 @@ private fun GoalDetailContent(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        GoalMetadata(goal = state.goal, project = state.project, progress = state.progress)
+        Text(
+            text = state.goal.title,
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.medium),
+        )
+        GoalProgressCard(state)
+        GoalMetadata(goal = state.goal, project = state.project)
+        GoalForecastCard(state.forecast, state.goal.unit)
         LifecycleActions(
             goal = state.goal,
-            onEditClick = onEditClick,
             onPause = onPause,
             onResume = onResume,
             onComplete = onComplete,
@@ -310,38 +329,10 @@ private fun MilestonesSection(
 private fun GoalMetadata(
     goal: Goal,
     project: Project?,
-    progress: GoalProgressResult?,
 ) {
-    val targetValue = goal.targetValue
-    val unit = goal.unit
-    // Goal is defined in :core:model, a different module - Kotlin won't smart-cast its
-    // nullable properties across a module boundary, so bind to locals first.
-    if (targetValue != null && unit != null) {
-        Text(
-            text = stringResource(R.string.goals_target_label, formatTargetValue(targetValue), unit),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-    // FB-D04: GetGoalProgressUseCase's first UI consumer outside :feature:progress. Only the
-    // percent/bar render here, deliberately NOT a "currentValue / targetValue unit" line - the
-    // five GoalProgressMode variants don't share a unit convention (MILESTONES/TASKS progress
-    // isn't expressed in goal.unit at all), so a generic value+unit line would misrepresent some
-    // modes. percent == null (GoalProgressMode.MANUAL, no data yet, or load failure) renders
-    // nothing - the same non-disclosure [project] already uses on this screen.
-    progress?.percent?.let { percent ->
-        Text(
-            text = stringResource(R.string.goal_detail_progress_label, percent.toInt()),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-        )
-        StepwiseLinearProgressIndicator(
-            progress = (percent / PERCENT_SCALE).toFloat(),
-            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-        )
-    }
     goal.deadline?.let { deadline ->
         Text(
-            text = deadline.toDisplayString(),
+            text = stringResource(R.string.goal_due, deadline.toDisplayString()),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
         )
@@ -350,13 +341,6 @@ private fun GoalMetadata(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-    }
-    if (goal.status == LifecycleStatus.PAUSED) {
-        StepwiseAssistChip(
-            label = stringResource(R.string.goals_status_paused),
-            onClick = {},
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     }
@@ -372,14 +356,13 @@ private fun GoalMetadata(
 @Composable
 private fun LifecycleActions(
     goal: Goal,
-    onEditClick: (GoalId) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onComplete: () -> Unit,
     onArchive: () -> Unit,
     onReopen: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.padding(top = StepwiseSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
@@ -403,11 +386,6 @@ private fun LifecycleActions(
             }
         }
     }
-    StepwiseTextButton(
-        text = stringResource(R.string.goal_detail_edit),
-        onClick = { onEditClick(goal.id) },
-        modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-    )
 }
 
 @Composable

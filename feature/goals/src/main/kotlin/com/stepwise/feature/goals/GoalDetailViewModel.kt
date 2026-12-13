@@ -25,8 +25,10 @@ import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
+import com.stepwise.domain.usecase.forecastFromProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
@@ -72,6 +75,7 @@ class GoalDetailViewModel
     ) : ViewModel() {
         private val goalId: GoalId = GoalId(checkNotNull(savedStateHandle.get<String>(KEY_GOAL_ID)))
 
+        private var progressJob: Job? = null
         private val _state = MutableStateFlow<GoalDetailUiState>(GoalDetailUiState.Loading)
         val state: StateFlow<GoalDetailUiState> = _state.asStateFlow()
 
@@ -138,15 +142,20 @@ class GoalDetailViewModel
             userId: UserId?,
             goal: Goal?,
         ) {
-            if (userId == null || goal == null) {
-                updateContent { it.copy(progress = null) }
-                return
-            }
-            viewModelScope.launch {
-                val today = clock.todayIn(TimeZone.currentSystemDefault())
-                val result = getGoalProgressUseCase.execute(userId, goal.id, PeriodRange.allTime(today))
-                updateContent { it.copy(progress = (result as? AppResult.Success)?.value) }
-            }
+            progressJob?.cancel()
+            updateContent { it.copy(progress = null, forecast = null) }
+            if (userId == null || goal == null) return
+            progressJob =
+                viewModelScope.launch {
+                    val zone = TimeZone.currentSystemDefault()
+                    val today = clock.todayIn(zone)
+                    val result = getGoalProgressUseCase.execute(userId, goal.id, PeriodRange.allTime(today))
+                    if (result is AppResult.Success && isActive) {
+                        val progress = result.value
+                        val forecast = forecastFromProgress(goal, progress.currentValue, today, zone)
+                        updateContent { it.copy(progress = progress, forecast = forecast) }
+                    }
+                }
         }
 
         fun pause() = updateStatus(LifecycleStatus.PAUSED)

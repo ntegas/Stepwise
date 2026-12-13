@@ -1,6 +1,7 @@
 package com.stepwise.feature.goals
 
 import androidx.lifecycle.SavedStateHandle
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Goal
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -121,6 +123,24 @@ class GoalDetailViewModelTest {
             deleteMilestoneUseCase,
             clock,
         )
+
+    @Test
+    fun `a dated numeric goal waits for history and loses its forecast when paused`() =
+        runTest {
+            goalRepository.seed(
+                goal().copy(
+                    progressMode = GoalProgressMode.TARGET_VALUE,
+                    type = GoalType.QUANTITY,
+                    targetValue = 10.0,
+                    unit = "km",
+                    deadline = LocalDate(2026, 12, 31),
+                ),
+            )
+            val vm = viewModel()
+            assertEquals(PaceForecastResult.NoHistoryYet, (vm.state.value as GoalDetailUiState.Content).forecast)
+            vm.pause()
+            assertEquals(PaceForecastResult.NotApplicable, (vm.state.value as GoalDetailUiState.Content).forecast)
+        }
 
     @Test
     fun `a goal that doesn't exist yields NotFound`() =

@@ -59,7 +59,7 @@
     <string name="week_fraction">%1$d of %2$d</string>
     <string name="week_area">Most time spent</string>
     <string name="week_advice">Pace suggestion</string>
-    <string name="week_pace">Weekly target pace is %1$.2f %3$s. Your current pace is %2$.2f %3$s. Add an action to close the gap or adjust your goal.</string>
+    <string name="week_pace">Needed per week · %1$s %3$s. Current pace · %2$s %3$s. Plan a task as a reminder. Record the measurement in the linked activity to update your progress.</string>
     <string name="week_add">Add action to goal</string>
     <string name="week_edit">Edit goal</string>
     <string name="week_ignore">Dismiss for now</string>
