@@ -2531,3 +2531,7 @@ Weekly review is reachable from Today and the Progress calendar icon. It uses th
 ### FB-D04 — goal progress and pace
 
 Goal cards now use the same pace calculator and percent rounding as the detailed views. Detail puts Edit in the header, shows exact measured values only for numeric modes and explains missing history, target reached, deadline reached and estimated completion. Existing lifecycle controls wrap for compact screens. Weekly advice uses the same localized pace numbers and distinguishes scheduling a reminder from recording a measurement. Weekly bars and linked-source navigation are separate remaining design slices.
+
+## 2026-12-13 — Accelerated Claude design integration, PR #3
+
+Owner approved shared batching under ANTI_ERROR_STANDARD §18. Integrated Inbox and Search, goal sources and five-week history, activity and habit libraries, full-screen timer, session editing from history, yearly measured activity time, Settings, sign-in and Vision. The two creation choices and existing persistence rules remain in force. See DEVELOPMENT_LOG for checks. Android API 35 and full CI acceptance pending on this batch at publication. Physical-device visual comparison remains open. No merge or approval of new product semantics.

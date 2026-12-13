@@ -565,6 +565,31 @@ tap_label Progress
 tap_label 'Weekly review'
 wait_for_label 'Your week' > /dev/null
 echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
+adb shell wm size 1080x1920
+launch_app
+tap_label Plan
+tap_label Inbox
+tap_label 'New action title'
+adb shell input text 'Library%svisit'
+adb shell input keyevent KEYCODE_BACK
+tap_label Capture
+wait_for_label 'Library visit' > /dev/null
+tap_label Schedule true
+wait_for_label 'Edit action' > /dev/null
+launch_app
+tap_label Plan
+tap_label Search
+tap_label 'Search by name'
+adb shell input text Library
+adb shell input keyevent KEYCODE_BACK
+wait_for_label 'Library visit' > /dev/null
+tap_label Goals
+wait_for_label 'No results.' > /dev/null
+assert_label_absent 'Library visit'
+tap_label Actions
+tap_label 'Library visit'
+wait_for_label 'Edit action' > /dev/null
+echo 'Stepwise captured an undated action and reopened it through filtered Search after restart'
 set_fixture_date "$calendar_today"
 adb shell pm clear "$package" | grep -Fx Success
 adb shell wm size reset
@@ -672,7 +697,7 @@ tap_label 'Offline numeric goal'
 tap_label 'duration_minutes (min)'
 tap_label Link
 wait_for_label Unlink true > /dev/null
-tap_label 'Log a session' true
+tap_label 'Log a session' up
 tap_label 'duration_minutes (min)'
 adb shell input text 4
 adb shell input keyevent KEYCODE_BACK
@@ -687,6 +712,13 @@ wait_for_label 'A forecast needs positive progress and at least one day since th
 tap_label Edit
 wait_for_label "$goal_deadline" > /dev/null
 echo 'Stepwise showed measured goal progress, withheld a same-day forecast and preserved the deadline in Edit'
+tap_label Back
+wait_for_label 'Sessions by week' true > /dev/null
+wait_for_label 'Offline measured activity' true > /dev/null
+tap_label 'Session history' true
+tap_label 'Edit session' true
+wait_for_label '4.0' > /dev/null
+echo 'Stepwise opened the linked source history and the recorded session from its goal'
 
 open_progress_activity
 tap_label "Edit session on $reading_date" true
@@ -697,12 +729,17 @@ adb shell input keyevent KEYCODE_BACK
 tap_label Save
 wait_for_label "Edit session on $reading_date" > /dev/null
 assert_goal_progress '70% complete'
+tap_label 'My history'
+wait_for_label 'Time recorded by activity and year' > /dev/null
+wait_for_label '7m' true > /dev/null
+wait_for_label 'Offline measured activity' true > /dev/null
+echo 'Stepwise personal history reflects edited activity duration'
 
 open_progress_activity
 tap_label "Delete session on $reading_date" true
 wait_for_label 'Delete this session?' > /dev/null
 tap_label Delete
-wait_for_label 'No sessions logged yet.' > /dev/null
+wait_for_label 'No sessions logged yet.' true > /dev/null
 assert_goal_progress 'No progress data yet'
 echo 'Stepwise recalculated a linked goal after recording, editing, and deleting an offline session'
 adb shell wm size reset
@@ -927,6 +964,13 @@ echo 'Stepwise opened a life area from Goals and kept its goal and linked action
 
 adb shell wm size 1080x1920
 launch_app
+tap_label Progress
+tap_label 'Life Areas'
+tap_label Health true
+wait_for_label 'Boxing goal' > /dev/null
+wait_for_label 'Practise jab' true > /dev/null
+echo 'Stepwise opened the same linked actions via Progress and Life Areas'
+launch_app
 tap_label Add
 tap_label Action
 tap_label 'Action name'
@@ -985,6 +1029,9 @@ tap_label 'Offline timer activity' true
 tap_label 'Start Timer' true
 tap_label Pause true
 wait_for_label Resume true > /dev/null
+tap_label 'Minimize timer' up
+tap_label 'Open timer' true
+wait_for_label Resume true > /dev/null
 
 launch_app
 open_timer_activity
@@ -1035,8 +1082,8 @@ echo 'Stepwise restored an offline programme and distinguished its dated action 
 
 launch_app
 open_timer_activity
-tap_label Archive
-wait_for_label Unarchive > /dev/null
+tap_label Archive true
+wait_for_label Unarchive true > /dev/null
 launch_app
 tap_label Goals
 tap_label Programmes true
