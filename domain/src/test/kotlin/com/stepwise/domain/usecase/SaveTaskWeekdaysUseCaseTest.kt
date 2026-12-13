@@ -1,8 +1,11 @@
 package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeActivityRepository
@@ -12,6 +15,7 @@ import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -118,5 +122,68 @@ class SaveTaskWeekdaysUseCaseTest {
             assertEquals(2, finalRules.size, "exactly A's bounded old rule + its new rule, never a third from B")
             val current = finalRules.maxBy { it.startsOn }
             assertEquals(afterARule.pattern, current.pattern, "B's pattern must never have been written")
+        }
+
+    // Logic review (HIGH): the only previous coverage of "schedule changes preserve independent
+    // daily checklist marks" (TaskChecklistCompletionTest) hand-constructed the two RecurrenceRule
+    // rows directly and never called this use case's own edit()/applyScheduleEdit()/
+    // replaceFutureRule() cutover math at all. This pins the real call path.
+    @Test
+    fun `narrowing the weekly schedule preserves an already-checked day's checklist marks`() =
+        runTest {
+            val zone = TimeZone.UTC
+            val sessionRepository = FakeSessionRepository()
+            val domainEventBus = DomainEventBusImpl()
+            val setStep =
+                SetTaskStepCheckedUseCase(
+                    taskRepository,
+                    recurrenceRuleRepository,
+                    sessionRepository,
+                    DirectCompositionBatchTransaction,
+                    CompleteOccurrenceUseCase(
+                        metricResolver =
+                            MetricResolver(taskRepository, FakeActivityRepository(), FakeHabitRepository()),
+                        recurrenceRuleRepository = recurrenceRuleRepository,
+                        recurrenceOccurrenceRepository = recurrenceOccurrenceRepository,
+                        sessionRepository = sessionRepository,
+                        taskRepository = taskRepository,
+                        idGenerator = idGenerator,
+                        clock = clock,
+                        domainEventBus = domainEventBus,
+                    ),
+                    clock,
+                    domainEventBus,
+                    recurrenceOccurrenceRepository,
+                )
+            val command =
+                CreateTaskCommand(userId = OWNER, title = "Water plants", steps = listOf(TaskStep("water", "Water")))
+            val created = weekdays.create(command, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), zone)
+            val task = (created as AppResult.Success).value
+            val today = clock.todayIn(zone)
+            val originalRule = recurrenceRuleRepository.observeAll(OWNER).first().single { !it.sync.isDeleted }
+
+            val checked = setStep.execute(OWNER, task.id, "water", true, zone, today)
+            assertTrue(checked is AppResult.Success, "checking today's only step should succeed")
+
+            // A real cutover via the use case's own edit path, not a hand-rolled rule swap.
+            val edited =
+                weekdays.edit(
+                    EditTaskCommand(userId = OWNER, taskId = task.id),
+                    setOf(DayOfWeek.WEDNESDAY),
+                    zone,
+                    originalRule.id.value,
+                )
+            assertTrue(edited is AppResult.Success, "narrowing an active weekly schedule should succeed")
+
+            val reloaded = taskRepository.observeAll(OWNER).first().single()
+            assertEquals(setOf("water"), reloaded.stepChecksByDate[today], "today's own mark must survive the cutover")
+            assertTrue(reloaded.forChecklistDay(today).steps.single().checked)
+
+            val rules = recurrenceRuleRepository.observeAll(OWNER).first().filter { !it.sync.isDeleted }
+            assertEquals(2, rules.size, "the old bounded rule plus its narrower replacement, never a third")
+            val oldRule = rules.single { it.id == originalRule.id }
+            assertEquals(today, oldRule.endsOn, "the old Mon+Wed rule must end the day before the cutover")
+            val newRule = rules.single { it.id != originalRule.id }
+            assertEquals(setOf(DayOfWeek.WEDNESDAY), (newRule.pattern as RecurrencePattern.Weekly).daysOfWeek)
         }
 }

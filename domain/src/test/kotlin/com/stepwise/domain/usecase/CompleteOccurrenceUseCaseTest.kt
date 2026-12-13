@@ -23,6 +23,7 @@ import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeHabitRepository
@@ -71,6 +72,8 @@ class CompleteOccurrenceUseCaseTest {
     private fun seedTask(
         plannedResult: Double? = null,
         metricId: MetricId? = null,
+        steps: List<TaskStep> = emptyList(),
+        stepChecksByDate: Map<LocalDate, Set<String>> = emptyMap(),
     ): Task =
         Task(
             id = TaskId("task-1"),
@@ -91,6 +94,8 @@ class CompleteOccurrenceUseCaseTest {
             archived = false,
             createdAt = NOW,
             sync = SYNC,
+            steps = steps,
+            stepChecksByDate = stepChecksByDate,
         ).also(taskRepository::seed)
 
     private fun seedRule(
@@ -315,6 +320,94 @@ class CompleteOccurrenceUseCaseTest {
             check(result is AppResult.Success)
             val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, DATE)
             assertEquals(RESCHEDULED_DATE, occurrenceRepository.get(occurrenceId)?.rescheduledToDate)
+        }
+
+    @Test
+    fun `RESCHEDULED on a recurring checklist occurrence is rejected before anything is written`() =
+        runTest {
+            // Architecture review (MEDIUM, FB-W task "Daily routine"): Task.stepChecksByDate is
+            // keyed by the rule's own computed date, so moving a checklist occurrence to a date
+            // the rule never generated would strand those marks in a shape forChecklistDay()
+            // never represents. Plan's UI already hides the reschedule control for this case;
+            // this pins the same rule at the use case a future Widget/Notification path would
+            // otherwise be able to bypass it through.
+            seedTask(steps = listOf(TaskStep("water", "Water")))
+            val ruleId = RecurrenceRuleId("rule-1")
+            seedRule(ruleId)
+            val command =
+                CompleteOccurrenceCommand(
+                    userId = USER,
+                    target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-1", DATE, ruleId),
+                    status = ExecutionStatus.RESCHEDULED,
+                    rescheduledToDate = RESCHEDULED_DATE,
+                )
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Validation)
+            val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, DATE)
+            assertEquals(null, occurrenceRepository.get(occurrenceId))
+        }
+
+    @Test
+    fun `RESCHEDULED on a recurring Task with no checklist steps is unaffected`() =
+        runTest {
+            seedTask()
+            val ruleId = RecurrenceRuleId("rule-1")
+            seedRule(ruleId)
+            val command =
+                CompleteOccurrenceCommand(
+                    userId = USER,
+                    target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-1", DATE, ruleId),
+                    status = ExecutionStatus.RESCHEDULED,
+                    rescheduledToDate = RESCHEDULED_DATE,
+                )
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
+            val occurrenceId = OccurrenceIdentity.deterministicId(ruleId, DATE)
+            assertEquals(RESCHEDULED_DATE, occurrenceRepository.get(occurrenceId)?.rescheduledToDate)
+        }
+
+    @Test
+    fun `DONE on a recurring checklist occurrence requires that day's own steps to be checked`() =
+        runTest {
+            seedTask(steps = listOf(TaskStep("water", "Water"), TaskStep("prune", "Prune", checked = false)))
+            val ruleId = RecurrenceRuleId("rule-1")
+            seedRule(ruleId)
+            val command =
+                CompleteOccurrenceCommand(
+                    userId = USER,
+                    target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-1", DATE, ruleId),
+                    status = ExecutionStatus.DONE,
+                )
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Failure)
+            assertTrue(result.error is AppError.Validation)
+            assertEquals(0, sessionRepository.sessionCount)
+        }
+
+    @Test
+    fun `DONE on a recurring checklist occurrence succeeds once that day's own marks are all checked`() =
+        runTest {
+            val steps = listOf(TaskStep("water", "Water"), TaskStep("prune", "Prune"))
+            seedTask(steps = steps, stepChecksByDate = mapOf(DATE to setOf("water", "prune")))
+            val ruleId = RecurrenceRuleId("rule-1")
+            seedRule(ruleId)
+            val command =
+                CompleteOccurrenceCommand(
+                    userId = USER,
+                    target = CompletionTarget.Recurring(ExecutableKind.TASK, "task-1", DATE, ruleId),
+                    status = ExecutionStatus.DONE,
+                )
+
+            val result = useCase.execute(command)
+
+            check(result is AppResult.Success)
         }
 
     @Test

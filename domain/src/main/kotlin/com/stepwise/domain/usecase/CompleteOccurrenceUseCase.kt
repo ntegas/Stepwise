@@ -121,10 +121,22 @@ class CompleteOccurrenceUseCase(
 
     private suspend fun verifyChecklistCompletion(command: CompleteOccurrenceCommand): AppResult<Unit> {
         val target = command.target
-        if (target.sourceType != ExecutableKind.TASK || command.status != ExecutionStatus.DONE) {
+        // A recurring checklist occurrence's marks are keyed by the rule's own computed date
+        // (Task.stepChecksByDate); moving it to a date the rule never generated would strand
+        // those marks in a shape forChecklistDay()/isEditableChecklistDay() never represents.
+        // Plan's reschedule control already hides itself for this case (architecture review,
+        // MEDIUM) - enforced here too so a Widget/Notification call-site can't bypass that.
+        val blocksReschedule = target is CompletionTarget.Recurring && command.status == ExecutionStatus.RESCHEDULED
+        if (target.sourceType != ExecutableKind.TASK || (command.status != ExecutionStatus.DONE && !blocksReschedule)) {
             return AppResult.Success(Unit)
         }
         return TaskAccess.verifyOwnedTask(taskRepository, command.userId, TaskId(target.sourceId)).andThen { task ->
+            if (blocksReschedule && task.steps.isNotEmpty()) {
+                return@andThen AppResult.Failure(
+                    AppError.Validation("A recurring checklist action cannot be rescheduled", field = "status"),
+                )
+            }
+            if (command.status != ExecutionStatus.DONE) return@andThen AppResult.Success(Unit)
             val day = if (target is CompletionTarget.Recurring) task.forChecklistDay(target.date) else task
             if (day.steps.isNotEmpty() && day.checklistCompletedOn != target.date) {
                 AppResult.Failure(AppError.Validation("Check the action's steps before completing it", field = "steps"))
