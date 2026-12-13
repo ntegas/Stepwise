@@ -25,7 +25,9 @@ class RemoveSkillSourceUseCase(
                 existing == null ->
                     AppResult.Failure(AppError.Validation("Skill source not found", field = "skillSourceId"))
                 existing.skillId != command.skillId ->
-                    AppResult.Failure(AppError.Validation("Skill source belongs to a different Skill", field = "skillSourceId"))
+                    AppResult.Failure(
+                        AppError.Validation("Skill source belongs to a different Skill", field = "skillSourceId"),
+                    )
                 else -> AppResult.Success(existing)
             }
         }

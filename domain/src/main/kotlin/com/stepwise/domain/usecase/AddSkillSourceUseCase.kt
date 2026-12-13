@@ -47,7 +47,9 @@ class AddSkillSourceUseCase(
     private suspend fun verifySource(command: AddSkillSourceCommand): AppResult<Unit> =
         when (command.sourceKind) {
             SkillSourceKind.ACTIVITY ->
-                ActivityAccess.verifyOwnedActivity(activityRepository, command.userId, ActivityId(command.sourceId)).map { }
+                ActivityAccess
+                    .verifyOwnedActivity(activityRepository, command.userId, ActivityId(command.sourceId))
+                    .map { }
             SkillSourceKind.GOAL ->
                 GoalAccess.verifyOwnedGoal(goalRepository, command.userId, GoalId(command.sourceId)).map { }
         }

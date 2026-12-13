@@ -42,7 +42,9 @@ class GetSkillLevelsUseCase(
         val goalActivityIds = expandGoalSources(sourcesBySkill.values.flatten())
         return getLifetimePracticeHoursUseCase.execute(userId).map { entries ->
             val minutesByActivityId = entries.associate { it.sourceId to it.totalMinutes }
-            skills.map { skill -> skillLevel(skill, sourcesBySkill.getValue(skill), goalActivityIds, minutesByActivityId) }
+            skills.map { skill ->
+                skillLevel(skill, sourcesBySkill.getValue(skill), goalActivityIds, minutesByActivityId)
+            }
         }
     }
 

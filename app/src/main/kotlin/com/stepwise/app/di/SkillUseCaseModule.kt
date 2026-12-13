@@ -43,6 +43,7 @@ object SkillUseCaseModule {
     ): DeleteSkillUseCase = DeleteSkillUseCase(skillRepository, clock)
 
     @Provides
+    @Suppress("LongParameterList") // Hilt supplies the same collaborators as the use case constructor.
     fun provideAddSkillSourceUseCase(
         skillRepository: SkillRepository,
         skillSourceRepository: SkillSourceRepository,
@@ -51,7 +52,14 @@ object SkillUseCaseModule {
         idGenerator: IdGenerator,
         clock: Clock,
     ): AddSkillSourceUseCase =
-        AddSkillSourceUseCase(skillRepository, skillSourceRepository, activityRepository, goalRepository, idGenerator, clock)
+        AddSkillSourceUseCase(
+            skillRepository,
+            skillSourceRepository,
+            activityRepository,
+            goalRepository,
+            idGenerator,
+            clock,
+        )
 
     @Provides
     fun provideRemoveSkillSourceUseCase(
