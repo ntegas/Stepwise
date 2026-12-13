@@ -2,6 +2,9 @@
 -- Extended at DEV-027 (review panel, HIGH) to cover the new `reminders` table and its
 -- `reminders_check_owner_ownership` trigger (0009_reminders_owner_ownership.sql) - the same
 -- polymorphic-owner shape rows 1/2/8 already exercise for `schedules`/`goal_activity_links`.
+-- Extended again for FB-D08 bucket 4 (ADR-029, Skills) to cover `skills`/`skill_sources` and the
+-- new `skill_sources_check_ownership` trigger (0011_skills.sql) - this security review's own
+-- CRITICAL finding: this table shipped with zero RLS/ownership test coverage, closed here.
 -- Genuinely executed against real Postgres RLS enforcement (not a description of intended
 -- behavior) — see /supabase/tests/README.md for how to run this yourself, and
 -- /PROJECT_STATE.md's DEV-007 findings for when/how this was last run and what it found.
@@ -82,6 +85,13 @@ insert into reminders (id, user_id, owner_type, owner_id, minutes_before) values
   ('a0000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'task',
    'a0000000-0000-0000-0000-000000000009', 30);
 
+insert into skills (id, user_id, title) values
+  ('a0000000-0000-0000-0000-00000000000b', '11111111-1111-1111-1111-111111111111', 'Running');
+
+insert into skill_sources (id, skill_id, source_kind, source_id) values
+  ('a0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000b', 'activity',
+   'a0000000-0000-0000-0000-000000000004');
+
 \echo '--- Row 1: User B SELECTs User A rows — expect 0 rows everywhere ---'
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 
@@ -96,6 +106,8 @@ select assert_eq(count(*), 0, 'cross-user SELECT: schedules') from schedules whe
 select assert_eq(count(*), 0, 'cross-user SELECT: recurrence_occurrences') from recurrence_occurrences where recurrence_rule_id = 'a0000000-0000-0000-0000-000000000008';
 select assert_eq(count(*), 0, 'cross-user SELECT: tasks') from tasks where id = 'a0000000-0000-0000-0000-000000000009';
 select assert_eq(count(*), 0, 'cross-user SELECT: reminders') from reminders where id = 'a0000000-0000-0000-0000-00000000000a';
+select assert_eq(count(*), 0, 'cross-user SELECT: skills') from skills where id = 'a0000000-0000-0000-0000-00000000000b';
+select assert_eq(count(*), 0, 'cross-user SELECT: skill_sources') from skill_sources where id = 'a0000000-0000-0000-0000-00000000000c';
 
 \echo '--- Row 2: User B attempts UPDATE on every owner-checked table — expect 0 rows affected everywhere ---'
 with u as (update goals set title = 'HACKED' where id = 'a0000000-0000-0000-0000-000000000002' returning 1)
@@ -110,6 +122,10 @@ with u as (update recurrence_occurrences set skipped = true where recurrence_rul
 select assert_eq(count(*), 0, 'cross-user UPDATE: recurrence_occurrences (nested via recurrence_rule_id)') from u;
 with u as (update reminders set minutes_before = 999 where id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
 select assert_eq(count(*), 0, 'cross-user UPDATE: reminders') from u;
+with u as (update skills set title = 'HACKED' where id = 'a0000000-0000-0000-0000-00000000000b' returning 1)
+select assert_eq(count(*), 0, 'cross-user UPDATE: skills') from u;
+with u as (update skill_sources set source_id = source_id where id = 'a0000000-0000-0000-0000-00000000000c' returning 1)
+select assert_eq(count(*), 0, 'cross-user UPDATE: skill_sources (nested via skill_id)') from u;
 
 \echo '--- Row 2 (DELETE variant): User B attempts DELETE on every owner-checked table — expect 0 rows affected everywhere ---'
 with d as (delete from sessions where id = 'a0000000-0000-0000-0000-000000000006' returning 1)
@@ -124,6 +140,10 @@ with d as (delete from recurrence_occurrences where recurrence_rule_id = 'a00000
 select assert_eq(count(*), 0, 'cross-user DELETE: recurrence_occurrences (nested via recurrence_rule_id)') from d;
 with d as (delete from reminders where id = 'a0000000-0000-0000-0000-00000000000a' returning 1)
 select assert_eq(count(*), 0, 'cross-user DELETE: reminders') from d;
+with d as (delete from skills where id = 'a0000000-0000-0000-0000-00000000000b' returning 1)
+select assert_eq(count(*), 0, 'cross-user DELETE: skills') from d;
+with d as (delete from skill_sources where id = 'a0000000-0000-0000-0000-00000000000c' returning 1)
+select assert_eq(count(*), 0, 'cross-user DELETE: skill_sources (nested via skill_id)') from d;
 
 \echo '--- Row 8: User B attempts INSERT claiming User A''s goal as the parent for a NEW nested row — expect every attempt to ERROR ---'
 do $$
@@ -172,6 +192,18 @@ begin
   end;
 end $$;
 
+do $$
+begin
+  begin
+    insert into skill_sources (id, skill_id, source_kind, source_id) values
+      ('b0000000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-00000000000b', 'activity',
+       gen_random_uuid());
+    raise exception 'ASSERTION FAILED (forged INSERT: skill_sources under User A''s skill_id should have been denied)';
+  exception when insufficient_privilege then
+    raise notice 'ok - forged INSERT denied: skill_sources under User A''s skill_id';
+  end;
+end $$;
+
 \echo '--- Row 8 (direct-owner variant): User B attempts INSERT claiming User A as the direct owner — expect ERROR ---'
 do $$
 begin
@@ -181,6 +213,17 @@ begin
     raise exception 'ASSERTION FAILED (forged INSERT: goals.user_id = User A should have been denied)';
   exception when insufficient_privilege then
     raise notice 'ok - forged INSERT denied: goals.user_id = User A';
+  end;
+end $$;
+
+do $$
+begin
+  begin
+    insert into skills (id, user_id, title) values
+      ('b0000000-0000-0000-0000-000000000011', '11111111-1111-1111-1111-111111111111', 'Forged');
+    raise exception 'ASSERTION FAILED (forged INSERT: skills.user_id = User A should have been denied)';
+  exception when insufficient_privilege then
+    raise notice 'ok - forged INSERT denied: skills.user_id = User A';
   end;
 end $$;
 
@@ -247,6 +290,40 @@ begin
   end;
 end $$;
 
+\echo '--- Ownership-consistency trigger (FB-D08 bucket 4 security review, CRITICAL): User A cannot add User B''s activity as a source on A''s OWN Skill ---'
+do $$
+begin
+  begin
+    insert into skill_sources (id, skill_id, source_kind, source_id) values
+      ('b0000000-0000-0000-0000-000000000012', 'a0000000-0000-0000-0000-00000000000b', 'activity',
+       'b0000000-0000-0000-0000-000000000004');
+    raise exception 'ASSERTION FAILED (User A attached User B''s activity to A''s own Skill — ownership trigger did not fire)';
+  exception when others then
+    if sqlerrm like 'skill_sources: source_id does not belong%' then
+      raise notice 'ok - ownership-consistency trigger rejected a forged cross-user source_id on skill_sources';
+    else
+      raise;
+    end if;
+  end;
+end $$;
+
+\echo '--- Ownership-consistency trigger, reverse direction: User B cannot attach B''s own activity under User A''s skill_id (RLS on skill_id denies first, same either-mechanism acceptance as the reminders case above) ---'
+reset role;
+set role app_user;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$
+begin
+  begin
+    insert into skill_sources (id, skill_id, source_kind, source_id) values
+      ('b0000000-0000-0000-0000-000000000013', 'a0000000-0000-0000-0000-00000000000b', 'activity',
+       'b0000000-0000-0000-0000-000000000004');
+    raise exception 'ASSERTION FAILED (User B attached own activity under User A''s skill_id — should have been denied)';
+  exception when others then
+    raise notice 'ok - forged INSERT denied: skill_sources under User A''s skill_id, User B''s own source_id';
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+
 \echo '--- Settings (DEV-030, ADR-021): keyed directly by user_id (no separate row id) - cross-user SELECT/UPDATE/DELETE all deny ---'
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 insert into settings (user_id, language, theme) values
@@ -291,6 +368,25 @@ select assert_eq(count(*), 0, 'no forged goal_activity_link to User B''s activit
 select assert_eq(count(*), 1, 'User A''s reminder minutes_before unchanged') from reminders where id = 'a0000000-0000-0000-0000-00000000000a' and minutes_before = 30;
 select assert_eq(count(*), 0, 'no forged reminder claiming User A as user_id exists') from reminders where id = 'b0000000-0000-0000-0000-000000000006';
 select assert_eq(count(*), 0, 'no forged reminder pointing at User B''s Task exists') from reminders where id = 'b0000000-0000-0000-0000-000000000008';
+select assert_eq(count(*), 1, 'User A''s skill title unchanged') from skills where id = 'a0000000-0000-0000-0000-00000000000b' and title = 'Running';
+select assert_eq(count(*), 0, 'no forged skill claiming User A as user_id exists') from skills where id = 'b0000000-0000-0000-0000-000000000011';
+select assert_eq(count(*), 0, 'no forged skill_source under User A''s skill_id exists') from skill_sources
+  where id in ('b0000000-0000-0000-0000-000000000010', 'b0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000013');
+
+\echo '--- Skills sync-metadata tamper (FB-D08 bucket 4): enforce_sync_metadata() discards a client-forged version/updated_at, same as every other synced table ---'
+update skills set version = 999, updated_at = '2000-01-01' where id = 'a0000000-0000-0000-0000-00000000000b';
+select assert_eq(count(*), 1, 'client-forged version/updated_at on skills were overwritten by the trigger, not accepted')
+  from skills where id = 'a0000000-0000-0000-0000-00000000000b' and version = 2 and updated_at > '2000-01-02';
+
+\echo '--- Skills tombstone visibility (FB-D08 bucket 4): owner still sees a tombstoned skill_source, User B still cannot ---'
+update skill_sources set deleted_at = now() where id = 'a0000000-0000-0000-0000-00000000000c';
+select assert_eq(count(*), 1, 'owner still sees own tombstoned skill_source') from skill_sources
+  where id = 'a0000000-0000-0000-0000-00000000000c' and deleted_at is not null;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+select assert_eq(count(*), 0, 'other user still cannot see the tombstoned skill_source') from skill_sources
+  where id = 'a0000000-0000-0000-0000-00000000000c';
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 \echo '--- Row 5: tombstone a session (User A), confirm User A still sees it, User B still cannot ---'
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
@@ -321,6 +417,8 @@ select assert_eq((select (auth.uid() is null)::int), 1, 'auth.uid() is NULL with
 select assert_eq(count(*), 0, 'true-anon: goals denied') from goals;
 select assert_eq(count(*), 0, 'true-anon: sessions denied') from sessions;
 select assert_eq(count(*), 0, 'true-anon: reminders denied') from reminders;
+select assert_eq(count(*), 0, 'true-anon: skills denied') from skills;
+select assert_eq(count(*), 0, 'true-anon: skill_sources denied') from skill_sources;
 select assert_eq(count(*), 6, 'true-anon: metrics catalog still readable') from metrics;
 
 \echo '--- All assertions passed ---'
