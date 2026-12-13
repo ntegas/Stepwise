@@ -177,7 +177,8 @@ class SaveTaskWeekdaysUseCaseTest {
 
             val reloaded = taskRepository.observeAll(OWNER).first().single()
             assertEquals(setOf("water"), reloaded.stepChecksByDate[today], "today's own mark must survive the cutover")
-            assertTrue(reloaded.forChecklistDay(today).steps.single().checked)
+            val todaysStep = reloaded.forChecklistDay(today).steps.single()
+            assertTrue(todaysStep.checked)
 
             val rules = recurrenceRuleRepository.observeAll(OWNER).first().filter { !it.sync.isDeleted }
             assertEquals(2, rules.size, "the old bounded rule plus its narrower replacement, never a third")
