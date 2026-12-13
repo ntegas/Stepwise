@@ -517,6 +517,55 @@ wait_for_label 'Allow calendar access' > /dev/null
 echo 'Stepwise asked for missing duration and paused calendar access after permission revocation'
 test "$(adb shell "$sentinel_query" | tr -d '\r')" = "$sentinel_before"
 
+# Isolate generic completion labels from the calendar and routine scenarios.
+adb shell pm clear "$package" | grep -Fx Success
+adb shell settings put global auto_time 0
+set_fixture_date 2026-12-30
+launch_app
+tap_label 'Weekly review'
+wait_for_label 'No results recorded this week yet.' > /dev/null
+tap_label Back
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Return%sbooks'
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Date (YYYY-MM-DD)'
+enter_iso_date 2026-12-29
+adb shell input keyevent KEYCODE_BACK
+tap_label Save true
+wait_for_label 'Overdue' > /dev/null
+wait_for_label 'Scheduled for 29 December 2026' true > /dev/null
+tap_label Reschedule true
+tap_label Cancel
+tap_label Reschedule true
+# Today is preselected. Nothing moves until Save.
+tap_label Save
+wait_for_label 'Focus: Return books' > /dev/null
+launch_app
+wait_for_label 'Focus: Return books' > /dev/null
+assert_label_absent Overdue
+set_fixture_date 2026-12-31
+launch_app
+wait_for_label 'Scheduled for 30 December 2026' true > /dev/null
+tap_label 'Mark done' true
+wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
+launch_app
+wait_for_label "Nothing on today's agenda yet — anything you schedule will show up here." > /dev/null
+assert_label_absent 'Return books'
+echo 'Stepwise cancelled then confirmed an overdue move and retained completion after restart'
+adb shell wm size 600x980
+launch_app
+tap_label 'Weekly review'
+wait_for_label '28 December 2026 – 3 January 2027' > /dev/null
+wait_for_label Execution true > /dev/null
+tap_label 'Plan next week' true
+wait_for_label '4 January 2027 – 10 January 2027' true > /dev/null
+tap_label Progress
+tap_label 'Weekly review'
+wait_for_label 'Your week' > /dev/null
+echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
+set_fixture_date "$calendar_today"
 adb shell pm clear "$package" | grep -Fx Success
 adb shell wm size reset
 
@@ -671,7 +720,7 @@ set_fixture_date "$tomorrow"
 adb shell wm size 600x980
 launch_app
 tap_label 'Offline routine ▾' true
-wait_for_label 'Offline routine activity' > /dev/null
+wait_for_label 'Offline routine activity' true > /dev/null
 tap_label Partial true
 
 tap_label Plan
@@ -701,13 +750,13 @@ wait_for_label Done > /dev/null
 set_fixture_date "$old_due"
 launch_app
 tap_label 'Offline routine ▾'
-wait_for_label 'Edit routine' > /dev/null
+wait_for_label 'Edit routine' true > /dev/null
 assert_label_absent 'Offline routine activity'
 
 set_fixture_date "$new_due"
 launch_app
 tap_label 'Offline routine ▾'
-wait_for_label 'Offline routine activity' > /dev/null
+wait_for_label 'Offline routine activity' true > /dev/null
 echo 'Stepwise confirmed the offline routine shift, preserved the prior mark, and showed the action only on its new date'
 
 tap_label History true

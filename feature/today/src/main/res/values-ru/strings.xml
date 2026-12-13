@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="today_inbox">Входящие · %1$d</string>
+    <string name="today_weekly_review">Итоги недели</string>
     <string name="today_linked_goal">Открыть цель</string>
     <string name="today_open_steps">Открыть шаги</string>
     <string name="today_title">Сегодня</string>
@@ -12,7 +13,14 @@
     <string name="today_focus">Главное: %1$s</string>
     <string name="today_progress">Прогресс: %1$d/%2$d</string>
     <string name="today_overdue_header">Просрочено</string>
+    <string name="today_overdue_date">Запланировано на %1$s</string>
+    <string name="today_reschedule">Перенести</string>
+    <string name="today_reschedule_save">Сохранить</string>
+    <string name="today_reschedule_cancel">Отмена</string>
+    <string name="today_reschedule_failed">Не удалось перенести действие — попробуйте снова.</string>
     <string name="today_item_completed">Выполнено</string>
     <string name="today_item_mark_done">Отметить выполненным</string>
     <string name="today_completion_failed">Не удалось отметить выполненным — попробуйте снова.</string>
+    <string name="today_overdue_done">Сделал</string>
+    <string name="today_open_action">Открыть дело</string>
 </resources>

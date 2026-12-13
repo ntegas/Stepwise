@@ -2521,3 +2521,9 @@ Plan defaults to Week. Tap a weekday to open Day, select a date in Month for its
 ### FB-D03–05 — Today, Goals and Progress (2026-12-12)
 
 Today surfaces live undated actions when present, linked focus tasks open their goal, and the leading check distinguishes recorded partial and missed task outcomes. Goals has separate Goals and Life areas segments with management tiles under Goals. Progress shows eligible session counts, canonical execution rate and change over the comparison period. The bar is a distribution of recorded statuses, not a second completion percentage. No data migration. Remaining design work includes the overdue action strip, weekly review destination and physical-device visual checks. Track Android acceptance against the latest PR #3 run.
+
+### FB-D03 / FB-D08 — Overdue and Weekly review (2026-12-13)
+
+Today shows original due dates and separate controls below the title. Save confirms the date (today preselected), Cancel leaves the schedule untouched. Ordinary pending items can be completed directly. Checklists open their steps, previously recorded outcomes open the action. Plan and Today share the same rescheduling operation.
+
+Weekly review is reachable from Today and the Progress calendar icon. It uses the current local Monday–Sunday week. Plan counts scheduled occurrences, planned minutes use declared task durations, recorded minutes include archived areas. Active goals with full or partial scheduled task outcomes are counted once. This is not a historical snapshot of all numeric goal changes. Advice uses the earliest eligible behind-pace goal. Add opens its linked action editor for explicit saving, Edit opens the goal editor and Dismiss lasts for the current review visit. Plan next week opens the following calendar week once, preserving subsequent navigation. No automatic changes, schema changes or merge. Physical-device visual assessment remains open.

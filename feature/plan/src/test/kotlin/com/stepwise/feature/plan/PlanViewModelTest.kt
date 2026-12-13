@@ -1,5 +1,6 @@
 package com.stepwise.feature.plan
 
+import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
@@ -119,7 +120,7 @@ class PlanViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() =
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
         PlanViewModel(
             authRepository,
             getPlanRangeUseCase,
@@ -134,7 +135,29 @@ class PlanViewModelTest {
                 DirectCompositionBatchTransaction,
                 ruleRepository,
             ),
+            handle,
         )
+
+    @Test
+    fun `weekly review opens next week once and keeps later navigation across restoration`() =
+        runTest {
+            val handle = SavedStateHandle()
+            val vm = viewModel(handle)
+            vm.onNextWeek(onlyIfFresh = true)
+            vm.onNextWeek(onlyIfFresh = true)
+            val next = (vm.state.value as PlanUiState.Content).window
+            assertEquals(LocalDate(2026, 11, 16), next.range.start)
+            assertEquals(LocalDate(2026, 11, 22), next.range.endInclusive)
+
+            vm.onPreviousWeek()
+            vm.onNextWeek(onlyIfFresh = true)
+            assertEquals(MONDAY_OF_TODAY, (vm.state.value as PlanUiState.Content).window.range.start)
+            val chosen = PlanWindow(LocalDate(2027, 1, 2), PlanPeriod.DAY)
+            vm.selectWindow(chosen)
+            val restored = viewModel(handle)
+            restored.onNextWeek(onlyIfFresh = true)
+            assertEquals(chosen, (restored.state.value as PlanUiState.Content).window)
+        }
 
     @Test
     fun `month loads leap February and shows only the selected date with its original task`() =

@@ -47,6 +47,7 @@ data class LifeBalanceOverview(
     val period: PeriodRange,
     val areas: List<LifeAreaBalance>,
     val execution: PeriodExecution? = null,
+    val recordedMinutes: Double? = null,
 )
 
 data class PeriodExecution(
@@ -99,8 +100,18 @@ class GetLifeBalanceUseCase(
         check(contextResult is AppResult.Success)
         val context = contextResult.value
         val balances = context.lifeAreas.map { area -> buildAreaBalance(area, context) }
+        // Archived areas stay hidden in the breakdown, but their recorded time still belongs to the week.
+        val durations =
+            context.currentGrouped.values
+                .flatten()
+                .durationMinutesReadings(context.durationMetricId)
         return AppResult.Success(
-            LifeBalanceOverview(period, balances + buildUnmappedBalance(context), context.periodExecution()),
+            LifeBalanceOverview(
+                period,
+                balances + buildUnmappedBalance(context),
+                context.periodExecution(),
+                recordedMinutes = durations.takeIf { it.isNotEmpty() }?.sum(),
+            ),
         )
     }
 

@@ -33,6 +33,7 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         )
     composable(ROUTE_TODAY) {
         TodayWithRoutines(
+            onWeeklyReview = { navController.navigate(ROUTE_WEEK_REVIEW) },
             onInbox = { navController.navigate(ROUTE_INBOX) },
             onOpenGoal = { navController.navigate("goalDetail/${Uri.encode(it)}") },
             onSettings = { navController.navigate(ROUTE_SETTINGS) },
@@ -43,13 +44,16 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             onSearchClick = { navController.navigate(ROUTE_SEARCH) },
         )
     }
-    composable(ROUTE_PLAN) {
-        PlanWithRoutines(
-            links = links,
-            onInbox = { navController.navigate(ROUTE_INBOX) },
-            onOpenTask = { id, occurrenceDate -> navController.navigate(taskEditRoute(id, occurrenceDate)) },
-            onLists = { navController.navigate(ROUTE_ACTION_LISTS) },
-        )
+    for (destination in listOf(ROUTE_PLAN, ROUTE_NEXT_WEEK)) {
+        composable(destination) {
+            PlanWithRoutines(
+                openNextWeek = destination == ROUTE_NEXT_WEEK,
+                links = links,
+                onInbox = { navController.navigate(ROUTE_INBOX) },
+                onOpenTask = { id, occurrenceDate -> navController.navigate(taskEditRoute(id, occurrenceDate)) },
+                onLists = { navController.navigate(ROUTE_ACTION_LISTS) },
+            )
+        }
     }
     compositionHistoryNavGraph(navController)
     composable(

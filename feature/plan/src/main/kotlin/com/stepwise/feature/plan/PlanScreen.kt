@@ -69,7 +69,11 @@ fun PlanRoute(
     onInbox: (() -> Unit)? = null,
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     onLists: (() -> Unit)? = null,
+    openNextWeek: Boolean = false,
 ) {
+    LaunchedEffect(viewModel, openNextWeek) {
+        if (openNextWeek) viewModel.onNextWeek(onlyIfFresh = true)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
@@ -115,7 +119,7 @@ fun PlanRoute(
             modifier = Modifier.padding(padding),
             onPreviousWeek = viewModel::onPreviousWeek,
             onWindow = viewModel::selectWindow,
-            onNextWeek = viewModel::onNextWeek,
+            onNextWeek = { viewModel.onNextWeek() },
             onJumpToToday = viewModel::onJumpToToday,
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,

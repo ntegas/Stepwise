@@ -219,12 +219,13 @@ class GetLifeBalanceUseCaseTest {
             seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("old-hobby", archived = true))
             activityRepository.seed(activity("painting", LifeAreaId("old-hobby")))
-            seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE)
+            seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE, actualValue = 35.0)
 
             val result = useCase.execute(USER, PERIOD)
 
             check(result is AppResult.Success)
             assertEquals(emptyList<LifeAreaId?>(), result.value.areas.map { it.lifeArea?.id })
+            assertEquals(35.0, result.value.recordedMinutes)
         }
 
     @Test

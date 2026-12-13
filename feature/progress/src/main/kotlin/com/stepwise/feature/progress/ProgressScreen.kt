@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -21,6 +23,7 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
@@ -31,10 +34,19 @@ fun ProgressRoute(
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
+    onWeeklyReview: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = { StepwiseTopBar(title = stringResource(R.string.progress_title)) },
+        topBar = {
+            StepwiseTopBar(
+                title = stringResource(R.string.progress_title),
+                action =
+                    onWeeklyReview?.let {
+                        StepwiseTopBarAction(Icons.Filled.DateRange, stringResource(R.string.week_review), it)
+                    },
+            )
+        },
     ) { padding ->
         ProgressScreen(
             state = state,

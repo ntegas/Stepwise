@@ -53,6 +53,7 @@ import com.stepwise.feature.goals.ProjectListRoute
 import com.stepwise.feature.onboardingauth.SignInRoute
 import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
+import com.stepwise.feature.progress.WeeklyReviewRoute
 import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.settings.SettingsRoute
 import com.stepwise.feature.vision.LifeAreaFormRoute
@@ -64,6 +65,8 @@ private const val ROUTE_SIGN_IN = "signIn"
 internal const val ROUTE_TODAY = "today"
 private const val ROUTE_GOALS = "goals"
 internal const val ROUTE_PLAN = "plan"
+internal const val ROUTE_NEXT_WEEK = "planNextWeek"
+internal const val ROUTE_WEEK_REVIEW = "weeklyReview"
 internal const val ROUTE_GOAL_CREATE = "goalCreate" // internal: TasksSearchNavGraph.kt's routeForQuickAddType too
 internal const val ARG_GOAL_ID = "goalId"
 private const val ROUTE_GOAL_DETAIL = "goalDetail/{$ARG_GOAL_ID}"
@@ -168,6 +171,7 @@ fun StepwiseNavHost(
             .value
             ?.destination
             ?.route
+            ?.let { if (it == ROUTE_NEXT_WEEK) ROUTE_PLAN else it }
 
     var showQuickAdd by remember { mutableStateOf(false) }
 
@@ -264,6 +268,7 @@ private fun StepwiseNavGraph(
         goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
+                onWeeklyReview = { navController.navigate(ROUTE_WEEK_REVIEW) },
                 onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
                 onSourceClick = { sourceType, sourceId, title ->
                     navController.navigate("history/${sourceType.name}/$sourceId?title=${Uri.encode(title)}")
@@ -350,6 +355,14 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
 // threshold). ROUTE_PROGRESS itself stays inline above, alongside the other tab routes.
 private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
+    composable(ROUTE_WEEK_REVIEW) {
+        WeeklyReviewRoute(
+            onBack = { navController.popBackStack() },
+            onNextWeek = { navController.navigate(ROUTE_NEXT_WEEK) },
+            onAddAction = { navController.navigate("$ROUTE_TASK_CREATE?$ARG_GOAL_ID=${Uri.encode(it.value)}") },
+            onEditGoal = { navController.navigate("goalEdit/${Uri.encode(it.value)}") },
+        )
+    }
     composable(
         route = ROUTE_HISTORY_FOR_SOURCE,
         arguments =

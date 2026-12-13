@@ -46,4 +46,21 @@
     <string name="execution_status_rescheduled">Перенесено</string>
     <string name="execution_status_in_progress">В процессе</string>
     <string name="execution_status_cancelled">Отменено</string>
+    <string name="week_review">Итоги недели</string>
+    <string name="week_retry">Повторить</string>
+    <string name="week_range">%1$s – %2$s</string>
+    <string name="week_title">Ваша неделя</string>
+    <string name="week_empty">На этой неделе пока нет отметок.</string>
+    <string name="week_plan">Спланировать следующую неделю</string>
+    <string name="week_scheduled">Дел по плану</string>
+    <string name="week_planned_time">Плановое время задач</string>
+    <string name="week_recorded_time">Записано времени</string>
+    <string name="week_goals">Активные цели с выполненными или частично выполненными делами</string>
+    <string name="week_fraction">%1$d из %2$d</string>
+    <string name="week_area">Больше всего времени</string>
+    <string name="week_advice">Совет по темпу</string>
+    <string name="week_pace">Нужный темп за неделю — %1$.2f %3$s. Сейчас — %2$.2f %3$s. Добавьте действие, чтобы наверстать разницу, или измените цель.</string>
+    <string name="week_add">Добавить дело к цели</string>
+    <string name="week_edit">Изменить цель</string>
+    <string name="week_ignore">Пока не нужно</string>
 </resources>

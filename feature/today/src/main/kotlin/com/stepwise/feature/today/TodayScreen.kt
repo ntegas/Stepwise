@@ -1,10 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.today
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
@@ -74,16 +77,20 @@ fun TodayRoute(
     onSearchClick: (() -> Unit)? = null,
     onInbox: (() -> Unit)? = null,
     onOpenGoal: ((String) -> Unit)? = null,
+    onWeeklyReview: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
+    val rescheduleItem by viewModel.rescheduleItem.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val completionFailedMessage = stringResource(R.string.today_completion_failed)
+    val rescheduleFailedMessage = stringResource(R.string.today_reschedule_failed)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is TodayEvent.CompletionFailed -> snackbarHostState.showSnackbar(completionFailedMessage)
+                is TodayEvent.RescheduleFailed -> snackbarHostState.showSnackbar(rescheduleFailedMessage)
             }
         }
     }
@@ -130,7 +137,12 @@ fun TodayRoute(
             onOpenTask = onOpenTask,
             onOpenActivity = onOpenActivity,
             onOpenHabit = onOpenHabit,
+            onWeeklyReview = onWeeklyReview,
+            onReschedule = viewModel::onRescheduleClicked,
         )
+    }
+    rescheduleItem?.let {
+        OverdueDateDialog(it, viewModel.today(), viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
     }
 }
 
@@ -147,6 +159,8 @@ fun TodayScreen(
     onOpenHabit: ((String) -> Unit)? = null,
     onInbox: (() -> Unit)? = null,
     onOpenGoal: ((String) -> Unit)? = null,
+    onWeeklyReview: (() -> Unit)? = null,
+    onReschedule: ((TodayItem) -> Unit)? = null,
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -167,6 +181,8 @@ fun TodayScreen(
                 onOpenTask = onOpenTask,
                 onOpenActivity = onOpenActivity,
                 onOpenHabit = onOpenHabit,
+                onWeeklyReview = onWeeklyReview,
+                onReschedule = onReschedule,
             )
         }
     }
@@ -184,11 +200,13 @@ private fun TodayAgendaContent(
     onOpenHabit: ((String) -> Unit)?,
     onInbox: (() -> Unit)?,
     onOpenGoal: ((String) -> Unit)?,
+    onWeeklyReview: (() -> Unit)?,
+    onReschedule: ((TodayItem) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
         Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-            InboxLink(agenda.inboxCount, onInbox)
+            InboxLink(agenda.inboxCount, onInbox, onWeeklyReview)
             StepwiseEmptyState(message = stringResource(R.string.today_empty))
         }
         return
@@ -197,7 +215,7 @@ private fun TodayAgendaContent(
     // Progress as a trailing summary - an earlier draft showed Progress before the list it
     // summarizes (DEV-015 review, design reviewer, MEDIUM).
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-        item { InboxLink(agenda.inboxCount, onInbox) }
+        item { InboxLink(agenda.inboxCount, onInbox, onWeeklyReview) }
         agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
             item {
                 FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal)
@@ -223,7 +241,7 @@ private fun TodayAgendaContent(
         if (agenda.overdue.isNotEmpty()) {
             item {
                 val text = stringResource(R.string.today_overdue_header)
-                Text(text = text, style = MaterialTheme.typography.titleMedium)
+                Text(text = text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
             }
             items(agenda.overdue, key = { it.stableKey() }) { todayItem ->
                 val isPending = todayItem.stableKey() in pendingItemKeys
@@ -234,6 +252,7 @@ private fun TodayAgendaContent(
                     onOpenTask = onOpenTask,
                     onOpenActivity = onOpenActivity,
                     onOpenHabit = onOpenHabit,
+                    onReschedule = onReschedule,
                 )
             }
         }
@@ -260,6 +279,7 @@ private fun TodayItemRow(
     onOpenTask: ((String) -> Unit)?,
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
+    onReschedule: ((TodayItem) -> Unit)? = null,
 ) {
     // Every ExecutableKind gets a tap target now - previously only TASK did, which left
     // Activities/Habits with zero way to reach their own detail screen from Today (confirmed
@@ -277,7 +297,7 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TodayCheck(item, isPending, onQuickDone, open)
+            if (onReschedule == null) TodayCheck(item, isPending, onQuickDone, open)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
@@ -287,13 +307,22 @@ private fun TodayItemRow(
                     modifier = titleClick,
                 )
                 item.taskStatus?.let { TodayTaskStatus(it) }
+                if (onReschedule != null) {
+                    Text(
+                        stringResource(R.string.today_overdue_date, item.date.toDisplayString()),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
-            val canStart = item.sourceType == ExecutableKind.ACTIVITY && !item.isCompleted && !isPending
-            if (canStart && onOpenActivity != null) {
+            if (item.canStartActivity(isPending) && onOpenActivity != null) {
                 IconButton(onClick = { onOpenActivity(item.sourceId) }) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.today_open_activity))
                 }
             }
+        }
+        if (onReschedule != null) {
+            OverdueActions(item, isPending, open, onQuickDone, onReschedule)
         }
     }
 }
@@ -302,9 +331,15 @@ private fun TodayItemRow(
 private fun InboxLink(
     count: Int,
     onInbox: (() -> Unit)?,
+    onWeeklyReview: (() -> Unit)?,
 ) {
-    if (count > 0 && onInbox != null) {
-        StepwiseAssistChip(label = stringResource(R.string.today_inbox, count), onClick = onInbox)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+        if (count > 0 && onInbox != null) {
+            StepwiseAssistChip(label = stringResource(R.string.today_inbox, count), onClick = onInbox)
+        }
+        if (onWeeklyReview != null) {
+            StepwiseAssistChip(label = stringResource(R.string.today_weekly_review), onClick = onWeeklyReview)
+        }
     }
 }
 

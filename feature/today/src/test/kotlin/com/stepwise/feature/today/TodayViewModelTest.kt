@@ -5,6 +5,7 @@ import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.designsystem.component.StepwiseCheckState
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.MetricId
@@ -15,15 +16,21 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStatus
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeLifeAreaRepository
+import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
@@ -41,6 +48,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -119,7 +127,77 @@ class TodayViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = TodayViewModel(authRepository, getTodayAgendaUseCase, completeOccurrenceUseCase)
+    private fun viewModel() =
+        TodayViewModel(
+            authRepository,
+            getTodayAgendaUseCase,
+            completeOccurrenceUseCase,
+            EditTaskUseCase(
+                taskRepository,
+                FakeGoalRepository(),
+                FakeProjectRepository(),
+                FakeLifeAreaRepository(),
+                clock,
+                DirectCompositionBatchTransaction,
+                ruleRepository,
+            ),
+            clock,
+        )
+
+    @Test
+    fun `rescheduling an overdue action uses the original date for the reschedule record`() =
+        runTest {
+            val overdueDate = LocalDate(2026, 11, 14)
+            taskRepository.seed(task().copy(date = overdueDate))
+            val vm = viewModel()
+            val overdue = (vm.state.value as TodayUiState.Content).agenda.overdue.single()
+            vm.onRescheduleClicked(overdue)
+            vm.onRescheduleDismissed()
+            assertNull(vm.rescheduleItem.value)
+            vm.onRescheduleDateSelected(TODAY)
+            assertEquals(
+                overdueDate,
+                taskRepository
+                    .observeAll(OWNER)
+                    .first()
+                    .single()
+                    .date,
+            )
+
+            vm.onRescheduleClicked(overdue)
+            vm.onRescheduleDateSelected(TODAY)
+
+            val agenda = (vm.state.value as TodayUiState.Content).agenda
+            assertTrue(agenda.overdue.isEmpty())
+            assertEquals(TODAY, agenda.items.single().date)
+            val execution = sessionRepository.observeAll(OWNER).first().single()
+            assertEquals(overdueDate, execution.date)
+            assertEquals(ExecutionStatus.RESCHEDULED, execution.status)
+        }
+
+    @Test
+    fun `moving an overdue checklist preserves its checked steps and partial status`() =
+        runTest {
+            val steps = listOf(TaskStep("read", "Read", checked = true), TaskStep("notes", "Write notes"))
+            taskRepository.seed(task().copy(date = LocalDate(2026, 11, 14), steps = steps))
+            val vm = viewModel()
+            val overdue = (vm.state.value as TodayUiState.Content).agenda.overdue.single()
+            vm.onRescheduleClicked(overdue)
+            vm.onRescheduleDateSelected(TODAY)
+
+            val agenda = (vm.state.value as TodayUiState.Content).agenda
+            assertTrue(agenda.overdue.isEmpty())
+            assertEquals(TaskStatus.PARTIAL, agenda.items.single().taskStatus)
+            assertEquals(
+                steps,
+                taskRepository
+                    .observeAll(OWNER)
+                    .first()
+                    .single()
+                    .steps,
+            )
+            assertTrue(sessionRepository.observeAll(OWNER).first().isEmpty())
+        }
 
     @Test
     fun `a signed-in user with a scheduled Task sees it as Content`() =

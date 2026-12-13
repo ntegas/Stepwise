@@ -1,20 +1,19 @@
 package com.stepwise.feature.plan
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
-import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.PlanAgenda
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
-import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
-import com.stepwise.domain.usecase.EditTaskCommand
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
+import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +30,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
+
+private const val SELECTED_DATE = "plan.selectedDate"
+private const val SELECTED_PERIOD = "plan.selectedPeriod"
 
 /**
  * [GetPlanRangeUseCase] observes the calendar interval selected in [PlanWindow].
@@ -50,8 +52,9 @@ class PlanViewModel
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
+        private val savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
-        private val window = MutableStateFlow(PlanWindow(today))
+        private val window = MutableStateFlow(savedStateHandle.restoredWindow() ?: PlanWindow(today))
         private var currentUserId: UserId? = null
 
         private val _state = MutableStateFlow<PlanUiState>(PlanUiState.Loading)
@@ -98,6 +101,8 @@ class PlanViewModel
         }
 
         fun selectWindow(selection: PlanWindow) {
+            savedStateHandle[SELECTED_DATE] = selection.date.toString()
+            savedStateHandle[SELECTED_PERIOD] = selection.period.name
             window.value = selection
             updateContent { current ->
                 if (current.agenda.range == selection.range) current.copy(window = selection) else current
@@ -105,11 +110,13 @@ class PlanViewModel
         }
 
         fun onPreviousWeek() {
-            window.value = window.value.shift(-1)
+            selectWindow(window.value.shift(-1))
         }
 
-        fun onNextWeek() {
-            window.value = window.value.shift(1)
+        fun onNextWeek(onlyIfFresh: Boolean = false) {
+            // Weekly Review can re-enter composition after editing a task or process restoration.
+            if (onlyIfFresh && savedStateHandle.contains(SELECTED_DATE)) return
+            selectWindow(window.value.shift(1))
         }
 
         fun onJumpToToday() {
@@ -145,30 +152,17 @@ class PlanViewModel
                     _events.emit(PlanEvent.RescheduleFailed)
                     return@launch
                 }
-                val result = moveItem(userId, target, newDate)
+                val result =
+                    completeOccurrenceUseCase.rescheduleAgendaItem(
+                        editTaskUseCase,
+                        userId,
+                        target.completionTarget,
+                        target.checklistTaskId,
+                        newDate,
+                    )
                 if (result is AppResult.Failure) {
                     _events.emit(PlanEvent.RescheduleFailed)
                 }
-            }
-        }
-
-        private suspend fun moveItem(
-            userId: UserId,
-            target: PlanRescheduleTarget,
-            date: LocalDate,
-        ): AppResult<Unit> {
-            val taskId = target.checklistTaskId
-            return if (taskId != null) {
-                editTaskUseCase.execute(EditTaskCommand(userId, taskId, date = date)).map {}
-            } else {
-                val command =
-                    CompleteOccurrenceCommand(
-                        userId = userId,
-                        target = target.completionTarget,
-                        status = ExecutionStatus.RESCHEDULED,
-                        rescheduledToDate = date,
-                    )
-                completeOccurrenceUseCase.execute(command).map {}
             }
         }
 
@@ -179,3 +173,10 @@ class PlanViewModel
             }
         }
     }
+
+private fun SavedStateHandle.restoredWindow(): PlanWindow? {
+    val date = get<String>(SELECTED_DATE)
+    val period = get<String>(SELECTED_PERIOD)
+    if (date == null || period == null) return null
+    return PlanWindow(LocalDate.parse(date), PlanPeriod.valueOf(period))
+}
