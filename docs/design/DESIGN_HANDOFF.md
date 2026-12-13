@@ -101,4 +101,4 @@ Open every `<a href="...">` in `ui/*.dc.html` for the exact link set.
 For each approved item, run the consistency audit and affected-consumer inventory from `/ANTI_ERROR_STANDARD.md` and update every doc that states the old decision.
 
 ## 8. Suggested implementation order
-1. Tokens + shared components (§3). 2. Today. 3. Goals/GoalDetail/GoalForm. 4. Plan/Progress. 5. Activity/History/Timer. 6. QuickAdd. 7. Remaining + new screens. One screen per PR/commit; compare with the mockup's HTML and the links in §5.
+1. Tokens + shared components (§3). 2. Today. 3. Goals/GoalDetail/GoalForm. 4. Plan/Progress. 5. Activity/History/Timer. 6. QuickAdd. 7. Remaining + new screens. Use accelerated batches per ANTI_ERROR_STANDARD.md §18. Compare each screen with its HTML and navigation in §5 before the integrated Android run.

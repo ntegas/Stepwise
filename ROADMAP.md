@@ -295,6 +295,8 @@ A BLOCKER or CRITICAL finding blocks commit until resolved. Escalation-worthy fi
 
 ## Commit Discipline
 
+For design work follow ANTI_ERROR_STANDARD.md §18. Combine related FB-D slices for one full Android and CI run on their shared head. Preserve per-package acceptance and review before closeout.
+
 Make coherent commits. Commit messages identify the DEV task and responsibility, e.g. `DEV-009: add idempotent session completion transaction`. Avoid enormous mixed commits covering unrelated responsibilities. Do not rewrite unrelated history. Do not force-push shared branches unless explicitly authorized.
 
 ## Branch Safety
