@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseGroupedList
 import com.stepwise.core.designsystem.component.StepwiseListRow
@@ -27,46 +26,30 @@ private val CURRENCIES = listOf("USD", "EUR", "RUB")
 // see SettingsContent's own wiring for how these are assembled.
 
 @Composable
-private fun SectionCard(
+private fun SettingsGroup(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        Column(modifier = Modifier.padding(top = StepwiseSpacing.small)) {
-            content()
-        }
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+        )
+        StepwiseGroupedList(content = content)
     }
 }
 
-// DESIGN_HANDOFF.md's Settings mockup leads with this section - 3 shortcuts into screens that
-// already exist and already hold this data (LifePlanOverviewScreen's own Vision/Life-Areas
-// sections, GoalsListScreen's own Archived group) rather than new destinations. Navigation only:
-// no new domain code, no live Life-Area count (StepwiseListRow's trailingValue is unused here -
-// wiring one would mean injecting a new Use Case into SettingsViewModel for a single number).
-//
-// The mockup puts every section's heading above its own card, including this one - built
-// directly on StepwiseGroupedList/StepwiseListRow (FB-D02, that exact shape) rather than this
-// file's SectionCard helper, which nests the heading inside the card instead (every other
-// section here still uses SectionCard and so still doesn't match the mockup's shape either -
-// migrating them is its own future slice, not something this change does).
 @Composable
 internal fun MyLifeSection(
     onVisionClick: () -> Unit,
     onLifeAreasClick: () -> Unit,
     onArchiveClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Text(
-            text = stringResource(R.string.settings_section_my_life),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
-        )
-        StepwiseGroupedList {
-            StepwiseListRow(label = stringResource(R.string.settings_my_vision), onClick = onVisionClick)
-            StepwiseListRow(label = stringResource(R.string.settings_life_areas), onClick = onLifeAreasClick)
-            StepwiseListRow(label = stringResource(R.string.settings_archive), onClick = onArchiveClick, isLast = true)
-        }
+    SettingsGroup(title = stringResource(R.string.settings_section_my_life)) {
+        StepwiseListRow(label = stringResource(R.string.settings_my_vision), onClick = onVisionClick)
+        StepwiseListRow(label = stringResource(R.string.settings_life_areas), onClick = onLifeAreasClick)
+        StepwiseListRow(label = stringResource(R.string.settings_archive), onClick = onArchiveClick, isLast = true)
     }
 }
 
@@ -120,7 +103,7 @@ internal fun PreferencesSection(
 ) {
     val labels = rememberPreferenceLabels()
 
-    SectionCard(title = stringResource(R.string.settings_section_preferences)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_preferences)) {
         LabeledRow(stringResource(R.string.settings_language)) {
             StepwiseSingleSelectChipRow(
                 items = listOf("en", "ru"),
@@ -181,7 +164,7 @@ internal fun DataSection(
 ) {
     val exportLabel =
         if (isExporting) stringResource(R.string.settings_exporting) else stringResource(R.string.settings_export_data)
-    SectionCard(title = stringResource(R.string.settings_section_data)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_data)) {
         StepwiseOutlinedButton(
             text = exportLabel,
             onClick = onExportDataClick,
@@ -192,8 +175,12 @@ internal fun DataSection(
 
 @Composable
 internal fun CalendarSection(onPhoneCalendarClick: () -> Unit) {
-    SectionCard(title = stringResource(R.string.settings_section_calendar)) {
-        StepwiseOutlinedButton(text = stringResource(R.string.settings_phone_calendar), onClick = onPhoneCalendarClick)
+    SettingsGroup(title = stringResource(R.string.settings_section_calendar)) {
+        StepwiseListRow(
+            label = stringResource(R.string.settings_phone_calendar),
+            onClick = onPhoneCalendarClick,
+            isLast = true,
+        )
     }
 }
 
@@ -203,7 +190,7 @@ internal fun AccountSection(
     onSignOutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
 ) {
-    SectionCard(title = stringResource(R.string.settings_section_account)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_account)) {
         StepwiseOutlinedButton(text = stringResource(R.string.settings_sign_out), onClick = onSignOutClick)
         StepwiseTextButton(
             text =
@@ -221,14 +208,14 @@ internal fun AccountSection(
 
 @Composable
 internal fun PrivacySection() {
-    SectionCard(title = stringResource(R.string.settings_section_privacy)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_privacy)) {
         Text(text = stringResource(R.string.settings_privacy_text), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
 internal fun BackupSyncSection() {
-    SectionCard(title = stringResource(R.string.settings_section_backup_sync)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_backup_sync)) {
         Text(text = stringResource(R.string.settings_backup_sync_text), style = MaterialTheme.typography.bodyMedium)
     }
 }

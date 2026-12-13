@@ -1,9 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -24,7 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseStatusPill
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
@@ -92,12 +100,26 @@ private fun SearchContent(
     onResultClick: (SearchResult) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
+    val visible = state.results.filter { filter.resultLabel == null || it.typeLabelRes() == filter.resultLabel }
     Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         StepwiseTextField(
             value = state.query,
             onValueChange = onQueryChanged,
             label = stringResource(R.string.search_query_label),
         )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            SearchFilter.entries.forEach { option ->
+                StepwiseFilterChip(
+                    label = stringResource(option.label),
+                    selected = option == filter,
+                    onSelectedChange = { filter = if (it) option else SearchFilter.ALL },
+                )
+            }
+        }
         when {
             state.query.isBlank() -> {
                 StepwiseEmptyState(
@@ -105,7 +127,7 @@ private fun SearchContent(
                     message = stringResource(R.string.search_empty_prompt),
                 )
             }
-            state.results.isEmpty() -> {
+            visible.isEmpty() -> {
                 StepwiseEmptyState(
                     modifier = Modifier.fillMaxSize(),
                     message = stringResource(R.string.search_empty_no_results),
@@ -113,13 +135,25 @@ private fun SearchContent(
             }
             else -> {
                 LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.small)) {
-                    items(state.results, key = { it.resultKey() }) { result ->
+                    items(visible, key = { it.resultKey() }) { result ->
                         SearchResultRow(result = result, onClick = { onResultClick(result) })
                     }
                 }
             }
         }
     }
+}
+
+private enum class SearchFilter(
+    val label: Int,
+    val resultLabel: Int? = null,
+) {
+    ALL(R.string.search_filter_all),
+    GOALS(R.string.search_filter_goals, R.string.search_type_goal),
+    ACTIVITIES(R.string.search_filter_activities, R.string.search_type_activity),
+    HABITS(R.string.search_filter_habits, R.string.search_type_habit),
+    PROJECTS(R.string.search_filter_projects, R.string.search_type_project),
+    ACTIONS(R.string.search_filter_actions, R.string.search_type_task),
 }
 
 @Composable
@@ -135,9 +169,8 @@ private fun SearchResultRow(
                 .clickable(onClick = onClick),
     ) {
         Text(text = result.title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = stringResource(result.typeLabelRes()),
-            style = MaterialTheme.typography.bodySmall,
+        StepwiseStatusPill(
+            label = stringResource(result.typeLabelRes()),
             modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
         )
     }

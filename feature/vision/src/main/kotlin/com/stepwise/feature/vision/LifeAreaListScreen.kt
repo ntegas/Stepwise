@@ -26,8 +26,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeArea
@@ -43,9 +43,9 @@ fun LifeAreaListRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwiseLargeTitleHeader(
                 title = stringResource(R.string.life_area_list_title),
-                navigationAction =
+                leadingAction =
                     StepwiseTopBarAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.life_area_form_back_content_description),
@@ -122,7 +122,13 @@ private fun LazyListScope.lifeAreaSection(
     onLifeAreaClick: (LifeAreaId) -> Unit,
 ) {
     if (lifeAreas.isEmpty()) return
-    item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
+    item {
+        Text(
+            text = header,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+        )
+    }
     items(lifeAreas, key = { it.id.value }) { lifeArea -> LifeAreaRow(lifeArea = lifeArea, onClick = onLifeAreaClick) }
 }
 

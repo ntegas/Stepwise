@@ -62,6 +62,10 @@
     <string name="task_form_save">Сохранить</string>
 
     <string name="inbox_title">Входящие</string>
+    <string name="inbox_capture_title">Название нового действия</string>
+    <string name="inbox_capture_action">Добавить</string>
+    <string name="inbox_capture_error">Не удалось добавить действие. Попробуйте снова.</string>
+    <string name="inbox_schedule_action">Назначить</string>
     <string name="inbox_back_content_description">Назад</string>
     <string name="inbox_add_content_description">Новое действие</string>
     <string name="inbox_loading">Загрузка входящих…</string>

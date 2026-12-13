@@ -4,7 +4,11 @@ package com.stepwise.feature.vision
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,9 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
@@ -55,9 +59,9 @@ fun VisionFormScreen(
             ?: stringResource(R.string.vision_form_title_whole_life)
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwiseLargeTitleHeader(
                 title = title,
-                navigationAction =
+                leadingAction =
                     StepwiseTopBarAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.vision_form_back_content_description),
@@ -69,12 +73,21 @@ fun VisionFormScreen(
         if (state.isLoading) {
             StepwiseLoadingState(modifier = Modifier.padding(padding))
         } else {
-            Column(modifier = Modifier.fillMaxSize().padding(padding).padding(StepwiseSpacing.medium)) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .imePadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(StepwiseSpacing.medium),
+            ) {
                 StepwiseTextField(
                     value = state.content,
                     onValueChange = onContentChanged,
                     label = stringResource(R.string.vision_form_content_label),
                     singleLine = false,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (state.hasError) {
                     Text(

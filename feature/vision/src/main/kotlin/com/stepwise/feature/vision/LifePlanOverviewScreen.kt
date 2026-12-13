@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.stepwise.feature.vision
 
 import androidx.compose.foundation.clickable
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,8 +23,8 @@ import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.GoalCountsByStatus
@@ -45,7 +42,7 @@ fun LifePlanRoute(
     viewModel: LifePlanOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Scaffold(topBar = { StepwiseTopBar(title = stringResource(R.string.life_plan_title)) }) { padding ->
+    Scaffold { padding ->
         LifePlanOverviewScreen(
             state = state,
             onEditWholeLifeVision = onEditWholeLifeVision,
@@ -102,6 +99,13 @@ private fun LifePlanOverviewContent(
     val balanceEntries = lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }
     val balanceByAreaId = balanceEntries?.toMap()
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+        item {
+            Text(
+                text = stringResource(R.string.life_plan_title),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.padding(bottom = StepwiseSpacing.medium),
+            )
+        }
         item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
         item {
             Row(
@@ -171,39 +175,40 @@ private fun LifeAreaOverviewCard(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
             )
-            balance?.let { formatLifeBalanceSummary(it) }?.let { summary ->
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-                )
-            }
+            balance?.let { LifeAreaBalanceDetails(it) }
         }
     }
 }
 
-// null when this Life Area has no Life Balance signal at all this period (CALCULATION_ENGINE.md's
-// own "clean no-data state", the same distinction GetLifeBalanceUseCaseTest's own "no qualifying
-// sessions this period" test asserts) - never rendered as a false "0 min · 0% execution" row.
 @Composable
-private fun formatLifeBalanceSummary(balance: LifeAreaBalance): String? {
-    if (balance.attentionMinutes == null && balance.executionRate == null) return null
-    val parts = mutableListOf<String>()
-    balance.attentionMinutes?.let { minutes ->
-        val formattedMinutes = formatDurationMinutes(minutes.roundToInt())
-        val trend = balance.attentionTrendPercent
-        parts +=
-            if (trend != null) {
-                stringResource(R.string.life_plan_area_attention_with_trend, formattedMinutes, trend.roundToInt())
-            } else {
-                stringResource(R.string.life_plan_area_attention, formattedMinutes)
-            }
+private fun LifeAreaBalanceDetails(balance: LifeAreaBalance) {
+    Column(
+        modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+    ) {
+        balance.attentionMinutes?.let { minutes ->
+            Text(
+                text = stringResource(R.string.life_plan_area_attention, formatDurationMinutes(minutes.roundToInt())),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        balance.executionRate?.let { rate ->
+            Text(
+                text = stringResource(R.string.life_plan_area_execution, rate.roundToInt()),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            StepwiseLinearProgressIndicator(progress = (rate / PERCENT_SCALE).toFloat())
+        }
+        balance.attentionTrendPercent?.let { trend ->
+            Text(
+                text = stringResource(R.string.life_plan_area_attention_trend, trend.roundToInt()),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
-    balance.executionRate?.let { rate -> parts += stringResource(R.string.life_plan_area_execution, rate.roundToInt()) }
-    return parts.joinToString(SEPARATOR)
 }
 
-private const val SEPARATOR = " · "
+private const val PERCENT_SCALE = 100.0
 
 // Paused is surfaced too, not folded silently into "active" or dropped — PRODUCT_CANON.md §13
 // treats Paused as a meaningfully distinct state, not a lesser form of Active/Done (the same

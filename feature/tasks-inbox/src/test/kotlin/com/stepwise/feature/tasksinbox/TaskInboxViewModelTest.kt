@@ -1,6 +1,7 @@
 package com.stepwise.feature.tasksinbox
 
 import com.stepwise.core.common.FakeClock
+import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -16,6 +17,7 @@ import com.stepwise.domain.fake.FakeReminderScheduler
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
+import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
@@ -97,7 +99,35 @@ class TaskInboxViewModelTest {
             GetTaskInboxUseCase(taskRepository, FakeSessionRepository()),
             editTaskUseCase,
             deleteTaskUseCase,
+            CreateTaskUseCase(
+                taskRepository,
+                goalRepository,
+                projectRepository,
+                lifeAreaRepository,
+                FakeIdGenerator(),
+                clock,
+            ),
         )
+
+    @Test
+    fun `inline capture creates one undated action and clears the draft`() =
+        runTest {
+            val vm = viewModel()
+            vm.onCaptureTitleChanged("  ")
+            vm.onCapture()
+            assertEquals(emptyList<Task>(), (vm.state.value as TaskInboxUiState.Content).tasks.map { it.task })
+
+            vm.onCaptureTitleChanged("  Buy batteries  ")
+            vm.onCapture()
+            vm.onCapture()
+
+            val state = vm.state.value as TaskInboxUiState.Content
+            val captured = state.tasks.single().task
+            assertEquals("Buy batteries", captured.title)
+            assertEquals(OWNER, captured.userId)
+            assertNull(captured.date)
+            assertEquals("", state.captureTitle)
+        }
 
     @Test
     fun `the Inbox lists only undated Tasks for the signed-in user`() =

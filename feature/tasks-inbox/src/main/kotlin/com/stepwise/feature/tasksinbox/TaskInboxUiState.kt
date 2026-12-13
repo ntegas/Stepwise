@@ -17,6 +17,9 @@ sealed interface TaskInboxUiState {
         val tasks: List<TaskWithStatus>,
         val taskPendingDeleteId: TaskId? = null,
         val actionError: Boolean = false,
+        val captureTitle: String = "",
+        val capturePending: Boolean = false,
+        val captureError: Boolean = false,
     ) : TaskInboxUiState
 
     data object Error : TaskInboxUiState

@@ -62,6 +62,10 @@
     <string name="task_form_save">Save</string>
 
     <string name="inbox_title">Inbox</string>
+    <string name="inbox_capture_title">New action title</string>
+    <string name="inbox_capture_action">Capture</string>
+    <string name="inbox_capture_error">Couldn\'t capture this action. Try again.</string>
+    <string name="inbox_schedule_action">Schedule</string>
     <string name="inbox_back_content_description">Back</string>
     <string name="inbox_add_content_description">New action</string>
     <string name="inbox_loading">Loading inbox…</string>

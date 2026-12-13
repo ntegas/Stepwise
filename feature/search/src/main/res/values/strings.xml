@@ -2,12 +2,18 @@
 <resources>
     <string name="search_title">Search</string>
     <string name="search_back_content_description">Back</string>
-    <string name="search_query_label">Search</string>
+    <string name="search_query_label">Search by name</string>
     <string name="search_loading">Loading…</string>
     <string name="search_error_generic">Couldn\'t search right now — please try again.</string>
     <string name="search_empty_prompt">Search your Goals, Activities, Habits, Projects, and Actions.</string>
     <string name="search_empty_no_results">No results.</string>
     <string name="search_type_goal">Goal</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_goals">Goals</string>
+    <string name="search_filter_activities">Activities</string>
+    <string name="search_filter_habits">Habits</string>
+    <string name="search_filter_projects">Projects</string>
+    <string name="search_filter_actions">Actions</string>
     <string name="search_type_activity">Activity</string>
     <string name="search_type_habit">Habit</string>
     <string name="search_type_project">Project</string>

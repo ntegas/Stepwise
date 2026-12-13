@@ -1,10 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.tasksinbox
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,12 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
+import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -79,6 +83,8 @@ fun TaskInboxRoute(
             onDeleteClicked = viewModel::onDeleteClicked,
             onDeleteConfirmed = viewModel::onDeleteConfirmed,
             onDeleteDismissed = viewModel::onDeleteDismissed,
+            onCaptureTitleChanged = viewModel::onCaptureTitleChanged,
+            onCapture = viewModel::onCapture,
             modifier = Modifier.padding(padding),
         )
     }
@@ -94,6 +100,8 @@ fun TaskInboxScreen(
     onDeleteConfirmed: () -> Unit,
     onDeleteDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    onCaptureTitleChanged: (String) -> Unit = {},
+    onCapture: () -> Unit = {},
 ) {
     when (state) {
         is TaskInboxUiState.Loading -> {
@@ -111,6 +119,8 @@ fun TaskInboxScreen(
                 onDeleteClicked = onDeleteClicked,
                 onDeleteConfirmed = onDeleteConfirmed,
                 onDeleteDismissed = onDeleteDismissed,
+                onCaptureTitleChanged = onCaptureTitleChanged,
+                onCapture = onCapture,
                 modifier = modifier,
             )
         }
@@ -126,12 +136,23 @@ private fun TaskInboxContent(
     onDeleteClicked: (TaskId) -> Unit,
     onDeleteConfirmed: () -> Unit,
     onDeleteDismissed: () -> Unit,
+    onCaptureTitleChanged: (String) -> Unit,
+    onCapture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (state.tasks.isEmpty()) {
-        StepwiseEmptyState(modifier = modifier, message = stringResource(R.string.inbox_empty))
-    } else {
-        LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+    Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
+        InboxCapture(state, onCaptureTitleChanged, onCapture)
+        if (state.actionError) {
+            Text(
+                text = stringResource(R.string.inbox_action_error),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+            )
+        }
+        if (state.tasks.isEmpty()) {
+            StepwiseEmptyState(modifier = Modifier.weight(1f), message = stringResource(R.string.inbox_empty))
+        }
+        LazyColumn(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
             items(state.tasks, key = { it.task.id.value }) { (task, status) ->
                 TaskRow(
                     task = task,
@@ -153,13 +174,30 @@ private fun TaskInboxContent(
             dismissLabel = stringResource(R.string.inbox_cancel_action),
         )
     }
-    // DEV-025 design review (HIGH): actionError was already tracked by the ViewModel but never
-    // rendered here, so an Archive/Delete failure was a silent dead end - the same shape
-    // GoalDetailScreen's own milestoneDeleteError already renders.
-    if (state.actionError) {
-        Text(
-            text = stringResource(R.string.inbox_action_error),
-            color = MaterialTheme.colorScheme.error,
+}
+
+@Composable
+private fun InboxCapture(
+    state: TaskInboxUiState.Content,
+    onTitleChanged: (String) -> Unit,
+    onCapture: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        verticalAlignment = Alignment.Top,
+    ) {
+        StepwiseTextField(
+            value = state.captureTitle,
+            onValueChange = onTitleChanged,
+            label = stringResource(R.string.inbox_capture_title),
+            isError = state.captureError,
+            supportingText = if (state.captureError) stringResource(R.string.inbox_capture_error) else null,
+            modifier = Modifier.weight(1f),
+        )
+        StepwiseButton(
+            text = stringResource(R.string.inbox_capture_action),
+            enabled = state.captureTitle.isNotBlank() && !state.capturePending,
+            onClick = onCapture,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     }
@@ -189,11 +227,11 @@ private fun TaskRow(
                     TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
                 }
             Text(text = stringResource(statusLabel), style = MaterialTheme.typography.bodySmall)
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
             ) {
+                StepwiseTextButton(text = stringResource(R.string.inbox_schedule_action), onClick = onClick)
                 StepwiseTextButton(text = stringResource(R.string.inbox_archive_action), onClick = onArchiveClicked)
                 StepwiseTextButton(text = stringResource(R.string.inbox_delete_action), onClick = onDeleteClicked)
             }
