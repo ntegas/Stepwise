@@ -2516,7 +2516,7 @@ Implements `ADR-029` end to end, no UI yet (per the ADR's own decision 5). `core
 
 Not yet done: `CALCULATION_ENGINE.md` addition for the two new formulas (build order step 1, skipped ahead of to get the mechanism itself built and reviewed first - revisit before closing this bucket); CRUD UI; `GetWeeklyReviewUseCase`/`PersonalHistory` generalization (steps 3-4) - **superseded**: `WeeklyReviewScreen`/`WeeklyReviewViewModel` and `PersonalHistoryScreen`/`PersonalHistoryViewModel` already exist in `:feature:progress` (confirmed via grep - built independently on this branch, per this file's own later "FB-D03/FB-D08 — Overdue and Weekly review" and "Accelerated Claude design integration" entries), so only Skills itself (no mockup, canon-only feature) remains open from this bucket.
 
-Evidence: commit hash recorded once pushed; CI status recorded once confirmed. No device/visual verification; no local Postgres RLS adversarial test run against the new migration (this sandbox cannot run one) - disclosed verification debt, same category as every other migration in this session.
+Evidence: `0384a06` (slice) + `a703025` + `7ce05c7` (ktlint/detekt/DB-version-assertion CI fixes - line-length wraps, a `LongParameterList` suppress matching this codebase's existing precedent, `CompositionMigrationTest`'s hardcoded post-upgrade version bumped 12→13) pushed to `codex/functional-beta`; CI confirmed green. No device/visual verification; no local Postgres RLS adversarial test run against the new migration (this sandbox cannot run one) - disclosed verification debt, same category as every other migration in this session.
 
 ### FB-D05 follow-up — Plan period selection
 
