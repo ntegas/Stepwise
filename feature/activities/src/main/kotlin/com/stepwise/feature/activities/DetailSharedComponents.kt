@@ -112,18 +112,20 @@ private fun GoalLinkRow(
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepwiseTile(
-            Icons.Filled.Star,
-            StepwiseDesign.current.palette.goal,
-            Modifier.clickable { onGoalClicked(link.goalId) },
-        )
-        Column(modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) }) {
-            Text(
-                text = goalTitle ?: link.goalId.value,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+        Row(
+            modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) },
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StepwiseTile(Icons.Filled.Star, StepwiseDesign.current.palette.goal)
+            Column {
+                Text(
+                    text = goalTitle ?: link.goalId.value,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+            }
         }
         StepwiseTextButton(
             text = stringResource(R.string.detail_unlink_action),

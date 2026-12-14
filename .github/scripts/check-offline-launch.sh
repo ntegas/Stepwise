@@ -1446,7 +1446,7 @@ tap_label 'Месяц'
 wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
 capture_screen Plan-phone-ru
 tap_label 'Неделя'
-wait_for_label 'Месяц' > /dev/null
+wait_for_label 'Следующая неделя' > /dev/null
 capture_screen Plan-week-ru
 tap_label 'Цели'
 wait_for_label 'Сферы жизни' > /dev/null
