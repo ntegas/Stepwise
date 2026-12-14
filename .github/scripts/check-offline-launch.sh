@@ -673,6 +673,7 @@ tap_label Save
 
 wait_for_label 'Focus: Offline test task' > /dev/null
 capture_screen Today
+wait_for_label Progress > /dev/null
 wait_for_label 'Offline test task' true > /dev/null
 tap_label 'Mark done' true
 wait_for_label Done true > /dev/null
@@ -1426,6 +1427,7 @@ adb shell wm size 585x1266
 launch_app
 wait_for_label 'Сегодня' > /dev/null
 capture_screen Today-phone-ru
+wait_for_label 'Прогресс' > /dev/null
 tap_label 'План'
 tap_label 'Месяц'
 wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null

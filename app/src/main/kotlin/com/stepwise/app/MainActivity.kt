@@ -8,10 +8,12 @@ import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -57,8 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // DEV-030 review fix: AppTheme.SYSTEM keeps following isSystemInDarkTheme() (the
-            // StepwiseTheme default below); LIGHT/DARK are the only cases this needs to override.
+            // Resolve once so system bar icons and the app follow the same theme preference.
             val appSettingsViewModel: AppSettingsViewModel = hiltViewModel()
             val theme by appSettingsViewModel.theme.collectAsStateWithLifecycle()
             val language by appSettingsViewModel.language.collectAsStateWithLifecycle()
@@ -69,12 +70,20 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(language) { language?.let(::applyLanguage) }
 
-            CompositionLocalProvider(LocalMeasurementUnits provides units) {
+            val dark =
                 when (theme) {
-                    AppTheme.SYSTEM -> StepwiseTheme(content = app)
-                    AppTheme.LIGHT -> StepwiseTheme(darkTheme = false, content = app)
-                    AppTheme.DARK -> StepwiseTheme(darkTheme = true, content = app)
+                    AppTheme.SYSTEM -> isSystemInDarkTheme()
+                    AppTheme.LIGHT -> false
+                    AppTheme.DARK -> true
                 }
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            CompositionLocalProvider(LocalMeasurementUnits provides units) {
+                StepwiseTheme(darkTheme = dark, content = app)
             }
         }
     }

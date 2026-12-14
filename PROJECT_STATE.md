@@ -2616,3 +2616,7 @@ Run 49234604226 at f5defb6 passed all jobs, including the Android API 35 update,
 ## 2026-12-14 — Accelerated visual pass from deda0aa
 
 See docs/design/ANDROID_VISUAL_REVIEW.md for the screen mapping, scope and checks. Shared controls and feature presentation updated in one delivery. Added Android capture points for the local paths, including Russian Today and Plan at 390 × 844 dp. Verify the resulting PR head in CI. The Main board is reference material. Auth requires the connected build for runtime review. No physical device or pixel-perfect sign-off claimed.
+
+## 2026-12-14 — Android visual comparison
+
+All three checks passed at 6663d89. Reviewed the 29 images from run 49257968527. A combined follow-up addresses light-theme status contrast and the truncated compact tab caption. Recheck Today and Today-phone-ru against this baseline before closing the follow-up. No change to navigation destinations.

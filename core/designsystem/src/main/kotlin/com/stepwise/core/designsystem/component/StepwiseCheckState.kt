@@ -54,7 +54,7 @@ fun StepwiseCheckCircle(
         if (fillColor != null) {
             Modifier.background(fillColor, CircleShape)
         } else {
-            Modifier.border(BorderStroke(RingWidth, MaterialTheme.colorScheme.outlineVariant), CircleShape)
+            Modifier.border(BorderStroke(RingWidth, MaterialTheme.colorScheme.outline), CircleShape)
         }
     Box(
         modifier =

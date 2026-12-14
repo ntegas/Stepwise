@@ -32,6 +32,7 @@ fun StepwiseLinearProgressIndicator(
         progress = { progress.coerceIn(0f, 1f) },
         modifier = modifier.fillMaxWidth().withOptionalDescription(contentDescription),
         color = color,
+        trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
     )
 }
 
