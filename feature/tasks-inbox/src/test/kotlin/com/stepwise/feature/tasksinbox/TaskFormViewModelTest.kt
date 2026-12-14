@@ -408,8 +408,11 @@ class TaskFormViewModelTest {
             edit.checkStep(steps[0].id, false)
 
             assertFalse(edit.state.value.stepsLocked)
-            assertFalse(edit.state.value.steps.single().checked)
-            assertTrue(sessions.observeAll(OWNER).first().single().sync.isDeleted)
+            val reopenedState = edit.state.value
+            val reopenedStep = reopenedState.steps.single()
+            assertFalse(reopenedStep.checked)
+            val tombstoned = sessions.observeAll(OWNER).first().single()
+            assertTrue(tombstoned.sync.isDeleted)
 
             edit.checkStep(steps[0].id, true)
 

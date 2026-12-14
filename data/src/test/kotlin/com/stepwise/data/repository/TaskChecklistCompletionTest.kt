@@ -218,13 +218,16 @@ class TaskChecklistCompletionTest {
         runTest {
             seedTask(listOf(TaskStep("milk", "Milk")))
             assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Success)
-            val firstSessionId = sessions.observeAll(owner).first().single().id
+            val firstSession = sessions.observeAll(owner).first().single()
+            val firstSessionId = firstSession.id
 
             val reopened = steps.execute(owner, taskId, "milk", false, TimeZone.UTC)
             assertTrue(reopened is AppResult.Success)
-            assertFalse((reopened as AppResult.Success).value.steps.single().checked)
+            val reopenedStep = (reopened as AppResult.Success).value.steps.single()
+            assertFalse(reopenedStep.checked)
             assertNull(reopened.value.checklistCompletedOn)
-            assertTrue(sessions.observeAll(owner).first().single().sync.isDeleted)
+            val tombstoned = sessions.observeAll(owner).first().single()
+            assertTrue(tombstoned.sync.isDeleted)
 
             val recompleted = steps.execute(owner, taskId, "milk", true, TimeZone.UTC)
             assertTrue(recompleted is AppResult.Success)
@@ -308,11 +311,13 @@ class TaskChecklistCompletionTest {
             assertTrue(reopened is AppResult.Success)
             val task = (reopened as AppResult.Success).value
             assertNull(task.forChecklistDay(day).checklistCompletedOn)
-            assertTrue(sessions.observeAll(owner).first().single().sync.isDeleted)
+            val tombstoned = sessions.observeAll(owner).first().single()
+            assertTrue(tombstoned.sync.isDeleted)
 
             assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC, day) is AppResult.Success)
             val recompleted = tasks.observeAll(owner).first().single()
-            assertTrue(recompleted.forChecklistDay(day).steps.single().checked)
+            val recompletedStep = recompleted.forChecklistDay(day).steps.single()
+            assertTrue(recompletedStep.checked)
             val session = sessions.observeAll(owner).first().single()
             assertFalse(session.sync.isDeleted)
             assertEquals(ExecutionStatus.DONE, session.status)

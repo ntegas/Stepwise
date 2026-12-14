@@ -23,7 +23,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-@Suppress("LongParameterList") // Reads, execution, transaction, clock and post-commit refresh are separate contracts.
+@Suppress(
+    "LongParameterList", // Reads, execution, transaction, clock and post-commit refresh are separate contracts.
+    "TooManyFunctions", // One private helper per real sub-step (check/reopen/resurrect × one-off/recurring).
+)
 class SetTaskStepCheckedUseCase(
     private val tasks: TaskRepository,
     private val rules: RecurrenceRuleRepository,
@@ -177,6 +180,7 @@ class SetTaskStepCheckedUseCase(
             .executeWithoutEvent(task.userId, sessionId)
             .andThen { unlinkOccurrence(target, sessionId) }
             .andThen { tasks.upsert(updated) }
+            .map { updated }
     }
 
     private suspend fun unlinkOccurrence(
@@ -256,7 +260,10 @@ class SetTaskStepCheckedUseCase(
         val steps = task.steps.map { if (it.id == stepId) it.copy(checked = false) else it }
         val updated =
             task.copy(steps = steps, checklistCompletedOn = null, sync = task.sync.copy(updatedAt = clock.now()))
-        return deleteSession.executeWithoutEvent(task.userId, target.sessionId()).andThen { tasks.upsert(updated) }
+        return deleteSession
+            .executeWithoutEvent(task.userId, target.sessionId())
+            .andThen { tasks.upsert(updated) }
+            .map { updated }
     }
 
     private suspend fun writeStep(
@@ -297,26 +304,25 @@ class SetTaskStepCheckedUseCase(
         recorded: Session?,
     ): AppResult<Unit> {
         val conflict = AppResult.Failure(AppError.Validation("An execution is already recorded", field = "steps"))
-        if (recorded == null) return AppResult.Success(Unit)
-        // Only a plain DONE completion with no manual notes/metrics resurrects silently - see
-        // `verifyCanResurrect`'s KDoc for why a tombstone alone isn't treated as proof of
-        // provenance.
-        if (recorded.sync.isDeleted) {
-            return isPlainCompletion(recorded).andThen { if (it) AppResult.Success(Unit) else conflict }
-        }
         val isMoveMarker =
-            recorded.status == ExecutionStatus.RESCHEDULED &&
+            recorded != null &&
+                recorded.status == ExecutionStatus.RESCHEDULED &&
                 recorded.userId == task.userId &&
                 recorded.sourceType == target.sourceType &&
                 recorded.sourceId == task.id.value &&
                 recorded.date == target.date &&
                 recorded.notes.isNullOrBlank()
-        return if (!isMoveMarker) {
-            conflict
-        } else {
-            sessions.getMetricValuesForSession(recorded.id).andThen { metrics ->
-                if (metrics.isEmpty()) AppResult.Success(Unit) else conflict
-            }
+        return when {
+            recorded == null -> AppResult.Success(Unit)
+            // Only a plain DONE completion with no manual notes/metrics resurrects silently -
+            // see `verifyCanResurrect`'s KDoc for why a tombstone alone isn't proof of provenance.
+            recorded.sync.isDeleted ->
+                isPlainCompletion(recorded).andThen { if (it) AppResult.Success(Unit) else conflict }
+            !isMoveMarker -> conflict
+            else ->
+                sessions.getMetricValuesForSession(recorded.id).andThen { metrics ->
+                    if (metrics.isEmpty()) AppResult.Success(Unit) else conflict
+                }
         }
     }
 }
