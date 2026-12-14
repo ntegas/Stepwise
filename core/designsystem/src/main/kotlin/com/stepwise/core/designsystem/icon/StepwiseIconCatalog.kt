@@ -30,7 +30,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * One selectable catalog entry. [key] is what's actually persisted (e.g. on `LifeArea.icon`) —
- * never [icon] itself, so a future catalog reshuffle can't corrupt already-saved data.
+ * never [icon] itself, so a future catalog reshuffle can't corrupt already-saved data. Carries no
+ * display name: `:core:designsystem` owns no string resources (DESIGN_SYSTEM.md's "no component
+ * contains a string literal" rule), so callers supply a localized label for [key] themselves (see
+ * [com.stepwise.core.designsystem.component.StepwiseIconPickerField]'s `iconLabel` parameter).
  */
 data class StepwiseIconOption(
     val key: String,

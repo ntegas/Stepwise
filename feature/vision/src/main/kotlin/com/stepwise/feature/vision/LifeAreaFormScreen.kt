@@ -2,9 +2,12 @@
 
 package com.stepwise.feature.vision
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,10 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseIconPickerField
-import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
@@ -113,19 +116,21 @@ private fun LifeAreaFormFields(
                 text = stringResource(R.string.life_area_form_presets_header),
                 style = MaterialTheme.typography.titleSmall,
             )
-            val presetLabels = LifeAreaPresets.associate { it.key to stringResource(it.nameRes) }
-            StepwiseSingleSelectChipRow(
-                items = LifeAreaPresets,
-                selectedId = null,
-                itemId = { it.key },
-                itemLabel = { presetLabels.getValue(it.key) },
-                onSelectedChange = { key ->
-                    val preset = LifeAreaPresets.firstOrNull { it.key == key } ?: return@StepwiseSingleSelectChipRow
-                    presetLabels[preset.key]?.let(onNameChanged)
-                    onIconChanged(preset.iconKey)
-                },
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
                 modifier = Modifier.padding(top = StepwiseSpacing.small, bottom = StepwiseSpacing.small),
-            )
+            ) {
+                items(LifeAreaPresets, key = { it.key }) { preset ->
+                    val presetName = stringResource(preset.nameRes)
+                    StepwiseAssistChip(
+                        label = presetName,
+                        onClick = {
+                            onNameChanged(presetName)
+                            onIconChanged(preset.iconKey)
+                        },
+                    )
+                }
+            }
         }
         StepwiseTextField(
             value = state.name,
@@ -138,6 +143,7 @@ private fun LifeAreaFormFields(
             selectedKey = state.icon,
             onSelectedKeyChange = onIconChanged,
             label = stringResource(R.string.life_area_form_icon_label),
+            iconLabel = { key -> lifeAreaIconLabel(key) },
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
         StepwiseTextField(

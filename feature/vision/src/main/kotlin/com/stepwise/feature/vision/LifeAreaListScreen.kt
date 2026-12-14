@@ -161,6 +161,7 @@ private fun LifeAreaRow(
             StepwiseIconBadge(
                 icon = stepwiseIconForKey(lifeArea.icon),
                 backgroundColor = StepwiseLifeAreaColors[colorIndex % StepwiseLifeAreaColors.size],
+                hasValue = !lifeArea.icon.isNullOrBlank(),
             )
             Column {
                 Text(text = lifeArea.name, style = MaterialTheme.typography.titleMedium)

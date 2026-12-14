@@ -34,6 +34,7 @@ fun StepwiseTextField(
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    readOnly: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -52,5 +53,6 @@ fun StepwiseTextField(
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         visualTransformation = visualTransformation,
+        readOnly = readOnly,
     )
 }
