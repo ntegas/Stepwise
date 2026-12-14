@@ -154,6 +154,7 @@ class SaveTaskWeekdaysUseCaseTest {
                     clock,
                     domainEventBus,
                     recurrenceOccurrenceRepository,
+                    DeleteSessionUseCase(sessionRepository, clock, domainEventBus),
                 )
             val command =
                 CreateTaskCommand(userId = OWNER, title = "Water plants", steps = listOf(TaskStep("water", "Water")))

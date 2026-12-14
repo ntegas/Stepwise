@@ -228,7 +228,11 @@ class TaskFormViewModel
         ) {
             val taskId = editingTaskId ?: return
             val current = _state.value
-            if (!current.canCheckSteps || current.isSubmitting || current.stepsLocked) return
+            // `stepsLocked` is deliberately NOT a guard here - unchecking a completed checklist
+            // is the correction path (`SetTaskStepCheckedUseCase.reopenOneOff`/`reopenRecurring`
+            // tombstone the recorded Session and reopen it), not a state this screen should
+            // refuse to leave.
+            if (!current.canCheckSteps || current.isSubmitting) return
             _state.value = current.copy(isSubmitting = true, hasError = false)
             viewModelScope.launch {
                 val owner = authRepository.observeUserId().first()

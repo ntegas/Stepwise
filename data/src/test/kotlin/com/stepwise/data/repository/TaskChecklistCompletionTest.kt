@@ -3,6 +3,7 @@ package com.stepwise.data.repository
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
@@ -21,10 +22,14 @@ import com.stepwise.core.model.UserId
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.forChecklistDay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -71,6 +76,7 @@ class TaskChecklistCompletionTest {
             clock = clock,
             domainEventBus = events,
         )
+    private val deleteSession = DeleteSessionUseCase(sessions, clock, events)
     private val steps =
         SetTaskStepCheckedUseCase(
             tasks,
@@ -81,6 +87,7 @@ class TaskChecklistCompletionTest {
             clock,
             events,
             RecurrenceOccurrenceRepositoryImpl(database),
+            deleteSession,
         )
 
     @After
@@ -204,6 +211,111 @@ class TaskChecklistCompletionTest {
             val completed = sessions.observeAll(owner).first().single { it.status == ExecutionStatus.DONE }
             assertEquals(planned.map { it.copy(checked = true) }, saved.steps)
             assertEquals(day, completed.date)
+        }
+
+    @Test
+    fun `unchecking a one-off checklist after completion deletes the session and re-checking restores it`() =
+        runTest {
+            seedTask(listOf(TaskStep("milk", "Milk")))
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Success)
+            val firstSessionId = sessions.observeAll(owner).first().single().id
+
+            val reopened = steps.execute(owner, taskId, "milk", false, TimeZone.UTC)
+            assertTrue(reopened is AppResult.Success)
+            assertFalse((reopened as AppResult.Success).value.steps.single().checked)
+            assertNull(reopened.value.checklistCompletedOn)
+            assertTrue(sessions.observeAll(owner).first().single().sync.isDeleted)
+
+            val recompleted = steps.execute(owner, taskId, "milk", true, TimeZone.UTC)
+            assertTrue(recompleted is AppResult.Success)
+            val session = sessions.observeAll(owner).first().single()
+            assertEquals(firstSessionId, session.id)
+            assertFalse(session.sync.isDeleted)
+            assertEquals(ExecutionStatus.DONE, session.status)
+        }
+
+    // §61 EDIT/DELETE RECOMPUTATION's downstream Goal/Progress recompute depends on this exact
+    // event - the same assertion shape CompleteOccurrenceUseCaseTest/DeleteSessionUseCaseTest
+    // already carry for their own write paths.
+    @Test
+    fun `reopening a completed one-off checklist publishes DomainEvent DataChanged`() =
+        runTest {
+            seedTask(listOf(TaskStep("milk", "Milk")))
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Success)
+            val received = mutableListOf<DomainEvent>()
+            val collector = launch { events.events.toList(received) }
+            runCurrent()
+
+            val result = steps.execute(owner, taskId, "milk", false, TimeZone.UTC)
+            runCurrent()
+
+            assertTrue(result is AppResult.Success)
+            assertEquals(listOf(DomainEvent.DataChanged("Session")), received)
+            collector.cancel()
+        }
+
+    @Test
+    fun `checking a step never silently resurrects a tombstoned session that carries manual details`() =
+        runTest {
+            // Simulate a session deleted by some path other than this use case's own
+            // reopenOneOff - zero steps lets a direct completion through, independent of the
+            // checklist guard below, so the planted row isn't itself this use case's doing.
+            seedTask(emptyList())
+            val target = CompletionTarget.OneOff(ExecutableKind.TASK, taskId.value, day)
+            val manual = CompleteOccurrenceCommand(owner, target, ExecutionStatus.DONE, notes = "Manual note")
+            val planted = completion.execute(manual)
+            assertTrue(planted is AppResult.Success)
+            assertTrue(deleteSession.execute(owner, (planted as AppResult.Success).value.id) is AppResult.Success)
+
+            seedTask(listOf(TaskStep("milk", "Milk")))
+
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Failure)
+
+            val untouched = sessions.observeAll(owner).first().single()
+            assertTrue(untouched.sync.isDeleted)
+            assertEquals("Manual note", untouched.notes)
+            assertFalse(
+                tasks
+                    .observeAll(owner)
+                    .first()
+                    .single()
+                    .steps
+                    .single()
+                    .checked,
+            )
+        }
+
+    @Test
+    fun `unchecking a recurring checklist day after completion unlinks the occurrence`() =
+        runTest {
+            seedTask(listOf(TaskStep("milk", "Milk")))
+            val rule =
+                RecurrenceRule(
+                    RecurrenceRuleId("daily"),
+                    owner,
+                    ExecutableKind.TASK,
+                    taskId.value,
+                    RecurrencePattern.Weekly(DayOfWeek.values().toSet()),
+                    null,
+                    day,
+                    null,
+                    SyncMetadata(updatedAt = now, version = 1, deletedAt = null),
+                )
+            assertTrue(rules.upsert(rule) is AppResult.Success)
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC, day) is AppResult.Success)
+
+            val reopened = steps.execute(owner, taskId, "milk", false, TimeZone.UTC, day)
+            assertTrue(reopened is AppResult.Success)
+            val task = (reopened as AppResult.Success).value
+            assertNull(task.forChecklistDay(day).checklistCompletedOn)
+            assertTrue(sessions.observeAll(owner).first().single().sync.isDeleted)
+
+            assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC, day) is AppResult.Success)
+            val recompleted = tasks.observeAll(owner).first().single()
+            assertTrue(recompleted.forChecklistDay(day).steps.single().checked)
+            val session = sessions.observeAll(owner).first().single()
+            assertFalse(session.sync.isDeleted)
+            assertEquals(ExecutionStatus.DONE, session.status)
         }
 
     private suspend fun seedTask(steps: List<TaskStep>) {

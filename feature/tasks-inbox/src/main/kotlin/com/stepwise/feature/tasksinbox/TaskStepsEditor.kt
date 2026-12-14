@@ -39,7 +39,11 @@ internal fun TaskStepsEditor(
                     Checkbox(
                         checked = step.checked,
                         onCheckedChange = { onCheck(step.id, it) },
-                        enabled = state.canCheckSteps && !state.isSubmitting && !state.stepsLocked,
+                        // `stepsLocked` keeps the step list itself (rename/remove) frozen once
+                        // executed, but unchecking a box is the correction path - the domain
+                        // layer tombstones the recorded Session and reopens the checklist rather
+                        // than this screen refusing the tap outright.
+                        enabled = state.canCheckSteps && !state.isSubmitting,
                         modifier = Modifier.semantics { contentDescription = checkLabel },
                     )
                 }

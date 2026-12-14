@@ -42,6 +42,7 @@ import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.CreateRecurrenceRuleUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
+import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
@@ -66,6 +67,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -211,6 +213,7 @@ class TaskFormViewModelTest {
             clock,
             events,
             recurrenceOccurrenceRepository,
+            DeleteSessionUseCase(sessions, clock, events),
         )
 
     @BeforeEach
@@ -384,6 +387,36 @@ class TaskFormViewModelTest {
             )
             edit.checkStep(steps[1].id, true)
             assertEquals(1, sessions.observeAll(OWNER).first().size)
+        }
+
+    @Test
+    fun `unchecking a completed step reopens the checklist instead of staying locked`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Groceries")
+            vm.addStep()
+            val steps = vm.state.value.steps
+            vm.renameStep(steps[0].id, "Milk")
+            vm.save()
+            val created = taskRepository.observeAll(OWNER).first().single()
+
+            val editHandle = SavedStateHandle(mapOf("taskId" to created.id.value))
+            val edit = viewModel(editHandle)
+            edit.checkStep(steps[0].id, true)
+            assertTrue(edit.state.value.stepsLocked)
+
+            edit.checkStep(steps[0].id, false)
+
+            assertFalse(edit.state.value.stepsLocked)
+            assertFalse(edit.state.value.steps.single().checked)
+            assertTrue(sessions.observeAll(OWNER).first().single().sync.isDeleted)
+
+            edit.checkStep(steps[0].id, true)
+
+            assertTrue(edit.state.value.stepsLocked)
+            val session = sessions.observeAll(OWNER).first().single()
+            assertFalse(session.sync.isDeleted)
+            assertEquals(ExecutionStatus.DONE, session.status)
         }
 
     @Test
