@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.stepwise.app.LocalDefaultsSeederViewModel
 import com.stepwise.app.R
 import com.stepwise.app.calendar.CalendarConflictNotice
 import com.stepwise.app.calendar.TaskCalendarRoute
@@ -147,6 +148,7 @@ fun StepwiseNavHost(
     calendarConflicts: Set<TaskId> = emptySet(),
 ) {
     val navController = rememberNavController()
+    hiltViewModel<LocalDefaultsSeederViewModel>()
     if (!isLocalOnlyBuild) {
         val userId by sessionViewModel.userId.collectAsStateWithLifecycle()
         LaunchedEffect(userId) {
