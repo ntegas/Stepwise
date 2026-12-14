@@ -24,12 +24,14 @@ data class PracticeSummary(
     val week: Int,
     val month: Int,
     val total: Int,
+    val year: Int,
     val recent: Map<LocalDate, Set<ExecutionStatus>>,
 )
 
 internal fun List<Session>.practiceSummary(today: LocalDate): PracticeSummary {
     val week = PeriodRange.week(today)
     val month = PeriodRange.month(today)
+    val year = PeriodRange.year(today)
     val records = filter { !it.sync.isDeleted && it.date <= today && it.status !in sessionsExcludedFromCount }
     val byDate = records.groupBy { it.date }
     val recent =
@@ -41,6 +43,7 @@ internal fun List<Session>.practiceSummary(today: LocalDate): PracticeSummary {
     return PracticeSummary(
         week = records.count { it.date in week },
         month = records.count { it.date in month },
+        year = records.count { it.date in year },
         total = records.size,
         recent = recent,
     )

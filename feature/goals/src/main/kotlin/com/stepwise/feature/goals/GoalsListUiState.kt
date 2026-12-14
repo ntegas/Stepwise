@@ -29,6 +29,7 @@ sealed interface GoalsListUiState {
         val lifeAreas: List<LifeArea>,
         val progressByGoalId: Map<GoalId, Double> = emptyMap(),
         val forecasts: Map<GoalId, PaceForecastResult> = emptyMap(),
+        val currentByGoalId: Map<GoalId, Double> = emptyMap(),
     ) : GoalsListUiState
 
     data object Error : GoalsListUiState

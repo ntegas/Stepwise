@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,9 +41,11 @@ import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseGroupedList
 import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ProjectId
@@ -80,7 +84,8 @@ fun TaskListsRoute(
         }
     }
     BackHandler(enabled = selecting, onBack = backFromSelection)
-    Scaffold(topBar = { TaskListsBar(title, if (selecting) backFromSelection else onBack) }) { padding ->
+    val back = if (selecting) backFromSelection else onBack
+    Scaffold(topBar = { TaskListsBar(title, back, content) { adding = true } }) { padding ->
         val modifier = Modifier.padding(padding)
         when (val current = state) {
             TaskListsState.Loading -> StepwiseLoadingState(modifier = modifier)
@@ -121,10 +126,22 @@ fun TaskListsRoute(
 private fun TaskListsBar(
     title: String,
     onBack: () -> Unit,
+    content: TaskListsState.Content?,
+    create: () -> Unit,
 ) {
-    StepwiseTopBar(
+    val onNew = create.takeIf { content != null && content.selected == null }
+    StepwisePageHeader(
         title = title,
-        navigationAction =
+        subtitle = if (onNew == null) null else stringResource(R.string.lists_about),
+        actions =
+            if (onNew ==
+                null
+            ) {
+                emptyList()
+            } else {
+                listOf(StepwiseTopBarAction(Icons.Filled.Add, stringResource(R.string.task_lists_add), onNew))
+            },
+        leading =
             StepwiseTopBarAction(
                 Icons.AutoMirrored.Filled.ArrowBack,
                 stringResource(R.string.inbox_back_content_description),
@@ -150,10 +167,9 @@ private fun TaskListsContent(
                     StepwiseListRow(stringResource(R.string.inbox_title), onInbox, isLast = true)
                 }
             }
-            item { StepwiseTextButton(text = stringResource(R.string.task_lists_add), onClick = onAdd) }
             listGroups(content, onList)
         } else {
-            item { TaskListSummary(content, content.selected) }
+            item { StepwisePanel { TaskListSummary(content, content.selected) } }
             item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
             if (content.tasks.any { it.canSchedule(content.recurring) }) {
                 item { StepwiseTextButton(text = stringResource(R.string.task_list_select), onClick = onSelect) }
@@ -180,8 +196,10 @@ private fun LazyListScope.listGroups(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        items(lists, key = { it.id.value }) { list ->
-            TaskListSummary(content, list, onClick = { onList(list.id) })
+        itemsIndexed(lists, key = { _, list -> list.id.value }) { index, list ->
+            StepwisePanelRow(index == 0, index == lists.lastIndex) {
+                TaskListSummary(content, list, onClick = { onList(list.id) })
+            }
         }
     }
 }

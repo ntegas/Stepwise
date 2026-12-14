@@ -107,7 +107,7 @@ class ProgressViewModel
 
         fun onPeriodChanged(period: PeriodKind) {
             val current = _state.value as? ProgressUiState.Content ?: return
-            _state.value = current.copy(period = period, execution = null)
+            _state.value = current.copy(period = period, execution = null, recordedMinutes = null)
             reload(current.category, period)
         }
 
@@ -283,7 +283,9 @@ class ProgressViewModel
                         trendPercent = balance.attentionTrendPercent,
                     )
                 }
-            updateContent { it.copy(lifeAreas = rows, execution = overview?.execution) }
+            updateContent {
+                it.copy(lifeAreas = rows, execution = overview?.execution, recordedMinutes = overview?.recordedMinutes)
+            }
         }
 
         private fun updateContent(transform: (ProgressUiState.Content) -> ProgressUiState.Content) {

@@ -23,9 +23,9 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_notifications">Notifications</string>
-    <string name="settings_widget_detail_level">Widget detail level</string>
-    <string name="settings_widget_detail_full">Full detail</string>
-    <string name="settings_widget_detail_hidden">Hide sensitive values</string>
+    <string name="settings_widget_detail_level">Widget</string>
+    <string name="settings_widget_detail_full">Full</string>
+    <string name="settings_widget_detail_hidden">Hide values</string>
 
     <string name="settings_section_data">Your data</string>
     <string name="settings_section_calendar">Calendar</string>

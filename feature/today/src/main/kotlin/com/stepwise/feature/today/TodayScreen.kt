@@ -9,20 +9,17 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,19 +38,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
-import com.stepwise.core.designsystem.component.StepwiseAssistChip
-import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
 import com.stepwise.core.designsystem.component.StepwiseCheckState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
-import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
@@ -67,7 +59,7 @@ import kotlinx.datetime.LocalTime
 import com.stepwise.core.designsystem.R as DesignSystemR
 
 /** Matches the icon size `IconButton`'s default content occupies, so the pending swap doesn't shift the row. */
-private val PendingIndicatorSize = 24.dp
+private val PendingIndicatorSize = StepwiseSpacing.large
 
 @Composable
 fun TodayRoute(
@@ -101,31 +93,7 @@ fun TodayRoute(
 
     Scaffold(
         topBar = {
-            // FB-D03/DESIGN_HANDOFF.md §4: replaces the former StepwiseTopBar with the
-            // redesign's large-title header - Settings keeps its DEV-030/ADR-021 entry point
-            // (Today is this app's home screen, the only tab with no other
-            // goal/task-management place Settings would fit), and Search moves here as the
-            // header's trailing action per the owner-approved nav map (previously reachable
-            // only from Goals).
-            StepwiseLargeTitleHeader(
-                title = stringResource(R.string.today_title),
-                leadingAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.today_settings_content_description),
-                        onClick = onSettingsClick,
-                    ),
-                trailingActions =
-                    onSearchClick?.let {
-                        listOf(
-                            StepwiseTopBarAction(
-                                icon = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.today_search_content_description),
-                                onClick = it,
-                            ),
-                        )
-                    } ?: emptyList(),
-            )
+            TodayHeader(state, viewModel.today(), onSettingsClick, onSearchClick)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -214,6 +182,18 @@ private fun TodayAgendaContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.small),
     ) {
+        if (agenda.totalCount > 0) {
+            item {
+                StepwiseLinearProgressIndicator(
+                    progress = agenda.completedCount.toFloat() / agenda.totalCount,
+                    color = StepwiseStatusColors.success,
+                    modifier = Modifier.padding(bottom = StepwiseSpacing.medium).height(StepwiseSpacing.small),
+                )
+            }
+        }
+        agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
+            item { FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal) }
+        }
         item { InboxLink(agenda.inboxCount, onInbox, onWeeklyReview) }
         if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
             item {
@@ -225,73 +205,36 @@ private fun TodayAgendaContent(
                 )
             }
         }
-        agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
-            item {
-                FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal)
-            }
-            item { Spacer(modifier = Modifier.height(StepwiseSpacing.small)) }
-        }
-        routineRows?.let { rows -> item { rows() } }
-        val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
-        items(standalone, key = { it.stableKey() }) { todayItem ->
-            val isPending = todayItem.stableKey() in pendingItemKeys
-            TodayItemRow(
-                item = todayItem,
-                isPending = isPending,
-                onQuickDone = onQuickDone,
-                onOpenTask = onOpenTask,
-                onOpenActivity = onOpenActivity,
-                onOpenHabit = onOpenHabit,
-            )
-        }
-        if (agenda.totalCount > 0) {
-            item { DayProgress(agenda) }
-        }
+        val actions = AgendaActions(onQuickDone, onOpenTask, onOpenActivity, onOpenHabit)
         if (agenda.overdue.isNotEmpty()) {
-            item {
-                val text = stringResource(R.string.today_overdue_header)
-                Text(text = text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-            }
-            items(agenda.overdue, key = { it.stableKey() }) { todayItem ->
-                val isPending = todayItem.stableKey() in pendingItemKeys
-                TodayItemRow(
-                    item = todayItem,
-                    isPending = isPending,
-                    onQuickDone = onQuickDone,
-                    onOpenTask = onOpenTask,
-                    onOpenActivity = onOpenActivity,
-                    onOpenHabit = onOpenHabit,
-                    onReschedule = onReschedule,
-                )
-            }
+            item { AgendaLabel(R.string.today_overdue_header) }
+            agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
         }
+        val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
+        if (standalone.isNotEmpty() || routineRows != null) item { AgendaLabel(R.string.agenda_today) }
+        routineRows?.let { rows -> item { rows() } }
+        agendaItems(standalone, pendingItemKeys, actions, null)
     }
 }
 
-@Composable
-private fun DayProgress(agenda: TodayAgenda) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        agenda.items.firstOrNull()?.let { item ->
-            Text(
-                item.date.toDisplayString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = StepwiseSpacing.small),
-            )
+private class AgendaActions(
+    val done: (TodayItem) -> Unit,
+    val task: ((String) -> Unit)?,
+    val activity: ((String) -> Unit)?,
+    val habit: ((String) -> Unit)?,
+)
+
+private fun LazyListScope.agendaItems(
+    rows: List<TodayItem>,
+    pending: Set<String>,
+    actions: AgendaActions,
+    move: ((TodayItem) -> Unit)?,
+) {
+    itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
+            with(actions) { TodayItemRow(row, row.stableKey() in pending, done, task, activity, habit, move) }
         }
-        Text(
-            text = stringResource(R.string.today_progress, agenda.completedCount, agenda.totalCount),
-            style = MaterialTheme.typography.titleMedium,
-        )
     }
-    StepwiseLinearProgressIndicator(
-        progress = agenda.completedCount.toFloat() / agenda.totalCount,
-        color = StepwiseStatusColors.success,
-        modifier = Modifier.padding(top = StepwiseSpacing.extraSmall, bottom = StepwiseSpacing.medium),
-    )
 }
 
 @Composable
@@ -314,7 +257,13 @@ private fun TodayItemRow(
             ExecutableKind.HABIT -> onOpenHabit
         }
     val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (onReschedule == null) StepwiseSpacing.small else StepwiseSpacing.medium)
+                .padding(vertical = StepwiseSpacing.small),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -352,7 +301,7 @@ private fun TodayItemTitle(item: TodayItem) {
     val done = item.checkState() == StepwiseCheckState.DONE
     val colors = MaterialTheme.colorScheme
     Text(
-        text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
+        text = item.title,
         style = MaterialTheme.typography.titleMedium,
         color = if (done) colors.onSurfaceVariant else colors.onSurface,
         textDecoration = if (done) TextDecoration.LineThrough else null,
@@ -364,64 +313,18 @@ private fun TodayItemTitle(item: TodayItem) {
             TaskStatus.DONE -> DesignSystemR.string.action_status_done
             TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
             TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-            null -> return
+            null -> null
         }
-    Text(
-        text = stringResource(label),
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun InboxLink(
-    count: Int,
-    onInbox: (() -> Unit)?,
-    onWeeklyReview: (() -> Unit)?,
-) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-        if (count > 0 && onInbox != null) {
-            StepwiseAssistChip(label = stringResource(R.string.today_inbox, count), onClick = onInbox)
-        }
-        if (onWeeklyReview != null) {
-            StepwiseAssistChip(label = stringResource(R.string.today_weekly_review), onClick = onWeeklyReview)
-        }
-    }
-}
-
-@Composable
-private fun FocusCard(
-    focus: TodayItem,
-    goalId: String?,
-    onOpenGoal: ((String) -> Unit)?,
-) {
-    val link = if (goalId != null && onOpenGoal != null) Modifier.clickable { onOpenGoal(goalId) } else Modifier
-    Surface(
-        modifier = Modifier.fillMaxWidth().then(link),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(Modifier.padding(StepwiseSpacing.medium)) {
+        item.time?.let {
             Text(
-                stringResource(R.string.today_focus, focus.title),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                it.formatted(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
-            if (goalId != null && onOpenGoal != null) {
-                Row(
-                    modifier = Modifier.padding(top = StepwiseSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.today_linked_goal),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                }
-            }
+        }
+        if (label != null) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

@@ -1,7 +1,9 @@
 package com.stepwise.app.navigation
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -10,14 +12,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.stepwise.app.calendar.TaskCalendarViewModel
 import com.stepwise.core.model.TaskId
+import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.quickadd.QuickAddType
 import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
 import com.stepwise.feature.tasksinbox.TaskFormRoute
+import com.stepwise.feature.tasksinbox.TaskFormViewModel
 import com.stepwise.feature.tasksinbox.TaskInboxRoute
 import kotlinx.datetime.LocalDate
 
+private const val QUICK_DRAFT = "quickActionDraft"
 private const val ARG_OCCURRENCE_DATE = "occurrenceDate"
+
+internal fun NavHostController.openActionDraft(phrase: String) {
+    navigate(ROUTE_TASK_CREATE)
+    currentBackStackEntry?.savedStateHandle?.set(QUICK_DRAFT, phrase)
+}
 
 internal fun taskEditRoute(
     id: String,
@@ -42,6 +52,7 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
     actionListsNavGraph(navController)
     composable(ROUTE_INBOX) {
         TaskInboxRoute(
+            onSearch = { navController.navigate(ROUTE_SEARCH) },
             onTaskClick = { taskId -> navController.navigate(taskEditRoute(taskId.value)) },
             onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
             onBack = { navController.popBackStack() },
@@ -59,7 +70,12 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
             ),
     ) { entry ->
         val fromGoal = entry.arguments?.getString(ARG_GOAL_ID) != null
+        val editor = hiltViewModel<TaskFormViewModel>(entry)
+        LaunchedEffect(entry) {
+            entry.savedStateHandle.remove<String>(QUICK_DRAFT)?.let(editor::onTitleChanged)
+        }
         TaskFormRoute(
+            viewModel = editor,
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
             onScheduleSteps = if (fromGoal) null else { title -> navController.navigate(routineCreateRoute(title)) },
@@ -71,6 +87,10 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
             },
         )
     }
+    taskEditor(navController)
+}
+
+private fun NavGraphBuilder.taskEditor(navController: NavHostController) {
     composable(
         route = "$ROUTE_TASK_EDIT?$ARG_OCCURRENCE_DATE={$ARG_OCCURRENCE_DATE}",
         arguments =
@@ -119,3 +139,21 @@ internal fun routeForQuickAddType(type: QuickAddType): String =
         QuickAddType.TASK -> ROUTE_TASK_CREATE
         QuickAddType.GOAL -> ROUTE_GOAL_CREATE
     }
+
+@Composable
+internal fun ActionMenu(
+    navController: NavHostController,
+    close: () -> Unit,
+) {
+    QuickAddSheet(
+        onPhrase = { phrase ->
+            close()
+            navController.openActionDraft(phrase)
+        },
+        onTypeSelected = { type ->
+            close()
+            navController.navigate(routeForQuickAddType(type))
+        },
+        onDismiss = close,
+    )
+}

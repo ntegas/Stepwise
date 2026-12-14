@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseElevation
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
@@ -77,7 +78,8 @@ fun StepwiseFloatingTabBar(
     }
 }
 
-private val BarSize = 64.dp
+private val BarSize
+    @Composable get() = StepwiseDesign.current.rhythm.tabHeight
 
 @Composable
 private fun Tab(

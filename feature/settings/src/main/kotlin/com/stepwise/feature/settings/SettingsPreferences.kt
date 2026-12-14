@@ -1,21 +1,25 @@
 package com.stepwise.feature.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
-import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.Settings
@@ -31,10 +35,6 @@ private data class PreferenceLabels(
     val widgetDetail: Map<WidgetDetailLevel, String>,
 )
 
-// Resolved up front, not inside the itemLabel lambdas below: StepwiseSingleSelectChipRow's
-// `itemLabel: (T) -> String` is a plain function type, not `@Composable`, so stringResource
-// cannot be called from within one of those lambdas directly. Extracted out of
-// PreferencesSection once that function crossed detekt's LongMethod threshold.
 @Composable
 private fun rememberPreferenceLabels(): PreferenceLabels =
     PreferenceLabels(
@@ -75,59 +75,55 @@ internal fun PreferencesSection(
     val labels = rememberPreferenceLabels()
 
     SettingsGroup(title = stringResource(R.string.settings_section_preferences)) {
-        LabeledRow(stringResource(R.string.settings_language)) {
-            StepwiseSingleSelectChipRow(
-                items = listOf("en", "ru"),
-                selectedId = settings.language,
-                itemId = { it },
-                itemLabel = { requireNotNull(labels.language[it]) },
-                onSelectedChange = { it?.let(onLanguageChanged) },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_units)) {
-            StepwiseSingleSelectChipRow(
-                items = UnitSystem.entries,
-                selectedId = settings.units.name,
-                itemId = { it.name },
-                itemLabel = { requireNotNull(labels.units[it]) },
-                onSelectedChange = { id -> id?.let { onUnitsChanged(UnitSystem.valueOf(it)) } },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_currency)) {
-            StepwiseSingleSelectChipRow(
-                items = CURRENCIES,
-                selectedId = settings.currency,
-                itemId = { it },
-                itemLabel = { it },
-                onSelectedChange = { it?.let(onCurrencyChanged) },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_theme)) {
+        PreferenceRow(stringResource(R.string.settings_language)) {
             StepwiseSegmentedControl(
-                options = AppTheme.entries,
+                options = labels.language.keys.toList(),
+                selected = settings.language,
+                optionLabel = { labels.language.getValue(it) },
+                onSelectedChange = onLanguageChanged,
+            )
+        }
+        PreferenceRow(stringResource(R.string.settings_units)) {
+            StepwiseSegmentedControl(
+                options = UnitSystem.entries,
+                selected = settings.units,
+                optionLabel = { labels.units.getValue(it) },
+                onSelectedChange = onUnitsChanged,
+            )
+        }
+        PreferenceRow(stringResource(R.string.settings_currency)) {
+            StepwiseSegmentedControl(
+                options = CURRENCIES,
+                selected = settings.currency,
+                optionLabel = { it },
+                onSelectedChange = onCurrencyChanged,
+            )
+        }
+        PreferenceRow(stringResource(R.string.settings_theme)) {
+            StepwiseSegmentedControl(
+                options = listOf(AppTheme.LIGHT, AppTheme.SYSTEM, AppTheme.DARK),
                 selected = settings.theme,
                 optionLabel = { labels.theme.getValue(it) },
                 onSelectedChange = onThemeChanged,
-                modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_widget_detail_level)) {
-            StepwiseSingleSelectChipRow(
-                items = WidgetDetailLevel.entries,
-                selectedId = settings.widgetDetailLevel.name,
-                itemId = { it.name },
-                itemLabel = { requireNotNull(labels.widgetDetail[it]) },
-                onSelectedChange = { id -> id?.let { onWidgetDetailLevelChanged(WidgetDetailLevel.valueOf(it)) } },
-            )
-            Text(
-                text = stringResource(R.string.settings_widget_caption),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = StepwiseSpacing.small),
             )
         }
         NotificationSwitch(settings.notificationsEnabled, onNotificationsEnabledChanged)
+        StepwiseDivider()
+        PreferenceRow(stringResource(R.string.settings_widget_detail_level), last = true) {
+            StepwiseSegmentedControl(
+                options = WidgetDetailLevel.entries,
+                selected = settings.widgetDetailLevel,
+                optionLabel = { labels.widgetDetail.getValue(it) },
+                onSelectedChange = onWidgetDetailLevelChanged,
+            )
+        }
     }
+    Text(
+        text = stringResource(R.string.settings_widget_caption),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = StepwiseSpacing.extraSmall).padding(bottom = StepwiseSpacing.medium),
+    )
 }
 
 @Composable
@@ -136,7 +132,12 @@ private fun NotificationSwitch(
     change: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch, onValueChange = change),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(enabled, role = Role.Switch, onValueChange = change)
+                .padding(horizontal = StepwiseSpacing.medium)
+                .heightIn(min = StepwiseSpacing.extraExtraLarge + StepwiseSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -149,13 +150,32 @@ private fun NotificationSwitch(
 }
 
 @Composable
-private fun LabeledRow(
+private fun PreferenceRow(
     label: String,
+    last: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-        content()
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.extraSmall),
+    ) {
+        val singleLineWidth = StepwiseSpacing.extraExtraLarge * PREFERENCE_WIDTH * LocalDensity.current.fontScale
+        if (maxWidth < singleLineWidth) {
+            Column {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                content()
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            ) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Box(Modifier.weight(OPTION_WEIGHT)) { content() }
+            }
+        }
     }
+    if (!last) StepwiseDivider()
 }
+
+private const val PREFERENCE_WIDTH = 6
+private const val OPTION_WEIGHT = 2f

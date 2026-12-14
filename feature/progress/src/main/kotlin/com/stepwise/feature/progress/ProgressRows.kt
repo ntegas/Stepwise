@@ -2,10 +2,12 @@ package com.stepwise.feature.progress
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwisePanelRow
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
@@ -31,22 +35,17 @@ internal fun LazyListScope.goalRows(
     goals: List<GoalProgressRow>,
     onGoalClick: (GoalId) -> Unit,
 ) {
-    items(goals, key = { it.goalId.value }) { row ->
-        StepwiseCard(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = StepwiseSpacing.small)
-                    .clickable(onClick = { onGoalClick(row.goalId) }),
-        ) {
-            ProgressTitle(row.title)
-            Text(
-                text =
+    itemsIndexed(goals, key = { _, row -> row.goalId.value }) { index, row ->
+        StepwisePanelRow(first = index == 0, last = index == goals.lastIndex) {
+            Column(
+                Modifier.fillMaxWidth().clickable { onGoalClick(row.goalId) }.padding(StepwiseSpacing.medium),
+            ) {
+                val value =
                     row.percent?.let { stringResource(R.string.progress_goal_percent, it.roundToInt()) }
-                        ?: stringResource(R.string.progress_goal_no_data),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            ProgressMeter(row.percent)
+                        ?: stringResource(R.string.progress_goal_no_data)
+                ProgressTitle(row.title, trailing = value)
+                ProgressMeter(row.percent)
+            }
         }
     }
 }
@@ -55,8 +54,10 @@ internal fun LazyListScope.sourceStatsRows(
     rows: List<SourceStatsRow>,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
-    items(rows, key = { "${it.sourceType}-${it.sourceId}" }) { row ->
-        SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId, row.title) })
+    itemsIndexed(rows, key = { _, row -> "${row.sourceType}-${row.sourceId}" }) { index, row ->
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
+            SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId, row.title) })
+        }
     }
 }
 
@@ -75,13 +76,7 @@ private fun SourceStatsCard(
     row: SourceStatsRow,
     onClick: () -> Unit,
 ) {
-    StepwiseCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = StepwiseSpacing.small)
-                .clickable(onClick = onClick),
-    ) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(StepwiseSpacing.medium)) {
         ProgressTitle(row.title)
         Text(text = sourceStatsSummary(row), style = MaterialTheme.typography.bodySmall)
         ProgressMeter(row.executionRate)
@@ -197,7 +192,7 @@ internal fun LazyListScope.lifeAreaRows(
     rows: List<LifeAreaBalanceRow>,
     onLifeAreaClick: ((LifeAreaId) -> Unit)?,
 ) {
-    items(rows, key = { it.lifeAreaId.value }) { row ->
+    itemsIndexed(rows, key = { _, row -> row.lifeAreaId.value }) { index, row ->
         val open =
             if (onLifeAreaClick == null) {
                 Modifier
@@ -206,10 +201,12 @@ internal fun LazyListScope.lifeAreaRows(
                     onLifeAreaClick(row.lifeAreaId)
                 }
             }
-        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).then(open)) {
-            ProgressTitle(row.name, opensDetail = onLifeAreaClick != null)
-            Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
-            ProgressMeter(row.executionRate)
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
+            Column(Modifier.fillMaxWidth().then(open).padding(StepwiseSpacing.medium)) {
+                ProgressTitle(row.name, opensDetail = onLifeAreaClick != null)
+                Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
+                ProgressMeter(row.executionRate, StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size])
+            }
         }
     }
 }

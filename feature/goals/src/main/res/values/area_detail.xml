@@ -1,0 +1,13 @@
+<resources>
+    <string name="area_vision">Vision</string>
+    <string name="area_vision_label">My vision</string>
+    <string name="area_add_vision">Add a vision for this area</string>
+    <string name="area_month">This month · Each metric is independent</string>
+    <string name="area_value_unavailable">—</string>
+    <string name="area_attention">Attention</string>
+    <string name="area_execution">Execution</string>
+    <string name="area_active">Active goals</string>
+    <string name="area_trend">Attention trend</string>
+    <string name="area_rate">%1$d%%</string>
+    <string name="area_change">%1$+d%%</string>
+</resources>

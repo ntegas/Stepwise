@@ -10,21 +10,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -43,12 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
-import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
@@ -178,13 +177,15 @@ private fun PlanContent(
 ) {
     val window = state.window
     Column(modifier = modifier.fillMaxSize()) {
-        PlanPeriodHeader(window, onWindow, onPreviousWeek, onNextWeek, onJumpToToday)
+        val days = state.displayedDays
+        PlanPeriodHeader(window, onWindow, onPreviousWeek, onNextWeek, onJumpToToday.takeIf { days.isEmpty() })
         key(window.period, state.agenda.range.start) {
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
                 item(key = "calendar") { CalendarOverview(state, onWindow) }
-                items(state.displayedDays, key = { it.date.toString() }) { day ->
+                items(days, key = { it.date.toString() }) { day ->
                     PlanDayRow(
                         day = day,
+                        jumpToToday = onJumpToToday.takeIf { day.date == days.first().date },
                         today = state.today,
                         onRescheduleClicked = onRescheduleClicked,
                         routineTargets = routineTargets[day.date].orEmpty(),
@@ -210,6 +211,7 @@ private fun PlanContent(
 @Composable
 private fun PlanDayRow(
     day: PlanDay,
+    jumpToToday: (() -> Unit)?,
     today: LocalDate,
     onRescheduleClicked: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
@@ -219,11 +221,9 @@ private fun PlanDayRow(
 ) {
     val isToday = day.date == today
     val dayLabel = day.date.toDisplayString()
-    Text(
-        text = if (isToday) stringResource(R.string.plan_day_today, dayLabel) else dayLabel,
-        style = MaterialTheme.typography.titleMedium,
-        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    PlanDayHeading(
+        label = if (isToday) stringResource(R.string.plan_day_today, dayLabel) else dayLabel,
+        jumpToToday = jumpToToday,
     )
     if (hasRoutines) routineRows(day.date)
     val standalone = day.items.filterNot { it.toCompletionTarget() in routineTargets }
@@ -233,8 +233,13 @@ private fun PlanDayRow(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = StepwiseSpacing.small),
         )
-    } else {
-        standalone.forEach { item -> PlanItemRow(item, onRescheduleClicked, onOpenTask) }
+    } else if (standalone.isNotEmpty()) {
+        StepwisePanel(Modifier.fillMaxWidth()) {
+            standalone.forEachIndexed { index, item ->
+                if (index > 0) StepwiseDivider()
+                PlanItemRow(item, onRescheduleClicked, onOpenTask)
+            }
+        }
     }
 }
 
@@ -246,51 +251,47 @@ private fun PlanItemRow(
 ) {
     val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
     val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId, item.occurrenceDate) }
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StatusStripe(item.taskStatus)
-            Column(modifier = Modifier.weight(1f).then(titleClick)) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                .padding(horizontal = StepwiseDesign.current.rowPadding, vertical = StepwiseSpacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item.time?.let {
+            Text(
+                it.formatted(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = StepwiseSpacing.small),
+            )
+        }
+        StatusStripe(item.taskStatus)
+        Column(modifier = Modifier.weight(1f).then(titleClick)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val statusLabel =
+                when (item.taskStatus) {
+                    TaskStatus.DONE -> DesignSystemR.string.action_status_done
+                    TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+                    TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+                    null -> null
+                }
+            if (statusLabel != null) {
                 Text(
-                    text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    text = stringResource(statusLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val statusLabel =
-                    when (item.taskStatus) {
-                        TaskStatus.DONE -> DesignSystemR.string.action_status_done
-                        TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
-                        TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-                        null -> null
-                    }
-                if (statusLabel != null) {
-                    Text(
-                        text = stringResource(statusLabel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (item.isCompleted && !item.hasChecklist) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = stringResource(R.string.plan_item_completed),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            } else if (!item.hasChecklist || item.recurrenceRuleId == null) {
-                IconButton(onClick = { onRescheduleClicked(item) }) {
-                    Icon(
-                        imageVector = Icons.Filled.DateRange,
-                        contentDescription = stringResource(R.string.plan_reschedule_content_description),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
         }
+        PlanItemAction(item, onRescheduleClicked)
     }
 }
 
@@ -368,9 +369,9 @@ private fun PlanHeader(
     onInbox: (() -> Unit)?,
     onSearchClick: (() -> Unit)?,
 ) {
-    StepwiseTopBar(
+    StepwisePageHeader(
         title = stringResource(R.string.plan_title),
-        navigationAction =
+        leading =
             onLists?.let {
                 StepwiseTopBarAction(
                     Icons.Filled.Menu,
@@ -378,21 +379,22 @@ private fun PlanHeader(
                     it,
                 )
             },
-        action =
-            onInbox?.let {
-                StepwiseTopBarAction(
-                    Icons.AutoMirrored.Filled.List,
-                    stringResource(R.string.plan_open_inbox),
-                    it,
-                )
-            },
-        secondaryAction =
-            onSearchClick?.let {
-                StepwiseTopBarAction(
-                    Icons.Filled.Search,
-                    stringResource(R.string.plan_open_search),
-                    it,
-                )
-            },
+        actions =
+            listOfNotNull(
+                onInbox?.let {
+                    StepwiseTopBarAction(
+                        Icons.AutoMirrored.Filled.List,
+                        stringResource(R.string.plan_open_inbox),
+                        it,
+                    )
+                },
+                onSearchClick?.let {
+                    StepwiseTopBarAction(
+                        Icons.Filled.Search,
+                        stringResource(R.string.plan_open_search),
+                        it,
+                    )
+                },
+            ),
     )
 }

@@ -70,5 +70,6 @@ sealed interface ProgressUiState {
         val isLoadingLifetimeHours: Boolean = false,
         val lifetimeHours: List<LifetimePracticeEntry> = emptyList(),
         val execution: PeriodExecution? = null,
+        val recordedMinutes: Double? = null,
     ) : ProgressUiState
 }

@@ -2620,3 +2620,7 @@ See docs/design/ANDROID_VISUAL_REVIEW.md for the screen mapping, scope and check
 ## 2026-12-14 — Android visual comparison
 
 All three checks passed at 6663d89. Reviewed the 29 images from run 49257968527. A combined follow-up addresses light-theme status contrast and the truncated compact tab caption. Recheck Today and Today-phone-ru against this baseline before closing the follow-up. No change to navigation destinations.
+
+## 2026-12-14 — FB-D shared preset
+
+Baseline af80d3f passed CI 49274368024. New shared layout pass across the Claude screen set, with owner-approved two-choice quick menu and explicit draft confirmation retained. See DEVELOPMENT_LOG for architecture and checks. Pending Android evidence and comparison. No merge or release approval.

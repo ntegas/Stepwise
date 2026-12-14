@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,13 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.component.StepwiseEditHeader
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
-import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
@@ -111,6 +108,16 @@ fun GoalDetailScreen(
 ) {
     Scaffold(
         topBar = { GoalHeader(state, onEditClick, onBack) },
+        bottomBar = {
+            val active = (state as? GoalDetailUiState.Content)?.takeIf { it.goal.status == LifecycleStatus.ACTIVE }
+            if (active?.sources != null && links != null) {
+                StepwiseButton(
+                    text = stringResource(R.string.goal_source_add),
+                    onClick = { links.addTask(active.goal.id) },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(StepwiseSpacing.medium),
+                )
+            }
+        },
     ) { padding ->
         when (state) {
             is GoalDetailUiState.Loading -> {
@@ -161,22 +168,13 @@ private fun GoalHeader(
     onEditClick: (GoalId) -> Unit,
     onBack: () -> Unit,
 ) {
-    StepwiseTopBar(
+    val goal = (state as? GoalDetailUiState.Content)?.goal
+    StepwiseEditHeader(
         title = stringResource(R.string.goal_detail_title),
-        action =
-            (state as? GoalDetailUiState.Content)?.let { content ->
-                StepwiseTopBarAction(
-                    icon = Icons.Filled.Edit,
-                    contentDescription = stringResource(R.string.goal_detail_edit),
-                    onClick = { onEditClick(content.goal.id) },
-                )
-            },
-        navigationAction =
-            StepwiseTopBarAction(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.goal_form_back_content_description),
-                onClick = onBack,
-            ),
+        onClose = onBack,
+        closeLabel = stringResource(R.string.goal_form_back_content_description),
+        saveLabel = if (goal != null) stringResource(R.string.goal_detail_edit) else null,
+        onSave = goal?.let { { onEditClick(it.id) } },
     )
 }
 

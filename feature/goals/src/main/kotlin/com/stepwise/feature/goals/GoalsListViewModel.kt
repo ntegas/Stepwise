@@ -121,6 +121,11 @@ class GoalsListViewModel
                         .sortedWith(compareBy(LifeArea::sortOrder, LifeArea::name)),
                 progressByGoalId = progressByGoalId,
                 forecasts = forecasts,
+                currentByGoalId =
+                    progressResults
+                        .mapNotNull { (goal, result) ->
+                            (result as? AppResult.Success)?.value?.currentValue?.let { goal.id to it }
+                        }.toMap(),
             )
         }
 

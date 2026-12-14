@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_done">Done</string>
+    <string name="settings_my_account">My account</string>
+    <string name="settings_signed_in">Signed in</string>
+    <string name="settings_local">Stepwise Local</string>
+    <string name="settings_local_note">Your data is stored on this device.</string>
+</resources>

@@ -1,15 +1,18 @@
 package com.stepwise.feature.plan
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -30,7 +36,7 @@ internal fun PlanPeriodHeader(
     onWindow: (PlanWindow) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onJumpToToday: () -> Unit,
+    onJumpToToday: (() -> Unit)?,
 ) {
     val labels =
         mapOf(
@@ -52,11 +58,23 @@ internal fun PlanPeriodHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val (previous, next) = window.period.navigationLabels()
-            IconButton(onClick = onPrevious) {
+            val colors =
+                IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                )
+            IconButton(onClick = onPrevious, colors = colors) {
                 Icon(Icons.Filled.KeyboardArrowLeft, stringResource(previous))
             }
-            StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
-            IconButton(onClick = onNext) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalendarHeading(window)
+            }
+            if (onJumpToToday != null) {
+                IconButton(onClick = onJumpToToday, colors = colors) {
+                    Icon(Icons.Filled.DateRange, stringResource(R.string.plan_jump_to_today))
+                }
+            }
+            IconButton(onClick = onNext, colors = colors) {
                 Icon(Icons.Filled.KeyboardArrowRight, stringResource(next))
             }
         }
@@ -81,7 +99,6 @@ internal fun CalendarOverview(
     val window = state.window
     val days = state.agenda.days
     Column {
-        CalendarHeading(window)
         when (window.period) {
             PlanPeriod.DAY -> Unit
             PlanPeriod.WEEK ->
@@ -101,7 +118,7 @@ internal fun CalendarHeading(window: PlanWindow) {
     val range = window.range
     val title =
         when (window.period) {
-            PlanPeriod.DAY -> return
+            PlanPeriod.DAY -> window.date.toDisplayString()
             PlanPeriod.WEEK -> "${range.start.toDisplayString()} – ${range.endInclusive.toDisplayString()}"
             PlanPeriod.MONTH ->
                 window.date.toJavaLocalDate().format(
@@ -109,9 +126,45 @@ internal fun CalendarHeading(window: PlanWindow) {
                 )
             PlanPeriod.YEAR -> stringResource(R.string.plan_year_summary, window.date.year.toString())
         }
+    val compact =
+        if (window.period == PlanPeriod.WEEK) {
+            val locale = LocalConfiguration.current.locales[0]
+            val start = range.start.toJavaLocalDate()
+            val end = range.endInclusive.toJavaLocalDate()
+            val left = start.format(DateTimeFormatter.ofPattern(if (start.month == end.month) "d" else "d MMM", locale))
+            val right = end.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+            "$left – $right"
+        } else {
+            title
+        }
     Text(
-        title,
+        compact,
+        textAlign = TextAlign.Center,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+        modifier =
+            Modifier
+                .padding(
+                    vertical = StepwiseSpacing.small,
+                ).clearAndSetSemantics { contentDescription = title },
     )
+}
+
+@Composable
+internal fun PlanDayHeading(
+    label: String,
+    jumpToToday: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f).padding(vertical = StepwiseSpacing.small),
+        )
+        if (jumpToToday != null) {
+            StepwiseTextButton(stringResource(R.string.plan_jump_to_today), jumpToToday)
+        }
+    }
 }

@@ -3,12 +3,6 @@ package com.stepwise.app.navigation
 import android.net.Uri
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +29,7 @@ import com.stepwise.app.calendar.TaskCalendarRoute
 import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.designsystem.component.StepwiseFloatingTabBar
 import com.stepwise.core.designsystem.component.StepwiseNavigationItem
+import com.stepwise.core.designsystem.component.StepwiseTabIcons
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
@@ -56,12 +51,8 @@ import com.stepwise.feature.progress.HistoryRoute
 import com.stepwise.feature.progress.PersonalHistoryRoute
 import com.stepwise.feature.progress.ProgressRoute
 import com.stepwise.feature.progress.WeeklyReviewRoute
-import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.settings.SettingsRoute
-import com.stepwise.feature.vision.LifeAreaFormRoute
-import com.stepwise.feature.vision.LifeAreaListRoute
 import com.stepwise.feature.vision.LifePlanRoute
-import com.stepwise.feature.vision.VisionFormRoute
 
 private const val ROUTE_SIGN_IN = "signIn"
 internal const val ROUTE_TODAY = "today"
@@ -91,12 +82,12 @@ private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
 // Activities/Habits above (/PRODUCT_CANON.md's "no separate main tab per internal entity", and
 // the Life Plan's own "reviewed occasionally, not daily" framing).
 private const val ROUTE_LIFE_PLAN = "lifePlan"
-private const val ROUTE_LIFE_AREAS = "lifeAreas"
-private const val ROUTE_LIFE_AREA_CREATE = "lifeAreaCreate"
-private const val ARG_LIFE_AREA_ID = "lifeAreaId"
-private const val ROUTE_LIFE_AREA_EDIT = "lifeAreaEdit/{$ARG_LIFE_AREA_ID}"
-private const val ROUTE_VISION_WHOLE_LIFE = "visionWholeLife"
-private const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
+internal const val ROUTE_LIFE_AREAS = "lifeAreas"
+internal const val ROUTE_LIFE_AREA_CREATE = "lifeAreaCreate"
+internal const val ARG_LIFE_AREA_ID = "lifeAreaId"
+internal const val ROUTE_LIFE_AREA_EDIT = "lifeAreaEdit/{$ARG_LIFE_AREA_ID}"
+internal const val ROUTE_VISION_WHOLE_LIFE = "visionWholeLife"
+internal const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 
 // DEV-023: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
 // Activities/Habits/Life Plan above.
@@ -202,13 +193,7 @@ fun StepwiseNavHost(
     }
 
     if (showQuickAdd) {
-        QuickAddSheet(
-            onTypeSelected = { type ->
-                showQuickAdd = false
-                navController.navigate(routeForQuickAddType(type))
-            },
-            onDismiss = { showQuickAdd = false },
-        )
+        ActionMenu(navController) { showQuickAdd = false }
     }
     CalendarConflictNotice(calendarConflicts, currentRoute in TAB_ROUTES && !showQuickAdd) {
         navController.navigate(ROUTE_PHONE_CALENDAR)
@@ -226,28 +211,28 @@ private fun StepwiseTabBar(
             listOf(
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_today),
-                    icon = Icons.Filled.Home,
+                    icon = StepwiseTabIcons.today,
                     iconContentDescription = stringResource(R.string.nav_tab_today_content_description),
                     selected = currentRoute == ROUTE_TODAY,
                     onClick = { navController.navigateToTab(ROUTE_TODAY) },
                 ),
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_goals),
-                    icon = Icons.Filled.List,
+                    icon = StepwiseTabIcons.goals,
                     iconContentDescription = stringResource(R.string.nav_tab_goals_content_description),
                     selected = currentRoute == ROUTE_GOALS,
                     onClick = { navController.navigateToTab(ROUTE_GOALS) },
                 ),
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_plan),
-                    icon = Icons.Filled.DateRange,
+                    icon = StepwiseTabIcons.plan,
                     iconContentDescription = stringResource(R.string.nav_tab_plan_content_description),
                     selected = currentRoute == ROUTE_PLAN,
                     onClick = { navController.navigateToTab(ROUTE_PLAN) },
                 ),
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_progress),
-                    icon = Icons.Filled.CheckCircle,
+                    icon = StepwiseTabIcons.progress,
                     iconContentDescription = stringResource(R.string.nav_tab_progress_content_description),
                     selected = currentRoute == ROUTE_PROGRESS,
                     onClick = { navController.navigateToTab(ROUTE_PROGRESS) },
@@ -255,7 +240,7 @@ private fun StepwiseTabBar(
             ),
         quickAdd =
             StepwiseTopBarAction(
-                icon = Icons.Filled.Add,
+                icon = StepwiseTabIcons.add,
                 contentDescription = stringResource(R.string.quick_add_content_description),
                 onClick = onQuickAddClick,
             ),
@@ -426,6 +411,7 @@ private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
         arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
     ) {
         LifeAreaGoalsRoute(
+            onEditAreaVision = { navController.navigate("visionArea/${Uri.encode(it.value)}") },
             onBack = { navController.popBackStack() },
             onGoalClick = { navController.navigate("goalDetail/${Uri.encode(it.value)}") },
             onAddGoal = { navController.navigate("$ROUTE_GOAL_CREATE?$ARG_LIFE_AREA_ID=${Uri.encode(it.value)}") },
@@ -443,36 +429,16 @@ private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
     }
     composable(ROUTE_LIFE_PLAN) {
         LifePlanRoute(
+            onBack = { navController.popBackStack() },
+            onGoals = { navController.navigate(ROUTE_GOALS) },
+            onSearch = { navController.navigate(ROUTE_SEARCH) },
+            onOpenArea = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
             onEditWholeLifeVision = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
             onEditAreaVision = { lifeAreaId -> navController.navigate("visionArea/${lifeAreaId.value}") },
             onManageLifeAreas = { navController.navigate(ROUTE_LIFE_AREAS) },
         )
     }
-    composable(ROUTE_LIFE_AREAS) {
-        LifeAreaListRoute(
-            onLifeAreaClick = { lifeAreaId -> navController.navigate("lifeAreaEdit/${lifeAreaId.value}") },
-            onAddLifeAreaClick = { navController.navigate(ROUTE_LIFE_AREA_CREATE) },
-            onBack = { navController.popBackStack() },
-        )
-    }
-    composable(ROUTE_LIFE_AREA_CREATE) {
-        LifeAreaFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
-    composable(
-        route = ROUTE_LIFE_AREA_EDIT,
-        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
-    ) {
-        LifeAreaFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
-    composable(ROUTE_VISION_WHOLE_LIFE) {
-        VisionFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
-    composable(
-        route = ROUTE_VISION_AREA,
-        arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
-    ) {
-        VisionFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
-    }
+    areaEditors(navController)
 }
 
 // Split out of StepwiseNavGraph (detekt LongMethod, DEV-018: eight new routes pushed it over

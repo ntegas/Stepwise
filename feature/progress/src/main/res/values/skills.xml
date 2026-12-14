@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="skills_heading">Skills</string>
-    <string name="skills_hint">Practice time adds up automatically across all years.</string>
+    <string name="skills_hint">Practice time adds up across all years. The longest bar shows the skill with the most practice time.</string>
     <string name="skills_add">Add skill</string>
     <string name="skills_error">Could not update skills. Try again.</string>
     <string name="skills_sources">Select activities or goals. Changes save immediately. Each activity counts once.</string>
