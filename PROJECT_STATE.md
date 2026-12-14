@@ -2608,3 +2608,7 @@ A follow-up docs-only commit (`8a96dbd`, this evidence paragraph) initially show
 ## 2026-12-14 — FB-D08 follow-up from Claude's 227b5ac
 
 CI 49194193791 confirmed the starting head. Connected the ADR-029 skill operations to Progress → My history. Name a skill there, select activities or goals and review automatically derived lifetime time. Rename and confirmed deletion affect the skill, leaving practice intact. No daily entry or new global Add option. Updated Weekly review, Plan → Lists, list details and selection. Local checks passed. Integrated emulator verification pending at publication. Physical-device design comparison remains open.
+
+## 2026-12-14 — FB-D08 integration verified, FB-D07 confirmed action phrases
+
+Run 49234604226 at f5defb6 passed all jobs, including the Android API 35 update, weekly review, skill deduplication and list selection/count scenarios. The owner then approved date/time suggestions with confirmation, keeping the global Add choices Action and Goal. Implemented the first local parser in the Action form. No duration field, new entity selection, background inference, automatic reminders or new dependency. Scope remains creation only. Final CI pending on publication.

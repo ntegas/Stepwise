@@ -602,6 +602,32 @@ tap_label Actions
 tap_label 'Library visit'
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise captured an undated action and reopened it through filtered Search after restart'
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Boxing%stomorrow%sat%s19:00'
+adb shell input keyevent KEYCODE_BACK
+wait_for_label 'Boxing tomorrow at 19:00' > /dev/null
+tap_label 'Apply suggestion'
+phrase_today=$(adb shell date +%F | tr -d '\r')
+phrase_day=$(date -u -d "$phrase_today +1 day" +%F)
+wait_for_label 'Boxing' > /dev/null
+wait_for_label "$phrase_day" true > /dev/null
+wait_for_label '19:00' true > /dev/null
+tap_label Save true
+wait_for_label Today > /dev/null
+launch_app
+tap_label Plan
+tap_label Search
+tap_label 'Search by name'
+adb shell input text Boxin
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Boxing'
+wait_for_label 'Edit action' > /dev/null
+wait_for_label "$phrase_day" true > /dev/null
+wait_for_label '19:00' true > /dev/null
+echo 'Stepwise confirmed a phrase and kept the exact action name, date and time after restart'
 set_fixture_date "$calendar_today"
 adb shell pm clear "$package" | grep -Fx Success
 adb shell wm size reset

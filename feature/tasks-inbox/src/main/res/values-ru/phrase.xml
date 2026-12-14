@@ -1,0 +1,4 @@
+<resources>
+    <string name="action_phrase_hint">Например, «Бокс завтра в 19:00»</string>
+    <string name="action_phrase_apply">Применить</string>
+</resources>

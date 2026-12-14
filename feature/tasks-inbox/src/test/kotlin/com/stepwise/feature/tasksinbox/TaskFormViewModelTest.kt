@@ -442,6 +442,39 @@ class TaskFormViewModelTest {
         }
 
     @Test
+    fun `a phrase changes only the draft after confirmation and saves through the normal form`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Бокс завтра в 19:00")
+            val preview = checkNotNull(vm.phraseFor(vm.state.value))
+            assertEquals("Бокс завтра в 19:00", vm.state.value.title)
+            assertEquals("", vm.state.value.date)
+            vm.applyPhrase(preview)
+            assertNull(storedTask("id-1"))
+            vm.save()
+            val saved = checkNotNull(storedTask("id-1"))
+            assertEquals("Бокс", saved.title)
+            assertEquals(preview.date, saved.date)
+            assertEquals(LocalTime(19, 0), saved.time)
+        }
+
+    @Test
+    fun `a stale suggestion cannot overwrite a manual date or changed title`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Walk tomorrow at 9:05")
+            val preview = checkNotNull(vm.phraseFor(vm.state.value))
+            vm.onTitleChanged("Read tomorrow at 9:05")
+            vm.applyPhrase(preview)
+            assertEquals("Read tomorrow at 9:05", vm.state.value.title)
+            vm.onTitleChanged("Walk tomorrow at 9:05")
+            vm.onDateChanged("2027-01-03")
+            vm.applyPhrase(preview)
+            assertEquals("2027-01-03", vm.state.value.date)
+            assertEquals("", vm.state.value.time)
+        }
+
+    @Test
     fun `saving with just a title creates an Inbox Task`() =
         runTest {
             val vm = viewModel()
