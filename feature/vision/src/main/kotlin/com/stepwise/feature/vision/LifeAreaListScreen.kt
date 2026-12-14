@@ -136,7 +136,7 @@ private fun LazyListScope.lifeAreaSection(
             modifier = Modifier.padding(bottom = StepwiseSpacing.small),
         )
     }
-    itemsIndexed(lifeAreas, key = { _, it -> it.id.value }) { index, lifeArea ->
+    itemsIndexed(lifeAreas, key = { _, area -> area.id.value }) { index, lifeArea ->
         LifeAreaRow(lifeArea = lifeArea, colorIndex = index, onClick = onLifeAreaClick)
     }
 }

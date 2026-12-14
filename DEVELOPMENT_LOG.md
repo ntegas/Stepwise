@@ -1088,3 +1088,7 @@ Three parallel scopes covered Today/Plan/Goals, activity and progress screens, a
 Local integrated ktlint 1.5.0, detekt 1.23.8, XML, shell syntax and whitespace passed after extracting navigation, reducing list header complexity and naming constants. CI covers compact, wide and phone views plus staging sign-in without credentials. Extended the emulator budget by 15 minutes for extra journeys. Android and visual review pending.
 
 Integration follow-up. A normal push rejected the stale base. Fetched ec6da7a and replayed the unpublished patch, preserving Claude's area presets and icon picker without conflicting files or a force push. Independent cross-review found a duplicate TalkBack target and a non-discriminating week selector. Group the goal tile with its name and require the week-specific navigation label. Integrated static checks passed on the updated base.
+
+## 2026-12-14 — verify the whole integration range and fix icon picker detekt findings
+
+Logs of 49293093790 (ec6da7a), 49293510751 (5aedbf1) and 49294624830 (030d962d) identified the same four findings before the Android step. Two MatchingDeclarationName, one MagicNumber and one ExplicitItLambdaParameter. Renamed files to StepwiseIconOption and LifeAreaPreset, named ICON_COLUMNS and the area key parameter. Reproduced all four against af80d3f locally, then passed the combined sweep. Updated the prevention rule to cover committed parallel changes as well as local edits. No exclusions.

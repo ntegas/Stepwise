@@ -141,3 +141,7 @@ For Codex and Claude, plan a coherent multi-screen delivery, typically 6–10 re
 Keep small, reviewable commits by responsibility and push the verified batch together to the existing PR. Run focused local checks during development and §15 over the integrated change before publication. Run the full applicable CI and Android regression suite on the combined head. Continue independent approved work during CI. Avoid cancelling an active run for incidental changes. Diagnose failures under §17, batch related corrections, and verify the resulting head again.
 
 Each package still needs traceable tests and review. Record outcomes, blockers and outstanding device evidence. Completion requires green checks on the actual latest PR head. Stop only the affected scope for unresolved decisions, data risk or dependency failures. No skipped tests, silent product changes, destructive migrations or unapproved merges.
+
+### Integration after concurrent pushes
+
+After refreshing the PR branch, include all Kotlin and resource changes since the last successful CI head in the final checks, including already committed parallel work and untracked files. Use the verified green ancestor, exclude removed paths and check the new paths of renames. A clean working tree alone cannot establish that the combined revision passes. Record both the tested base and any parallel head in the development log.

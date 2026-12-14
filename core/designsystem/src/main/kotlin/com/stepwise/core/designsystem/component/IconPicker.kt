@@ -133,7 +133,7 @@ private fun StepwiseIconPickerSheet(
 ) {
     StepwiseBottomSheet(onDismiss = onDismiss) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
+            columns = GridCells.Fixed(ICON_COLUMNS),
             horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
             modifier = Modifier.heightIn(max = 320.dp),
@@ -161,3 +161,5 @@ private fun StepwiseIconPickerSheet(
         }
     }
 }
+
+private const val ICON_COLUMNS = 5

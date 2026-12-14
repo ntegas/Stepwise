@@ -2624,3 +2624,5 @@ All three checks passed at 6663d89. Reviewed the 29 images from run 49257968527.
 ## 2026-12-14 — FB-D shared preset
 
 Baseline af80d3f passed CI 49274368024. New shared layout pass across the Claude screen set, with owner-approved two-choice quick menu and explicit draft confirmation retained. See DEVELOPMENT_LOG for architecture and checks. Pending Android evidence and comparison. No merge or release approval.
+
+FB-D — verify the whole integration range and fix icon picker detekt findings. Logs of 49293093790 (ec6da7a), 49293510751 (5aedbf1) and 49294624830 (030d962d) identified the same four findings before the Android step. Verification on the next revision pending.
