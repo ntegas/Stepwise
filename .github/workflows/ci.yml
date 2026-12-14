@@ -115,6 +115,15 @@ jobs:
           fi
           bash .github/scripts/check-offline-launch.sh "${apk[0]}" "${baseline[0]}"
 
+      - name: Preserve Android visual review screens
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stepwise-android-screens
+          path: ${{ runner.temp }}/stepwise-screens/*.png
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Preserve Android checkpoint times on failure
         if: failure()
         uses: actions/upload-artifact@v4
