@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.stepwise.core.model.CompositionKind
 import kotlinx.datetime.LocalDate
 
 @Dao
@@ -50,13 +51,16 @@ abstract class CompositionDao {
         effectiveOn: LocalDate,
     ): List<CompositionPlacementEntity>
 
+    @Insert
+    protected abstract suspend fun insertRevision(revision: CompositionRevisionEntity)
+
     @Transaction
     open suspend fun savePendingRevision(
         today: LocalDate,
         revision: CompositionRevisionEntity,
         placements: List<CompositionPlacementEntity>,
+        startingRoutine: CompositionEntity? = null,
     ) {
-        require(revision.effectiveOn.toEpochDays() == today.toEpochDays() + 1)
         require(
             placements.all {
                 it.userId == revision.userId &&
@@ -64,8 +68,18 @@ abstract class CompositionDao {
                     it.effectiveOn == revision.effectiveOn
             },
         )
-        upsertRevision(revision)
-        deletePlacements(revision.userId, revision.compositionId, revision.effectiveOn)
+        if (startingRoutine == null) {
+            require(revision.effectiveOn.toEpochDays() == today.toEpochDays() + 1)
+            upsertRevision(revision)
+            deletePlacements(revision.userId, revision.compositionId, revision.effectiveOn)
+        } else {
+            // Both inserts abort on conflict. Never replace a recorded day via this path.
+            require(startingRoutine.kind == CompositionKind.ROUTINE && revision.effectiveOn == today)
+            require(revision.userId == startingRoutine.userId && revision.compositionId == startingRoutine.id)
+            require(placements.any { it.startsOn == today })
+            insertComposition(startingRoutine)
+            insertRevision(revision)
+        }
         insertPlacements(placements)
     }
 

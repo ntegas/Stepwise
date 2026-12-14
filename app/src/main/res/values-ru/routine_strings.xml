@@ -3,6 +3,7 @@
     <string name="routine_editor">Расписание шагов</string>
     <string name="routine_back">Назад</string>
     <string name="routine_title">Название действия</string>
+    <string name="routine_first_day">Шаги на сегодня появятся в «Сегодня» сразу после сохранения.</string>
     <string name="routine_next_day">Изменения вступят в силу завтра.</string>
     <string name="routine_new_step">Создать шаг</string>
     <string name="routine_step_name">Название шага</string>

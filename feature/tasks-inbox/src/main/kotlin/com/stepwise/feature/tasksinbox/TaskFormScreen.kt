@@ -1,8 +1,11 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.tasksinbox
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -223,14 +226,20 @@ private fun TaskPriorityPicker(
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
-    StepwiseSingleSelectChipRow(
-        items = items.toList(),
-        selectedId = priority.takeIf { it.isNotBlank() },
-        itemId = { it },
-        itemLabel = { labels[it] ?: it },
-        onSelectedChange = { onSelected(it.orEmpty()) },
-        noneLabel = stringResource(R.string.task_form_priority_none),
-    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+        StepwiseFilterChip(
+            label = stringResource(R.string.task_form_priority_none),
+            selected = priority.isBlank(),
+            onSelectedChange = { onSelected("") },
+        )
+        items.forEach { id ->
+            StepwiseFilterChip(
+                label = labels[id] ?: id,
+                selected = priority == id,
+                onSelectedChange = { onSelected(if (priority == id) "" else id) },
+            )
+        }
+    }
 }
 
 /**

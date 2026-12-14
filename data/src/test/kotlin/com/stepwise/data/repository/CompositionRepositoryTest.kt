@@ -230,6 +230,59 @@ class CompositionRepositoryTest {
             )
         }
 
+    @Test
+    fun `new local routine appears today while edits preserve the first day`() =
+        runTest {
+            seedActivity("walking", owner)
+            val today = LocalDate(2026, 12, 5)
+            val tomorrow = LocalDate(2026, 12, 6)
+            val child = onDemand("walking").copy(pattern = RecurrencePattern.Daily, startsOn = today)
+            val command =
+                SaveCompositionRevisionCommand(
+                    owner,
+                    "morning",
+                    CompositionKind.ROUTINE,
+                    "Morning",
+                    listOf(child),
+                    TimeZone.of("Europe/Athens"),
+                )
+            val saved = repository.saveNextRevision(command)
+            check(saved is AppResult.Success)
+            assertEquals(today, saved.value.effectiveOn)
+            assertEquals(listOf(child), saved.value.placements)
+            val edited = repository.saveNextRevision(command.copy(title = "Edited"))
+            check(edited is AppResult.Success)
+            assertEquals(tomorrow, edited.value.effectiveOn)
+            val original = CompositionRevisionAtDate("morning", CompositionKind.ROUTINE, saved.value)
+            val updated = CompositionRevisionAtDate("morning", CompositionKind.ROUTINE, edited.value)
+            assertEquals(AppResult.Success(original), repository.getRevisionAtDate(owner, "morning", today))
+            assertEquals(AppResult.Success(updated), repository.getRevisionAtDate(owner, "morning", tomorrow))
+            assertEquals(AppResult.Success(null), repository.getRevisionAtDate(other, "morning", today))
+        }
+
+    @Test
+    fun `a different weekday does not publish an empty routine today`() =
+        runTest {
+            seedActivity("walking", owner)
+            val today = LocalDate(2026, 12, 5)
+            val tomorrow = LocalDate(2026, 12, 6)
+            val pattern = RecurrencePattern.Weekly(setOf(tomorrow.dayOfWeek))
+            val child = onDemand("walking").copy(pattern = pattern, startsOn = today)
+            val command =
+                SaveCompositionRevisionCommand(
+                    owner,
+                    "weekend",
+                    CompositionKind.ROUTINE,
+                    "Sunday",
+                    listOf(child),
+                    TimeZone.of("Europe/Athens"),
+                )
+            val saved = repository.saveNextRevision(command)
+            check(saved is AppResult.Success)
+            assertEquals(tomorrow, saved.value.effectiveOn)
+            assertEquals(AppResult.Success(null), repository.getRevisionAtDate(owner, "weekend", today))
+        }
+
     private suspend fun seedActivity(
         id: String,
         userId: UserId,

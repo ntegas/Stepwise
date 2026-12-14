@@ -80,7 +80,8 @@ internal fun RoutineEditorRoute(
                     label = { Text(stringResource(R.string.routine_title)) },
                     singleLine = true,
                 )
-                Text(stringResource(R.string.routine_next_day))
+                val hint = if (viewModel.isNewRoutine) R.string.routine_first_day else R.string.routine_next_day
+                Text(stringResource(hint))
             }
             itemsIndexed(state.ordered, key = { _, id -> id.value }) { index, id ->
                 val activity = state.activities.firstOrNull { it.id == id }

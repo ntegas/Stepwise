@@ -88,6 +88,7 @@ internal class RoutineEditorViewModel
         private val mutable = MutableStateFlow(RoutineEditorState())
         val state = mutable.asStateFlow()
         private val routineId = handle.get<String>("routineId")
+        val isNewRoutine: Boolean get() = routineId == null
         private val initialTitle = handle.get<String>("actionTitle").orEmpty()
         private var nextDraftId = 0
         private var original = emptyMap<ActivityId, CompositionPlacement>()

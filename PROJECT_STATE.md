@@ -2648,3 +2648,7 @@ Owner installed the current `codex/functional-beta` build and reported, from dir
 **Code-level button/screen audit, started, not exhaustive this pass**: the owner asked for a full pass over every control's behavior. This sandbox has no way to operate the owner's physical device directly (no remote-device/computer-use tool attached to this session) - disclosed explicitly rather than silently assumed capable - so this is, and will remain, a *code-level* audit (tracing every interactive affordance against its expected behavior, the same method FB-01/FB-04 already used), not a literal tap-by-tap phone session. Continuing screen by screen; findings recorded here as they're confirmed, each with root cause and fix/disclosure, the same discipline as every other entry in this file.
 
 Evidence: fix + tests written this pass, not yet pushed/CI-verified (see next entry once pushed). No device/visual re-verification yet - owner retest requested once the build updates.
+
+## 2026-12-14 — Android audit follow-up
+
+Phone APK matched defa5272. New routines with a due step start today by owner decision, existing edits still apply tomorrow. See DEVELOPMENT_LOG for device evidence, locked completed steps, inline expansion, archive routing and CI findings. No merge or phone replacement.

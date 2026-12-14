@@ -850,12 +850,23 @@ tap_label 'Every other day' true
 tap_label Save true
 wait_for_label 'Offline test task' true > /dev/null
 
-# Advance the disposable emulator's clock to exercise the actual next-day cutover.
+# The first scheduled occurrence must exist on creation day, including after restart.
+launch_app
+tap_label 'Offline routine ▾' true
+wait_for_label 'Offline routine activity' true > /dev/null
+capture_screen Routine-first-day
+# An every-other-day routine has a gap tomorrow. Complete the next actual occurrence.
 adb root
 adb wait-for-device
 adb shell settings put global auto_time 0
 tomorrow=$(date -u -d "$today +1 day" +%F)
 set_fixture_date "$tomorrow"
+launch_app
+tap_label 'Offline routine ▾' true
+wait_for_label 'Edit routine' true > /dev/null
+assert_label_absent 'Offline routine activity'
+second_due=$(date -u -d "$today +2 days" +%F)
+set_fixture_date "$second_due"
 
 # Keep the collapsed routine's outcome visible below the Plan controls on a compact phone.
 adb shell wm size 600x980
@@ -877,8 +888,8 @@ wait_for_label 'Offline routine ▾' true > /dev/null
 wait_for_label Done true > /dev/null
 echo 'Stepwise created an offline routine and shared its saved mark between Today and Plan after restart'
 
-old_due=$(date -u -d "$tomorrow +2 days" +%F)
-new_due=$(date -u -d "$tomorrow +3 days" +%F)
+old_due=$(date -u -d "$second_due +2 days" +%F)
+new_due=$(date -u -d "$second_due +3 days" +%F)
 old_label=$(LC_ALL=C date -u -d "$old_due" '+%-d %B %Y')
 new_label=$(LC_ALL=C date -u -d "$new_due" '+%-d %B %Y')
 tap_label 'Offline routine ▾' true
@@ -910,7 +921,7 @@ month_first=$(LC_ALL=C date -u -d "$month_start" '+%-d %B %Y')
 month_last=$(LC_ALL=C date -u -d "$month_start +1 month -1 day" '+%-d %B %Y')
 wait_for_label "$month_first – $month_last" > /dev/null
 recorded=0
-if [[ "${tomorrow:0:7}" == "${new_due:0:7}" ]]; then recorded=1; fi
+if [[ "${second_due:0:7}" == "${new_due:0:7}" ]]; then recorded=1; fi
 wait_for_label "Recorded executions · $recorded" > /dev/null
 echo 'Stepwise opened offline routine history and showed scheduled pending work separately from recorded executions'
 

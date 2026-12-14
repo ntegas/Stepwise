@@ -18,6 +18,7 @@ import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.data.runCatchingDatabaseCall
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
@@ -77,7 +78,11 @@ class CompositionRepositoryImpl(
                 val existing = dao.compositionFor(ownerId, compositionId)
                 val unavailable = placements.any { !isOwnedPlacement(command.userId, it) }
                 val today = clock.todayIn(command.timeZone)
-                val effectiveOn = today.plusDays(1)
+                val initialToday =
+                    existing == null &&
+                        command.kind == CompositionKind.ROUTINE &&
+                        placements.any { it.startsToday(today) }
+                val effectiveOn = if (initialToday) today else today.plusDays(1)
                 val changedDate = command.expectedEffectiveOn?.let { it != effectiveOn } == true
                 when {
                     changedDate -> AppResult.Failure(AppError.Validation("Routine date changed", "effectiveOn"))
@@ -88,10 +93,13 @@ class CompositionRepositoryImpl(
                         val title = command.title
                         val revision = CompositionRevisionEntity(ownerId, compositionId, effectiveOn, title)
                         val rows = placements.mapIndexed { index, placement -> placement.toEntity(revision, index) }
-                        if (existing == null) {
-                            dao.insertComposition(CompositionEntity(ownerId, compositionId, command.kind))
+                        val identity = CompositionEntity(ownerId, compositionId, command.kind)
+                        if (initialToday) {
+                            dao.savePendingRevision(today, revision, rows, startingRoutine = identity)
+                        } else {
+                            if (existing == null) dao.insertComposition(identity)
+                            dao.savePendingRevision(today, revision, rows)
                         }
-                        dao.savePendingRevision(today, revision, rows)
                         AppResult.Success(CompositionRevision(revision.effectiveOn, title, placements))
                     }
                 }
@@ -129,6 +137,11 @@ class CompositionRepositoryImpl(
         return owned && sameSource && sameDates && sameSchedule
     }
 }
+
+private fun CompositionPlacement.startsToday(today: LocalDate): Boolean =
+    startsOn == today &&
+        ruleId == null &&
+        (pattern?.occurrenceDatesIn(today, endsOn, today..today)?.isNotEmpty() ?: true)
 
 private fun liveOwner(
     userId: String,

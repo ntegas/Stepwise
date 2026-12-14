@@ -3,6 +3,7 @@
     <string name="routine_editor">Step schedule</string>
     <string name="routine_back">Back</string>
     <string name="routine_title">Action name</string>
+    <string name="routine_first_day">Steps scheduled for today will appear in Today as soon as you save.</string>
     <string name="routine_next_day">Changes take effect tomorrow.</string>
     <string name="routine_new_step">Create a step</string>
     <string name="routine_step_name">Step name</string>
