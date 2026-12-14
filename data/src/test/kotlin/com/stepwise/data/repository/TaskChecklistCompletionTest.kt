@@ -226,8 +226,10 @@ class TaskChecklistCompletionTest {
             val reopenedStep = (reopened as AppResult.Success).value.steps.single()
             assertFalse(reopenedStep.checked)
             assertNull(reopened.value.checklistCompletedOn)
-            val tombstoned = sessions.observeAll(owner).first().single()
-            assertTrue(tombstoned.sync.isDeleted)
+            // observeAll excludes tombstones (SessionDao's query filters deletedAt IS NULL) -
+            // getById is the unfiltered read the use case itself relies on to resurrect this row.
+            val tombstoned = (sessions.getById(firstSessionId) as AppResult.Success).value
+            assertTrue(checkNotNull(tombstoned).sync.isDeleted)
 
             val recompleted = steps.execute(owner, taskId, "milk", true, TimeZone.UTC)
             assertTrue(recompleted is AppResult.Success)
@@ -268,14 +270,17 @@ class TaskChecklistCompletionTest {
             val manual = CompleteOccurrenceCommand(owner, target, ExecutionStatus.DONE, notes = "Manual note")
             val planted = completion.execute(manual)
             assertTrue(planted is AppResult.Success)
-            assertTrue(deleteSession.execute(owner, (planted as AppResult.Success).value.id) is AppResult.Success)
+            val plantedId = (planted as AppResult.Success).value.id
+            assertTrue(deleteSession.execute(owner, plantedId) is AppResult.Success)
 
             seedTask(listOf(TaskStep("milk", "Milk")))
 
             assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC) is AppResult.Failure)
 
-            val untouched = sessions.observeAll(owner).first().single()
-            assertTrue(untouched.sync.isDeleted)
+            // observeAll excludes tombstones - getById is the unfiltered read that proves the
+            // planted row itself was never touched by the rejected check.
+            val untouched = (sessions.getById(plantedId) as AppResult.Success).value
+            assertTrue(checkNotNull(untouched).sync.isDeleted)
             assertEquals("Manual note", untouched.notes)
             assertFalse(
                 tasks
@@ -306,13 +311,17 @@ class TaskChecklistCompletionTest {
                 )
             assertTrue(rules.upsert(rule) is AppResult.Success)
             assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC, day) is AppResult.Success)
+            val firstSession = sessions.observeAll(owner).first().single()
+            val firstSessionId = firstSession.id
 
             val reopened = steps.execute(owner, taskId, "milk", false, TimeZone.UTC, day)
             assertTrue(reopened is AppResult.Success)
             val task = (reopened as AppResult.Success).value
             assertNull(task.forChecklistDay(day).checklistCompletedOn)
-            val tombstoned = sessions.observeAll(owner).first().single()
-            assertTrue(tombstoned.sync.isDeleted)
+            // observeAll excludes tombstones - getById is the unfiltered read the use case itself
+            // relies on to resurrect this row.
+            val tombstoned = (sessions.getById(firstSessionId) as AppResult.Success).value
+            assertTrue(checkNotNull(tombstoned).sync.isDeleted)
 
             assertTrue(steps.execute(owner, taskId, "milk", true, TimeZone.UTC, day) is AppResult.Success)
             val recompleted = tasks.observeAll(owner).first().single()

@@ -404,6 +404,8 @@ class TaskFormViewModelTest {
             val edit = viewModel(editHandle)
             edit.checkStep(steps[0].id, true)
             assertTrue(edit.state.value.stepsLocked)
+            val firstSession = sessions.observeAll(OWNER).first().single()
+            val firstSessionId = firstSession.id
 
             edit.checkStep(steps[0].id, false)
 
@@ -411,8 +413,10 @@ class TaskFormViewModelTest {
             val reopenedState = edit.state.value
             val reopenedStep = reopenedState.steps.single()
             assertFalse(reopenedStep.checked)
-            val tombstoned = sessions.observeAll(OWNER).first().single()
-            assertTrue(tombstoned.sync.isDeleted)
+            // observeAll excludes tombstones - getById is the unfiltered read the use case itself
+            // relies on to resurrect this row.
+            val tombstoned = (sessions.getById(firstSessionId) as AppResult.Success).value
+            assertTrue(checkNotNull(tombstoned).sync.isDeleted)
 
             edit.checkStep(steps[0].id, true)
 
