@@ -22,6 +22,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwiseIconPickerField
+import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
@@ -106,6 +108,25 @@ private fun LifeAreaFormFields(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
+        if (state.mode is LifeAreaFormMode.Create) {
+            Text(
+                text = stringResource(R.string.life_area_form_presets_header),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            val presetLabels = LifeAreaPresets.associate { it.key to stringResource(it.nameRes) }
+            StepwiseSingleSelectChipRow(
+                items = LifeAreaPresets,
+                selectedId = null,
+                itemId = { it.key },
+                itemLabel = { presetLabels.getValue(it.key) },
+                onSelectedChange = { key ->
+                    val preset = LifeAreaPresets.firstOrNull { it.key == key } ?: return@StepwiseSingleSelectChipRow
+                    presetLabels[preset.key]?.let(onNameChanged)
+                    onIconChanged(preset.iconKey)
+                },
+                modifier = Modifier.padding(top = StepwiseSpacing.small, bottom = StepwiseSpacing.small),
+            )
+        }
         StepwiseTextField(
             value = state.name,
             onValueChange = onNameChanged,
@@ -113,9 +134,9 @@ private fun LifeAreaFormFields(
             isError = state.nameError,
             supportingText = if (state.nameError) stringResource(R.string.life_area_form_name_required) else null,
         )
-        StepwiseTextField(
-            value = state.icon,
-            onValueChange = onIconChanged,
+        StepwiseIconPickerField(
+            selectedKey = state.icon,
+            onSelectedKeyChange = onIconChanged,
             label = stringResource(R.string.life_area_form_icon_label),
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
@@ -123,6 +144,7 @@ private fun LifeAreaFormFields(
             value = state.category,
             onValueChange = onCategoryChanged,
             label = stringResource(R.string.life_area_form_category_label),
+            supportingText = stringResource(R.string.life_area_form_category_supporting_text),
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
         LifeAreaFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
