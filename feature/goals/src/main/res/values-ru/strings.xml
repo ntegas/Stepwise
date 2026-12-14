@@ -83,6 +83,10 @@
     <string name="project_list_section_archived">В архиве</string>
     <string name="project_list_add_content_description">Новый проект</string>
     <string name="project_list_error_generic">Не удалось загрузить проекты — попробуйте снова.</string>
+    <string name="project_list_goal">Цель: %1$s</string>
+    <string name="project_list_done">Выполнено: %1$d/%2$d</string>
+    <string name="project_list_single_done">Разовых задач выполнено: %1$d/%2$d</string>
+    <string name="project_list_repeats">С повтором: %1$d</string>
 
     <string name="project_form_title_create">Новый проект</string>
     <string name="project_form_title_edit">Редактировать проект</string>

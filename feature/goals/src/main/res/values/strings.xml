@@ -83,6 +83,10 @@
     <string name="project_list_section_archived">Archived</string>
     <string name="project_list_add_content_description">New project</string>
     <string name="project_list_error_generic">Couldn\'t load your projects — please try again.</string>
+    <string name="project_list_goal">Goal: %1$s</string>
+    <string name="project_list_done">Completed: %1$d/%2$d</string>
+    <string name="project_list_single_done">One-off tasks completed: %1$d/%2$d</string>
+    <string name="project_list_repeats">Repeating: %1$d</string>
 
     <string name="project_form_title_create">New Project</string>
     <string name="project_form_title_edit">Edit Project</string>

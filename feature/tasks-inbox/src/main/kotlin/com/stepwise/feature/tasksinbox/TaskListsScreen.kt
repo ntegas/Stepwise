@@ -52,6 +52,7 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TaskWithStatus
+import com.stepwise.domain.usecase.isComplete
 import com.stepwise.core.designsystem.R as DesignSystemR
 
 @Composable

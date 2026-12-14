@@ -23,9 +23,7 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.Project
 import com.stepwise.domain.usecase.TaskListCounts
-
-internal val TaskListCounts.isComplete: Boolean
-    get() = oneOff > 0 && done == oneOff && repeating == 0
+import com.stepwise.domain.usecase.isComplete
 
 @Composable
 internal fun TaskListSummary(

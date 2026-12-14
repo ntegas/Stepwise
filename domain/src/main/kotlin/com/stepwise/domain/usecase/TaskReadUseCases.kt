@@ -103,6 +103,10 @@ fun List<TaskWithStatus>.countsByList(recurring: Set<TaskId>): Map<ProjectId, Ta
             TaskListCounts(single.count { it.status == TaskStatus.DONE }, single.size, rows.size - single.size)
         }
 
+/** Shared by every screen that renders a Project's aggregate completion (Lists, Projects). */
+val TaskListCounts.isComplete: Boolean
+    get() = oneOff > 0 && done == oneOff && repeating == 0
+
 class GetTaskByIdUseCase(
     private val taskRepository: TaskRepository,
 ) {
