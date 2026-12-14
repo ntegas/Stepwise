@@ -87,6 +87,7 @@ internal const val ROUTE_LIFE_AREAS = "lifeAreas"
 internal const val ROUTE_LIFE_AREA_CREATE = "lifeAreaCreate"
 internal const val ARG_LIFE_AREA_ID = "lifeAreaId"
 internal const val ROUTE_LIFE_AREA_EDIT = "lifeAreaEdit/{$ARG_LIFE_AREA_ID}"
+internal const val ROUTE_LIFE_AREA_GOALS = "lifeAreaGoals/{$ARG_LIFE_AREA_ID}"
 internal const val ROUTE_VISION_WHOLE_LIFE = "visionWholeLife"
 internal const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 
@@ -124,17 +125,40 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 // reasoning as every other drill-down destination above.
 internal const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
+private const val ROUTE_PERSONAL_HISTORY = "personalHistory"
 
 private val TAB_ROUTES = setOf(ROUTE_TODAY, ROUTE_GOALS, ROUTE_PLAN, ROUTE_PROGRESS)
+
+// Every list/hub screen the design's own mockups (`docs/design/ui`) render with a
+// `dc-import name="TabBar"` - confirmed file by file, not guessed: Today/Goals/Plan/Progress
+// (TAB_ROUTES itself) plus Activities/Habits/Inbox/LifeArea/LifePlan/Projects/PersonalHistory.
+// Only a true single-entity screen (Goal/Activity/Habit Detail/Create/Edit, Search, Settings,
+// Timer, Vision, Auth, QuickAdd, WeeklyReview) omits it there and so is left out here too.
+// Before this set existed, every one of those hub screens hid the bar entirely below
+// TAB_ROUTES - the owner's reported "can't get back to Today after opening a Life Area" bug:
+// the only way back was that screen's own top-bar arrow, which returns to wherever it was
+// reached *from* (Goals or Progress), never directly to Today.
+private val BOTTOM_BAR_VISIBLE_ROUTES =
+    TAB_ROUTES +
+        setOf(
+            ROUTE_ACTIVITIES,
+            ROUTE_HABITS,
+            ROUTE_INBOX,
+            ROUTE_LIFE_AREA_GOALS,
+            ROUTE_LIFE_PLAN,
+            ROUTE_PROJECTS,
+            ROUTE_PERSONAL_HISTORY,
+        )
 
 /**
  * `/ROADMAP.md` DEV-017 grows this graph from DEV-016's Today/Goals shape into Today/Goals/Plan
  * as sibling tabs under one [StepwiseFloatingTabBar]; DEV-024 completes the set with Progress,
- * the 4th tab `/PRODUCT_CANON.md` §70 names. The bottom bar is hidden below [TAB_ROUTES] — Goal/
- * Activity/Habit Detail/Create/Edit (DEV-018 adds the latter two, reached from the Goals tab per
- * `/PRODUCT_CANON.md`'s "no separate main tab per internal entity") are destinations reached
- * *from* a tab, not tabs themselves. [SessionViewModel] remains the single source of truth for
- * Sign In vs. authenticated.
+ * the 4th tab `/PRODUCT_CANON.md` §70 names. The bar itself only ever shows these 4
+ * (`/PRODUCT_CANON.md`'s "no separate main tab per internal entity"), but it stays visible and
+ * usable on every list/hub screen [BOTTOM_BAR_VISIBLE_ROUTES] names - only a true single-entity
+ * screen (Goal/Activity/Habit Detail/Create/Edit, Search, Settings, Timer, Vision, ...) hides it,
+ * matching each mockup's own `dc-import name="TabBar"` presence under `docs/design/ui`.
+ * [SessionViewModel] remains the single source of truth for Sign In vs. authenticated.
  *
  * FB-D03 (owner-approved redesign, 2026-12-11, `DESIGN_HANDOFF.md` §7.1/§7.3): the global "+"
  * now renders on every tab, including Goals — previously excluded via a `QUICK_ADD_FAB_ROUTES`
@@ -172,7 +196,7 @@ fun StepwiseNavHost(
 
     Scaffold(
         bottomBar = {
-            if (currentRoute in TAB_ROUTES) {
+            if (currentRoute in BOTTOM_BAR_VISIBLE_ROUTES) {
                 StepwiseTabBar(
                     navController = navController,
                     currentRoute = currentRoute,
@@ -185,7 +209,7 @@ fun StepwiseNavHost(
             navController = navController,
             modifier =
                 if (currentRoute in
-                    TAB_ROUTES
+                    BOTTOM_BAR_VISIBLE_ROUTES
                 ) {
                     Modifier.padding(padding).consumeWindowInsets(padding)
                 } else {
@@ -197,7 +221,7 @@ fun StepwiseNavHost(
     if (showQuickAdd) {
         ActionMenu(navController) { showQuickAdd = false }
     }
-    CalendarConflictNotice(calendarConflicts, currentRoute in TAB_ROUTES && !showQuickAdd) {
+    CalendarConflictNotice(calendarConflicts, currentRoute in BOTTOM_BAR_VISIBLE_ROUTES && !showQuickAdd) {
         navController.navigate(ROUTE_PHONE_CALENDAR)
     }
 }
@@ -264,7 +288,7 @@ private fun StepwiseNavGraph(
         goalsNavGraph(navController)
         composable(ROUTE_PROGRESS) {
             ProgressRoute(
-                onPersonalHistory = { navController.navigate("personalHistory") },
+                onPersonalHistory = { navController.navigate(ROUTE_PERSONAL_HISTORY) },
                 onSearchClick = { navController.navigate(ROUTE_SEARCH) },
                 onLifeAreaClick = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
                 onWeeklyReview = { navController.navigate(ROUTE_WEEK_REVIEW) },
@@ -355,7 +379,7 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
 // projectsNavGraph were (keeps StepwiseNavGraph itself from re-crossing detekt's LongMethod
 // threshold). ROUTE_PROGRESS itself stays inline above, alongside the other tab routes.
 private fun NavGraphBuilder.progressNavGraph(navController: NavHostController) {
-    composable("personalHistory") {
+    composable(ROUTE_PERSONAL_HISTORY) {
         PersonalHistoryRoute(
             onBack = { navController.popBackStack() },
             onOpenActivity = { navController.navigate("activityDetail/${Uri.encode(it)}") },
@@ -409,7 +433,7 @@ private fun NavGraphBuilder.projectsNavGraph(navController: NavHostController) {
 // Split out of StepwiseNavGraph the same way activitiesNavGraph was (detekt LongMethod).
 private fun NavGraphBuilder.visionNavGraph(navController: NavHostController) {
     composable(
-        route = "lifeAreaGoals/{$ARG_LIFE_AREA_ID}",
+        route = ROUTE_LIFE_AREA_GOALS,
         arguments = listOf(navArgument(ARG_LIFE_AREA_ID) { type = NavType.StringType }),
     ) {
         LifeAreaGoalsRoute(
