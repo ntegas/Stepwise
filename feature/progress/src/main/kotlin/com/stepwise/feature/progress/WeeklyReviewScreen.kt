@@ -3,6 +3,7 @@
 package com.stepwise.feature.progress
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,18 +12,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -98,65 +108,110 @@ private fun WeekContent(
     onIgnore: (GoalId) -> Unit,
 ) {
     val report = state.report
+    BoxWithConstraints(modifier) {
+        // Keep the action in the scrollable content when space for reading is limited.
+        val pinPlan = maxHeight >= StepwiseSpacing.extraExtraLarge * MIN_REVIEW_ROWS * LocalDensity.current.fontScale
+        Column {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+            ) {
+                item { WeekHeader(report) }
+                item { WeekOverview(report) }
+                item { WeekDetails(report, state.advice) }
+                state.advice?.let { advice ->
+                    item { AdviceCard(advice, onAddAction, onEditGoal, onIgnore) }
+                }
+                if (!pinPlan) item { PlanNextWeek(onNextWeek) }
+            }
+            if (pinPlan) PlanNextWeek(onNextWeek)
+        }
+    }
+}
+
+private const val MIN_REVIEW_ROWS = 8
+
+@Composable
+private fun PlanNextWeek(onNextWeek: () -> Unit) {
+    StepwiseButton(
+        text = stringResource(R.string.week_plan),
+        onClick = onNextWeek,
+        modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+    )
+}
+
+@Composable
+private fun WeekHeader(report: WeekReport) {
     val period = report.period
-    LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-        item {
-            Text(
-                stringResource(
-                    R.string.week_range,
-                    checkNotNull(period.start).toDisplayString(),
-                    period.end.toDisplayString(),
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(stringResource(R.string.week_title), style = MaterialTheme.typography.headlineLarge)
-        }
-        executionSummary(report.execution)
-        if (report.execution == null) {
-            item { Text(stringResource(R.string.week_empty), style = MaterialTheme.typography.bodyMedium) }
-        }
-        item { WeekDetails(report) }
-        state.advice?.let { advice ->
-            item { AdviceCard(advice, onAddAction, onEditGoal, onIgnore) }
-        }
-        item {
-            StepwiseButton(
-                text = stringResource(R.string.week_plan),
-                onClick = onNextWeek,
-                modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.medium),
-            )
+    Text(
+        stringResource(R.string.week_range, checkNotNull(period.start).toDisplayString(), period.end.toDisplayString()),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        stringResource(R.string.week_title),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineLarge,
+    )
+    Text(
+        stringResource(R.string.week_automatic),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun WeekOverview(report: WeekReport) {
+    val execution = report.execution
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (execution == null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary,
+    ) {
+        Column(
+            modifier = Modifier.padding(StepwiseSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+        ) {
+            if (execution == null) {
+                Text(stringResource(R.string.week_empty), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                ExecutionHeading(execution, MaterialTheme.colorScheme.onPrimary)
+            }
+            report.plannedMinutes?.let {
+                WeekLine(stringResource(R.string.week_planned_time), formatDurationMinutes(it))
+            }
+            report.recordedMinutes?.let {
+                WeekLine(stringResource(R.string.week_recorded_time), formatDurationMinutes(it))
+            }
         }
     }
 }
 
 @Composable
-private fun WeekDetails(report: WeekReport) {
+private fun WeekDetails(
+    report: WeekReport,
+    advice: WeekAdvice?,
+) {
     StepwiseCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
             WeekLine(stringResource(R.string.week_scheduled), report.scheduledCount.toString())
-            report.plannedMinutes?.let {
-                WeekLine(
-                    stringResource(R.string.week_planned_time),
-                    formatDurationMinutes(it),
-                )
-            }
-            report.recordedMinutes?.let {
-                WeekLine(
-                    stringResource(R.string.week_recorded_time),
-                    formatDurationMinutes(it),
-                )
-            }
             if (report.activeGoals > 0) {
+                HorizontalDivider()
                 WeekLine(
                     stringResource(R.string.week_goals),
                     stringResource(R.string.week_fraction, report.goalsWithWork, report.activeGoals),
                 )
             }
             if (report.mostTime.isNotEmpty()) {
+                HorizontalDivider()
                 WeekLine(stringResource(R.string.week_area), report.mostTime.joinToString())
             }
+            if (advice != null) {
+                HorizontalDivider()
+                WeekLine(stringResource(R.string.week_behind), advice.goal.title)
+            }
         }
+        report.execution?.let { StatusDistribution(it.counts) }
     }
 }
 
@@ -165,9 +220,18 @@ private fun WeekLine(
     label: String,
     value: String,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium)) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            value,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -181,11 +245,18 @@ private fun AdviceCard(
     val goal = advice.goal
     val locale = LocalConfiguration.current.locales[0]
     StepwiseCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.week_advice),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Row(
+            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.week_advice),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(goal.title, style = MaterialTheme.typography.titleLarge)
         Text(
             stringResource(
@@ -197,7 +268,16 @@ private fun AdviceCard(
             modifier = Modifier.padding(vertical = StepwiseSpacing.small),
         )
         StepwiseButton(stringResource(R.string.week_add), { onAddAction(goal.id) }, Modifier.fillMaxWidth())
-        StepwiseOutlinedButton(stringResource(R.string.week_edit), { onEditGoal(goal.id) }, Modifier.fillMaxWidth())
+        StepwiseOutlinedButton(
+            stringResource(R.string.week_edit),
+            { onEditGoal(goal.id) },
+            Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+        )
         StepwiseTextButton(stringResource(R.string.week_ignore), { onIgnore(goal.id) }, Modifier.fillMaxWidth())
+        Text(
+            stringResource(R.string.week_control),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

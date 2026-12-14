@@ -165,6 +165,26 @@ class TaskFormViewModel
             }
         }
 
+        internal fun phraseFor(draft: TaskFormUiState): ActionPhrase? =
+            draft.suggestPhrase(setTaskStepChecked.today(TimeZone.currentSystemDefault()))
+
+        internal fun applyPhrase(preview: ActionPhrase) {
+            val draft = _state.value
+            // Confirm the exact calendar date displayed, including across midnight.
+            if (!draft.isSubmitting && draft.suggestPhrase(preview.referenceDay) == preview) {
+                _state.value =
+                    draft.copy(
+                        title = preview.title,
+                        date = preview.date.toString(),
+                        time = preview.time,
+                        titleError = false,
+                        dateError = false,
+                        timeError = false,
+                        hasError = false,
+                    )
+            }
+        }
+
         fun onTitleChanged(value: String) {
             _state.value = _state.value.copy(title = value, titleError = false, hasError = false)
         }

@@ -37,7 +37,7 @@ private val Red90 = Color(0xFFFFDAD6)
 internal val Neutral10 = Color(0xFF111114) // "label" (primary text), DESIGN_HANDOFF.md §2
 private val Neutral20 = Color(0xFF303034)
 internal val Neutral90 = Color(0xFFE4E2E6)
-private val Neutral95 = Color(0xFFF2F0F4)
+private val Neutral95 = Color(0xFFE7E7ED)
 internal val Neutral99 = Color(0xFFF2F2F7) // "background (grouped)", DESIGN_HANDOFF.md §2
 
 // New stops the previous palette had no equivalent for - light scheme only (DESIGN_HANDOFF.md
@@ -106,6 +106,7 @@ internal val StepwiseLightColorScheme =
         background = Neutral99,
         onBackground = Neutral10,
         surface = SurfaceLight,
+        surfaceContainerLow = SurfaceLight,
         onSurface = Neutral10,
         surfaceVariant = Neutral95,
         onSurfaceVariant = LabelSecondaryLight,
@@ -133,6 +134,7 @@ internal val StepwiseDarkColorScheme =
         background = Neutral10,
         onBackground = Neutral90,
         surface = Neutral10,
+        surfaceContainerLow = Neutral20,
         onSurface = Neutral90,
         surfaceVariant = Neutral20,
         onSurfaceVariant = Neutral90,

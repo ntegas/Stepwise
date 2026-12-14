@@ -2,7 +2,10 @@
 
 package com.stepwise.feature.progress
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -120,6 +123,7 @@ private fun HistoryList(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SessionHistoryRow(
     session: Session,
@@ -128,24 +132,34 @@ private fun SessionHistoryRow(
     val editable = session.sourceType != ExecutableKind.TASK && session.status !in sessionsExcludedFromCount
     val edit = if (editable && onEdit != null) Modifier.clickable { onEdit(session) } else Modifier
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).then(edit)) {
-        Text(session.date.toDisplayString(), style = MaterialTheme.typography.titleMedium)
         val color =
             when (session.status) {
                 ExecutionStatus.DONE -> StepwiseStatusColors.success
                 ExecutionStatus.MISSED -> StepwiseStatusColors.danger
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             }
-        StepwiseStatusPill(
-            label = stringResource(executionStatusLabelRes(session.status)),
-            color = color,
-            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+        ) {
+            Text(
+                session.date.toDisplayString(),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(end = StepwiseSpacing.small),
+            )
+            StepwiseStatusPill(
+                label = stringResource(executionStatusLabelRes(session.status)),
+                color = color,
+            )
+        }
         session.notes?.takeIf { it.isNotBlank() }?.let { notes ->
             Text(text = notes, style = MaterialTheme.typography.bodyMedium)
         }
         if (editable && onEdit != null) {
             Text(
                 stringResource(R.string.history_edit_session),
+                modifier = Modifier.padding(top = StepwiseSpacing.small),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

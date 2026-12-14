@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +85,19 @@ internal fun LibraryRow(
     StepwiseCard(
         modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).clickable(onClick = onClick),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            Icon(
+                imageVector = if (showDays) Icons.Filled.DateRange else Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small)
+                        .padding(StepwiseSpacing.small),
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
@@ -98,7 +112,11 @@ internal fun LibraryRow(
                     if (showDays) RecentDays(summary)
                 }
             }
-            Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null)
+            Icon(
+                Icons.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -132,7 +150,10 @@ internal fun PracticeCounts(summary: PracticeSummary) {
     if (summary.total == 0) return
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium)) {
         Text(stringResource(R.string.library_sessions), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.large)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             PeriodCount(stringResource(R.string.library_week), summary.week)
             PeriodCount(stringResource(R.string.library_month), summary.month)
             PeriodCount(stringResource(R.string.library_all), summary.total)
@@ -146,7 +167,11 @@ private fun PeriodCount(
     count: Int,
 ) {
     Column(modifier = Modifier.padding(top = StepwiseSpacing.small)) {
-        Text(count.toString(), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.primary,
+        )
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

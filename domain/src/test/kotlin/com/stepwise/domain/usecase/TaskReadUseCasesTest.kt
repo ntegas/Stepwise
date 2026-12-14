@@ -140,6 +140,43 @@ class GetTaskInboxUseCaseTest {
     private val useCase = GetTaskInboxUseCase(taskRepository, sessions)
 
     @Test
+    fun `list totals match detail and separate repeats from one-off completions`() =
+        runTest {
+            val home = ProjectId("home")
+            val work = ProjectId("work")
+            val day = LocalDate(2026, 12, 1)
+            taskRepository.seed(task("done", "Paint", day).copy(projectId = home))
+            taskRepository.seed(task("open", "Bolts").copy(projectId = home))
+            taskRepository.seed(task("repeat", "Walk").copy(projectId = home))
+            taskRepository.seed(task("file", "File").copy(projectId = work))
+            taskRepository.seed(task("private", "Private", userId = OTHER_USER).copy(projectId = home))
+            taskRepository.seed(task("old", "Old", archived = true).copy(projectId = home))
+            taskRepository.seed(task("removed", "Gone").copy(projectId = home, sync = SyncMetadata(NOW, 1, NOW)))
+            taskRepository.seed(task("free", "Inbox"))
+            sessions.upsertSessionWithMetricValues(
+                Session(
+                    id = SessionIdentity.deterministicId(ExecutableKind.TASK, "done", day),
+                    userId = OWNER,
+                    sourceType = ExecutableKind.TASK,
+                    sourceId = "done",
+                    date = day,
+                    status = ExecutionStatus.DONE,
+                    clientEventId = "completed",
+                    notes = null,
+                    sync = SyncMetadata(NOW, 1, null),
+                ),
+                emptyList(),
+            )
+            val all = (useCase.forLists(OWNER).first() as AppResult.Success).value
+            val detail = (useCase.forProject(OWNER, home).first() as AppResult.Success).value
+            val repeats = setOf(TaskId("repeat"))
+            assertEquals(4, all.size)
+            assertEquals(all.filter { it.task.projectId == home }, detail)
+            assertEquals(TaskListCounts(1, 2, 1), detail.countsByList(repeats)[home])
+            assertEquals(TaskListCounts(0, 1, 0), all.countsByList(repeats)[work])
+        }
+
+    @Test
     fun `Inbox is undated, unarchived, undeleted Tasks only`() =
         runTest {
             taskRepository.seed(task("undated", "Buy insurance", date = null))

@@ -72,7 +72,7 @@ private fun RoundHeaderIconButton(action: StepwiseTopBarAction) {
         color = MaterialTheme.colorScheme.surface,
     ) {
         IconButton(onClick = action.onClick, modifier = Modifier.size(TouchTarget)) {
-            Icon(action.icon, contentDescription = action.contentDescription)
+            Icon(action.icon, contentDescription = action.contentDescription, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

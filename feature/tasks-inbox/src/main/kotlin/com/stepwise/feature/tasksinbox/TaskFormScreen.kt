@@ -60,6 +60,9 @@ fun TaskFormRoute(
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
         stepsEditor = {
+            viewModel.phraseFor(state)?.let { preview ->
+                ActionPhrasePreview(preview) { viewModel.applyPhrase(preview) }
+            }
             if (!state.hasRepeatRule || state.steps.isNotEmpty()) {
                 TaskStepsEditor(
                     state = state,
@@ -154,7 +157,7 @@ private fun TaskFormFields(
             onValueChange = onTitleChanged,
             label = stringResource(R.string.task_form_title_label),
             isError = state.titleError,
-            supportingText = if (state.titleError) stringResource(R.string.task_form_title_required) else null,
+            supportingText = actionTitleHint(state),
         )
         stepsEditor()
         if (!state.hasRepeatRule) TaskDateField(state, onDateChanged)

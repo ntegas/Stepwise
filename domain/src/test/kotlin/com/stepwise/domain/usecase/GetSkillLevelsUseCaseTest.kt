@@ -286,6 +286,29 @@ class GetSkillLevelsUseCaseTest {
         }
 
     @Test
+    fun `goal expansion excludes deleted and foreign activities and foreign goals`() =
+        runTest {
+            val other = UserId("other")
+            skillRepository.seed(skill())
+            goalRepository.seed(goal("own"))
+            goalRepository.seed(goal("foreign").copy(userId = other))
+            for (id in listOf("own", "foreign")) {
+                skillSourceRepository.seed(skillSource(id, "skill-1", SkillSourceKind.GOAL, id))
+            }
+            activityRepository.seed(activity("removed", sync = DELETED))
+            activityRepository.seed(activity("private").copy(userId = other))
+            activityRepository.seed(activity("valid"))
+            for (id in listOf("removed", "private", "valid")) {
+                val goalId = if (id == "valid") "foreign" else "own"
+                goalActivityLinkRepository.seed(goalActivityLink("link-$id", goalId, id))
+                sessionRepository.seedPractice(id, 20.0)
+            }
+            val result = useCase.execute(OWNER)
+            check(result is AppResult.Success)
+            assertEquals(0.0, result.value.single().totalMinutes)
+        }
+
+    @Test
     fun `multiple Skills are computed independently, each from its own sources`() =
         runTest {
             skillRepository.seed(skill("skill-1"))

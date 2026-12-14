@@ -1,6 +1,7 @@
 package com.stepwise.app.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -189,7 +190,14 @@ fun StepwiseNavHost(
     ) { padding ->
         StepwiseNavGraph(
             navController = navController,
-            modifier = if (currentRoute in TAB_ROUTES) Modifier.padding(padding) else Modifier,
+            modifier =
+                if (currentRoute in
+                    TAB_ROUTES
+                ) {
+                    Modifier.padding(padding).consumeWindowInsets(padding)
+                } else {
+                    Modifier
+                },
         )
     }
 

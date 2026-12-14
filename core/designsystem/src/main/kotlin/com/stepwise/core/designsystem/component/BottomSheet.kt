@@ -2,7 +2,9 @@ package com.stepwise.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -19,12 +21,15 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 fun StepwiseBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = expanded),
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)),
     ) {
         Column(modifier = Modifier.padding(StepwiseSpacing.medium)) {
             content()

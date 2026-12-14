@@ -2604,3 +2604,19 @@ Per `/CLAUDE.md`'s "Coding sequence" pointer, checked all five rows of this tabl
 Evidence (CI): `d799960` (review-panel fixes: reschedule guard, `SaveTaskWeekdaysUseCaseTest`/`CompleteOccurrenceUseCaseTest` coverage) + `7b0983d` (ktlint chain-wrapping fix for the new test, after the first push's `Build, test, lint, static analysis` job failed on `ktlintTestSourceSetCheck`) pushed to `codex/functional-beta`. `gh api repos/ntegas/Stepwise/commits/7b0983d.../check-runs` confirmed all three jobs (`Build, test, lint, static analysis`, `Dependency review`, `Secret scan (gitleaks)`) `completed`/`success`. The "Lists and daily planning" sequence (all five ROADMAP.md rows) is closed: implemented, reviewed (architecture + logic), its one MEDIUM and one HIGH finding fixed, CI-green. Physical-device verification remains disclosed debt (not run this pass), same tier as the rest of this file's FB-D/FB-W emulator-only evidence.
 
 A follow-up docs-only commit (`8a96dbd`, this evidence paragraph) initially showed `Build, test, lint, static analysis` as `failure` on the same already-green tree - traced to the job's own log (`adb: unable to connect for root: closed`, right after a prior scenario's "Success", mid-way through the emulator script's later checklist/routine scenarios, nothing Kotlin/Gradle/ktlint-related and nothing touched by this session's commits). Re-ran only that failed job (`gh api -X POST .../rerun-failed-jobs`) rather than treating it as a real regression, since the underlying tree was byte-identical to `7b0983d`'s already-confirmed-green run; the re-run passed all three jobs clean, confirming this was a one-off emulator/adb infra flake, not a code issue.
+
+## 2026-12-14 — FB-D08 follow-up from Claude's 227b5ac
+
+CI 49194193791 confirmed the starting head. Connected the ADR-029 skill operations to Progress → My history. Name a skill there, select activities or goals and review automatically derived lifetime time. Rename and confirmed deletion affect the skill, leaving practice intact. No daily entry or new global Add option. Updated Weekly review, Plan → Lists, list details and selection. Local checks passed. Integrated emulator verification pending at publication. Physical-device design comparison remains open.
+
+## 2026-12-14 — FB-D08 integration verified, FB-D07 confirmed action phrases
+
+Run 49234604226 at f5defb6 passed all jobs, including the Android API 35 update, weekly review, skill deduplication and list selection/count scenarios. The owner then approved date/time suggestions with confirmation, keeping the global Add choices Action and Goal. Implemented the first local parser in the Action form. No duration field, new entity selection, background inference, automatic reminders or new dependency. Scope remains creation only. Final CI pending on publication.
+
+## 2026-12-14 — Accelerated visual pass from deda0aa
+
+See docs/design/ANDROID_VISUAL_REVIEW.md for the screen mapping, scope and checks. Shared controls and feature presentation updated in one delivery. Added Android capture points for the local paths, including Russian Today and Plan at 390 × 844 dp. Verify the resulting PR head in CI. The Main board is reference material. Auth requires the connected build for runtime review. No physical device or pixel-perfect sign-off claimed.
+
+## 2026-12-14 — Android visual comparison
+
+All three checks passed at 6663d89. Reviewed the 29 images from run 49257968527. A combined follow-up addresses light-theme status contrast and the truncated compact tab caption. Recheck Today and Today-phone-ru against this baseline before closing the follow-up. No change to navigation destinations.

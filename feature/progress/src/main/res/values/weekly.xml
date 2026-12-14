@@ -1,0 +1,5 @@
+<resources>
+    <string name="week_automatic">Automatically prepared from your plan and records</string>
+    <string name="week_behind">Behind pace</string>
+    <string name="week_control">Your plan only changes when you save.</string>
+</resources>

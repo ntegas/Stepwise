@@ -1053,3 +1053,28 @@ Goal list and detail now share the same ownership-checked progress snapshot with
 Run 49134265993 at fb01ab7, job 151144287804, failed in Verify the Android update and offline daily loop. Build, schema, package, update, Search, goal history, edited minutes, Progress links, timer, lists and Russian restart passed. The final month assertion at line 1320 lost ADB after tapping Month. Nine device-offline messages arrived within 17 ms at 17:35:06 UTC. No fresh XML was available. The trigger for the disconnect remains unknown.
 
 Reset coordinate stability on failed capture, bound the wait for transport, add emulator diagnostics and retry only the read. Keep all ten attempts, the exact localized month and two consecutive fresh snapshots. Shell syntax, whitespace and a simulated second-capture disconnect passed locally (success on capture four). Full API 35 verification follows on the corrected PR head.
+
+## 2026-12-14 — Accelerated history, weekly review and lists batch
+
+Reviewed 13 Claude commits on PR #3 after 0810766, including Skills storage/use cases and recurring checklist protection. Located missing feature wiring by searching feature modules for CreateSkill and SkillLevels and checking ADR-029 decision 5. Reused the existing domain commands, history, status projection and design system. No new dependencies, storage, sync, authentication, execution semantics, global navigation or Quick Add choices.
+
+- SkillViewModelTest covers owner switches, duplicate submissions, rename recovery, link changes and deletion. UI writes are serialized within this app process. GetSkillLevelsUseCaseTest covers a review finding on deleted/foreign activities reached through goals and foreign goals. Both direct and expanded paths now check ownership and liveness once per distinct ID.
+- TaskReadUseCasesTest checks list counts against the detail feed, separating repeating actions. One combined subscription supplies list summaries. Weekly review reuses the Progress execution breakdown with a compact layout fallback.
+- Reviewed parallel state, presentation and list scopes against status/log/diff, including dependency wiring, cross-account isolation and narrow-screen navigation. Android script checks weekly header, persistent deduplicated skill time and list counts during selection and after scheduling. Existing tests retained.
+- Retrospective: changed-file ktlint formatting and detekt caught wrapping and a compound guard before publication. Final lint, XML, shell syntax and whitespace passed. Existing §§15–18 apply. Full PR-head CI and API 35 pending at push.
+
+## 2026-12-14 — FB-D07 confirmed date/time suggestions
+
+The preceding combined f5defb6 passed run 49234604226 including the exact seven-minute skill check after restart and source removal. For the newly approved phrase flow (canon §37), searched QuickAdd and date/time parsing. Existing ISO validators accept individual fields, with no phrase parser. Keep parsing local to the sole Action form consumer, reusing its local clock, normal field validation, save path and pickers. Russian and English day words and optional 24-hour time generate a draft preview. No change to Inbox capture, activity/goal creation, storage or calendar semantics.
+
+ActionPhraseTest covers year boundaries, unsupported and conflicting suffixes, edit/repeat/manual state. TaskFormViewModelTest covers explicit confirmation, stale title/date and persisted values. Reviewed the separate agent's findings and added guards and tests for punctuation and a previously selected reminder. Android journey checks the untouched phrase, applied fields, save, restart and reopened editor via partial-title search. Local lint, resources, whitespace and shell checks passed.
+
+## 2026-12-14 — Integrated visual pass, PR #3
+
+Baseline deda0aa was green in 49243563072. Read design tokens, existing routes and shared controls before editing. Three parallel reviews covered Today/Plan/Goals, activity and progress screens, and profile/search/life areas. Checked git status, history, file scopes and integration diffs independently. The integration pass owns the common theme, navigation insets, TabBar, quick add, Inbox, lists and Android evidence. No new dependency, storage, execution, sync, reminder, calendar, widget or calculation changes. List grouping reuses existing completion counts.
+
+Traceability in docs/design/ANDROID_VISUAL_REVIEW.md. Extended the API 35 synthetic journey with Settings → Life Plan → Vision and a second Russian phone viewport. The screenshot artifact is retained 14 days. Source review caught the outdated parameter name on the QuickAdd sheet. The changed-file sweep caught a long line and a file function limit before push. Extracted ProgressTitle and rechecked ktlint, detekt, XML, shell syntax and whitespace successfully. Existing §§14–18 cover these findings. Combined CI and screenshot review pending at publication.
+
+## 2026-12-14 — Visual review after green run 49257968527
+
+Reviewed 29 API 35 PNGs at 6663d89 (artifact 16742981168), including 390 × 844 dp Russian Today and month grid. Light status icons almost disappeared against the light background. The native small emulator truncated Progress in the tab capsule. Fix system-bar appearance from the same resolved theme, switch to accessible icon tabs when labels cannot fit, and check Progress in both viewport journeys. Strengthen idle ring contrast, use a neutral progress track and use the accent family for selected chips. Capture comparisons remain required despite the preceding green functional tests. Auth is excluded by the local build. One transient hierarchy read during the checklist journey recovered with the existing fresh-snapshot guard.

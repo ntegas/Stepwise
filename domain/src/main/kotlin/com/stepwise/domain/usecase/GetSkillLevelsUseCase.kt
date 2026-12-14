@@ -53,11 +53,14 @@ class GetSkillLevelsUseCase(
     private val getLifetimePracticeHoursUseCase: GetLifetimePracticeHoursUseCase,
 ) {
     suspend fun execute(userId: UserId): AppResult<List<SkillLevel>> {
-        val skills = skillRepository.observeAll(userId).first().filter { !it.sync.isDeleted }
+        val skills = skillRepository.observeAll(userId).first().filter { it.userId == userId && !it.sync.isDeleted }
+        if (skills.isEmpty()) return AppResult.Success(emptyList())
         val sourcesBySkill = skills.associateWith { skill -> loadSources(skill.id) }
         val allSources = sourcesBySkill.values.flatten()
-        val liveActivityIds = loadLiveActivityIds(allSources)
-        val goalActivityIds = expandGoalSources(allSources)
+        val goalActivityIds = expandGoalSources(userId, allSources)
+        val direct = allSources.filter { it.sourceKind == SkillSourceKind.ACTIVITY }.map { it.sourceId }
+        val candidates = (direct + goalActivityIds.values.flatten()).toSet()
+        val liveActivityIds = candidates.filterTo(mutableSetOf()) { isActivityLive(userId, it) }
         return getLifetimePracticeHoursUseCase.execute(userId).map { entries ->
             val minutesByActivityId = entries.associate { it.sourceId to it.totalMinutes }
             skills.map { skill ->
@@ -69,20 +72,22 @@ class GetSkillLevelsUseCase(
     private suspend fun loadSources(skillId: SkillId): List<SkillSource> =
         skillSourceRepository.observeForSkill(skillId).first().filter { !it.sync.isDeleted }
 
-    private suspend fun loadLiveActivityIds(sources: List<SkillSource>): Set<String> {
-        val activityIds = sources.filter { it.sourceKind == SkillSourceKind.ACTIVITY }.map { it.sourceId }.toSet()
-        return activityIds.filterTo(mutableSetOf()) { isActivityLive(it) }
-    }
-
-    private suspend fun isActivityLive(activityId: String): Boolean {
+    private suspend fun isActivityLive(
+        userId: UserId,
+        activityId: String,
+    ): Boolean {
         val result = activityRepository.getById(ActivityId(activityId))
-        return (result as? AppResult.Success)?.value?.sync?.isDeleted == false
+        val activity = (result as? AppResult.Success)?.value
+        return activity != null && activity.userId == userId && !activity.sync.isDeleted
     }
 
-    private suspend fun expandGoalSources(sources: List<SkillSource>): Map<String, Set<String>> {
+    private suspend fun expandGoalSources(
+        userId: UserId,
+        sources: List<SkillSource>,
+    ): Map<String, Set<String>> {
         val goalIds = sources.filter { it.sourceKind == SkillSourceKind.GOAL }.map { it.sourceId }.toSet()
         return goalIds
-            .filter { isGoalLive(it) }
+            .filter { isGoalLive(userId, it) }
             .associateWith { goalId ->
                 goalActivityLinkRepository
                     .observeForGoal(GoalId(goalId))
@@ -93,9 +98,13 @@ class GetSkillLevelsUseCase(
             }
     }
 
-    private suspend fun isGoalLive(goalId: String): Boolean {
+    private suspend fun isGoalLive(
+        userId: UserId,
+        goalId: String,
+    ): Boolean {
         val result = goalRepository.getById(GoalId(goalId))
-        return (result as? AppResult.Success)?.value?.sync?.isDeleted == false
+        val goal = (result as? AppResult.Success)?.value
+        return goal != null && goal.userId == userId && !goal.sync.isDeleted
     }
 
     private fun skillLevel(
@@ -109,11 +118,10 @@ class GetSkillLevelsUseCase(
             sources
                 .flatMap { source ->
                     when (source.sourceKind) {
-                        SkillSourceKind.ACTIVITY ->
-                            if (source.sourceId in liveActivityIds) setOf(source.sourceId) else emptySet()
+                        SkillSourceKind.ACTIVITY -> setOf(source.sourceId)
                         SkillSourceKind.GOAL -> goalActivityIds[source.sourceId].orEmpty()
                     }
-                }.toSet()
+                }.intersect(liveActivityIds)
         val total = activityIds.sumOf { minutesByActivityId[it] ?: 0.0 }
         return SkillLevel(skillId = skill.id, title = skill.title, totalMinutes = total)
     }

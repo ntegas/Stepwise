@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.stepwise.core.calculation.PaceForecastResult
@@ -47,18 +48,32 @@ internal fun GoalProgressCard(state: GoalDetailUiState.Content) {
                 } else {
                     stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty())
                 }
-            Text(label, style = MaterialTheme.typography.titleLarge)
+            Text(label, style = MaterialTheme.typography.headlineLarge)
         }
         if (percent != null) {
             Text(
                 stringResource(R.string.goal_detail_progress_label, percent.roundToInt()),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = StepwiseSpacing.small),
             )
-            StepwiseLinearProgressIndicator(progress = (percent / GOAL_PERCENT_SCALE).toFloat().coerceIn(0f, 1f))
+            StepwiseLinearProgressIndicator(
+                progress = (percent / GOAL_PERCENT_SCALE).toFloat().coerceIn(0f, 1f),
+                color = goalProgressColor(state.forecast),
+            )
         }
     }
 }
+
+@Composable
+internal fun goalProgressColor(forecast: PaceForecastResult?): Color =
+    when (forecast) {
+        is PaceForecastResult.OnTrack ->
+            if (forecast.status == PaceStatus.BEHIND) MaterialTheme.colorScheme.error else StepwiseStatusColors.success
+        is PaceForecastResult.AlreadyReached -> StepwiseStatusColors.success
+        is PaceForecastResult.DeadlinePassed -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
 
 @Composable
 internal fun GoalForecastCard(

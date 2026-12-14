@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,8 @@ import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseGroupedList
+import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -142,12 +145,16 @@ private fun TaskListsContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
         if (content.selected == null) {
-            item { ListTextRow(stringResource(R.string.inbox_title), onInbox) }
-            items(content.lists, key = { it.id.value }) { list ->
-                ListTextRow(list.title, onClick = { onList(list.id) })
+            item {
+                StepwiseGroupedList {
+                    StepwiseListRow(stringResource(R.string.inbox_title), onInbox, isLast = true)
+                }
             }
+            item { StepwiseTextButton(text = stringResource(R.string.task_lists_add), onClick = onAdd) }
+            listGroups(content, onList)
         } else {
-            if (content.tasks.isEmpty()) item { Text(stringResource(R.string.task_list_empty)) }
+            item { TaskListSummary(content, content.selected) }
+            item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
             if (content.tasks.any { it.canSchedule(content.recurring) }) {
                 item { StepwiseTextButton(text = stringResource(R.string.task_list_select), onClick = onSelect) }
             }
@@ -155,9 +162,26 @@ private fun TaskListsContent(
                 ListedTaskRow(row, repeating = row.task.id in content.recurring, onClick = { onTask(row.task.id) })
             }
         }
+    }
+}
+
+private fun LazyListScope.listGroups(
+    content: TaskListsState.Content,
+    onList: (ProjectId) -> Unit,
+) {
+    val (finished, active) = content.lists.partition { content.counts[it.id]?.isComplete == true }
+    for ((label, lists) in listOf(R.string.lists_open to active, R.string.lists_completed to finished)) {
+        if (lists.isEmpty()) continue
         item {
-            val label = if (content.selected == null) R.string.task_lists_add else R.string.task_list_add_task
-            StepwiseTextButton(text = stringResource(label), onClick = onAdd)
+            Text(
+                stringResource(label, lists.size),
+                modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(lists, key = { it.id.value }) { list ->
+            TaskListSummary(content, list, onClick = { onList(list.id) })
         }
     }
 }
@@ -175,21 +199,26 @@ private fun ListTaskSelection(
     LaunchedEffect(save) {
         if (save == ListSaveState.FAILED) selected = emptyList()
     }
-    LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
-        items(candidates, key = { it.task.id.value }) { row ->
-            val id = row.task.id.value
-            SelectableListTask(row.task.title, id in selected, enabled) { checked ->
-                selected = if (checked) selected + id else selected - id
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
+        Text(
+            stringResource(R.string.task_list_selection_count, selected.size, candidates.size),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            items(candidates, key = { it.task.id.value }) { row ->
+                val id = row.task.id.value
+                SelectableListTask(row.task.title, id in selected, enabled) { checked ->
+                    selected = if (checked) selected + id else selected - id
+                }
             }
         }
-        item {
-            if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_schedule_failed))
-            StepwiseButton(
-                text = stringResource(R.string.task_list_today),
-                enabled = enabled && selected.isNotEmpty(),
-                onClick = { onSchedule(selected.mapTo(mutableSetOf(), ::TaskId)) },
-            )
-        }
+        if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_schedule_failed))
+        StepwiseButton(
+            text = stringResource(R.string.task_list_today),
+            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+            enabled = enabled && selected.isNotEmpty(),
+            onClick = { onSchedule(selected.mapTo(mutableSetOf(), ::TaskId)) },
+        )
     }
 }
 
@@ -216,18 +245,6 @@ private fun SelectableListTask(
 
 private fun TaskWithStatus.canSchedule(recurring: Set<TaskId>): Boolean =
     task.date == null && status != TaskStatus.DONE && task.id !in recurring
-
-@Composable
-private fun ListTextRow(
-    title: String,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = title,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = StepwiseSpacing.medium),
-        style = MaterialTheme.typography.titleMedium,
-    )
-}
 
 @Composable
 private fun ListedTaskRow(

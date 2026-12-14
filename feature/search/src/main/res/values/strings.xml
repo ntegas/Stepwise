@@ -18,4 +18,6 @@
     <string name="search_type_habit">Habit</string>
     <string name="search_type_project">Project</string>
     <string name="search_type_task">Action</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_results_title">Results</string>
 </resources>

@@ -1,19 +1,32 @@
 package com.stepwise.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.stepwise.core.designsystem.theme.StepwiseElevation
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
@@ -33,33 +46,69 @@ fun StepwiseFloatingTabBar(
     quickAdd: StepwiseTopBarAction,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.padding(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.small),
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            modifier = Modifier.weight(1f),
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = StepwiseElevation.level2,
+    BoxWithConstraints(modifier.navigationBarsPadding()) {
+        val compact = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val spacing = if (compact) StepwiseSpacing.extraSmall else StepwiseSpacing.small
+        Row(
+            modifier = Modifier.padding(vertical = spacing, horizontal = spacing),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                items.forEach { item ->
-                    NavigationBarItem(
-                        selected = item.selected,
-                        onClick = item.onClick,
-                        icon = { Icon(item.icon, contentDescription = item.iconContentDescription) },
-                        label = { Text(item.label) },
-                    )
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = StepwiseElevation.level2,
+            ) {
+                Row(Modifier.selectableGroup().padding(StepwiseSpacing.extraSmall)) {
+                    items.forEach { item -> Tab(item, Modifier.weight(1f), compact) }
                 }
             }
+            FloatingActionButton(
+                onClick = quickAdd.onClick,
+                modifier = Modifier.size(if (compact) StepwiseSpacing.extraExtraLarge else BarSize),
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Icon(quickAdd.icon, contentDescription = quickAdd.contentDescription, modifier = Modifier.size(28.dp))
+            }
         }
-        FloatingActionButton(
-            onClick = quickAdd.onClick,
-            modifier = Modifier.size(StepwiseSpacing.extraExtraLarge),
-            shape = MaterialTheme.shapes.extraLarge,
-        ) {
-            Icon(quickAdd.icon, contentDescription = quickAdd.contentDescription)
+    }
+}
+
+private val BarSize = 64.dp
+
+@Composable
+private fun Tab(
+    item: StepwiseNavigationItem,
+    modifier: Modifier,
+    compact: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val ink = if (item.selected) colors.primary else colors.onSurfaceVariant
+    Column(
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .background(if (item.selected) ink.copy(alpha = 0.1f) else colors.surface)
+                .selectable(selected = item.selected, role = Role.Tab, onClick = item.onClick)
+                .heightIn(min = if (compact) StepwiseSpacing.extraExtraLarge else BarSize - StepwiseSpacing.small),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(item.icon, contentDescription = if (compact) item.iconContentDescription else null, tint = ink)
+        if (!compact) {
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                letterSpacing = 0.sp,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 
 /** Minimum touch target per DESIGN_SYSTEM.md's accessibility requirement (touch target sizes). */
 private val MinTouchTarget = 48.dp
+private val ActionHeight = 52.dp
 
 @Composable
 fun StepwiseButton(
@@ -21,7 +22,7 @@ fun StepwiseButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = MinTouchTarget),
+        modifier = modifier.defaultMinSize(minHeight = ActionHeight),
         enabled = enabled,
     ) {
         Text(text)

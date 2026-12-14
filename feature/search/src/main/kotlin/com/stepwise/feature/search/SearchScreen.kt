@@ -7,14 +7,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -102,43 +109,71 @@ private fun SearchContent(
 ) {
     var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
     val visible = state.results.filter { filter.resultLabel == null || it.typeLabelRes() == filter.resultLabel }
-    Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-        StepwiseTextField(
-            value = state.query,
-            onValueChange = onQueryChanged,
-            label = stringResource(R.string.search_query_label),
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
-            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-        ) {
-            SearchFilter.entries.forEach { option ->
-                StepwiseFilterChip(
-                    label = stringResource(option.label),
-                    selected = option == filter,
-                    onSelectedChange = { filter = if (it) option else SearchFilter.ALL },
-                )
+    Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = StepwiseSpacing.medium)) {
+        SearchField(state.query, onQueryChanged)
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            item {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+                ) {
+                    SearchFilter.entries.forEach { option ->
+                        StepwiseFilterChip(
+                            label = stringResource(option.label),
+                            selected = option == filter,
+                            onSelectedChange = { filter = if (it) option else SearchFilter.ALL },
+                        )
+                    }
+                }
             }
-        }
-        when {
-            state.query.isBlank() -> {
-                StepwiseEmptyState(
-                    modifier = Modifier.fillMaxSize(),
-                    message = stringResource(R.string.search_empty_prompt),
-                )
-            }
-            visible.isEmpty() -> {
-                StepwiseEmptyState(
-                    modifier = Modifier.fillMaxSize(),
-                    message = stringResource(R.string.search_empty_no_results),
-                )
-            }
-            else -> {
-                LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.small)) {
+            when {
+                state.query.isBlank() ->
+                    item {
+                        StepwiseEmptyState(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.extraLarge),
+                            message = stringResource(R.string.search_empty_prompt),
+                        )
+                    }
+                visible.isEmpty() ->
+                    item {
+                        StepwiseEmptyState(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.extraLarge),
+                            message = stringResource(R.string.search_empty_no_results),
+                        )
+                    }
+                else -> {
+                    item {
+                        Text(
+                            stringResource(R.string.search_results_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+                        )
+                    }
                     items(visible, key = { it.resultKey() }) { result ->
                         SearchResultRow(result = result, onClick = { onResultClick(result) })
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChanged: (String) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StepwiseTextField(
+            value = query,
+            onValueChange = onQueryChanged,
+            label = stringResource(R.string.search_query_label),
+            modifier = Modifier.weight(1f),
+        )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onQueryChanged("") }) {
+                Icon(Icons.Filled.Close, stringResource(R.string.search_clear))
             }
         }
     }
@@ -168,11 +203,26 @@ private fun SearchResultRow(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable(onClick = onClick),
     ) {
-        Text(text = result.title, style = MaterialTheme.typography.titleMedium)
-        StepwiseStatusPill(
-            label = stringResource(result.typeLabelRes()),
-            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+            ) {
+                StepwiseStatusPill(
+                    label = stringResource(result.typeLabelRes()),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(text = result.title, style = MaterialTheme.typography.bodyLarge)
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

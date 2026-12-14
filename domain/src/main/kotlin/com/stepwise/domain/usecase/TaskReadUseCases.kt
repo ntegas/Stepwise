@@ -6,6 +6,7 @@ import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TaskWithStatus
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SessionRepository
@@ -52,11 +53,24 @@ class GetTaskInboxUseCase(
     fun forProject(
         userId: UserId,
         projectId: ProjectId,
+    ): Flow<AppResult<List<TaskWithStatus>>> = listedTasks(userId, projectId)
+
+    /** One subscription for all named lists, including scheduled actions absent from Inbox. */
+    fun forLists(userId: UserId): Flow<AppResult<List<TaskWithStatus>>> = listedTasks(userId, null)
+
+    private fun listedTasks(
+        userId: UserId,
+        projectId: ProjectId?,
     ): Flow<AppResult<List<TaskWithStatus>>> =
         withStatus(
             userId,
             taskRepository.observeAll(userId).map { tasks ->
-                tasks.filter { it.projectId == projectId && !it.archived && !it.sync.isDeleted }
+                tasks.filter {
+                    it.projectId != null &&
+                        (projectId == null || it.projectId == projectId) &&
+                        !it.archived &&
+                        !it.sync.isDeleted
+                }
             },
         )
 
@@ -73,6 +87,21 @@ class GetTaskInboxUseCase(
                 emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load the Inbox", cause)))
             }
 }
+
+/** A repeating action has per-day marks in Plan, never a lifetime done flag. */
+data class TaskListCounts(
+    val done: Int,
+    val oneOff: Int,
+    val repeating: Int,
+)
+
+fun List<TaskWithStatus>.countsByList(recurring: Set<TaskId>): Map<ProjectId, TaskListCounts> =
+    filter { it.task.projectId != null }
+        .groupBy { checkNotNull(it.task.projectId) }
+        .mapValues { (_, rows) ->
+            val single = rows.filterNot { it.task.id in recurring }
+            TaskListCounts(single.count { it.status == TaskStatus.DONE }, single.size, rows.size - single.size)
+        }
 
 class GetTaskByIdUseCase(
     private val taskRepository: TaskRepository,

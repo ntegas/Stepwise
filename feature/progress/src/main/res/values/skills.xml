@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skills_heading">Skills</string>
+    <string name="skills_hint">Practice time adds up automatically across all years.</string>
+    <string name="skills_add">Add skill</string>
+    <string name="skills_error">Could not update skills. Try again.</string>
+    <string name="skills_sources">Select activities or goals. Changes save immediately. Each activity counts once.</string>
+    <string name="skills_empty">Your activities and goals will appear here.</string>
+    <string name="skills_rename">Rename skill</string>
+    <string name="skills_delete">Delete skill</string>
+    <string name="skills_close">Done</string>
+    <string name="skills_confirm">Delete “%1$s”?</string>
+    <string name="skills_keep">Your goals, activities and recorded time will be kept.</string>
+    <string name="skills_cancel">Cancel</string>
+    <string name="skills_activities">Activities</string>
+    <string name="skills_goals">Goals</string>
+    <string name="skills_name">Skill name</string>
+    <string name="skills_save">Save</string>
+    <string name="skills_duration">Practice time · %1$s</string>
+</resources>

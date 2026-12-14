@@ -144,9 +144,18 @@ wait_for_label() {
   return 1
 }
 
+capture_screen() {
+  # Only the disposable API 35 fixture, never a developer's connected device.
+  local folder="$RUNNER_TEMP/stepwise-screens" name=$1
+  mkdir -p "$folder"
+  adb exec-out screencap -p > "$folder/$name.png"
+  test -s "$folder/$name.png"
+}
+
 tap_label() {
   local point x y
   point=$(wait_for_label "$1" "${2:-false}" "${3:-any}")
+  if [[ -n "${4:-}" ]]; then capture_screen "$4"; fi
   read -r x y <<< "$point"
   adb shell input tap "$x" "$y"
 }
@@ -229,7 +238,7 @@ PY
 open_distance_habit() {
   tap_label Goals
   tap_label Habits
-  tap_label 'Distance test'
+  tap_label 'Distance test' true any Habits
 }
 
 verify_in_place_update() {
@@ -546,6 +555,7 @@ enter_iso_date 2026-12-29
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
 wait_for_label 'Overdue' > /dev/null
+capture_screen Today-overdue
 wait_for_label 'Scheduled for 29 December 2026' true > /dev/null
 tap_label Reschedule true
 tap_label Cancel
@@ -575,6 +585,8 @@ wait_for_label '4 January 2027 – 10 January 2027' true > /dev/null
 tap_label Progress
 tap_label 'Weekly review'
 wait_for_label 'Your week' > /dev/null
+wait_for_label 'Automatically prepared from your plan and records' > /dev/null
+capture_screen WeeklyReview
 echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
 adb shell wm size 1080x1920
 launch_app
@@ -585,6 +597,7 @@ adb shell input text 'Library%svisit'
 adb shell input keyevent KEYCODE_BACK
 tap_label Capture
 wait_for_label 'Library visit' > /dev/null
+capture_screen Inbox
 tap_label Schedule true
 wait_for_label 'Edit action' > /dev/null
 launch_app
@@ -594,6 +607,7 @@ tap_label 'Search by name'
 adb shell input text Library
 adb shell input keyevent KEYCODE_BACK
 wait_for_label 'Library visit' > /dev/null
+capture_screen Search
 tap_label Goals
 wait_for_label 'No results.' > /dev/null
 assert_label_absent 'Library visit'
@@ -601,6 +615,33 @@ tap_label Actions
 tap_label 'Library visit'
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise captured an undated action and reopened it through filtered Search after restart'
+launch_app
+tap_label Add
+tap_label Action
+tap_label 'Action name'
+adb shell input text 'Boxing%stomorrow%sat%s19:00'
+adb shell input keyevent KEYCODE_BACK
+wait_for_label 'Boxing tomorrow at 19:00' > /dev/null
+capture_screen Action-preview
+tap_label 'Apply suggestion'
+phrase_today=$(adb shell date +%F | tr -d '\r')
+phrase_day=$(date -u -d "$phrase_today +1 day" +%F)
+wait_for_label 'Boxing' > /dev/null
+wait_for_label "$phrase_day" true > /dev/null
+wait_for_label '19:00' true > /dev/null
+tap_label Save true
+wait_for_label Today > /dev/null
+launch_app
+tap_label Plan
+tap_label Search
+tap_label 'Search by name'
+adb shell input text Boxin
+adb shell input keyevent KEYCODE_BACK
+tap_label 'Boxing'
+wait_for_label 'Edit action' > /dev/null
+wait_for_label "$phrase_day" true > /dev/null
+wait_for_label '19:00' true > /dev/null
+echo 'Stepwise confirmed a phrase and kept the exact action name, date and time after restart'
 set_fixture_date "$calendar_today"
 adb shell pm clear "$package" | grep -Fx Success
 adb shell wm size reset
@@ -615,6 +656,7 @@ assert_label_absent Habit
 assert_label_absent Project
 assert_label_absent Routine
 assert_label_absent More
+capture_screen QuickAdd
 tap_label Action
 tap_label 'Action name'
 adb shell input text 'Offline%stest%stask'
@@ -630,6 +672,8 @@ scroll_visible_content
 tap_label Save
 
 wait_for_label 'Focus: Offline test task' > /dev/null
+capture_screen Today
+wait_for_label Progress > /dev/null
 wait_for_label 'Offline test task' true > /dev/null
 tap_label 'Mark done' true
 wait_for_label Done true > /dev/null
@@ -667,6 +711,7 @@ assert_goal_progress() {
   tap_label Progress
   if [[ "$1" == '40% complete' ]]; then
     wait_for_label Execution true > /dev/null
+    capture_screen Progress
   fi
   wait_for_label 'Offline numeric goal' true > /dev/null
   wait_for_label "$1" true > /dev/null
@@ -684,6 +729,7 @@ tap_label 'Deadline (optional)'
 enter_iso_date "$goal_deadline"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$goal_deadline" > /dev/null
+capture_screen GoalForm
 tap_label 'More Options'
 tap_label 'Numeric target (optional)' true
 adb shell input text 10
@@ -703,7 +749,7 @@ adb shell input text 'Offline%smeasured%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
 tap_label 'Offline measured activity' true
-tap_label 'Link to a Goal' true
+tap_label 'Link to a Goal' true any Activity
 tap_label 'Offline numeric goal'
 tap_label 'duration_minutes (min)'
 tap_label Link
@@ -718,6 +764,7 @@ wait_for_label "Edit session on $reading_date" true > /dev/null
 assert_goal_progress '40% complete'
 tap_label 'Offline numeric goal' up
 wait_for_label '4 / 10 min' true > /dev/null
+capture_screen GoalDetail
 wait_for_label 'Pace and forecast' true > /dev/null
 wait_for_label 'A forecast needs positive progress and at least one day since the goal was created.' true > /dev/null
 tap_label Edit
@@ -727,7 +774,7 @@ tap_label Back
 wait_for_label 'Sessions by week' true > /dev/null
 wait_for_label 'Offline measured activity' true > /dev/null
 tap_label 'Session history' true
-tap_label 'Edit session' true
+tap_label 'Edit session' true any History
 wait_for_label '4.0' > /dev/null
 echo 'Stepwise opened the linked source history and the recorded session from its goal'
 
@@ -745,6 +792,27 @@ wait_for_label 'Time recorded by activity and year' > /dev/null
 wait_for_label '7m' true > /dev/null
 wait_for_label 'Offline measured activity' true > /dev/null
 echo 'Stepwise personal history reflects edited activity duration'
+tap_label 'Add skill' up
+tap_label 'Skill name'
+adb shell input text 'Reading'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+wait_for_label 'Practice time · 0m' > /dev/null
+tap_label 'Offline measured activity' true
+wait_for_label 'Practice time · 7m' up > /dev/null
+tap_label 'Offline numeric goal' true
+tap_label Done true
+launch_app
+tap_label Progress
+tap_label 'My history'
+tap_label Reading false any PersonalHistory
+wait_for_label 'Practice time · 7m' > /dev/null
+capture_screen Skill
+tap_label 'Offline measured activity' true
+tap_label Done true
+tap_label Reading
+wait_for_label 'Practice time · 7m' > /dev/null
+echo 'Stepwise persisted skill sources and counted the same activity once through its goal'
 
 open_progress_activity
 tap_label "Delete session on $reading_date" true
@@ -944,6 +1012,7 @@ echo 'Stepwise changed weekly action days and preserved the original Monday comp
 launch_app
 tap_label Goals
 wait_for_label 'Life areas' > /dev/null
+capture_screen Goals
 tap_label 'Life areas'
 tap_label 'Add life area'
 tap_label Name
@@ -969,6 +1038,7 @@ tap_label Goals
 tap_label 'Life areas'
 tap_label Health
 wait_for_label 'Boxing goal' > /dev/null
+capture_screen LifeArea
 tap_label 'Practise jab'
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise opened a life area from Goals and kept its goal and linked action after restart'
@@ -1036,10 +1106,11 @@ tap_label 'Activity name'
 adb shell input text 'Offline%stimer%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
-tap_label 'Offline timer activity' true
+tap_label 'Offline timer activity' true any Activities
 tap_label 'Start Timer' true
 tap_label Pause true
 wait_for_label Resume true > /dev/null
+capture_screen Timer
 tap_label 'Minimize timer' up
 tap_label 'Open timer' true
 wait_for_label Resume true > /dev/null
@@ -1124,7 +1195,7 @@ open_home_list() {
   launch_app
   tap_label Plan
   tap_label Lists
-  tap_label 'Home repairs'
+  tap_label 'Home repairs' false any Projects
 }
 
 launch_app
@@ -1161,6 +1232,7 @@ tap_label 'Check Bolts'
 wait_for_label 'Action completed' > /dev/null
 open_home_list
 wait_for_label "$programme_day_label · Done" > /dev/null
+wait_for_label 'Completed: 1/1' > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
 
 add_list_task() {
@@ -1194,6 +1266,7 @@ wait_for_label 'Collect paint' > /dev/null
 assert_label_absent 'Buy door handle'
 tap_label 'Collect paint'
 tap_label 'Call plumber'
+wait_for_label 'Selected: 2/3' > /dev/null
 tap_label 'Schedule for today'
 wait_for_label Today > /dev/null
 wait_for_label 'Call plumber' true > /dev/null
@@ -1203,6 +1276,8 @@ tap_label 'Collect paint' true
 assert_checkbox 'Check Primer' true
 assert_checkbox 'Check Brush' false
 open_home_list
+wait_for_label 'Completed: 1/4' > /dev/null
+capture_screen List-detail
 wait_for_label "$programme_day_label · Partially complete" > /dev/null
 wait_for_label 'Compare prices' > /dev/null
 wait_for_label 'No date · Not done' > /dev/null
@@ -1230,6 +1305,7 @@ tap_label Month
 wait_for_label Week > /dev/null
 assert_label_absent 'Next week'
 wait_for_label "Today, $programme_day_label" true > /dev/null
+capture_screen Plan
 wait_for_label 'Buy door handle' true > /dev/null
 wait_for_label 'Collect paint' true > /dev/null
 wait_for_label 'Call plumber' true > /dev/null
@@ -1317,12 +1393,28 @@ assert_checkbox 'Check Review' true
 set_fixture_date "$saved_fixture_day"
 echo 'Stepwise completed a daily checklist and preserved separate marks for each day across restarts'
 
+# Match the handoff's 390 x 844 dp viewport at the fixture's 240 dpi.
+adb shell wm size 585x1266
+launch_app
+tap_label Settings
+wait_for_label 'My life' true > /dev/null
+capture_screen Settings
+tap_label 'Life Areas' true
+wait_for_label 'My Vision' > /dev/null
+capture_screen LifePlan
+tap_label 'No vision yet — tap to add one.' true
+wait_for_label 'What does success look like?' > /dev/null
+capture_screen Vision
+echo 'Stepwise opened the whole-life vision editor through Settings and Life Plan'
+adb shell wm size 1080x1920
+
 launch_app
 tap_label Settings
 tap_label 'Русский' true
 wait_for_label 'Настройки' > /dev/null
 launch_app
 wait_for_label 'Сегодня' > /dev/null
+capture_screen Today-ru
 echo 'Stepwise opened the saved undated task in Inbox and retained the Russian interface after restart'
 tap_label 'План'
 tap_label 'Месяц'
@@ -1330,3 +1422,13 @@ ru_months=(январь февраль март апрель май июнь и�
 month_index=$((10#${saved_fixture_day:5:2} - 1))
 wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
 echo 'Stepwise displayed the active Russian month and year in Plan'
+capture_screen Plan-ru
+adb shell wm size 585x1266
+launch_app
+wait_for_label 'Сегодня' > /dev/null
+capture_screen Today-phone-ru
+wait_for_label 'Прогресс' > /dev/null
+tap_label 'План'
+tap_label 'Месяц'
+wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
+capture_screen Plan-phone-ru

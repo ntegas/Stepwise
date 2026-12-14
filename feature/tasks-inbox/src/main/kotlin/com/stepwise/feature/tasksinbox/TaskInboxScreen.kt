@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -35,6 +37,7 @@ import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwiseStatusPill
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
@@ -67,7 +70,12 @@ fun TaskInboxRoute(
         },
         floatingActionButton = {
             if (state !is TaskInboxUiState.SignedOut) {
-                FloatingActionButton(onClick = onAddTaskClick) {
+                FloatingActionButton(
+                    onClick = onAddTaskClick,
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
                         contentDescription = stringResource(R.string.inbox_add_content_description),
@@ -152,7 +160,20 @@ private fun TaskInboxContent(
         if (state.tasks.isEmpty()) {
             StepwiseEmptyState(modifier = Modifier.weight(1f), message = stringResource(R.string.inbox_empty))
         }
-        LazyColumn(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+            contentPadding = PaddingValues(bottom = StepwiseSpacing.extraExtraLarge + StepwiseSpacing.extraLarge),
+        ) {
+            if (state.tasks.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.inbox_undated_count, state.tasks.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+                    )
+                }
+            }
             items(state.tasks, key = { it.task.id.value }) { (task, status) ->
                 TaskRow(
                     task = task,
@@ -219,14 +240,29 @@ private fun TaskRow(
                 .clickable(onClick = onClick),
     ) {
         Column {
-            Text(text = task.title, style = MaterialTheme.typography.titleMedium)
             val statusLabel =
                 when (status) {
                     TaskStatus.DONE -> DesignSystemR.string.action_status_done
                     TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
                     TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
                 }
-            Text(text = stringResource(statusLabel), style = MaterialTheme.typography.bodySmall)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            ) {
+                Text(text = task.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                StepwiseStatusPill(
+                    label = stringResource(statusLabel),
+                    color =
+                        if (status ==
+                            TaskStatus.DONE
+                        ) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
                 horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),

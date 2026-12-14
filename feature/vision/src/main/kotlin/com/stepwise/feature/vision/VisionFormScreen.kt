@@ -5,6 +5,7 @@ package com.stepwise.feature.vision
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -82,17 +84,12 @@ fun VisionFormScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(StepwiseSpacing.medium),
             ) {
-                StepwiseTextField(
-                    value = state.content,
-                    onValueChange = onContentChanged,
-                    label = stringResource(R.string.vision_form_content_label),
-                    singleLine = false,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                VisionEditor(state, onContentChanged)
                 if (state.hasError) {
                     Text(
                         text = stringResource(R.string.vision_form_error_generic),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = StepwiseSpacing.small),
                     )
                 }
@@ -100,9 +97,39 @@ fun VisionFormScreen(
                     text = stringResource(R.string.vision_form_save),
                     onClick = onSave,
                     enabled = !state.isSubmitting,
-                    modifier = Modifier.padding(top = StepwiseSpacing.medium),
+                    modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium),
                 )
             }
         }
     }
 }
+
+@Composable
+private fun VisionEditor(
+    state: VisionFormUiState,
+    onContentChanged: (String) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.vision_form_optional),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = StepwiseSpacing.large),
+    )
+    val prompt = if (state.lifeAreaId == null) R.string.vision_form_prompt else R.string.vision_form_prompt_area
+    Text(
+        text = stringResource(prompt),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+    )
+    StepwiseCard(modifier = Modifier.fillMaxWidth()) {
+        StepwiseTextField(
+            value = state.content,
+            onValueChange = onContentChanged,
+            label = stringResource(R.string.vision_form_content_label),
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth().heightIn(min = StepwiseSpacing.extraExtraLarge * EDITOR_ROWS),
+        )
+    }
+}
+
+private const val EDITOR_ROWS = 3

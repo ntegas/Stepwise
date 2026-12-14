@@ -2,15 +2,11 @@ package com.stepwise.feature.progress
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +39,7 @@ internal fun LazyListScope.goalRows(
                     .padding(bottom = StepwiseSpacing.small)
                     .clickable(onClick = { onGoalClick(row.goalId) }),
         ) {
-            Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+            ProgressTitle(row.title)
             Text(
                 text =
                     row.percent?.let { stringResource(R.string.progress_goal_percent, it.roundToInt()) }
@@ -86,7 +82,7 @@ private fun SourceStatsCard(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable(onClick = onClick),
     ) {
-        Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+        ProgressTitle(row.title)
         Text(text = sourceStatsSummary(row), style = MaterialTheme.typography.bodySmall)
         ProgressMeter(row.executionRate)
     }
@@ -188,10 +184,11 @@ private fun LifetimeHoursCard(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable(onClick = onClick),
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        ProgressTitle(title)
         Text(
             text = formatDurationMinutes(totalMinutes.roundToInt()),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -210,16 +207,7 @@ internal fun LazyListScope.lifeAreaRows(
                 }
             }
         StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small).then(open)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = row.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (onLifeAreaClick != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ProgressTitle(row.name, opensDetail = onLifeAreaClick != null)
             Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
             ProgressMeter(row.executionRate)
         }

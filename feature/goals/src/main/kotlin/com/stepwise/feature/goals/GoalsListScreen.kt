@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,14 +9,17 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -50,6 +54,7 @@ import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
@@ -289,7 +294,13 @@ private fun LibraryTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            val tint =
+                when (label) {
+                    R.string.goals_manage_activities -> MaterialTheme.colorScheme.secondary
+                    R.string.goals_manage_habits -> StepwiseLifeAreaColors[HABITS_COLOR]
+                    else -> StepwiseLifeAreaColors[PROJECTS_COLOR]
+                }
+            Icon(icon, contentDescription = null, tint = tint)
             Text(
                 text = stringResource(label),
                 textAlign = TextAlign.Center,
@@ -299,6 +310,9 @@ private fun LibraryTile(
     }
 }
 
+private const val HABITS_COLOR = 3
+private const val PROJECTS_COLOR = 4
+
 private fun LazyListScope.goalSection(
     goals: List<Goal>,
     header: String,
@@ -306,13 +320,27 @@ private fun LazyListScope.goalSection(
     state: GoalsListUiState.Content,
 ) {
     if (goals.isEmpty()) return
-    item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
+    item {
+        Row(
+            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                header,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(goals.size.toString(), style = MaterialTheme.typography.labelLarge)
+        }
+    }
     items(goals, key = { it.id.value }) { goal ->
         GoalRow(
             goal = goal,
             onGoalClick = onGoalClick,
             percent = state.progressByGoalId[goal.id],
             forecast = state.forecasts[goal.id],
+            areas = state.lifeAreas,
         )
     }
 }
@@ -323,6 +351,7 @@ private fun GoalRow(
     onGoalClick: (GoalId) -> Unit,
     percent: Double?,
     forecast: PaceForecastResult?,
+    areas: List<LifeArea>,
 ) {
     StepwiseCard(
         modifier =
@@ -332,8 +361,16 @@ private fun GoalRow(
                 .clickable { onGoalClick(goal.id) },
     ) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-            Text(text = goal.title, style = MaterialTheme.typography.titleMedium)
-            GoalPacePill(goal.status, forecast)
+            val area = areas.indexOfFirst { it.id == goal.lifeAreaId }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+            ) {
+                if (area >= 0) GoalAreaLabel(areas[area].name, area)
+                GoalPacePill(goal.status, forecast)
+            }
+            Text(text = goal.title, style = MaterialTheme.typography.titleLarge)
             goal.targetValue?.let { target ->
                 Text(
                     text = stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty()),
@@ -344,6 +381,7 @@ private fun GoalRow(
                 Text(
                     stringResource(R.string.goal_due, deadline.toDisplayString()),
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             percent?.let {
@@ -351,8 +389,27 @@ private fun GoalRow(
                     text = stringResource(R.string.goal_detail_progress_label, it.roundToInt()),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                StepwiseLinearProgressIndicator(progress = (it / GOAL_PERCENT_SCALE).toFloat())
+                StepwiseLinearProgressIndicator(
+                    progress = (it / GOAL_PERCENT_SCALE).toFloat(),
+                    color = goalProgressColor(forecast),
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun GoalAreaLabel(
+    name: String,
+    index: Int,
+) {
+    Row(
+        modifier = Modifier.padding(end = StepwiseSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+    ) {
+        val color = StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size]
+        Spacer(Modifier.size(StepwiseSpacing.small).background(color, CircleShape))
+        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

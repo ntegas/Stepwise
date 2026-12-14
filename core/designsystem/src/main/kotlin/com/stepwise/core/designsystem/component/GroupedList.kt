@@ -56,8 +56,11 @@ fun StepwiseListRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier.padding(start = StepwiseSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (trailingValue != null) {
                     Text(
                         text = trailingValue,
