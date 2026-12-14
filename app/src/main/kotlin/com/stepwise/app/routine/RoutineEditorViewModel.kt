@@ -179,7 +179,12 @@ internal class RoutineEditorViewModel
             val owner = draft.owner ?: return
             if (!draft.canSave) return
             val zone = TimeZone.currentSystemDefault()
-            val firstDay = clock.todayIn(zone).plusDays(1)
+            // A brand-new routine (no `routineId`) has no history to protect, so it starts today -
+            // only an edit to an already-active routine defers to tomorrow (the same cutover
+            // `SaveTaskWeekdaysUseCase` uses for a schedule change), so today's already-resolved
+            // occurrences aren't silently rewritten. Creating today and never seeing it until
+            // tomorrow was a confirmed bug (PROJECT_STATE.md), not the intended behavior.
+            val firstDay = if (routineId == null) clock.todayIn(zone) else clock.todayIn(zone).plusDays(1)
             val children = draft.ordered.map { id -> placement(id, draft.schedules[id], firstDay) }
             val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone)
             mutable.value = draft.copy(saving = true, failed = false)
