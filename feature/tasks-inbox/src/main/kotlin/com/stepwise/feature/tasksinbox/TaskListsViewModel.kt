@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.TaskId
@@ -16,9 +17,12 @@ import com.stepwise.domain.repository.RecurrenceRuleRepository
 import com.stepwise.domain.usecase.CreateProjectCommand
 import com.stepwise.domain.usecase.CreateProjectUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
+import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.ScheduleListTasksUseCase
+import com.stepwise.domain.usecase.TaskListCounts
+import com.stepwise.domain.usecase.countsByList
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +51,8 @@ internal sealed interface TaskListsState {
         val selected: Project?,
         val tasks: List<TaskWithStatus>,
         val recurring: Set<TaskId>,
+        val counts: Map<ProjectId, TaskListCounts>,
+        val goalTitles: Map<GoalId, String>,
     ) : TaskListsState
 }
 
@@ -60,6 +66,7 @@ internal class TaskListsViewModel
     constructor(
         private val auth: AuthRepository,
         projects: GetProjectsUseCase,
+        goals: GetGoalsUseCase,
         tasks: GetTaskInboxUseCase,
         private val createProject: CreateProjectUseCase,
         private val createTask: CreateTaskUseCase,
@@ -78,21 +85,25 @@ internal class TaskListsViewModel
                     if (owner == null) {
                         flowOf(TaskListsState.Unavailable)
                     } else {
-                        val rows =
-                            projectId?.let { tasks.forProject(owner, it) }
-                                ?: flowOf(AppResult.Success(emptyList<TaskWithStatus>()))
+                        val rows = projectId?.let { tasks.forProject(owner, it) } ?: tasks.forLists(owner)
                         val recurring =
-                            if (projectId == null) {
-                                flowOf(emptySet<TaskId>())
-                            } else {
-                                rules.observeAll(owner).map { ownerRules ->
-                                    ownerRules
-                                        .filter { it.ownerType == ExecutableKind.TASK && !it.sync.isDeleted }
-                                        .mapTo(mutableSetOf()) { TaskId(it.ownerId) }
+                            rules.observeAll(owner).map { ownerRules ->
+                                ownerRules
+                                    .filter { it.ownerType == ExecutableKind.TASK && !it.sync.isDeleted }
+                                    .mapTo(mutableSetOf()) { TaskId(it.ownerId) }
+                            }
+                        val titles =
+                            goals.execute(owner).map { result ->
+                                if (result is AppResult.Success) {
+                                    result.value
+                                        .filter { it.userId == owner && !it.sync.isDeleted }
+                                        .associate { it.id to it.title }
+                                } else {
+                                    emptyMap()
                                 }
                             }
-                        combine(projects.execute(owner), rows, recurring) { projectResult, taskResult, repeating ->
-                            content(owner, projectResult, taskResult, repeating)
+                        combine(projects.execute(owner), rows, recurring, titles) { lists, result, repeats, names ->
+                            content(owner, lists, result, repeats, names)
                         }.onStart { emit(TaskListsState.Loading) }
                             .catch { emit(TaskListsState.Unavailable) }
                     }
@@ -145,6 +156,7 @@ internal class TaskListsViewModel
             projectResult: AppResult<List<Project>>,
             taskResult: AppResult<List<TaskWithStatus>>,
             recurring: Set<TaskId>,
+            titles: Map<GoalId, String>,
         ): TaskListsState {
             if (projectResult !is AppResult.Success || taskResult !is AppResult.Success) {
                 return TaskListsState.Unavailable
@@ -158,8 +170,10 @@ internal class TaskListsViewModel
                     owner,
                     projects.sortedBy(Project::title),
                     selected,
-                    taskResult.value.sortedBy { it.task.date },
+                    if (selected == null) emptyList() else taskResult.value.sortedBy { it.task.date },
                     recurring,
+                    taskResult.value.countsByList(recurring),
+                    titles,
                 )
             }
         }

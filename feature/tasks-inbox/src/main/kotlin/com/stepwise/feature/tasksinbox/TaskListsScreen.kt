@@ -35,6 +35,8 @@ import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseGroupedList
+import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
@@ -142,22 +144,24 @@ private fun TaskListsContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
         if (content.selected == null) {
-            item { ListTextRow(stringResource(R.string.inbox_title), onInbox) }
+            item {
+                StepwiseGroupedList {
+                    StepwiseListRow(stringResource(R.string.inbox_title), onInbox, isLast = true)
+                }
+            }
+            item { StepwiseTextButton(text = stringResource(R.string.task_lists_add), onClick = onAdd) }
             items(content.lists, key = { it.id.value }) { list ->
-                ListTextRow(list.title, onClick = { onList(list.id) })
+                TaskListSummary(content, list, onClick = { onList(list.id) })
             }
         } else {
-            if (content.tasks.isEmpty()) item { Text(stringResource(R.string.task_list_empty)) }
+            item { TaskListSummary(content, content.selected) }
+            item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
             if (content.tasks.any { it.canSchedule(content.recurring) }) {
                 item { StepwiseTextButton(text = stringResource(R.string.task_list_select), onClick = onSelect) }
             }
             items(content.tasks, key = { it.task.id.value }) { row ->
                 ListedTaskRow(row, repeating = row.task.id in content.recurring, onClick = { onTask(row.task.id) })
             }
-        }
-        item {
-            val label = if (content.selected == null) R.string.task_lists_add else R.string.task_list_add_task
-            StepwiseTextButton(text = stringResource(label), onClick = onAdd)
         }
     }
 }
@@ -175,21 +179,26 @@ private fun ListTaskSelection(
     LaunchedEffect(save) {
         if (save == ListSaveState.FAILED) selected = emptyList()
     }
-    LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
-        items(candidates, key = { it.task.id.value }) { row ->
-            val id = row.task.id.value
-            SelectableListTask(row.task.title, id in selected, enabled) { checked ->
-                selected = if (checked) selected + id else selected - id
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
+        Text(
+            stringResource(R.string.task_list_selection_count, selected.size, candidates.size),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            items(candidates, key = { it.task.id.value }) { row ->
+                val id = row.task.id.value
+                SelectableListTask(row.task.title, id in selected, enabled) { checked ->
+                    selected = if (checked) selected + id else selected - id
+                }
             }
         }
-        item {
-            if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_schedule_failed))
-            StepwiseButton(
-                text = stringResource(R.string.task_list_today),
-                enabled = enabled && selected.isNotEmpty(),
-                onClick = { onSchedule(selected.mapTo(mutableSetOf(), ::TaskId)) },
-            )
-        }
+        if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_schedule_failed))
+        StepwiseButton(
+            text = stringResource(R.string.task_list_today),
+            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+            enabled = enabled && selected.isNotEmpty(),
+            onClick = { onSchedule(selected.mapTo(mutableSetOf(), ::TaskId)) },
+        )
     }
 }
 
@@ -216,18 +225,6 @@ private fun SelectableListTask(
 
 private fun TaskWithStatus.canSchedule(recurring: Set<TaskId>): Boolean =
     task.date == null && status != TaskStatus.DONE && task.id !in recurring
-
-@Composable
-private fun ListTextRow(
-    title: String,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = title,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = StepwiseSpacing.medium),
-        style = MaterialTheme.typography.titleMedium,
-    )
-}
 
 @Composable
 private fun ListedTaskRow(

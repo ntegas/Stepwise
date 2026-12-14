@@ -30,15 +30,46 @@ import com.stepwise.domain.usecase.PeriodExecution
 import kotlin.math.roundToInt
 
 internal fun LazyListScope.executionSummary(summary: PeriodExecution?) {
-    if (summary != null) item { ExecutionSummary(summary.rate, summary.trend, summary.counts) }
+    if (summary == null) return
+    item {
+        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
+            ExecutionHeading(summary, MaterialTheme.colorScheme.onSurfaceVariant)
+            StatusDistribution(summary.counts)
+        }
+    }
 }
 
 @Composable
-private fun ExecutionSummary(
-    rate: Double?,
-    trend: Double?,
-    counts: Map<ExecutionStatus, Int>,
+internal fun ExecutionHeading(
+    summary: PeriodExecution,
+    headingColor: Color,
 ) {
+    val rate = summary.rate
+    Text(
+        text = stringResource(R.string.progress_execution_heading),
+        style = MaterialTheme.typography.labelLarge,
+        color = headingColor,
+    )
+    if (rate == null) {
+        Text(stringResource(R.string.progress_execution_unrated), style = MaterialTheme.typography.bodyMedium)
+    } else {
+        Text(
+            text = stringResource(R.string.progress_execution_percent, rate.roundToInt()),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+    summary.trend?.let {
+        Text(
+            text = stringResource(R.string.progress_execution_change, it.roundToInt()),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StatusDistribution(counts: Map<ExecutionStatus, Int>) {
     val palette =
         mapOf(
             ExecutionStatus.DONE to StepwiseStatusColors.success,
@@ -46,37 +77,6 @@ private fun ExecutionSummary(
             ExecutionStatus.MISSED to StepwiseStatusColors.danger,
             ExecutionStatus.RESCHEDULED to MaterialTheme.colorScheme.secondary,
         )
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
-        Text(
-            text = stringResource(R.string.progress_execution_heading),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (rate == null) {
-            Text(stringResource(R.string.progress_execution_unrated), style = MaterialTheme.typography.bodyMedium)
-        } else {
-            Text(
-                text = stringResource(R.string.progress_execution_percent, rate.roundToInt()),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        trend?.let {
-            Text(
-                text = stringResource(R.string.progress_execution_change, it.roundToInt()),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        StatusDistribution(counts, palette)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StatusDistribution(
-    counts: Map<ExecutionStatus, Int>,
-    palette: Map<ExecutionStatus, Color>,
-) {
     Row(
         modifier =
             Modifier
