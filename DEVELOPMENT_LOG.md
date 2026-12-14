@@ -1078,3 +1078,13 @@ Traceability in docs/design/ANDROID_VISUAL_REVIEW.md. Extended the API 35 synthe
 ## 2026-12-14 — Visual review after green run 49257968527
 
 Reviewed 29 API 35 PNGs at 6663d89 (artifact 16742981168), including 390 × 844 dp Russian Today and month grid. Light status icons almost disappeared against the light background. The native small emulator truncated Progress in the tab capsule. Fix system-bar appearance from the same resolved theme, switch to accessible icon tabs when labels cannot fit, and check Progress in both viewport journeys. Strengthen idle ring contrast, use a neutral progress track and use the accent family for selected chips. Capture comparisons remain required despite the preceding green functional tests. Auth is excluded by the local build. One transient hierarchy read during the checklist journey recovered with the existing fresh-snapshot guard.
+
+## 2026-12-14 — FB-D shared design preset and layout pass
+
+Source of comparison is the owner's Claude PNG archive and docs/design/ui, with API 35 run 49274368024 as baseline. StepwiseTheme accepts a StepwiseDesign preset for Material schemes, type, shapes, palette and rhythm. Change this preset at the root for global styling. Use PageHeader, Panels, InlineField, StepwiseEditHeader and StepwiseTabIcons for repeated layout and navigation. The tab vector paths come from TabBar.dc.html.
+
+Three parallel scopes covered Today/Plan/Goals, activity and progress screens, and profile/vision/search/auth. Integration covered navigation, Quick Add, Inbox, lists, and CI. The action draft stays out of URLs and still requires explicit confirmation. No schema or calculation rule change. Keep two choices, lists under Plan, real counts, existing controls for date, settings and history. No synthetic data or sync badges. Each exported screen needs paired evidence. The board documents connections, and TabBar is a component.
+
+Local integrated ktlint 1.5.0, detekt 1.23.8, XML, shell syntax and whitespace passed after extracting navigation, reducing list header complexity and naming constants. CI covers compact, wide and phone views plus staging sign-in without credentials. Extended the emulator budget by 15 minutes for extra journeys. Android and visual review pending.
+
+Integration follow-up. A normal push rejected the stale base. Fetched ec6da7a and replayed the unpublished patch, preserving Claude's area presets and icon picker without conflicting files or a force push. Independent cross-review found a duplicate TalkBack target and a non-discriminating week selector. Group the goal tile with its name and require the week-specific navigation label. Integrated static checks passed on the updated base.

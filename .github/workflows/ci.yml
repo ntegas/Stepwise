@@ -89,8 +89,8 @@ jobs:
           ./gradlew -p "$baseline_dir" :app:assembleDevDebug
 
       - name: Verify the Android update and offline daily loop
-        # Full offline suite plus the isolated overdue and year-boundary review flow.
-        timeout-minutes: 60
+        # Full offline suite plus the phone-width review, draft handoff and signed-out staging screen.
+        timeout-minutes: 75
         run: |
           apk=(app/build/outputs/apk/dev/debug/*.apk)
           baseline=("$RUNNER_TEMP"/stepwise-baseline/app/build/outputs/apk/dev/debug/*.apk)

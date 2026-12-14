@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.contentDescription
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
+import com.stepwise.core.designsystem.component.StepwisePanelRow
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
@@ -51,28 +53,33 @@ internal fun GoalSourcesSection(
         modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
-        Text(stringResource(R.string.goal_sources), style = MaterialTheme.typography.titleLarge)
-        data.rows.forEach { row ->
-            StepwiseCard(Modifier.fillMaxWidth().clickable { links.open(row) }) {
-                Text(row.title, style = MaterialTheme.typography.titleMedium)
-                val label =
-                    when (row.kind) {
-                        ExecutableKind.ACTIVITY -> R.string.goal_source_activity
-                        ExecutableKind.HABIT -> R.string.goal_source_habit
-                        ExecutableKind.TASK -> R.string.goal_source_task
+        if (data.rows.isNotEmpty()) StepwiseSectionLabel(stringResource(R.string.goal_sources))
+        Column {
+            data.rows.forEachIndexed { index, row ->
+                StepwisePanelRow(
+                    first = index == 0,
+                    last = index == data.rows.lastIndex,
+                    modifier = Modifier.fillMaxWidth().clickable { links.open(row) },
+                ) {
+                    Column(modifier = Modifier.padding(StepwiseSpacing.medium)) {
+                        Text(row.title, style = MaterialTheme.typography.titleMedium)
+                        val label =
+                            when (row.kind) {
+                                ExecutableKind.ACTIVITY -> R.string.goal_source_activity
+                                ExecutableKind.HABIT -> R.string.goal_source_habit
+                                ExecutableKind.TASK -> R.string.goal_source_task
+                            }
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (row.kind != ExecutableKind.TASK) {
+                            StepwiseTextButton(stringResource(R.string.goal_source_history), { links.history(row) })
+                        }
                     }
-                Text(
-                    stringResource(label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (row.kind != ExecutableKind.TASK) {
-                    StepwiseTextButton(stringResource(R.string.goal_source_history), { links.history(row) })
                 }
             }
-        }
-        if (state.goal.status == com.stepwise.core.model.LifecycleStatus.ACTIVE) {
-            StepwiseTextButton(stringResource(R.string.goal_source_add), { links.addTask(state.goal.id) })
         }
     }
 }
@@ -80,8 +87,11 @@ internal fun GoalSourcesSection(
 @Composable
 private fun WeeklySessions(weeks: List<Pair<LocalDate, Int>>) {
     val peak = weeks.maxOf { it.second }.coerceAtLeast(1)
-    StepwiseCard(Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
-        Text(stringResource(R.string.goal_weekly_sessions), style = MaterialTheme.typography.titleMedium)
+    StepwiseSectionLabel(
+        stringResource(R.string.goal_weekly_sessions),
+        Modifier.padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
+    )
+    StepwiseCard(Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.goal_weekly_explanation),
             style = MaterialTheme.typography.bodySmall,

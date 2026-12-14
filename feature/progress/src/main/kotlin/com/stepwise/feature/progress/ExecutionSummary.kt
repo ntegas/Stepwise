@@ -2,6 +2,7 @@ package com.stepwise.feature.progress
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
@@ -29,11 +31,32 @@ import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.domain.usecase.PeriodExecution
 import kotlin.math.roundToInt
 
-internal fun LazyListScope.executionSummary(summary: PeriodExecution?) {
+internal fun LazyListScope.executionSummary(
+    summary: PeriodExecution?,
+    recordedMinutes: Double?,
+) {
     if (summary == null) return
     item {
         StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
             ExecutionHeading(summary, MaterialTheme.colorScheme.onSurfaceVariant)
+            recordedMinutes?.let { time ->
+                Row(
+                    Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.large),
+                ) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(
+                            stringResource(R.string.week_recorded_time),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            formatDurationMinutes(time.roundToInt()),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                }
+            }
             StatusDistribution(summary.counts)
         }
     }
@@ -53,21 +76,21 @@ internal fun ExecutionHeading(
     )
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         if (rate == null) {
             Text(stringResource(R.string.progress_execution_unrated), style = MaterialTheme.typography.bodyMedium)
         } else {
             Text(
                 text = stringResource(R.string.progress_execution_percent, rate.roundToInt()),
-                style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold,
             )
         }
         summary.trend?.let {
             Text(
                 text = stringResource(R.string.progress_execution_change, it.roundToInt()),
-                modifier = Modifier.align(Alignment.CenterVertically),
+                modifier = Modifier.align(Alignment.CenterVertically).padding(vertical = StepwiseSpacing.extraSmall),
                 style = MaterialTheme.typography.labelLarge,
                 color = headingColor,
             )

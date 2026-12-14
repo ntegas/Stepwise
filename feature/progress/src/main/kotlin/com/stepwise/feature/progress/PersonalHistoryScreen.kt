@@ -5,8 +5,10 @@ package com.stepwise.feature.progress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -25,12 +27,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.formatDurationMinutes
-import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
-import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import kotlin.math.roundToInt
 
@@ -47,9 +48,9 @@ fun PersonalHistoryRoute(
         skills.refresh()
     }
     Scaffold(topBar = {
-        StepwiseTopBar(
+        StepwisePageHeader(
             title = stringResource(R.string.personal_history),
-            navigationAction =
+            leading =
                 StepwiseTopBarAction(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     stringResource(R.string.history_back_content_description),
@@ -83,38 +84,65 @@ private fun PracticeYears(
         modifier = modifier.padding(horizontal = StepwiseSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
-        item(key = "skills") { SkillSection(skills) }
-        item { Text(stringResource(R.string.personal_recorded), style = MaterialTheme.typography.bodyMedium) }
-        if (years.isEmpty()) {
-            item { Text(stringResource(R.string.progress_lifetime_hours_empty)) }
+        item {
+            Text(
+                stringResource(R.string.personal_recorded),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+            )
         }
-        years.forEach { (year, rows) ->
-            val total = rows.sumOf { it.totalMinutes }
-            item(key = year) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primary,
-                ) {
-                    Column(modifier = Modifier.padding(StepwiseSpacing.medium)) {
-                        Text(year.toString(), style = MaterialTheme.typography.labelLarge)
-                        Text(
-                            formatDurationMinutes(total.roundToInt()),
-                            style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
-                        )
-                    }
-                }
+        val ordered = years.keys.sortedDescending()
+        if (ordered.isEmpty()) {
+            item { Text(stringResource(R.string.progress_lifetime_hours_empty)) }
+        } else {
+            val current = ordered.first()
+            item(key = current) { PracticeYear(current, years.getValue(current), onOpenActivity) }
+        }
+        item(key = "skills") { SkillSection(skills) }
+        ordered.drop(1).forEach { year ->
+            item(key = year) { PracticeYear(year, years.getValue(year), onOpenActivity) }
+        }
+    }
+}
+
+@Composable
+private fun PracticeYear(
+    year: Int,
+    rows: List<LifetimeHoursRow>,
+    open: (String) -> Unit,
+) {
+    val total = formatDurationMinutes(rows.sumOf { it.totalMinutes }.roundToInt())
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = StepwiseDesign.current.navy,
+        contentColor = StepwiseDesign.current.onNavy,
+    ) {
+        Column(
+            modifier = Modifier.padding(StepwiseSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(year.toString(), style = MaterialTheme.typography.titleMedium)
+                Text(total, style = MaterialTheme.typography.titleMedium)
             }
-            items(rows.size, key = { "$year-${rows[it].sourceId}" }) { index ->
-                val row = rows[index]
-                StepwiseCard(Modifier.fillMaxWidth().clickable { onOpenActivity(row.sourceId) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-                        Text(row.title, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            formatDurationMinutes(row.totalMinutes.roundToInt()),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        if (total > 0) StepwiseLinearProgressIndicator((row.totalMinutes / total).toFloat())
+            rows.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium)) {
+                    pair.forEach { row ->
+                        Column(
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                                    .clickable { open(row.sourceId) },
+                        ) {
+                            Text(
+                                formatDurationMinutes(row.totalMinutes.roundToInt()),
+                                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                            )
+                            Text(row.title, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }

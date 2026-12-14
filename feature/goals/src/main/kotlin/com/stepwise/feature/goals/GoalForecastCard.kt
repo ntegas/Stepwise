@@ -2,22 +2,36 @@ package com.stepwise.feature.goals
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.calculation.PaceStatus
 import com.stepwise.core.common.formatGoalNumber
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseStatusPill
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.GoalProgressMode
@@ -26,6 +40,7 @@ import kotlin.math.roundToInt
 
 internal const val GOAL_PERCENT_SCALE = 100.0
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GoalProgressCard(state: GoalDetailUiState.Content) {
     val goal = state.goal
@@ -35,31 +50,46 @@ internal fun GoalProgressCard(state: GoalDetailUiState.Content) {
     val measured = goal.progressMode == GoalProgressMode.METRIC || goal.progressMode == GoalProgressMode.TARGET_VALUE
     if (target == null && percent == null && goal.status != LifecycleStatus.PAUSED) return
     StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
-        if (goal.status == LifecycleStatus.PAUSED) StepwiseStatusPill(stringResource(R.string.goals_status_paused))
-        if (target != null) {
-            val label =
-                if (measured && current != null) {
-                    stringResource(
-                        R.string.goal_current_target,
-                        goalNumber(current),
-                        goalNumber(target),
-                        goal.unit.orEmpty(),
-                    )
-                } else {
-                    stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty())
-                }
-            Text(label, style = MaterialTheme.typography.headlineLarge)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            if (target != null) {
+                val label =
+                    if (measured && current != null) {
+                        stringResource(
+                            R.string.goal_current_target,
+                            goalNumber(current),
+                            goalNumber(target),
+                            goal.unit.orEmpty(),
+                        )
+                    } else {
+                        stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty())
+                    }
+                val primary = if (measured && current != null) goalNumber(current) else label
+                val emphasis = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold)
+                Text(
+                    text =
+                        buildAnnotatedString {
+                            append(label)
+                            if (label.startsWith(primary)) addStyle(emphasis.toSpanStyle(), 0, primary.length)
+                        },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            GoalPacePill(goal.status, state.forecast)
         }
         if (percent != null) {
+            StepwiseLinearProgressIndicator(
+                progress = (percent / GOAL_PERCENT_SCALE).toFloat().coerceIn(0f, 1f),
+                color = goalProgressColor(state.forecast),
+                modifier = Modifier.padding(top = StepwiseSpacing.medium),
+            )
             Text(
                 stringResource(R.string.goal_detail_progress_label, percent.roundToInt()),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-            )
-            StepwiseLinearProgressIndicator(
-                progress = (percent / GOAL_PERCENT_SCALE).toFloat().coerceIn(0f, 1f),
-                color = goalProgressColor(state.forecast),
             )
         }
     }
@@ -81,11 +111,18 @@ internal fun GoalForecastCard(
     unit: String?,
 ) {
     if (forecast == null || forecast == PaceForecastResult.NotApplicable) return
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.medium)) {
+    StepwiseSectionLabel(
+        stringResource(R.string.goal_forecast),
+        Modifier.padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
+    )
+    if (forecast is PaceForecastResult.OnTrack) {
+        ForecastDetails(forecast, unit.orEmpty())
+        return
+    }
+    StepwiseCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-            Text(stringResource(R.string.goal_forecast), style = MaterialTheme.typography.titleLarge)
             when (forecast) {
-                is PaceForecastResult.OnTrack -> ForecastDetails(forecast, unit.orEmpty())
+                is PaceForecastResult.OnTrack -> Unit
                 is PaceForecastResult.DeadlinePassed -> {
                     Text(stringResource(R.string.goal_due_remaining, goalNumber(forecast.remaining), unit.orEmpty()))
                     forecast.currentPacePerWeek?.let {
@@ -111,19 +148,71 @@ private fun ForecastDetails(
     forecast: PaceForecastResult.OnTrack,
     unit: String,
 ) {
-    GoalPacePill(LifecycleStatus.ACTIVE, forecast)
-    Text(stringResource(R.string.goal_remaining, goalNumber(forecast.remaining), unit))
-    Text(stringResource(R.string.goal_required_pace, goalNumber(forecast.requiredPacePerWeek, rate = true), unit))
-    Text(stringResource(R.string.goal_actual_pace, goalNumber(forecast.currentPacePerWeek, rate = true), unit))
-    Text(
-        stringResource(R.string.goal_estimate, forecast.estimatedCompletion.toDisplayString()),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Text(
-        stringResource(R.string.goal_estimate_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val remaining = goalNumber(forecast.remaining)
+    val required = goalNumber(forecast.requiredPacePerWeek, rate = true)
+    val current = goalNumber(forecast.currentPacePerWeek, rate = true)
+    val estimated = forecast.estimatedCompletion.toDisplayString()
+    StepwisePanel(modifier = Modifier.fillMaxWidth()) {
+        ForecastValue(
+            stringResource(R.string.goal_stat_remaining),
+            stringResource(R.string.goal_stat_value, remaining, unit),
+            stringResource(R.string.goal_remaining, remaining, unit),
+        )
+        StepwiseDivider()
+        ForecastValue(
+            stringResource(R.string.goal_stat_required),
+            stringResource(R.string.goal_stat_value, required, unit),
+            stringResource(R.string.goal_required_pace, required, unit),
+        )
+        StepwiseDivider()
+        ForecastValue(
+            stringResource(R.string.goal_stat_current),
+            stringResource(R.string.goal_stat_value, current, unit),
+            stringResource(R.string.goal_actual_pace, current, unit),
+            goalProgressColor(forecast),
+        )
+        StepwiseDivider()
+        ForecastValue(
+            stringResource(R.string.goal_stat_finish),
+            estimated,
+            stringResource(R.string.goal_estimate, estimated),
+        )
+        StepwiseDivider()
+        Text(
+            stringResource(R.string.goal_estimate_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(StepwiseSpacing.medium),
+        )
+    }
+}
+
+@Composable
+private fun ForecastValue(
+    label: String,
+    value: String,
+    description: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                .padding(horizontal = StepwiseDesign.current.rowPadding, vertical = StepwiseSpacing.small)
+                .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            value,
+            color = color,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 @Composable

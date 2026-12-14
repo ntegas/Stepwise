@@ -588,7 +588,7 @@ wait_for_label 'Your week' > /dev/null
 wait_for_label 'Automatically prepared from your plan and records' > /dev/null
 capture_screen WeeklyReview
 echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
-adb shell wm size 1080x1920
+adb shell wm size 585x1266
 launch_app
 tap_label Plan
 tap_label Inbox
@@ -615,6 +615,19 @@ tap_label Actions
 tap_label 'Library visit'
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise captured an undated action and reopened it through filtered Search after restart'
+# Exercise the new handoff separately from the existing typed editor scenario.
+launch_app
+tap_label Add
+tap_label 'Action, e.g. Boxing tomorrow at 19:00'
+adb shell input text 'Draft%stomorrow%sat%s19:00'
+adb shell input keyevent KEYCODE_BACK
+wait_for_label 'Draft tomorrow at 19:00' > /dev/null
+capture_screen QuickAdd-phone
+tap_label 'Review action'
+wait_for_label 'Draft tomorrow at 19:00' > /dev/null
+wait_for_label 'Apply suggestion' true > /dev/null
+echo 'Quick entry opened the unsaved draft for explicit confirmation'
+adb shell wm size 1080x1920
 launch_app
 tap_label Add
 tap_label Action
@@ -677,9 +690,9 @@ wait_for_label Progress > /dev/null
 wait_for_label 'Offline test task' true > /dev/null
 tap_label 'Mark done' true
 wait_for_label Done true > /dev/null
-# FB-D03: TodayRoute's header is now the taller StepwiseLargeTitleHeader (large title below a
-# row of round icon buttons), so on this flow's native/reset screen size the Progress summary
-# no longer fits above the fold without a scroll, unlike the old single-row StepwiseTopBar.
+# The progress count now lives in the pinned header, including after scrolling to the action.
+
+
 wait_for_label 'Progress: 1/1' true > /dev/null
 launch_app
 wait_for_label 'Offline test task' true > /dev/null
@@ -730,8 +743,8 @@ enter_iso_date "$goal_deadline"
 adb shell input keyevent KEYCODE_BACK
 wait_for_label "$goal_deadline" > /dev/null
 capture_screen GoalForm
-tap_label 'More Options'
-tap_label 'Numeric target (optional)' true
+tap_label 'More Options' true
+tap_label 'Numeric target (optional)' up
 adb shell input text 10
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Unit (e.g. hours)' true
@@ -785,7 +798,7 @@ adb shell input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL
 adb shell input text 7
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
-wait_for_label "Edit session on $reading_date" > /dev/null
+wait_for_label "Edit session on $reading_date" true > /dev/null
 assert_goal_progress '70% complete'
 tap_label 'My history'
 wait_for_label 'Time recorded by activity and year' > /dev/null
@@ -860,30 +873,30 @@ tap_label Done true choice
 tap_label 'Offline routine ▴' up
 wait_for_label Done up > /dev/null
 launch_app
-wait_for_label 'Offline routine ▾' > /dev/null
-wait_for_label Done > /dev/null
+wait_for_label 'Offline routine ▾' true > /dev/null
+wait_for_label Done true > /dev/null
 echo 'Stepwise created an offline routine and shared its saved mark between Today and Plan after restart'
 
 old_due=$(date -u -d "$tomorrow +2 days" +%F)
 new_due=$(date -u -d "$tomorrow +3 days" +%F)
 old_label=$(LC_ALL=C date -u -d "$old_due" '+%-d %B %Y')
 new_label=$(LC_ALL=C date -u -d "$new_due" '+%-d %B %Y')
-tap_label 'Offline routine ▾'
+tap_label 'Offline routine ▾' true
 tap_label 'Move remaining days by one day' true
 wait_for_label "The next action moves from $old_label to $new_label. The remaining days move together. Past marks stay in place." > /dev/null
 tap_label Move
 tap_label 'Offline routine ▴' up
-wait_for_label Done > /dev/null
+wait_for_label Done true > /dev/null
 
 set_fixture_date "$old_due"
 launch_app
-tap_label 'Offline routine ▾'
+tap_label 'Offline routine ▾' true
 wait_for_label 'Edit routine' true > /dev/null
 assert_label_absent 'Offline routine activity'
 
 set_fixture_date "$new_due"
 launch_app
-tap_label 'Offline routine ▾'
+tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
 echo 'Stepwise confirmed the offline routine shift, preserved the prior mark, and showed the action only on its new date'
 
@@ -1025,30 +1038,30 @@ tap_label 'Goal name'
 adb shell input text 'Boxing%sgoal'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
-wait_for_label 'Boxing goal' > /dev/null
-tap_label 'Add action'
+wait_for_label 'Boxing goal' true > /dev/null
+tap_label 'Add action' true
 tap_label 'Action name'
 adb shell input text 'Practise%sjab'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
-wait_for_label 'Practise jab' > /dev/null
+wait_for_label 'Practise jab' true > /dev/null
 
 launch_app
 tap_label Goals
 tap_label 'Life areas'
 tap_label Health
-wait_for_label 'Boxing goal' > /dev/null
+wait_for_label 'Boxing goal' true > /dev/null
 capture_screen LifeArea
-tap_label 'Practise jab'
+tap_label 'Practise jab' true
 wait_for_label 'Edit action' > /dev/null
 echo 'Stepwise opened a life area from Goals and kept its goal and linked action after restart'
 
 adb shell wm size 1080x1920
 launch_app
 tap_label Progress
-tap_label 'Life Areas'
+tap_label 'Life Areas' true
 tap_label Health true
-wait_for_label 'Boxing goal' > /dev/null
+wait_for_label 'Boxing goal' true > /dev/null
 wait_for_label 'Practise jab' true > /dev/null
 echo 'Stepwise opened the same linked actions via Progress and Life Areas'
 launch_app
@@ -1432,3 +1445,30 @@ tap_label 'План'
 tap_label 'Месяц'
 wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
 capture_screen Plan-phone-ru
+tap_label 'Неделя'
+wait_for_label 'Следующая неделя' > /dev/null
+capture_screen Plan-week-ru
+tap_label 'Цели'
+wait_for_label 'Сферы жизни' > /dev/null
+capture_screen Goals-phone-ru
+tap_label 'Прогресс'
+wait_for_label 'Неделя' > /dev/null
+capture_screen Progress-phone-ru
+
+# The local build deliberately bypasses authentication. Inspect the separate
+# staging package in airplane mode, without signing in or touching local data.
+staging=(app/build/outputs/apk/staging/debug/*.apk)
+test -f "${staging[0]}"
+adb install "${staging[0]}" | grep -Fx Success
+adb shell am start -W -n com.stepwise.app/com.stepwise.app.MainActivity
+for attempt in {1..10}; do
+  if adb shell uiautomator dump /sdcard/stepwise-auth.xml > /dev/null &&
+     adb pull /sdcard/stepwise-auth.xml "$window" > /dev/null &&
+     grep -q 'package="com.stepwise.app"' "$window" &&
+     grep -q 'text="Sign In"' "$window"; then
+    capture_screen Auth
+    break
+  fi
+  sleep 1
+done
+test -s "$RUNNER_TEMP/stepwise-screens/Auth.png"

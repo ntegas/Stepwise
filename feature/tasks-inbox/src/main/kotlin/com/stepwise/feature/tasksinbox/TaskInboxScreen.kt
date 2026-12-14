@@ -1,46 +1,56 @@
-@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.tasksinbox
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.stepwise.core.designsystem.component.StepwiseButton
-import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseCheckCircle
+import com.stepwise.core.designsystem.component.StepwiseCheckState
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseStatusPill
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
-import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Task
@@ -52,15 +62,21 @@ import com.stepwise.core.designsystem.R as DesignSystemR
 fun TaskInboxRoute(
     onTaskClick: (TaskId) -> Unit,
     onAddTaskClick: () -> Unit,
+    onSearch: () -> Unit,
     onBack: () -> Unit,
     viewModel: TaskInboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwisePageHeader(
                 title = stringResource(R.string.inbox_title),
-                navigationAction =
+                subtitle = stringResource(R.string.inbox_subtitle),
+                actions =
+                    listOf(
+                        StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.inbox_search), onSearch),
+                    ),
+                leading =
                     StepwiseTopBarAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.inbox_back_content_description),
@@ -174,14 +190,16 @@ private fun TaskInboxContent(
                     )
                 }
             }
-            items(state.tasks, key = { it.task.id.value }) { (task, status) ->
-                TaskRow(
-                    task = task,
-                    status = status,
-                    onClick = { onTaskClick(task.id) },
-                    onArchiveClicked = { onArchiveClicked(task.id) },
-                    onDeleteClicked = { onDeleteClicked(task.id) },
-                )
+            itemsIndexed(state.tasks, key = { _, row -> row.task.id.value }) { index, (task, status) ->
+                StepwisePanelRow(index == 0, index == state.tasks.lastIndex) {
+                    TaskRow(
+                        task = task,
+                        status = status,
+                        onClick = { onTaskClick(task.id) },
+                        onArchiveClicked = { onArchiveClicked(task.id) },
+                        onDeleteClicked = { onDeleteClicked(task.id) },
+                    )
+                }
             }
         }
     }
@@ -203,24 +221,41 @@ private fun InboxCapture(
     onTitleChanged: (String) -> Unit,
     onCapture: () -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-        verticalAlignment = Alignment.Top,
-    ) {
-        StepwiseTextField(
-            value = state.captureTitle,
-            onValueChange = onTitleChanged,
-            label = stringResource(R.string.inbox_capture_title),
-            isError = state.captureError,
-            supportingText = if (state.captureError) stringResource(R.string.inbox_capture_error) else null,
-            modifier = Modifier.weight(1f),
-        )
-        StepwiseButton(
-            text = stringResource(R.string.inbox_capture_action),
-            enabled = state.captureTitle.isNotBlank() && !state.capturePending,
-            onClick = onCapture,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+    StepwisePanel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onCapture, enabled = state.captureTitle.isNotBlank() && !state.capturePending) {
+                Icon(
+                    Icons.Filled.Add,
+                    stringResource(R.string.inbox_capture_action),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            val hint = stringResource(R.string.inbox_capture_title)
+            BasicTextField(
+                value = state.captureTitle,
+                onValueChange = onTitleChanged,
+                singleLine = true,
+                modifier =
+                    Modifier
+                        .weight(
+                            1f,
+                        ).semantics { contentDescription = hint }
+                        .padding(vertical = StepwiseSpacing.medium),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            ) { field ->
+                Box {
+                    if (state.captureTitle.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    field()
+                }
+            }
+        }
+        if (state.captureError) {
+            Text(
+                stringResource(R.string.inbox_capture_error),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 
@@ -232,44 +267,33 @@ private fun TaskRow(
     onArchiveClicked: () -> Unit,
     onDeleteClicked: () -> Unit,
 ) {
-    StepwiseCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = StepwiseSpacing.small)
-                .clickable(onClick = onClick),
+    var expanded by remember { mutableStateOf(false) }
+    val (check, label) =
+        when (status) {
+            TaskStatus.DONE -> StepwiseCheckState.DONE to DesignSystemR.string.action_status_done
+            TaskStatus.PARTIAL -> StepwiseCheckState.PARTIAL to DesignSystemR.string.action_status_partial
+            TaskStatus.NOT_DONE -> StepwiseCheckState.IDLE to DesignSystemR.string.action_status_not_done
+        }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = StepwiseSpacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            val statusLabel =
-                when (status) {
-                    TaskStatus.DONE -> DesignSystemR.string.action_status_done
-                    TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
-                    TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-                }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-            ) {
-                Text(text = task.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                StepwiseStatusPill(
-                    label = stringResource(statusLabel),
-                    color =
-                        if (status ==
-                            TaskStatus.DONE
-                        ) {
-                            MaterialTheme.colorScheme.secondary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
+        StepwiseCheckCircle(check, onClick, stringResource(label))
+        Text(task.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        StepwiseTextButton(text = stringResource(R.string.inbox_schedule_action), onClick = onClick)
+        Box {
+            IconButton(onClick = { expanded = true }) {
+                Icon(Icons.Filled.MoreVert, stringResource(R.string.inbox_options))
             }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
-                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
-            ) {
-                StepwiseTextButton(text = stringResource(R.string.inbox_schedule_action), onClick = onClick)
-                StepwiseTextButton(text = stringResource(R.string.inbox_archive_action), onClick = onArchiveClicked)
-                StepwiseTextButton(text = stringResource(R.string.inbox_delete_action), onClick = onDeleteClicked)
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.inbox_archive_action)) }, onClick = {
+                    expanded = false
+                    onArchiveClicked()
+                })
+                DropdownMenuItem(text = { Text(stringResource(R.string.inbox_delete_action)) }, onClick = {
+                    expanded = false
+                    onDeleteClicked()
+                })
             }
         }
     }

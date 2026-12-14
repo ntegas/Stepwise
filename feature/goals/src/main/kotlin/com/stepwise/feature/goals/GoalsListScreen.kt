@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,8 +52,10 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -81,34 +84,25 @@ fun GoalsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwisePageHeader(
                 title = stringResource(R.string.goals_title),
-                navigationAction =
-                    if (state !is GoalsListUiState.SignedOut) {
-                        StepwiseTopBarAction(
-                            icon = Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.goals_manage_search),
-                            onClick = onSearchClick,
-                        )
+                // The global add menu remains the only floating button. These are contextual shortcuts.
+                actions =
+                    if (state is GoalsListUiState.SignedOut) {
+                        emptyList()
                     } else {
-                        null
-                    },
-                // FB-D03 (owner-approved redesign, DESIGN_HANDOFF.md §7.1): "Add Goal" moved
-                // here from this screen's own FAB now that the global "+" renders on every tab,
-                // including Goals - a FAB here would be a second, visually adjacent "+" doing
-                // the same job the global one now does (the exact DEV-025 CRITICAL finding this
-                // screen's FAB was originally added to avoid, just the other way around).
-                // Hidden while SignedOut for the same reason the FAB was: this tab becomes
-                // unreachable the instant sign-out happens (StepwiseNavHost pops to Sign In).
-                action =
-                    if (state !is GoalsListUiState.SignedOut) {
-                        StepwiseTopBarAction(
-                            icon = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.goals_add_content_description),
-                            onClick = onAddGoalClick,
+                        listOf(
+                            StepwiseTopBarAction(
+                                Icons.Filled.Search,
+                                stringResource(R.string.goals_manage_search),
+                                onSearchClick,
+                            ),
+                            StepwiseTopBarAction(
+                                Icons.Filled.Add,
+                                stringResource(R.string.goals_add_content_description),
+                                onAddGoalClick,
+                            ),
                         )
-                    } else {
-                        null
                     },
             )
         },
@@ -194,7 +188,7 @@ private fun GoalsListContent(
     val isEmpty = state.active.isEmpty() && state.completed.isEmpty() && state.archived.isEmpty()
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
         StepwiseSegmentedControl(
             options = GoalsSegment.entries,
@@ -254,11 +248,6 @@ private fun GoalsLibrary(
     onProgrammesClick: () -> Unit,
     onInboxClick: () -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.goals_library),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(bottom = StepwiseSpacing.small),
-    )
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
@@ -288,9 +277,9 @@ private fun LibraryTile(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    StepwiseCard(modifier = modifier.fillMaxHeight().clickable(onClick = onClick)) {
+    StepwisePanel(modifier = modifier.fillMaxHeight().clickable(onClick = onClick)) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         ) {
@@ -304,7 +293,7 @@ private fun LibraryTile(
             Text(
                 text = stringResource(label),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }
@@ -321,24 +310,17 @@ private fun LazyListScope.goalSection(
 ) {
     if (goals.isEmpty()) return
     item {
-        Row(
-            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                header,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(goals.size.toString(), style = MaterialTheme.typography.labelLarge)
-        }
+        StepwiseSectionLabel(
+            stringResource(R.string.goals_group_count, header, goals.size),
+            Modifier.padding(vertical = StepwiseSpacing.small),
+        )
     }
     items(goals, key = { it.id.value }) { goal ->
         GoalRow(
             goal = goal,
             onGoalClick = onGoalClick,
             percent = state.progressByGoalId[goal.id],
+            current = state.currentByGoalId[goal.id],
             forecast = state.forecasts[goal.id],
             areas = state.lifeAreas,
         )
@@ -350,6 +332,7 @@ private fun GoalRow(
     goal: Goal,
     onGoalClick: (GoalId) -> Unit,
     percent: Double?,
+    current: Double?,
     forecast: PaceForecastResult?,
     areas: List<LifeArea>,
 ) {
@@ -370,29 +353,28 @@ private fun GoalRow(
                 if (area >= 0) GoalAreaLabel(areas[area].name, area)
                 GoalPacePill(goal.status, forecast)
             }
-            Text(text = goal.title, style = MaterialTheme.typography.titleLarge)
-            goal.targetValue?.let { target ->
-                Text(
-                    text = stringResource(R.string.goals_target_label, goalNumber(target), goal.unit.orEmpty()),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            goal.deadline?.let { deadline ->
-                Text(
-                    stringResource(R.string.goal_due, deadline.toDisplayString()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            GoalSummaryTitle(goal, current, percent)
             percent?.let {
-                Text(
-                    text = stringResource(R.string.goal_detail_progress_label, it.roundToInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 StepwiseLinearProgressIndicator(
-                    progress = (it / GOAL_PERCENT_SCALE).toFloat(),
+                    progress = (it / GOAL_PERCENT_SCALE).toFloat().coerceIn(0f, 1f),
                     color = goalProgressColor(forecast),
                 )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+                if (goal.targetValue != null && percent != null) {
+                    Text(
+                        stringResource(R.string.goal_detail_progress_label, percent.roundToInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                goal.deadline?.let { deadline ->
+                    Text(
+                        stringResource(R.string.goal_due, deadline.toDisplayString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -410,6 +392,11 @@ private fun GoalAreaLabel(
     ) {
         val color = StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size]
         Spacer(Modifier.size(StepwiseSpacing.small).background(color, CircleShape))
-        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            name.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = color,
+        )
     }
 }

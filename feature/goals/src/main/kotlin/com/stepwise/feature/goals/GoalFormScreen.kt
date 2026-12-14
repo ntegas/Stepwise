@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,10 +35,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDatePickerField
+import com.stepwise.core.designsystem.component.StepwiseDivider
+import com.stepwise.core.designsystem.component.StepwiseEditHeader
+import com.stepwise.core.designsystem.component.StepwiseInlineField
+import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
-import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.ProjectId
@@ -90,15 +92,25 @@ fun GoalFormScreen(
         if (state.mode is GoalFormMode.Edit) R.string.goal_form_title_edit else R.string.goal_form_title_create
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwiseEditHeader(
                 title = stringResource(titleRes),
-                navigationAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.goal_form_back_content_description),
-                        onClick = onBack,
-                    ),
+                onClose = onBack,
+                closeLabel = stringResource(R.string.milestone_cancel),
+                closeDescription = stringResource(R.string.goal_form_back_content_description),
+                saveLabel = stringResource(R.string.goal_form_save),
+                onSave = onSave,
+                enabled = !state.isSubmitting && !state.saved,
             )
+        },
+        bottomBar = {
+            if (state.mode !is GoalFormMode.Edit) {
+                StepwiseButton(
+                    text = stringResource(R.string.goal_create_cta),
+                    onClick = onSave,
+                    enabled = !state.isSubmitting && !state.saved,
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(StepwiseSpacing.medium),
+                )
+            }
         },
     ) { padding ->
         GoalFormContent(
@@ -114,7 +126,6 @@ fun GoalFormScreen(
             onLifeAreaSelected = onLifeAreaSelected,
             onProjectSelected = onProjectSelected,
             onMoreOptionsToggled = onMoreOptionsToggled,
-            onSave = onSave,
         )
     }
 }
@@ -133,7 +144,6 @@ private fun GoalFormContent(
     onLifeAreaSelected: (LifeAreaId?) -> Unit,
     onProjectSelected: (ProjectId?) -> Unit,
     onMoreOptionsToggled: () -> Unit,
-    onSave: () -> Unit,
 ) {
     Column(
         modifier =
@@ -144,12 +154,9 @@ private fun GoalFormContent(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        StepwiseCard(Modifier.fillMaxWidth()) {
-            GoalFormPrimaryFields(
-                state = state,
-                onTitleChanged = onTitleChanged,
-                onDeadlineChanged = onDeadlineChanged,
-            )
+        StepwisePanel(Modifier.fillMaxWidth()) {
+            GoalNameField(state, onTitleChanged)
+            StepwiseDivider()
             // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
             // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
             // among the "More Options" list it gives separately. A prior comment here defended the
@@ -161,7 +168,15 @@ private fun GoalFormContent(
                 onTargetValueChanged = onTargetValueChanged,
                 onUnitChanged = onUnitChanged,
             )
+            StepwiseDivider()
+            GoalDeadlineField(state, onDeadlineChanged)
         }
+        Text(
+            text = stringResource(R.string.goal_entry_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+        )
         MoreOptionsToggle(state.moreOptionsExpanded, onMoreOptionsToggled)
         if (state.moreOptionsExpanded) {
             StepwiseCard(Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
@@ -182,12 +197,6 @@ private fun GoalFormContent(
                 modifier = Modifier.padding(top = StepwiseSpacing.small),
             )
         }
-        StepwiseButton(
-            text = stringResource(R.string.goal_form_save),
-            onClick = onSave,
-            enabled = !state.isSubmitting,
-            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
-        )
     }
 }
 
@@ -221,18 +230,24 @@ private fun MoreOptionsToggle(
 }
 
 @Composable
-private fun GoalFormPrimaryFields(
+private fun GoalNameField(
     state: GoalFormUiState,
     onTitleChanged: (String) -> Unit,
-    onDeadlineChanged: (String) -> Unit,
 ) {
-    StepwiseTextField(
+    StepwiseInlineField(
         value = state.title,
         onValueChange = onTitleChanged,
         label = stringResource(R.string.goal_form_name_label),
         isError = state.titleError,
         supportingText = if (state.titleError) stringResource(R.string.goal_form_name_required) else null,
     )
+}
+
+@Composable
+private fun GoalDeadlineField(
+    state: GoalFormUiState,
+    onDeadlineChanged: (String) -> Unit,
+) {
     // Free-text ISO yyyy-MM-dd input stays as a fallback (so an already-valid value pasted in or
     // loaded from Edit mode still works), but the calendar icon is the primary affordance -
     // DEV-016 user-flow review (HIGH): /PRODUCT_CANON.md's own Goal-creation example types a
@@ -248,7 +263,7 @@ private fun GoalFormPrimaryFields(
         pickerContentDescription = stringResource(R.string.goal_form_deadline_picker_content_description),
         isError = state.deadlineError,
         supportingText = if (state.deadlineError) stringResource(R.string.goal_form_deadline_invalid) else null,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
+        modifier = Modifier.padding(StepwiseSpacing.medium),
     )
 }
 
@@ -258,22 +273,21 @@ private fun GoalMeasurementFields(
     onTargetValueChanged: (String) -> Unit,
     onUnitChanged: (String) -> Unit,
 ) {
-    StepwiseTextField(
+    StepwiseInlineField(
         value = state.targetValue,
         onValueChange = onTargetValueChanged,
         label = stringResource(R.string.goal_form_target_label),
         isError = state.targetValueError,
         supportingText = if (state.targetValueError) stringResource(R.string.goal_form_target_invalid) else null,
         keyboardType = KeyboardType.Number,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
-    StepwiseTextField(
+    StepwiseDivider()
+    StepwiseInlineField(
         value = state.unit,
         onValueChange = onUnitChanged,
         label = stringResource(R.string.goal_form_unit_label),
         isError = state.unitError,
         supportingText = if (state.unitError) stringResource(R.string.goal_form_unit_required) else null,
-        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
     )
 }
 

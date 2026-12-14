@@ -14,18 +14,18 @@
     <string name="settings_language">Язык</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_ru">Русский</string>
-    <string name="settings_units">Единицы измерения</string>
+    <string name="settings_units">Единицы</string>
     <string name="settings_units_metric">Метрические</string>
     <string name="settings_units_imperial">Имперские</string>
     <string name="settings_currency">Валюта</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
-    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_system">Авто</string>
     <string name="settings_notifications">Уведомления</string>
-    <string name="settings_widget_detail_level">Детальность виджета</string>
-    <string name="settings_widget_detail_full">Полная детальность</string>
-    <string name="settings_widget_detail_hidden">Скрывать чувствительные значения</string>
+    <string name="settings_widget_detail_level">Виджет</string>
+    <string name="settings_widget_detail_full">Полный</string>
+    <string name="settings_widget_detail_hidden">Скрыть</string>
 
     <string name="settings_section_data">Ваши данные</string>
     <string name="settings_section_calendar">Календарь</string>

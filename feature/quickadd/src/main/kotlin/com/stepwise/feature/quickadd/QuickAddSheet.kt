@@ -8,23 +8,39 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.stepwise.core.designsystem.component.StepwiseBottomSheet
-import com.stepwise.core.designsystem.component.StepwiseCard
-import com.stepwise.core.designsystem.theme.StepwiseIconSize
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwiseRoundAction
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
+import com.stepwise.core.designsystem.component.StepwiseTile
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
@@ -38,27 +54,92 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 fun QuickAddSheet(
     onTypeSelected: (QuickAddType) -> Unit,
     onDismiss: () -> Unit,
+    onPhrase: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StepwiseBottomSheet(
-        onDismiss = onDismiss,
-        expanded = true,
-        modifier = modifier,
-    ) {
-        QuickAddOptions(onTypeSelected = onTypeSelected)
+    var phrase by rememberSaveable { mutableStateOf("") }
+    StepwiseBottomSheet(onDismiss = onDismiss, expanded = true, modifier = modifier) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(StepwiseDesign.current.gap),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.quickadd_title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                StepwiseRoundAction(
+                    StepwiseTopBarAction(Icons.Filled.Close, stringResource(R.string.quick_close), onDismiss),
+                )
+            }
+            PhraseRow(phrase, { phrase = it }, { onPhrase(phrase.trim()) })
+            StepwiseSectionLabel(stringResource(R.string.quick_manual))
+            Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+                QuickAddType.entries.forEach { type ->
+                    QuickAddTile(type, Modifier.weight(1f)) {
+                        if (type == QuickAddType.TASK &&
+                            phrase.isNotBlank()
+                        ) {
+                            onPhrase(phrase.trim())
+                        } else {
+                            onTypeSelected(type)
+                        }
+                    }
+                }
+            }
+            Text(
+                stringResource(R.string.quick_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
-private fun QuickAddOptions(onTypeSelected: (QuickAddType) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Text(text = stringResource(R.string.quickadd_title), style = MaterialTheme.typography.titleLarge)
+private fun PhraseRow(
+    value: String,
+    onChange: (String) -> Unit,
+    onContinue: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val hint = stringResource(R.string.quick_phrase)
+    StepwisePanel {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            Modifier.fillMaxWidth().padding(
+                start = StepwiseDesign.current.gutter,
+                end = 6.dp,
+                top = 6.dp,
+                bottom = 6.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            QuickAddType.entries.forEach { type ->
-                QuickAddTile(type = type, onTypeSelected = onTypeSelected, modifier = Modifier.weight(1f))
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                modifier = Modifier.weight(1f).semantics { contentDescription = hint },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                singleLine = true,
+                cursorBrush = SolidColor(colors.primary),
+            ) { field ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text(
+                            hint,
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    field()
+                }
+            }
+            IconButton(
+                onClick = onContinue,
+                enabled = value.isNotBlank(),
+                modifier = Modifier.background(colors.primary, CircleShape),
+            ) {
+                Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.quick_continue), tint = colors.onPrimary)
             }
         }
     }
@@ -67,8 +148,8 @@ private fun QuickAddOptions(onTypeSelected: (QuickAddType) -> Unit) {
 @Composable
 private fun QuickAddTile(
     type: QuickAddType,
-    onTypeSelected: (QuickAddType) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
+    onClick: () -> Unit,
 ) {
     val accent =
         if (type ==
@@ -76,28 +157,16 @@ private fun QuickAddTile(
         ) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.secondary
+            StepwiseDesign.current.palette.goal
         }
-    StepwiseCard(modifier = modifier.clickable { onTypeSelected(type) }) {
+    StepwisePanel(modifier) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(StepwiseDesign.current.rowPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(StepwiseIconSize.extraLarge)
-                        .background(accent.copy(alpha = 0.12f), MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = type.icon(),
-                    contentDescription = null,
-                    tint = accent,
-                )
-            }
-            Text(text = stringResource(type.labelRes()), style = MaterialTheme.typography.titleMedium)
+            StepwiseTile(type.icon(), accent)
+            Text(stringResource(type.labelRes()), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

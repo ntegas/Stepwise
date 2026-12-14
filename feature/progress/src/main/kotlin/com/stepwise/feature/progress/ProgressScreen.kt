@@ -23,8 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.calculation.PeriodKind
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
@@ -45,24 +45,25 @@ fun ProgressRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwisePageHeader(
                 title = stringResource(R.string.progress_title),
-                navigationAction =
+                leading =
                     onSearchClick?.let {
                         StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.progress_open_search), it)
                     },
-                secondaryAction =
-                    onPersonalHistory?.let {
-                        StepwiseTopBarAction(
-                            Icons.AutoMirrored.Filled.List,
-                            stringResource(R.string.personal_history),
-                            it,
-                        )
-                    },
-                action =
-                    onWeeklyReview?.let {
-                        StepwiseTopBarAction(Icons.Filled.DateRange, stringResource(R.string.week_review), it)
-                    },
+                actions =
+                    listOfNotNull(
+                        onPersonalHistory?.let {
+                            StepwiseTopBarAction(
+                                Icons.AutoMirrored.Filled.List,
+                                stringResource(R.string.personal_history),
+                                it,
+                            )
+                        },
+                        onWeeklyReview?.let {
+                            StepwiseTopBarAction(Icons.Filled.DateRange, stringResource(R.string.week_review), it)
+                        },
+                    ),
             )
         },
     ) { padding ->
@@ -126,13 +127,9 @@ private fun ProgressContent(
 ) {
     Column(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         PeriodSelector(selected = state.period, onPeriodChanged = onPeriodChanged)
-        CategorySelector(
-            selected = state.category,
-            onCategoryChanged = onCategoryChanged,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
         ProgressList(
             state = state,
+            onCategoryChanged = onCategoryChanged,
             onGoalClick = onGoalClick,
             onSourceClick = onSourceClick,
             onLifeAreaClick = onLifeAreaClick,
@@ -144,6 +141,7 @@ private fun ProgressContent(
 @Composable
 private fun ProgressList(
     state: ProgressUiState.Content,
+    onCategoryChanged: (ProgressCategory) -> Unit,
     onGoalClick: (GoalId) -> Unit,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
     onLifeAreaClick: ((LifeAreaId) -> Unit)?,
@@ -157,7 +155,14 @@ private fun ProgressList(
             ProgressCategory.LIFE_AREAS -> state.lifeAreas.isEmpty()
         }
     LazyColumn(modifier = Modifier.fillMaxSize().padding(top = StepwiseSpacing.medium)) {
-        executionSummary(state.execution)
+        executionSummary(state.execution, state.recordedMinutes)
+        item {
+            CategorySelector(
+                selected = state.category,
+                onCategoryChanged = onCategoryChanged,
+                modifier = Modifier.padding(bottom = StepwiseSpacing.medium),
+            )
+        }
         when {
             // DEV-024 design/user-flow review (MEDIUM): switching to a category/period not yet
             // loaded this session left the list area blank with no feedback at all between the

@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_done">Готово</string>
+    <string name="settings_my_account">Мой аккаунт</string>
+    <string name="settings_signed_in">Вход выполнен</string>
+    <string name="settings_local">Stepwise Local</string>
+    <string name="settings_local_note">Данные хранятся на этом устройстве.</string>
+</resources>

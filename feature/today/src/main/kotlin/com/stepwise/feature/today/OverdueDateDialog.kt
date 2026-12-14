@@ -1,18 +1,22 @@
 package com.stepwise.feature.today
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.stepwise.core.designsystem.component.StepwiseButton
+import androidx.compose.ui.text.style.TextAlign
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.TodayItem
@@ -66,7 +70,6 @@ internal fun OverdueDateDialog(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OverdueActions(
     item: TodayItem,
@@ -75,10 +78,11 @@ internal fun OverdueActions(
     onQuickDone: (TodayItem) -> Unit,
     onReschedule: (TodayItem) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
         if (item.hasChecklist || item.isCompleted) {
             open?.let {
-                StepwiseButton(
+                OverdueButton(
+                    modifier = Modifier.weight(1f),
                     text =
                         stringResource(
                             if (item.hasChecklist) R.string.today_open_steps else R.string.today_open_action,
@@ -88,16 +92,42 @@ internal fun OverdueActions(
                 )
             }
         } else {
-            StepwiseButton(
+            OverdueButton(
+                modifier = Modifier.weight(1f),
                 text = stringResource(R.string.today_overdue_done),
                 onClick = { onQuickDone(item) },
                 enabled = !pending,
             )
         }
-        StepwiseTextButton(
+        OverdueButton(
+            modifier = Modifier.weight(1f),
             text = stringResource(R.string.today_reschedule),
             enabled = !pending,
             onClick = { onReschedule(item) },
         )
+    }
+}
+
+@Composable
+private fun OverdueButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.background,
+        contentColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Box(
+            modifier = Modifier.heightIn(min = StepwiseSpacing.extraExtraLarge).padding(StepwiseSpacing.small),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        }
     }
 }

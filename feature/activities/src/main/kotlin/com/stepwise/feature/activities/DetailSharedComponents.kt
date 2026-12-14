@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +29,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
+import com.stepwise.core.designsystem.component.StepwiseTile
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
@@ -50,35 +57,41 @@ internal fun GoalLinksSection(
     onUnlinkClicked: (GoalActivityLinkId) -> Unit,
     onGoalClicked: (GoalId) -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.detail_goal_links_header),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = StepwiseSpacing.large),
+    StepwiseSectionLabel(
+        stringResource(R.string.detail_goal_links_header),
+        Modifier.padding(top = StepwiseSpacing.large, bottom = StepwiseSpacing.small),
     )
-    if (links.isEmpty()) {
+    StepwisePanel(Modifier.fillMaxWidth()) {
+        if (links.isEmpty()) {
+            Text(
+                stringResource(R.string.detail_goal_links_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(StepwiseSpacing.medium),
+            )
+        }
+        links.forEach { link ->
+            GoalLinkRow(
+                link = link,
+                goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
+                metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
+                onUnlinkClicked = onUnlinkClicked,
+                onGoalClicked = onGoalClicked,
+            )
+            StepwiseDivider()
+        }
+        StepwiseTextButton(
+            text = stringResource(R.string.detail_link_goal_action),
+            onClick = onLinkGoalClicked,
+        )
+    }
+    if (links.isNotEmpty()) {
         Text(
-            text = stringResource(R.string.detail_goal_links_empty),
-            style = MaterialTheme.typography.bodyMedium,
+            stringResource(R.string.linked_goals_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-    } else {
-        links.forEach { link ->
-            StepwiseCard(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
-                GoalLinkRow(
-                    link = link,
-                    goalTitle = goals.firstOrNull { it.id == link.goalId }?.title,
-                    metricLabel = metrics.firstOrNull { it.id == link.metricId }?.displayLabel(),
-                    onUnlinkClicked = onUnlinkClicked,
-                    onGoalClicked = onGoalClicked,
-                )
-            }
-        }
     }
-    StepwiseTextButton(
-        text = stringResource(R.string.detail_link_goal_action),
-        onClick = onLinkGoalClicked,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
 }
 
 // FB-D06 (design-alignment review finding): this row previously had no tap target at all onto
@@ -95,17 +108,24 @@ private fun GoalLinkRow(
     onGoalClicked: (GoalId) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(start = StepwiseSpacing.small, top = StepwiseSpacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) }) {
-            Text(
-                text = goalTitle ?: link.goalId.value,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+        Row(
+            modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) },
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StepwiseTile(Icons.Filled.Star, StepwiseDesign.current.palette.goal)
+            Column {
+                Text(
+                    text = goalTitle ?: link.goalId.value,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+            }
         }
         StepwiseTextButton(
             text = stringResource(R.string.detail_unlink_action),
@@ -120,10 +140,9 @@ internal fun SessionHistorySection(
     onEditSessionClicked: (SessionId) -> Unit,
     onDeleteSessionClicked: (SessionId) -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.detail_session_history_header),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = StepwiseSpacing.large),
+    StepwiseSectionLabel(
+        stringResource(R.string.detail_session_history_header),
+        Modifier.padding(top = StepwiseSpacing.large, bottom = StepwiseSpacing.small),
     )
     val sorted = remember(sessions) { sessions.sortedByDescending { it.date.toEpochDays() } }
     if (sorted.isEmpty()) {
@@ -134,7 +153,8 @@ internal fun SessionHistorySection(
         )
     } else {
         StepwiseCard(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
-            sorted.forEach { session ->
+            sorted.forEachIndexed { index, session ->
+                if (index > 0) StepwiseDivider()
                 SessionRow(
                     session = session,
                     onEditClicked = onEditSessionClicked,

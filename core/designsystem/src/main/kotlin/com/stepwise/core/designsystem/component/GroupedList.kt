@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +26,7 @@ fun StepwiseGroupedList(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    StepwiseCard(modifier = modifier) {
+    StepwisePanel(modifier = modifier) {
         Column(content = { content() })
     }
 }
@@ -78,10 +77,7 @@ fun StepwiseListRow(
             }
         }
         if (!isLast) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = StepwiseSpacing.medium),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            StepwiseDivider()
         }
     }
 }

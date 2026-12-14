@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
@@ -45,14 +46,18 @@ fun <T> StepwiseSegmentedControl(
             options.forEach { option ->
                 val isSelected = option == selected
                 val background =
-                    if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
                 Box(
                     modifier =
                         Modifier
                             .weight(1f)
                             .selectable(selected = isSelected, role = Role.Tab) { onSelectedChange(option) }
                             .background(background, RoundedCornerShape(StepwiseSpacing.small))
-                            .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                            .heightIn(min = StepwiseDesign.current.rhythm.segment)
                             .padding(vertical = StepwiseSpacing.small),
                     contentAlignment = Alignment.Center,
                 ) {
