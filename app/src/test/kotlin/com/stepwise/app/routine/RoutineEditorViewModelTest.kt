@@ -76,7 +76,8 @@ class RoutineEditorViewModelTest {
 
             val saved = compositions.getAll(USER)
             check(saved is AppResult.Success)
-            val revision = saved.value.single().revisions.single()
+            val composition = saved.value.single()
+            val revision = composition.revisions.single()
             assertEquals(2, revision.placements.size)
             revision.placements.forEach { assertEquals(today, it.startsOn) }
         }
@@ -112,7 +113,8 @@ class RoutineEditorViewModelTest {
 
             val saved = compositions.getAll(USER)
             check(saved is AppResult.Success)
-            val revision = saved.value.single().revisions.last()
+            val composition = saved.value.single()
+            val revision = composition.revisions.last()
             assertEquals(today.plusDays(1), revision.placements.single().startsOn)
         }
 
