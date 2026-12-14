@@ -575,6 +575,7 @@ wait_for_label '4 January 2027 – 10 January 2027' true > /dev/null
 tap_label Progress
 tap_label 'Weekly review'
 wait_for_label 'Your week' > /dev/null
+wait_for_label 'Automatically prepared from your plan and records' > /dev/null
 echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
 adb shell wm size 1080x1920
 launch_app
@@ -745,6 +746,26 @@ wait_for_label 'Time recorded by activity and year' > /dev/null
 wait_for_label '7m' true > /dev/null
 wait_for_label 'Offline measured activity' true > /dev/null
 echo 'Stepwise personal history reflects edited activity duration'
+tap_label 'Add skill' up
+tap_label 'Skill name'
+adb shell input text 'Reading'
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+wait_for_label 'Practice time · 0m' > /dev/null
+tap_label 'Offline measured activity' true
+wait_for_label 'Practice time · 7m' up > /dev/null
+tap_label 'Offline numeric goal' true
+tap_label Done true
+launch_app
+tap_label Progress
+tap_label 'My history'
+tap_label Reading
+wait_for_label 'Practice time · 7m' > /dev/null
+tap_label 'Offline measured activity' true
+tap_label Done true
+tap_label Reading
+wait_for_label 'Practice time · 7m' > /dev/null
+echo 'Stepwise persisted skill sources and counted the same activity once through its goal'
 
 open_progress_activity
 tap_label "Delete session on $reading_date" true
@@ -1161,6 +1182,7 @@ tap_label 'Check Bolts'
 wait_for_label 'Action completed' > /dev/null
 open_home_list
 wait_for_label "$programme_day_label · Done" > /dev/null
+wait_for_label 'Completed: 1/1' > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
 
 add_list_task() {
@@ -1194,6 +1216,7 @@ wait_for_label 'Collect paint' > /dev/null
 assert_label_absent 'Buy door handle'
 tap_label 'Collect paint'
 tap_label 'Call plumber'
+wait_for_label 'Selected: 2/3' > /dev/null
 tap_label 'Schedule for today'
 wait_for_label Today > /dev/null
 wait_for_label 'Call plumber' true > /dev/null
@@ -1203,6 +1226,7 @@ tap_label 'Collect paint' true
 assert_checkbox 'Check Primer' true
 assert_checkbox 'Check Brush' false
 open_home_list
+wait_for_label 'Completed: 1/4' > /dev/null
 wait_for_label "$programme_day_label · Partially complete" > /dev/null
 wait_for_label 'Compare prices' > /dev/null
 wait_for_label 'No date · Not done' > /dev/null
