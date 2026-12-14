@@ -87,4 +87,7 @@
     <string name="task_list_repeats">С повтором: %1$d</string>
     <string name="task_list_goal">Цель: %1$s</string>
     <string name="task_list_selection_count">Выбрано: %1$d/%2$d</string>
+    <string name="inbox_undated_count">Без даты · %1$d</string>
+    <string name="lists_open">Активные списки · %1$d</string>
+    <string name="lists_completed">Завершённые списки · %1$d</string>
 </resources>

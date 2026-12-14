@@ -25,6 +25,9 @@ import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.Project
 import com.stepwise.domain.usecase.TaskListCounts
 
+internal val TaskListCounts.isComplete: Boolean
+    get() = oneOff > 0 && done == oneOff && repeating == 0
+
 @Composable
 internal fun TaskListSummary(
     content: TaskListsState.Content,
@@ -32,7 +35,7 @@ internal fun TaskListSummary(
     onClick: (() -> Unit)? = null,
 ) {
     val counts = content.counts[list.id]
-    val complete = counts != null && counts.oneOff > 0 && counts.done == counts.oneOff && counts.repeating == 0
+    val complete = counts?.isComplete == true
     val accent = if (complete) StepwiseStatusColors.success else MaterialTheme.colorScheme.primary
     val card = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)
     StepwiseCard(modifier = if (onClick == null) card else card.clickable(onClick = onClick)) {

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.PlanDay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -57,7 +58,14 @@ internal fun PlanMonthGrid(
                     ?.ordinal ?: 0
             (List<PlanDay?>(offset) { null } + days).chunked(WEEK_LENGTH)
         }
-    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large)
+                .padding(vertical = StepwiseSpacing.small),
+    ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             for (weekday in DayOfWeek.values()) {
                 Text(
@@ -92,7 +100,8 @@ private fun CalendarRow(
     showWeekday: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.fillMaxWidth()) {
+    val spacing = if (showWeekday) StepwiseSpacing.extraSmall else StepwiseSpacing.none
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
         repeat(WEEK_LENGTH) { index ->
             val day = days.getOrNull(index)
             if (day == null) {
@@ -117,10 +126,12 @@ private fun CalendarDay(
     val formatter = remember(locale) { calendarDateFormatter(locale) }
     val date = day.date.toJavaLocalDate()
     val colors = MaterialTheme.colorScheme
+    val emphasized = selected || today
     val background =
         when {
             selected -> colors.primary
             today -> colors.primaryContainer
+            showWeekday -> colors.surface
             else -> Color.Transparent
         }
     val foreground =
@@ -145,17 +156,18 @@ private fun CalendarDay(
             Text(
                 text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
                 style = MaterialTheme.typography.labelSmall,
-                color = foreground,
+                color = if (emphasized) foreground else colors.onSurfaceVariant,
                 modifier = Modifier.clearAndSetSemantics { },
             )
         }
         Text(
             text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.titleMedium,
+            style = if (showWeekday) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
             color = foreground,
             modifier = Modifier.clearAndSetSemantics { },
         )
-        DensityDots(day.items.size, if (selected || today) foreground else colors.primary)
+        val dots = if (showWeekday) colors.onSurfaceVariant else StepwiseStatusColors.success
+        DensityDots(day.items.size, if (emphasized) foreground else dots)
     }
 }
 

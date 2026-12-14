@@ -87,4 +87,7 @@
     <string name="task_list_repeats">Repeating: %1$d</string>
     <string name="task_list_goal">Goal: %1$s</string>
     <string name="task_list_selection_count">Selected: %1$d/%2$d</string>
+    <string name="inbox_undated_count">Undated · %1$d</string>
+    <string name="lists_open">Open lists · %1$d</string>
+    <string name="lists_completed">Completed lists · %1$d</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,12 +49,14 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
+import com.stepwise.core.designsystem.component.StepwiseCheckState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
@@ -266,12 +270,26 @@ private fun TodayAgendaContent(
 
 @Composable
 private fun DayProgress(agenda: TodayAgenda) {
-    Text(
-        text = stringResource(R.string.today_progress, agenda.completedCount, agenda.totalCount),
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        agenda.items.firstOrNull()?.let { item ->
+            Text(
+                item.date.toDisplayString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = StepwiseSpacing.small),
+            )
+        }
+        Text(
+            text = stringResource(R.string.today_progress, agenda.completedCount, agenda.totalCount),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
     StepwiseLinearProgressIndicator(
         progress = agenda.completedCount.toFloat() / agenda.totalCount,
+        color = StepwiseStatusColors.success,
         modifier = Modifier.padding(top = StepwiseSpacing.extraSmall, bottom = StepwiseSpacing.medium),
     )
 }
@@ -303,15 +321,8 @@ private fun TodayItemRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onReschedule == null) TodayCheck(item, isPending, onQuickDone, open)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = titleClick,
-                )
-                item.taskStatus?.let { TodayTaskStatus(it) }
+            Column(modifier = Modifier.weight(1f).then(titleClick)) {
+                TodayItemTitle(item)
                 if (onReschedule != null) {
                     Text(
                         stringResource(R.string.today_overdue_date, item.date.toDisplayString()),
@@ -322,7 +333,11 @@ private fun TodayItemRow(
             }
             if (item.canStartActivity(isPending) && onOpenActivity != null) {
                 IconButton(onClick = { onOpenActivity(item.sourceId) }) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.today_open_activity))
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.today_open_activity),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }
@@ -330,6 +345,32 @@ private fun TodayItemRow(
             OverdueActions(item, isPending, open, onQuickDone, onReschedule)
         }
     }
+}
+
+@Composable
+private fun TodayItemTitle(item: TodayItem) {
+    val done = item.checkState() == StepwiseCheckState.DONE
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
+        style = MaterialTheme.typography.titleMedium,
+        color = if (done) colors.onSurfaceVariant else colors.onSurface,
+        textDecoration = if (done) TextDecoration.LineThrough else null,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    val label =
+        when (item.taskStatus) {
+            TaskStatus.DONE -> DesignSystemR.string.action_status_done
+            TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+            TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+            null -> return
+        }
+    Text(
+        text = stringResource(label),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -357,18 +398,29 @@ private fun FocusCard(
     val link = if (goalId != null && onOpenGoal != null) Modifier.clickable { onOpenGoal(goalId) } else Modifier
     Surface(
         modifier = Modifier.fillMaxWidth().then(link),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.padding(StepwiseSpacing.medium)) {
             Text(
                 stringResource(R.string.today_focus, focus.title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (goalId != null && onOpenGoal != null) {
-                Text(stringResource(R.string.today_linked_goal), style = MaterialTheme.typography.labelLarge)
+                Row(
+                    modifier = Modifier.padding(top = StepwiseSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.today_linked_goal),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
             }
         }
     }
@@ -402,17 +454,6 @@ private fun TodayCheck(
                 ),
         )
     }
-}
-
-@Composable
-private fun TodayTaskStatus(status: TaskStatus) {
-    val label =
-        when (status) {
-            TaskStatus.DONE -> DesignSystemR.string.action_status_done
-            TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
-            TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-        }
-    Text(text = stringResource(label), style = MaterialTheme.typography.bodySmall)
 }
 
 private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)

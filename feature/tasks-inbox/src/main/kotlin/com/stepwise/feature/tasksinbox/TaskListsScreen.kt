@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -150,9 +151,7 @@ private fun TaskListsContent(
                 }
             }
             item { StepwiseTextButton(text = stringResource(R.string.task_lists_add), onClick = onAdd) }
-            items(content.lists, key = { it.id.value }) { list ->
-                TaskListSummary(content, list, onClick = { onList(list.id) })
-            }
+            listGroups(content, onList)
         } else {
             item { TaskListSummary(content, content.selected) }
             item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
@@ -162,6 +161,27 @@ private fun TaskListsContent(
             items(content.tasks, key = { it.task.id.value }) { row ->
                 ListedTaskRow(row, repeating = row.task.id in content.recurring, onClick = { onTask(row.task.id) })
             }
+        }
+    }
+}
+
+private fun LazyListScope.listGroups(
+    content: TaskListsState.Content,
+    onList: (ProjectId) -> Unit,
+) {
+    val (finished, active) = content.lists.partition { content.counts[it.id]?.isComplete == true }
+    for ((label, lists) in listOf(R.string.lists_open to active, R.string.lists_completed to finished)) {
+        if (lists.isEmpty()) continue
+        item {
+            Text(
+                stringResource(label, lists.size),
+                modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(lists, key = { it.id.value }) { list ->
+            TaskListSummary(content, list, onClick = { onList(list.id) })
         }
     }
 }

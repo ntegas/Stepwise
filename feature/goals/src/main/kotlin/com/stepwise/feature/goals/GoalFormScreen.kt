@@ -2,31 +2,40 @@
 
 package com.stepwise.feature.goals
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
-import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
@@ -131,39 +140,40 @@ private fun GoalFormContent(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        GoalFormPrimaryFields(
-            state = state,
-            onTitleChanged = onTitleChanged,
-            onDeadlineChanged = onDeadlineChanged,
-        )
-        // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
-        // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
-        // among the "More Options" list it gives separately. A prior comment here defended the
-        // opposite placement as deliberate; that directly contradicted already-decided canon
-        // text, so this is a confirmed bug fix (FB-D04 design-alignment review), not a design
-        // preference needing an owner decision.
-        GoalMeasurementFields(
-            state = state,
-            onTargetValueChanged = onTargetValueChanged,
-            onUnitChanged = onUnitChanged,
-        )
-        StepwiseTextButton(
-            text = stringResource(R.string.goal_form_more_options),
-            onClick = onMoreOptionsToggled,
-            modifier = Modifier.padding(top = StepwiseSpacing.medium),
-        )
-        if (state.moreOptionsExpanded) {
-            MoreOptions(
+        StepwiseCard(Modifier.fillMaxWidth()) {
+            GoalFormPrimaryFields(
                 state = state,
-                onCategoryChanged = onCategoryChanged,
-                onDescriptionChanged = onDescriptionChanged,
-                onPriorityChanged = onPriorityChanged,
-                onLifeAreaSelected = onLifeAreaSelected,
-                onProjectSelected = onProjectSelected,
+                onTitleChanged = onTitleChanged,
+                onDeadlineChanged = onDeadlineChanged,
             )
+            // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
+            // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
+            // among the "More Options" list it gives separately. A prior comment here defended the
+            // opposite placement as deliberate; that directly contradicted already-decided canon
+            // text, so this is a confirmed bug fix (FB-D04 design-alignment review), not a design
+            // preference needing an owner decision.
+            GoalMeasurementFields(
+                state = state,
+                onTargetValueChanged = onTargetValueChanged,
+                onUnitChanged = onUnitChanged,
+            )
+        }
+        MoreOptionsToggle(state.moreOptionsExpanded, onMoreOptionsToggled)
+        if (state.moreOptionsExpanded) {
+            StepwiseCard(Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
+                MoreOptions(
+                    state = state,
+                    onCategoryChanged = onCategoryChanged,
+                    onDescriptionChanged = onDescriptionChanged,
+                    onPriorityChanged = onPriorityChanged,
+                    onLifeAreaSelected = onLifeAreaSelected,
+                    onProjectSelected = onProjectSelected,
+                )
+            }
         }
         if (state.hasError) {
             Text(
@@ -178,6 +188,35 @@ private fun GoalFormContent(
             enabled = !state.isSubmitting,
             modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
         )
+    }
+}
+
+@Composable
+private fun MoreOptionsToggle(
+    expanded: Boolean,
+    toggle: () -> Unit,
+) {
+    val state = stringResource(if (expanded) R.string.goal_options_expanded else R.string.goal_options_collapsed)
+    StepwiseCard(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = StepwiseSpacing.medium)
+            .clickable(onClick = toggle)
+            .semantics { stateDescription = state },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.goal_form_more_options),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

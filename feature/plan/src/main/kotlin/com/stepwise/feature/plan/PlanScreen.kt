@@ -2,13 +2,16 @@
 
 package com.stepwise.feature.plan
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -47,6 +50,7 @@ import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TaskStatus
@@ -217,7 +221,7 @@ private fun PlanDayRow(
     val dayLabel = day.date.toDisplayString()
     Text(
         text = if (isToday) stringResource(R.string.plan_day_today, dayLabel) else dayLabel,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.titleMedium,
         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = StepwiseSpacing.small),
     )
@@ -248,10 +252,12 @@ private fun PlanItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            StatusStripe(item.taskStatus)
             Column(modifier = Modifier.weight(1f).then(titleClick)) {
                 Text(
                     text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val statusLabel =
@@ -262,7 +268,11 @@ private fun PlanItemRow(
                         null -> null
                     }
                 if (statusLabel != null) {
-                    Text(text = stringResource(statusLabel), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = stringResource(statusLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             if (item.isCompleted && !item.hasChecklist) {
@@ -276,11 +286,28 @@ private fun PlanItemRow(
                     Icon(
                         imageVector = Icons.Filled.DateRange,
                         contentDescription = stringResource(R.string.plan_reschedule_content_description),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StatusStripe(status: TaskStatus?) {
+    val stripe =
+        when (status) {
+            TaskStatus.DONE -> StepwiseStatusColors.success
+            TaskStatus.PARTIAL -> StepwiseStatusColors.partial
+            else -> MaterialTheme.colorScheme.primary
+        }
+    Spacer(
+        Modifier
+            .padding(end = StepwiseSpacing.small)
+            .size(StepwiseSpacing.extraSmall, StepwiseSpacing.extraLarge)
+            .background(stripe, MaterialTheme.shapes.small),
+    )
 }
 
 @Composable
