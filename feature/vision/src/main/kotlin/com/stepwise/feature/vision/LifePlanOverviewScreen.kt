@@ -1,21 +1,31 @@
 package com.stepwise.feature.vision
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +35,7 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.GoalCountsByStatus
@@ -107,6 +118,8 @@ private fun LifePlanOverviewContent(
             )
         }
         item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
+        val minutes = overview.areas.map { balanceByAreaId?.get(it.lifeArea.id)?.attentionMinutes ?: 0.0 }
+        if (minutes.any { it > 0 }) item { AttentionBar(minutes) }
         item {
             Row(
                 modifier =
@@ -114,7 +127,7 @@ private fun LifePlanOverviewContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = areasHeader, style = MaterialTheme.typography.titleMedium)
+                Text(text = areasHeader, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 StepwiseAssistChip(label = stringResource(R.string.life_plan_manage_areas), onClick = onManageLifeAreas)
             }
         }
@@ -126,9 +139,10 @@ private fun LifePlanOverviewContent(
                 )
             }
         } else {
-            items(overview.areas, key = { it.lifeArea.id.value }) { area ->
+            itemsIndexed(overview.areas, key = { _, area -> area.lifeArea.id.value }) { index, area ->
                 LifeAreaOverviewCard(
                     area = area,
+                    index = index,
                     balance = balanceByAreaId?.get(area.lifeArea.id),
                     onClick = { onEditAreaVision(area.lifeArea.id) },
                 )
@@ -142,19 +156,66 @@ private fun VisionCard(
     content: String?,
     onClick: () -> Unit,
 ) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Text(text = stringResource(R.string.life_plan_vision_header), style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = content?.takeIf { it.isNotBlank() } ?: stringResource(R.string.life_plan_vision_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-        )
+    Text(
+        text = stringResource(R.string.life_plan_vision_header),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        contentColor = MaterialTheme.colorScheme.primaryContainer,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(Modifier.padding(StepwiseSpacing.medium)) {
+            Text(
+                text = content?.takeIf { it.isNotBlank() } ?: stringResource(R.string.life_plan_vision_empty),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (!content.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.padding(top = StepwiseSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.life_plan_edit_vision), style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
+            }
+        }
     }
 }
 
 @Composable
+private fun AttentionBar(minutes: List<Double>) {
+    StepwiseCard(Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium)) {
+        Text(stringResource(R.string.life_plan_time), style = MaterialTheme.typography.labelLarge)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    top = StepwiseSpacing.small,
+                ).height(StepwiseSpacing.medium)
+                .clip(CircleShape),
+        ) {
+            minutes.forEachIndexed { index, value ->
+                if (value > 0) {
+                    Spacer(
+                        Modifier.weight(value.toFloat()).height(StepwiseSpacing.medium).background(areaColor(index)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun areaColor(index: Int) = StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size]
+
+@Composable
 private fun LifeAreaOverviewCard(
     area: LifeAreaOverview,
+    index: Int,
     balance: LifeAreaBalance?,
     onClick: () -> Unit,
 ) {
@@ -166,7 +227,18 @@ private fun LifeAreaOverviewCard(
                 .clickable(onClick = onClick),
     ) {
         Column {
-            Text(text = area.lifeArea.name, style = MaterialTheme.typography.titleMedium)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            ) {
+                Spacer(Modifier.size(StepwiseSpacing.medium).background(areaColor(index), CircleShape))
+                Text(area.lifeArea.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             area.vision?.content?.takeIf { it.isNotBlank() }?.let { content ->
                 Text(text = content, style = MaterialTheme.typography.bodySmall)
             }

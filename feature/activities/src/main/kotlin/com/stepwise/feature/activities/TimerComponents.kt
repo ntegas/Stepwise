@@ -2,9 +2,10 @@
 
 package com.stepwise.feature.activities
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
@@ -44,7 +47,9 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Clock as SystemClock
 
 private const val TICK_INTERVAL_MS = 1_000L
-private const val DIAL_WIDTH = 0.8f
+private const val DIAL_WIDTH = 0.85f
+private const val LARGE_DIAL_UNITS = 10
+private const val MAX_DIAL_UNITS = 8
 
 @Composable
 internal fun TimerSection(
@@ -120,19 +125,26 @@ private fun TimerError() {
 
 @Composable
 private fun TimerDial(timer: ActiveTimer) {
-    val tint = if (timer.isPaused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
-    Box(
+    val tint = if (timer.isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+    BoxWithConstraints(
         modifier =
             Modifier
+                .widthIn(max = StepwiseSpacing.extraExtraLarge * MAX_DIAL_UNITS)
                 .fillMaxWidth(DIAL_WIDTH)
                 .aspectRatio(1f)
-                .border(StepwiseSpacing.extraSmall, tint, CircleShape),
+                .border(StepwiseSpacing.small, tint, CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val wide = maxWidth >= StepwiseSpacing.extraLarge * LARGE_DIAL_UNITS * LocalDensity.current.fontScale
+        val type = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
             Text(
                 text = formatElapsedTimer(rememberElapsed(timer)),
-                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                style = type.copy(fontFeatureSettings = "tnum"),
                 textAlign = TextAlign.Center,
             )
             Text(

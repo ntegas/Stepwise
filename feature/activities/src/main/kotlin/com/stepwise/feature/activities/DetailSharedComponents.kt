@@ -5,6 +5,8 @@ package com.stepwise.feature.activities
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -98,7 +100,11 @@ private fun GoalLinkRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).clickable { onGoalClicked(link.goalId) }) {
-            Text(text = goalTitle ?: link.goalId.value, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = goalTitle ?: link.goalId.value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
             metricLabel?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
         }
         StepwiseTextButton(
@@ -127,16 +133,19 @@ internal fun SessionHistorySection(
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     } else {
-        sorted.forEach { session ->
-            SessionRow(
-                session = session,
-                onEditClicked = onEditSessionClicked,
-                onDeleteClicked = onDeleteSessionClicked,
-            )
+        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.small)) {
+            sorted.forEach { session ->
+                SessionRow(
+                    session = session,
+                    onEditClicked = onEditSessionClicked,
+                    onDeleteClicked = onDeleteSessionClicked,
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SessionRow(
     session: Session,
@@ -146,20 +155,19 @@ private fun SessionRow(
     val date = session.date.toDisplayString()
     val editLabel = stringResource(R.string.session_edit_content_description, date)
     val deleteLabel = stringResource(R.string.session_delete_content_description, date)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.extraSmall),
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f, fill = false)) {
-            Text(text = date, style = MaterialTheme.typography.bodyMedium)
+        Column(modifier = Modifier.padding(end = StepwiseSpacing.small)) {
+            Text(text = date, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(executionStatusLabelRes(session.status)),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (session.status == ExecutionStatus.IN_PROGRESS) return@Row
-        Row {
+        if (session.status == ExecutionStatus.IN_PROGRESS) return@FlowRow
+        FlowRow {
             StepwiseTextButton(
                 text = stringResource(R.string.session_edit_action),
                 onClick = { onEditClicked(session.id) },

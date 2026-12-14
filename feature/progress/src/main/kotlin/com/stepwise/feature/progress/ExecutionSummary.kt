@@ -39,6 +39,7 @@ internal fun LazyListScope.executionSummary(summary: PeriodExecution?) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExecutionHeading(
     summary: PeriodExecution,
@@ -50,20 +51,27 @@ internal fun ExecutionHeading(
         style = MaterialTheme.typography.labelLarge,
         color = headingColor,
     )
-    if (rate == null) {
-        Text(stringResource(R.string.progress_execution_unrated), style = MaterialTheme.typography.bodyMedium)
-    } else {
-        Text(
-            text = stringResource(R.string.progress_execution_percent, rate.roundToInt()),
-            style = MaterialTheme.typography.displayMedium,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-    summary.trend?.let {
-        Text(
-            text = stringResource(R.string.progress_execution_change, it.roundToInt()),
-            style = MaterialTheme.typography.bodySmall,
-        )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+    ) {
+        if (rate == null) {
+            Text(stringResource(R.string.progress_execution_unrated), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text(
+                text = stringResource(R.string.progress_execution_percent, rate.roundToInt()),
+                style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        summary.trend?.let {
+            Text(
+                text = stringResource(R.string.progress_execution_change, it.roundToInt()),
+                modifier = Modifier.align(Alignment.CenterVertically),
+                style = MaterialTheme.typography.labelLarge,
+                color = headingColor,
+            )
+        }
     }
 }
 

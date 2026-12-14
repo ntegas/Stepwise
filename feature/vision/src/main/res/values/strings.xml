@@ -39,4 +39,9 @@
     <string name="vision_form_save">Save</string>
     <string name="vision_form_error_generic">Couldn\'t save this vision — please try again.</string>
     <string name="vision_form_back_content_description">Back</string>
+    <string name="life_plan_edit_vision">Edit vision</string>
+    <string name="life_plan_time">Time by life area this week</string>
+    <string name="vision_form_optional">This is optional. You can come back to it anytime.</string>
+    <string name="vision_form_prompt">What life do I want?</string>
+    <string name="vision_form_prompt_area">What matters to me in this area?</string>
 </resources>

@@ -39,4 +39,9 @@
     <string name="vision_form_save">Сохранить</string>
     <string name="vision_form_error_generic">Не удалось сохранить видение — попробуйте снова.</string>
     <string name="vision_form_back_content_description">Назад</string>
+    <string name="life_plan_edit_vision">Изменить видение</string>
+    <string name="life_plan_time">Время по сферам за неделю</string>
+    <string name="vision_form_optional">Это необязательно. К видению можно вернуться в любой момент.</string>
+    <string name="vision_form_prompt">Какой жизни я хочу?</string>
+    <string name="vision_form_prompt_area">Что для меня важно в этой сфере?</string>
 </resources>

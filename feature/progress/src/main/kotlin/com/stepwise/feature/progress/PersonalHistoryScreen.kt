@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,8 +91,19 @@ private fun PracticeYears(
         years.forEach { (year, rows) ->
             val total = rows.sumOf { it.totalMinutes }
             item(key = year) {
-                Text(year.toString(), style = MaterialTheme.typography.headlineLarge)
-                Text(formatDurationMinutes(total.roundToInt()), style = MaterialTheme.typography.titleLarge)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.primary,
+                ) {
+                    Column(modifier = Modifier.padding(StepwiseSpacing.medium)) {
+                        Text(year.toString(), style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            formatDurationMinutes(total.roundToInt()),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                        )
+                    }
+                }
             }
             items(rows.size, key = { "$year-${rows[it].sourceId}" }) { index ->
                 val row = rows[index]
