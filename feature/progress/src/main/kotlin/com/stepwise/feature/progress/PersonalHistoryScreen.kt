@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
-import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
@@ -39,9 +38,13 @@ fun PersonalHistoryRoute(
     onBack: () -> Unit,
     onOpenActivity: (String) -> Unit,
     viewModel: PersonalHistoryViewModel = hiltViewModel(),
+    skills: SkillViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refresh()
+        skills.refresh()
+    }
     Scaffold(topBar = {
         StepwiseTopBar(
             title = stringResource(R.string.personal_history),
@@ -63,7 +66,7 @@ fun PersonalHistoryRoute(
                     retryLabel = stringResource(R.string.week_retry),
                     onRetry = viewModel::refresh,
                 )
-            is PersonalHistoryState.Content -> PracticeYears(result.years, onOpenActivity, body)
+            is PersonalHistoryState.Content -> PracticeYears(result.years, onOpenActivity, body, skills)
         }
     }
 }
@@ -73,16 +76,17 @@ private fun PracticeYears(
     years: Map<Int, List<LifetimeHoursRow>>,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier,
+    skills: SkillViewModel,
 ) {
-    if (years.isEmpty()) {
-        StepwiseEmptyState(message = stringResource(R.string.progress_lifetime_hours_empty), modifier = modifier)
-        return
-    }
     LazyColumn(
         modifier = modifier.padding(horizontal = StepwiseSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
+        item(key = "skills") { SkillSection(skills) }
         item { Text(stringResource(R.string.personal_recorded), style = MaterialTheme.typography.bodyMedium) }
+        if (years.isEmpty()) {
+            item { Text(stringResource(R.string.progress_lifetime_hours_empty)) }
+        }
         years.forEach { (year, rows) ->
             val total = rows.sumOf { it.totalMinutes }
             item(key = year) {
