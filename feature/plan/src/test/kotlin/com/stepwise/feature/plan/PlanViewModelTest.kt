@@ -30,11 +30,13 @@ import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
+import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,7 +50,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -118,6 +122,11 @@ class PlanViewModelTest {
             FakeClock(NOW),
             DirectCompositionBatchTransaction,
         )
+    private val uncompleteOccurrenceUseCase =
+        UncompleteOccurrenceUseCase(
+            sessionRepository,
+            DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl()),
+        )
 
     @BeforeEach
     fun setUp() {
@@ -145,6 +154,7 @@ class PlanViewModelTest {
                 ruleRepository,
             ),
             shiftFutureOccurrencesUseCase,
+            uncompleteOccurrenceUseCase,
             handle,
         )
 
@@ -446,6 +456,47 @@ class PlanViewModelTest {
             assertEquals(1, rules.size)
             assertEquals(MONDAY_OF_TODAY, rules.single().startsOn)
             assertNull(rules.single().endsOn)
+            job.cancel()
+        }
+
+    @Test
+    fun `undoing a completed item on Plan marks it not done and tombstones the Session`() =
+        runTest {
+            val seeded = task(TODAY)
+            taskRepository.seed(seeded)
+            val target = CompletionTarget.OneOff(ExecutableKind.TASK, seeded.id.value, TODAY)
+            val saved =
+                completeOccurrenceUseCase.execute(CompleteOccurrenceCommand(OWNER, target, ExecutionStatus.DONE))
+            check(saved is AppResult.Success)
+            val vm = viewModel()
+            check(vm.itemOn(TODAY).isCompleted)
+
+            vm.onUncomplete(vm.itemOn(TODAY))
+
+            assertFalse(vm.itemOn(TODAY).isCompleted)
+            assertEquals(emptyList<Any>(), sessionRepository.observeAll(OWNER).first())
+        }
+
+    @Test
+    fun `undoing a completed item that carries notes is refused and emits CompletionFailed`() =
+        // Same dispatcher mismatch as the THIS_AND_FUTURE Monthly-rule test above.
+        runTest(UnconfinedTestDispatcher()) {
+            val seeded = task(TODAY)
+            taskRepository.seed(seeded)
+            val target = CompletionTarget.OneOff(ExecutableKind.TASK, seeded.id.value, TODAY)
+            val saved =
+                completeOccurrenceUseCase.execute(
+                    CompleteOccurrenceCommand(OWNER, target, ExecutionStatus.DONE, notes = "felt great"),
+                )
+            check(saved is AppResult.Success)
+            val vm = viewModel()
+            var receivedEvent: PlanEvent? = null
+            val job = launch { receivedEvent = vm.events.first() }
+
+            vm.onUncomplete(vm.itemOn(TODAY))
+
+            assertEquals(PlanEvent.CompletionFailed, receivedEvent)
+            assertTrue(vm.itemOn(TODAY).isCompleted)
             job.cancel()
         }
 

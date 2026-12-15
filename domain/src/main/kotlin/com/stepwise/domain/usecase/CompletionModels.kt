@@ -108,6 +108,19 @@ fun TodayItem.toCompletionTarget(): CompletionTarget =
     CompletionTarget.from(sourceType, sourceId, occurrenceDate ?: date, recurrenceRuleId)
 
 /**
+ * The one stable identity for a [TodayItem] - shared between every screen that tracks an
+ * in-flight completion/undo write per row (`:feature:today`'s own Quick Done/undo, DEV-015;
+ * `:feature:plan`'s undo action, FIX-10-15 #7) and any `LazyColumn` keying it needs, rather than
+ * each screen re-deriving or copying it. Includes [TodayItem.recurrenceRuleId]/
+ * [TodayItem.occurrenceDate], not just `kind`+`sourceId`, since one owner can carry more than one
+ * [com.stepwise.core.model.RecurrenceRule] (`/DATA_MODEL.md`'s "tasks/activities/habits 1─*
+ * schedules"), which would otherwise collide (DEV-015 review, logic reviewer, MEDIUM - latent
+ * today, since no shipped UI yet lets a user create a second rule for one owner, but a real
+ * landmine once one does).
+ */
+fun TodayItem.stableKey(): String = "$kind-$sourceId-${recurrenceRuleId?.value ?: ""}-${occurrenceDate ?: date}"
+
+/**
  * A quick one-tap status - as opposed to [ExecutionStatus.RESCHEDULED]/[ExecutionStatus.IN_PROGRESS]/
  * [ExecutionStatus.CANCELLED], which always originate from a dedicated flow (reschedule sheet,
  * Timer, cancel), never a bare tap. Shared between [MarkRoutineChildUseCase] and

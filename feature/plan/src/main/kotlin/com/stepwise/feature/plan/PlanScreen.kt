@@ -60,6 +60,7 @@ import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -85,8 +86,10 @@ fun PlanRoute(
         if (openNextWeek) viewModel.onNextWeek(onlyIfFresh = true)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
+    val completionFailedMessage = stringResource(R.string.plan_completion_failed)
     val visible = (state as? PlanUiState.Content)?.displayedDays
     LaunchedEffect(visible?.map { it.date }) {
         onVisibleDates(visible?.mapTo(mutableSetOf()) { it.date }.orEmpty())
@@ -96,6 +99,7 @@ fun PlanRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is PlanEvent.RescheduleFailed -> snackbarHostState.showSnackbar(rescheduleFailedMessage)
+                is PlanEvent.CompletionFailed -> snackbarHostState.showSnackbar(completionFailedMessage)
             }
         }
     }
@@ -106,11 +110,13 @@ fun PlanRoute(
     ) { padding ->
         PlanScreen(
             state = state,
+            pendingItemKeys = pendingItemKeys,
             modifier = Modifier.padding(padding),
             onPreviousWeek = viewModel::onPreviousWeek,
             onWindow = viewModel::selectWindow,
             onNextWeek = { viewModel.onNextWeek() },
             onJumpToToday = viewModel::onJumpToToday,
+            onUncomplete = viewModel::onUncomplete,
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
@@ -128,10 +134,12 @@ fun PlanScreen(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
+    pendingItemKeys: Set<String> = emptySet(),
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
     routineRows: @Composable (LocalDate) -> Unit = {},
@@ -152,6 +160,8 @@ fun PlanScreen(
                 onWindow = onWindow,
                 onNextWeek = onNextWeek,
                 onJumpToToday = onJumpToToday,
+                pendingItemKeys = pendingItemKeys,
+                onUncomplete = onUncomplete,
                 onRescheduleClicked = onRescheduleClicked,
                 onRescheduleDialogDismissed = onRescheduleDialogDismissed,
                 onRescheduleDateSelected = onRescheduleDateSelected,
@@ -170,10 +180,12 @@ private fun PlanContent(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
+    pendingItemKeys: Set<String>,
     routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     routineDates: Set<LocalDate>,
     routineRows: @Composable (LocalDate) -> Unit,
@@ -192,6 +204,8 @@ private fun PlanContent(
                         day = day,
                         jumpToToday = onJumpToToday.takeIf { day.date == days.first().date },
                         today = state.today,
+                        pendingItemKeys = pendingItemKeys,
+                        onUncomplete = onUncomplete,
                         onRescheduleClicked = onRescheduleClicked,
                         routineTargets = routineTargets[day.date].orEmpty(),
                         hasRoutines = day.date in routineDates,
@@ -219,6 +233,8 @@ private fun PlanDayRow(
     day: PlanDay,
     jumpToToday: (() -> Unit)?,
     today: LocalDate,
+    pendingItemKeys: Set<String>,
+    onUncomplete: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     hasRoutines: Boolean,
@@ -243,7 +259,7 @@ private fun PlanDayRow(
         StepwisePanel(Modifier.fillMaxWidth()) {
             standalone.forEachIndexed { index, item ->
                 if (index > 0) StepwiseDivider()
-                PlanItemRow(item, onRescheduleClicked, onOpenTask)
+                PlanItemRow(item, item.stableKey() in pendingItemKeys, onUncomplete, onRescheduleClicked, onOpenTask)
             }
         }
     }
@@ -252,6 +268,8 @@ private fun PlanDayRow(
 @Composable
 private fun PlanItemRow(
     item: TodayItem,
+    isPending: Boolean,
+    onUncomplete: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onOpenTask: ((String, LocalDate?) -> Unit)?,
 ) {
@@ -297,7 +315,7 @@ private fun PlanItemRow(
                 )
             }
         }
-        PlanItemAction(item, onRescheduleClicked)
+        PlanItemAction(item, isPending, onUncomplete, onRescheduleClicked)
     }
 }
 

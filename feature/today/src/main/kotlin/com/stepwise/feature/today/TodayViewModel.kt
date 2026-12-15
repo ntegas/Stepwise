@@ -16,6 +16,7 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.rescheduleAgendaItem
+import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi

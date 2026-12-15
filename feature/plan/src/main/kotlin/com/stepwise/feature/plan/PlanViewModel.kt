@@ -15,7 +15,9 @@ import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
+import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.rescheduleAgendaItem
+import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +48,7 @@ private const val SELECTED_PERIOD = "plan.selectedPeriod"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("TooManyFunctions") // One handler per screen action (navigation/reschedule/undo), plus load/update plumbing.
 class PlanViewModel
     @Inject
     @Suppress("LongParameterList") // One Use Case per reschedule scope, Hilt-injected individually.
@@ -56,6 +59,7 @@ class PlanViewModel
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
         private val shiftFutureOccurrencesUseCase: ShiftFutureOccurrencesUseCase,
+        private val uncompleteOccurrenceUseCase: UncompleteOccurrenceUseCase,
         private val savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val window = MutableStateFlow(savedStateHandle.restoredWindow() ?: PlanWindow(today))
@@ -66,6 +70,9 @@ class PlanViewModel
 
         private val _events = MutableSharedFlow<PlanEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<PlanEvent> = _events.asSharedFlow()
+
+        private val _pendingItemKeys = MutableStateFlow<Set<String>>(emptySet())
+        val pendingItemKeys: StateFlow<Set<String>> = _pendingItemKeys.asStateFlow()
 
         private val today: LocalDate get() = clock.todayIn(TimeZone.currentSystemDefault())
 
@@ -185,6 +192,39 @@ class PlanViewModel
                     }
                 if (result is AppResult.Failure) {
                     _events.emit(PlanEvent.RescheduleFailed)
+                }
+            }
+        }
+
+        /**
+         * Reverts a completed row back to "not done" (ERR-004, `ERROR_REGISTER.md`'s "marks must
+         * always be correctable" rule, extended to Plan in FIX-10-15 #7 — this icon used to be a
+         * dead decorative checkmark with no way to undo it from this screen). Mirrors
+         * `TodayViewModel.onUncomplete`/`submit()` exactly, including the double-tap guard, so the
+         * two screens behave identically for the same underlying action.
+         */
+        fun onUncomplete(item: TodayItem) {
+            submit(item, PlanEvent.CompletionFailed) { userId ->
+                uncompleteOccurrenceUseCase.execute(userId, item.toCompletionTarget())
+            }
+        }
+
+        private fun submit(
+            item: TodayItem,
+            failure: PlanEvent,
+            run: suspend (UserId) -> AppResult<*>,
+        ) {
+            val userId = currentUserId ?: return
+            val key = item.stableKey()
+            if (key in _pendingItemKeys.value) return
+            _pendingItemKeys.value = _pendingItemKeys.value + key
+            viewModelScope.launch {
+                try {
+                    if (run(userId) is AppResult.Failure) {
+                        _events.emit(failure)
+                    }
+                } finally {
+                    _pendingItemKeys.value = _pendingItemKeys.value - key
                 }
             }
         }

@@ -5,6 +5,7 @@
     <string name="plan_loading">Loading your plan…</string>
     <string name="plan_error">Couldn\'t load your plan — please try again.</string>
     <string name="plan_action_error">Couldn\'t reschedule — please try again.</string>
+    <string name="plan_completion_failed">Couldn\'t undo that — try again.</string>
     <string name="plan_previous_week_content_description">Previous week</string>
     <string name="plan_next_week_content_description">Next week</string>
     <string name="plan_jump_to_today">Today</string>

@@ -54,6 +54,7 @@ import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalTime
 import com.stepwise.core.designsystem.R as DesignSystemR

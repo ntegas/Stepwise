@@ -43,6 +43,12 @@ sealed interface PlanUiState {
 /** A one-off, non-persisted signal for `PlanScreen` to show (a Snackbar) and then forget. */
 sealed interface PlanEvent {
     data object RescheduleFailed : PlanEvent
+
+    /**
+     * FIX-10-15 #7 - a failed undo (`PlanItemAction`'s completed-item tap), distinct wording
+     * from [RescheduleFailed].
+     */
+    data object CompletionFailed : PlanEvent
 }
 
 /**
