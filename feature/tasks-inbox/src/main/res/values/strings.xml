@@ -90,4 +90,5 @@
     <string name="inbox_undated_count">Undated · %1$d</string>
     <string name="lists_open">Open lists · %1$d</string>
     <string name="lists_completed">Completed lists · %1$d</string>
+    <string name="lists_empty">No lists yet — tap + to create one.</string>
 </resources>

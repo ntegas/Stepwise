@@ -168,12 +168,30 @@ private fun TaskListsContent(
                     StepwiseListRow(stringResource(R.string.inbox_title), onInbox, isLast = true)
                 }
             }
+            if (content.lists.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.lists_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = StepwiseSpacing.small),
+                    )
+                }
+            }
             listGroups(content, onList)
         } else {
             item { StepwisePanel { TaskListSummary(content, content.selected) } }
             item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
             if (content.tasks.any { it.canSchedule(content.recurring) }) {
                 item { StepwiseTextButton(text = stringResource(R.string.task_list_select), onClick = onSelect) }
+            }
+            if (content.tasks.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.task_list_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = StepwiseSpacing.small),
+                    )
+                }
             }
             items(content.tasks, key = { it.task.id.value }) { row ->
                 ListedTaskRow(row, repeating = row.task.id in content.recurring, onClick = { onTask(row.task.id) })

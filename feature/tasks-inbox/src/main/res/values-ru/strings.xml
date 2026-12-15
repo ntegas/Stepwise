@@ -90,4 +90,5 @@
     <string name="inbox_undated_count">Без даты · %1$d</string>
     <string name="lists_open">Активные списки · %1$d</string>
     <string name="lists_completed">Завершённые списки · %1$d</string>
+    <string name="lists_empty">Пока нет списков — нажмите +, чтобы создать.</string>
 </resources>
