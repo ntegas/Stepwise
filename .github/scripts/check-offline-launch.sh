@@ -762,6 +762,7 @@ tap_label Goal
 tap_label 'Goal name'
 adb shell input text 'Offline%snumeric%sgoal'
 adb shell input keyevent KEYCODE_BACK
+tap_label 'With a number'
 goal_deadline=$(date -u -d "$today +30 days" +%F)
 tap_label 'Deadline (optional)'
 enter_iso_date "$goal_deadline"
@@ -769,7 +770,7 @@ adb shell input keyevent KEYCODE_BACK
 wait_for_label "$goal_deadline" > /dev/null
 capture_screen GoalForm
 tap_label 'More Options' true
-tap_label 'Numeric target (optional)' up
+tap_label 'Numeric target' up
 adb shell input text 10
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Unit (e.g. hours)' true
