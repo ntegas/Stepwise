@@ -2,6 +2,9 @@
     <string name="goals_group_count">%1$s · %2$d</string>
     <string name="goal_create_cta">Create goal</string>
     <string name="goal_entry_hint">You can start with just a name. For a numeric target, enter the number and its unit.</string>
+    <string name="goal_entry_hint_simple">No numbers needed — mark it complete when it happens.</string>
+    <string name="goal_entry_hint_measurable">Enter the number and its unit.</string>
+    <string name="goal_entry_hint_milestones">Add stages after creating the goal, from its details screen.</string>
     <string name="goal_summary_percent">%1$d%%</string>
     <string name="goal_stat_remaining">Remaining</string>
     <string name="goal_stat_required">Needed per week</string>

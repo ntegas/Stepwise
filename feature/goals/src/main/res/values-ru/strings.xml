@@ -23,7 +23,10 @@
     <string name="goal_form_title_create">Новая цель</string>
     <string name="goal_form_title_edit">Редактировать цель</string>
     <string name="goal_form_name_label">Название цели</string>
-    <string name="goal_form_target_label">Целевое число (необязательно)</string>
+    <string name="goal_tracking_simple">Простая</string>
+    <string name="goal_tracking_measurable">С числом</string>
+    <string name="goal_tracking_milestones">С этапами</string>
+    <string name="goal_form_target_label">Целевое число</string>
     <string name="goal_form_unit_label">Единица (например, часы)</string>
     <string name="goal_form_deadline_label">Срок (необязательно)</string>
     <string name="goal_form_deadline_picker_content_description">Выбрать дату</string>

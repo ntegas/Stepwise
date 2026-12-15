@@ -88,6 +88,18 @@ fun milestonesProgress(milestones: List<MilestoneProgressInput>): GoalProgressRe
 private fun MilestoneProgressInput.binaryPercent(): Double = if (completed) HUNDRED_PERCENT else 0.0
 
 /**
+ * `GoalProgressMode.MANUAL` (fact-only goals, `CALCULATION_ENGINE.md`'s "MANUAL mode") - the
+ * owner's decided shape: no stored progress field at all, just the Goal's own existing lifecycle
+ * `completed` fact (`Goal.status == LifecycleStatus.COMPLETED`, read by the caller). `100%` once
+ * marked complete, `0%` otherwise - never `null`, since a fact-only Goal always has a defined
+ * done/not-done state, unlike [milestonesProgress]'s "no data yet" case.
+ */
+fun manualProgress(completed: Boolean): GoalProgressResult {
+    val percent = if (completed) HUNDRED_PERCENT else 0.0
+    return GoalProgressResult(currentValue = percent, percent = percent)
+}
+
+/**
  * `GoalProgressMode.TASKS` - equal-weighted (`CALCULATION_ENGINE.md`'s own disclosure: `Task` has
  * no completion-weight field today, unlike what `ARCHITECTURE.md` §6 describes - the honest
  * interpretation of what the schema actually supports, not a guessed weighting). `null` when the

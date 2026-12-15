@@ -3,7 +3,10 @@
 package com.stepwise.feature.goals
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +40,7 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseEditHeader
+import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseInlineField
 import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
@@ -59,6 +63,7 @@ fun GoalFormRoute(
         state = state,
         onBack = onBack,
         onTitleChanged = viewModel::onTitleChanged,
+        onTrackingChoiceChanged = viewModel::onTrackingChoiceChanged,
         onTargetValueChanged = viewModel::onTargetValueChanged,
         onUnitChanged = viewModel::onUnitChanged,
         onDeadlineChanged = viewModel::onDeadlineChanged,
@@ -77,6 +82,7 @@ fun GoalFormScreen(
     state: GoalFormUiState,
     onBack: () -> Unit,
     onTitleChanged: (String) -> Unit,
+    onTrackingChoiceChanged: (GoalTrackingChoice) -> Unit,
     onTargetValueChanged: (String) -> Unit,
     onUnitChanged: (String) -> Unit,
     onDeadlineChanged: (String) -> Unit,
@@ -117,6 +123,7 @@ fun GoalFormScreen(
             state = state,
             padding = padding,
             onTitleChanged = onTitleChanged,
+            onTrackingChoiceChanged = onTrackingChoiceChanged,
             onTargetValueChanged = onTargetValueChanged,
             onUnitChanged = onUnitChanged,
             onDeadlineChanged = onDeadlineChanged,
@@ -135,6 +142,7 @@ private fun GoalFormContent(
     state: GoalFormUiState,
     padding: PaddingValues,
     onTitleChanged: (String) -> Unit,
+    onTrackingChoiceChanged: (GoalTrackingChoice) -> Unit,
     onTargetValueChanged: (String) -> Unit,
     onUnitChanged: (String) -> Unit,
     onDeadlineChanged: (String) -> Unit,
@@ -156,23 +164,35 @@ private fun GoalFormContent(
     ) {
         StepwisePanel(Modifier.fillMaxWidth()) {
             GoalNameField(state, onTitleChanged)
-            StepwiseDivider()
+            // FIX-08 (2026-12-15): an explicit, visible tracking-type choice, not an inference
+            // from whether Target/Unit happen to be filled in - the owner's own answer to "how
+            // should a fact-only goal get created" (DEVELOPMENT_LOG.md). Create mode only -
+            // GoalFormCommandMapper.toEditGoalCommand never redefines an existing Goal's mode.
+            if (state.mode is GoalFormMode.Create) {
+                StepwiseDivider()
+                GoalTrackingChoiceRow(state.trackingChoice, onTrackingChoiceChanged)
+            }
             // PRODUCT_CANON.md §12 names Target explicitly as part of the basic form, alongside
             // Goal name and Deadline ("100 Hours Boxing / 100 hours / 31 December" -> Save) - not
             // among the "More Options" list it gives separately. A prior comment here defended the
             // opposite placement as deliberate; that directly contradicted already-decided canon
             // text, so this is a confirmed bug fix (FB-D04 design-alignment review), not a design
-            // preference needing an owner decision.
-            GoalMeasurementFields(
-                state = state,
-                onTargetValueChanged = onTargetValueChanged,
-                onUnitChanged = onUnitChanged,
-            )
+            // preference needing an owner decision. Now shown only once FIX-08's tracking choice
+            // above is MEASURABLE - the rest of that same canon text ("Target... /100 hours/")
+            // only ever described a Goal that actually has a numeric target.
+            if (state.mode !is GoalFormMode.Create || state.trackingChoice == GoalTrackingChoice.MEASURABLE) {
+                StepwiseDivider()
+                GoalMeasurementFields(
+                    state = state,
+                    onTargetValueChanged = onTargetValueChanged,
+                    onUnitChanged = onUnitChanged,
+                )
+            }
             StepwiseDivider()
             GoalDeadlineField(state, onDeadlineChanged)
         }
         Text(
-            text = stringResource(R.string.goal_entry_hint),
+            text = stringResource(entryHintFor(state)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = StepwiseSpacing.small),
@@ -197,6 +217,45 @@ private fun GoalFormContent(
                 modifier = Modifier.padding(top = StepwiseSpacing.small),
             )
         }
+    }
+}
+
+private fun entryHintFor(state: GoalFormUiState): Int =
+    if (state.mode !is GoalFormMode.Create) {
+        R.string.goal_entry_hint
+    } else {
+        when (state.trackingChoice) {
+            GoalTrackingChoice.SIMPLE -> R.string.goal_entry_hint_simple
+            GoalTrackingChoice.MEASURABLE -> R.string.goal_entry_hint_measurable
+            GoalTrackingChoice.MILESTONES -> R.string.goal_entry_hint_milestones
+        }
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GoalTrackingChoiceRow(
+    selected: GoalTrackingChoice,
+    onChanged: (GoalTrackingChoice) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+        modifier = Modifier.padding(StepwiseSpacing.medium),
+    ) {
+        StepwiseFilterChip(
+            label = stringResource(R.string.goal_tracking_simple),
+            selected = selected == GoalTrackingChoice.SIMPLE,
+            onSelectedChange = { onChanged(GoalTrackingChoice.SIMPLE) },
+        )
+        StepwiseFilterChip(
+            label = stringResource(R.string.goal_tracking_measurable),
+            selected = selected == GoalTrackingChoice.MEASURABLE,
+            onSelectedChange = { onChanged(GoalTrackingChoice.MEASURABLE) },
+        )
+        StepwiseFilterChip(
+            label = stringResource(R.string.goal_tracking_milestones),
+            selected = selected == GoalTrackingChoice.MILESTONES,
+            onSelectedChange = { onChanged(GoalTrackingChoice.MILESTONES) },
+        )
     }
 }
 

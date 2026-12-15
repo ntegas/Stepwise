@@ -53,6 +53,7 @@ private fun goal(
     progressMode: GoalProgressMode,
     targetValue: Double? = 100.0,
     owner: UserId = USER,
+    status: LifecycleStatus = LifecycleStatus.ACTIVE,
 ): Goal =
     Goal(
         id = GOAL_ID,
@@ -68,7 +69,7 @@ private fun goal(
         priority = null,
         category = null,
         description = null,
-        status = LifecycleStatus.ACTIVE,
+        status = status,
         createdAt = NOW,
         sync = SYNC,
     )
@@ -158,14 +159,27 @@ class GetGoalProgressUseCaseTest {
         }
 
     @Test
-    fun `MANUAL mode has no stored value to read and fails explicitly, not a guessed zero`() =
+    fun `MANUAL mode reads the Goal's own lifecycle status, not a dedicated field`() =
         runTest {
-            goalRepository.seed(goal(GoalProgressMode.MANUAL, targetValue = null))
+            goalRepository.seed(
+                goal(GoalProgressMode.MANUAL, targetValue = null, status = LifecycleStatus.COMPLETED),
+            )
 
             val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
 
-            check(result is AppResult.Failure)
-            assertTrue(result.error is AppError.Domain)
+            check(result is AppResult.Success)
+            assertEquals(100.0, result.value.percent)
+        }
+
+    @Test
+    fun `MANUAL mode is 0 percent until the Goal is marked complete`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.MANUAL, targetValue = null, status = LifecycleStatus.ACTIVE))
+
+            val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
+
+            check(result is AppResult.Success)
+            assertEquals(0.0, result.value.percent)
         }
 
     @Test

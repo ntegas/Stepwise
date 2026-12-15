@@ -138,6 +138,19 @@ class GoalFormViewModel
             _state.value = _state.value.copy(moreOptionsExpanded = !_state.value.moreOptionsExpanded)
         }
 
+        fun onTrackingChoiceChanged(choice: GoalTrackingChoice) {
+            val clearsMeasurement = choice != GoalTrackingChoice.MEASURABLE
+            _state.value =
+                _state.value.copy(
+                    trackingChoice = choice,
+                    targetValue = if (clearsMeasurement) "" else _state.value.targetValue,
+                    unit = if (clearsMeasurement) "" else _state.value.unit,
+                    targetValueError = false,
+                    unitError = false,
+                    hasError = false,
+                )
+        }
+
         fun save() {
             val current = _state.value
             val missingArea = requestedAreaId != null && current.lifeAreaId == null

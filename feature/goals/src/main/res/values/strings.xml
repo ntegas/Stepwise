@@ -23,7 +23,10 @@
     <string name="goal_form_title_create">New Goal</string>
     <string name="goal_form_title_edit">Edit Goal</string>
     <string name="goal_form_name_label">Goal name</string>
-    <string name="goal_form_target_label">Numeric target (optional)</string>
+    <string name="goal_tracking_simple">Simple</string>
+    <string name="goal_tracking_measurable">With a number</string>
+    <string name="goal_tracking_milestones">With stages</string>
+    <string name="goal_form_target_label">Numeric target</string>
     <string name="goal_form_unit_label">Unit (e.g. hours)</string>
     <string name="goal_form_deadline_label">Deadline (optional)</string>
     <string name="goal_form_deadline_picker_content_description">Pick a date</string>

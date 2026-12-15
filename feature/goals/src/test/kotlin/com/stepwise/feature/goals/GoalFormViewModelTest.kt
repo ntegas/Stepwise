@@ -102,10 +102,11 @@ class GoalFormViewModelTest {
         }
 
     @Test
-    fun `saving with a title, target, and unit creates a TARGET_VALUE QUANTITY Goal`() =
+    fun `choosing the measurable tracking type with a target and unit creates a TARGET_VALUE QUANTITY Goal`() =
         runTest {
             val vm = viewModel()
             vm.onTitleChanged("100 Hours Boxing")
+            vm.onTrackingChoiceChanged(GoalTrackingChoice.MEASURABLE)
             vm.onTargetValueChanged("100")
             vm.onUnitChanged("hours")
 
@@ -121,10 +122,27 @@ class GoalFormViewModelTest {
         }
 
     @Test
-    fun `saving with only a title defaults to a MILESTONES CUMULATIVE Goal`() =
+    fun `saving with only a title defaults to a fact-only MANUAL CUMULATIVE Goal`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Get a driving license")
+
+            vm.save()
+
+            assertTrue(vm.state.value.saved)
+            val created = goalRepository.get(GoalId("id-1"))
+            check(created != null)
+            assertEquals(GoalProgressMode.MANUAL, created.progressMode)
+            assertEquals(GoalType.CUMULATIVE, created.type)
+            assertEquals(null, created.targetValue)
+        }
+
+    @Test
+    fun `choosing the milestones tracking type creates a MILESTONES CUMULATIVE Goal`() =
         runTest {
             val vm = viewModel()
             vm.onTitleChanged("Learn Kotlin")
+            vm.onTrackingChoiceChanged(GoalTrackingChoice.MILESTONES)
 
             vm.save()
 
@@ -133,6 +151,39 @@ class GoalFormViewModelTest {
             check(created != null)
             assertEquals(GoalProgressMode.MILESTONES, created.progressMode)
             assertEquals(GoalType.CUMULATIVE, created.type)
+        }
+
+    @Test
+    fun `switching from measurable back to simple clears the typed target and unit`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Get a driving license")
+            vm.onTrackingChoiceChanged(GoalTrackingChoice.MEASURABLE)
+            vm.onTargetValueChanged("100")
+            vm.onUnitChanged("hours")
+
+            vm.onTrackingChoiceChanged(GoalTrackingChoice.SIMPLE)
+            vm.save()
+
+            assertTrue(vm.state.value.saved)
+            val created = goalRepository.get(GoalId("id-1"))
+            check(created != null)
+            assertEquals(GoalProgressMode.MANUAL, created.progressMode)
+            assertEquals(null, created.targetValue)
+            assertEquals(null, created.unit)
+        }
+
+    @Test
+    fun `choosing the measurable tracking type with a blank target shows an inline error`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("100 Hours Boxing")
+            vm.onTrackingChoiceChanged(GoalTrackingChoice.MEASURABLE)
+
+            vm.save()
+
+            assertTrue(vm.state.value.targetValueError)
+            assertTrue(goalRepository.observeAll(OWNER).first().isEmpty())
         }
 
     @Test
