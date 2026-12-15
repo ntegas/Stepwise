@@ -107,9 +107,16 @@ class CompleteOccurrenceUseCase(
         executeWithoutEvent(command)
             .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
 
+    // Defaults to true, not false: writing a real status should always supersede a stale
+    // tombstone (ERR-004, `ERROR_REGISTER.md`) - UncompleteOccurrenceUseCase's whole point is a
+    // tap-to-undo that a later re-tap can fully reverse, which needs this clear on the plain
+    // `execute()` path every non-Composition caller actually uses. Every caller that needs the
+    // opposite - MarkRoutineChildUseCase/MarkProgrammeChildUseCase/CompleteCompositionDayUseCase/
+    // SetTaskStepCheckedUseCase - already computes and passes its own explicit value here, so
+    // none of them are affected by this default.
     internal suspend fun executeWithoutEvent(
         command: CompleteOccurrenceCommand,
-        restoreUndone: Boolean = false,
+        restoreUndone: Boolean = true,
     ): AppResult<Session> =
         validateCommand(command)
             .andThen { verifyRecurrenceRuleOwnership(command.userId, command.target) }

@@ -57,11 +57,19 @@ internal fun TaskWeekdaysPicker(
     }
 }
 
+// Steps already typed here carry over as the new Routine's initial steps (`routineCreateRoute`'s
+// `steps` param → `RoutineEditorViewModel`'s own `newSteps` seeding) rather than being discarded -
+// the owner's 2026-12-15 protocol §4 rule ("a simple action must be upgradable to steps/repeat in
+// place, without creating a new object or losing data") directly resolves the discoverability/
+// data-loss conflict this gate previously flagged as awaiting an owner decision (see
+// `ERROR_REGISTER.md`). Date/time/goal/project/priority still block this path - Routine has no
+// slot for any of those yet, so silently dropping them would be real data loss this fix cannot
+// yet prevent.
 private fun TaskFormUiState.canStartStepSchedule(): Boolean =
     mode is TaskFormMode.Create &&
         !isSubmitting &&
         !saved &&
-        steps.isEmpty() &&
+        steps.all { it.title.isNotBlank() } &&
         repeatDays.isEmpty() &&
         date.isBlank() &&
         time.isBlank() &&

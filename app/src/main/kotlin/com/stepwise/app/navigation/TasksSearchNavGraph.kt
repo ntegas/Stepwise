@@ -78,7 +78,12 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
             viewModel = editor,
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
-            onScheduleSteps = if (fromGoal) null else { title -> navController.navigate(routineCreateRoute(title)) },
+            onScheduleSteps =
+                if (fromGoal) {
+                    null
+                } else {
+                    { title, steps -> navController.navigate(routineCreateRoute(title, steps)) }
+                },
             onSavedWithoutDate = {
                 navController.popBackStack()
                 if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {

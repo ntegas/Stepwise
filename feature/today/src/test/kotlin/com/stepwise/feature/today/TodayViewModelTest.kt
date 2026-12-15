@@ -30,10 +30,12 @@ import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,6 +50,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -116,6 +119,11 @@ class TodayViewModelTest {
             clock,
             DomainEventBusImpl(),
         )
+    private val uncompleteOccurrenceUseCase =
+        UncompleteOccurrenceUseCase(
+            sessionRepository,
+            DeleteSessionUseCase(sessionRepository, clock, DomainEventBusImpl()),
+        )
 
     @BeforeEach
     fun setUp() {
@@ -132,6 +140,7 @@ class TodayViewModelTest {
             authRepository,
             getTodayAgendaUseCase,
             completeOccurrenceUseCase,
+            uncompleteOccurrenceUseCase,
             EditTaskUseCase(
                 taskRepository,
                 FakeGoalRepository(),
@@ -320,6 +329,41 @@ class TodayViewModelTest {
 
             assertEquals(TodayEvent.CompletionFailed, receivedEvent)
             job.cancel()
+        }
+
+    @Test
+    fun `uncomplete then quick-done again does not get stuck on a stale tombstone`() =
+        runTest {
+            // ERR-004 (`ERROR_REGISTER.md`): without `CompleteOccurrenceUseCase.executeWithoutEvent`'s
+            // `restoreUndone` default change, the second `onQuickDone` below would silently fail to
+            // clear the tombstone `onUncomplete` left, and the item would look stuck as not-done.
+            taskRepository.seed(task())
+            val vm = viewModel()
+            val before = vm.state.value
+            check(before is TodayUiState.Content)
+            val item = before.agenda.items.single()
+
+            vm.onQuickDone(item)
+            val afterDone = vm.state.value
+            check(afterDone is TodayUiState.Content)
+            val doneItem = afterDone.agenda.items.single()
+            assertTrue(doneItem.isCompleted)
+
+            vm.onUncomplete(doneItem)
+            val afterUndo = vm.state.value
+            check(afterUndo is TodayUiState.Content)
+            val undoneItem = afterUndo.agenda.items.single()
+            assertFalse(undoneItem.isCompleted)
+
+            vm.onQuickDone(undoneItem)
+            val afterRedo = vm.state.value
+            check(afterRedo is TodayUiState.Content)
+            assertTrue(
+                afterRedo.agenda.items
+                    .single()
+                    .isCompleted,
+            )
+            assertEquals(1, sessionRepository.sessionCount)
         }
 
     @Test

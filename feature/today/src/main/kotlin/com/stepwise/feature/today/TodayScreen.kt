@@ -101,6 +101,7 @@ fun TodayRoute(
             state = state,
             pendingItemKeys = pendingItemKeys,
             onQuickDone = viewModel::onQuickDone,
+            onUncomplete = viewModel::onUncomplete,
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
@@ -123,6 +124,7 @@ fun TodayScreen(
     state: TodayUiState,
     pendingItemKeys: Set<String>,
     onQuickDone: (TodayItem) -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     modifier: Modifier = Modifier,
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
@@ -146,6 +148,7 @@ fun TodayScreen(
                 agenda = state.agenda,
                 pendingItemKeys = pendingItemKeys,
                 onQuickDone = onQuickDone,
+                onUncomplete = onUncomplete,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
                 onInbox = onInbox,
@@ -165,6 +168,7 @@ private fun TodayAgendaContent(
     agenda: TodayAgenda,
     pendingItemKeys: Set<String>,
     onQuickDone: (TodayItem) -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
     onOpenTask: ((String) -> Unit)?,
@@ -205,7 +209,7 @@ private fun TodayAgendaContent(
                 )
             }
         }
-        val actions = AgendaActions(onQuickDone, onOpenTask, onOpenActivity, onOpenHabit)
+        val actions = AgendaActions(onQuickDone, onUncomplete, onOpenTask, onOpenActivity, onOpenHabit)
         if (agenda.overdue.isNotEmpty()) {
             item { AgendaLabel(R.string.today_overdue_header) }
             agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
@@ -219,6 +223,7 @@ private fun TodayAgendaContent(
 
 private class AgendaActions(
     val done: (TodayItem) -> Unit,
+    val uncomplete: (TodayItem) -> Unit,
     val task: ((String) -> Unit)?,
     val activity: ((String) -> Unit)?,
     val habit: ((String) -> Unit)?,
@@ -232,7 +237,9 @@ private fun LazyListScope.agendaItems(
 ) {
     itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
         StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
-            with(actions) { TodayItemRow(row, row.stableKey() in pending, done, task, activity, habit, move) }
+            with(actions) {
+                TodayItemRow(row, row.stableKey() in pending, done, uncomplete, task, activity, habit, move)
+            }
         }
     }
 }
@@ -242,6 +249,7 @@ private fun TodayItemRow(
     item: TodayItem,
     isPending: Boolean,
     onQuickDone: (TodayItem) -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     onOpenTask: ((String) -> Unit)?,
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
@@ -269,7 +277,7 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onReschedule == null) TodayCheck(item, isPending, onQuickDone, open)
+            if (onReschedule == null) TodayCheck(item, isPending, onQuickDone, onUncomplete, open)
             Column(modifier = Modifier.weight(1f).then(titleClick)) {
                 TodayItemTitle(item)
                 if (onReschedule != null) {
@@ -334,6 +342,7 @@ private fun TodayCheck(
     item: TodayItem,
     isPending: Boolean,
     onQuickDone: (TodayItem) -> Unit,
+    onUncomplete: (TodayItem) -> Unit,
     open: ((String) -> Unit)?,
 ) {
     if (isPending) {
@@ -347,10 +356,12 @@ private fun TodayCheck(
         }
     } else {
         val state = item.checkState()
+        // Always enabled - a recorded result must stay correctable with one more tap (ERR-004,
+        // `ERROR_REGISTER.md`), not lock the circle the way it did before this fix.
         StepwiseCheckCircle(
             state = state,
-            onClick = { onQuickDone(item) },
-            enabled = !item.isCompleted,
+            onClick = { if (item.isCompleted) onUncomplete(item) else onQuickDone(item) },
+            enabled = true,
             contentDescription =
                 stringResource(
                     item.checkDescription(),

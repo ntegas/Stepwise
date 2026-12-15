@@ -37,4 +37,12 @@
     <string name="routine_shift_done">Сдвинуто — оставшиеся дни перенесены на день позже.</string>
     <string name="routine_shift_failed">Не удалось сдвинуть рутину. Возможно, она изменилась — попробуй снова.</string>
     <string name="routine_child_open_activity">Открыть · таймер и история</string>
+    <string name="routine_cycle">Цикл</string>
+    <string name="routine_cycle_length">Длина цикла: %1$d дн.</string>
+    <string name="routine_cycle_day">День %1$d</string>
+    <string name="routine_copy_day">Скопировать день</string>
+    <string name="routine_copy_day_title">Скопировать день цикла</string>
+    <string name="routine_copy_day_from">Откуда</string>
+    <string name="routine_copy_day_to">Куда</string>
+    <string name="routine_copy_day_confirm">Скопировать</string>
 </resources>

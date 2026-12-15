@@ -13,15 +13,31 @@ import com.stepwise.app.routine.TodayWithRoutines
 
 private const val ROUTE_ROUTINE_CREATE = "routineCreate"
 private const val ARG_ACTION_TITLE = "actionTitle"
+private const val ARG_ACTION_STEPS = "actionSteps"
 
-internal fun routineCreateRoute(title: String): String =
-    if (title.isBlank()) ROUTE_ROUTINE_CREATE else "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE=${Uri.encode(title)}"
+/** Joins carried-over step titles into one nav arg; a control char no title can contain, so no step needs escaping. */
+internal const val ROUTINE_STEP_SEPARATOR = "\u001F"
+
+internal fun routineCreateRoute(
+    title: String,
+    steps: List<String> = emptyList(),
+): String {
+    val params =
+        buildList {
+            if (title.isNotBlank()) add("$ARG_ACTION_TITLE=${Uri.encode(title)}")
+            val joined =
+                steps
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                    .joinToString(ROUTINE_STEP_SEPARATOR) { it.replace(ROUTINE_STEP_SEPARATOR, " ") }
+            if (joined.isNotEmpty()) add("$ARG_ACTION_STEPS=${Uri.encode(joined)}")
+        }
+    return if (params.isEmpty()) ROUTE_ROUTINE_CREATE else "$ROUTE_ROUTINE_CREATE?${params.joinToString("&")}"
+}
 
 internal fun routineEditRoute(id: String): String = "routineEdit/${Uri.encode(id)}"
 
 internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
-    val openTask: (String) -> Unit = { navController.navigate(taskEditRoute(it)) }
     val links =
         RoutineRowLinks(
             edit = { id -> navController.navigate(routineEditRoute(id)) },
@@ -31,6 +47,17 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             // Timer UI.
             activityDetail = { activityId -> navController.navigate("activityDetail/${Uri.encode(activityId)}") },
         )
+    routineTodayDestination(navController, links)
+    routinePlanDestinations(navController, links)
+    compositionHistoryNavGraph(navController)
+    routineCreateDestination(navController)
+    routineEditDestination(navController)
+}
+
+private fun NavGraphBuilder.routineTodayDestination(
+    navController: NavHostController,
+    links: RoutineRowLinks,
+) {
     composable(ROUTE_TODAY) {
         TodayWithRoutines(
             onWeeklyReview = { navController.navigate(ROUTE_WEEK_REVIEW) },
@@ -38,12 +65,18 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             onOpenGoal = { navController.navigate("goalDetail/${Uri.encode(it)}") },
             onSettings = { navController.navigate(ROUTE_SETTINGS) },
             links = links,
-            onOpenTask = openTask,
+            onOpenTask = { navController.navigate(taskEditRoute(it)) },
             onOpenActivity = links.activityDetail,
             onOpenHabit = { habitId -> navController.navigate("habitDetail/${Uri.encode(habitId)}") },
             onSearchClick = { navController.navigate(ROUTE_SEARCH) },
         )
     }
+}
+
+private fun NavGraphBuilder.routinePlanDestinations(
+    navController: NavHostController,
+    links: RoutineRowLinks,
+) {
     for (destination in listOf(ROUTE_PLAN, ROUTE_NEXT_WEEK)) {
         composable(destination) {
             PlanWithRoutines(
@@ -56,19 +89,25 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             )
         }
     }
-    compositionHistoryNavGraph(navController)
+}
+
+private fun NavGraphBuilder.routineCreateDestination(navController: NavHostController) {
     composable(
-        route = "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}",
+        route = "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}&$ARG_ACTION_STEPS={$ARG_ACTION_STEPS}",
         arguments =
             listOf(
                 navArgument(ARG_ACTION_TITLE) {
                     type = NavType.StringType
                     defaultValue = ""
                 },
+                navArgument(ARG_ACTION_STEPS) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
             ),
     ) { entry ->
         RoutineEditorRoute(
-            onBack = back,
+            onBack = { navController.popBackStack() },
             onSaved = {
                 if (navController.currentBackStackEntry == entry && navController.popBackStack()) {
                     navController.popBackStack()
@@ -76,8 +115,11 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             },
         )
     }
+}
+
+private fun NavGraphBuilder.routineEditDestination(navController: NavHostController) {
     composable(
         route = "routineEdit/{routineId}",
         arguments = listOf(navArgument("routineId") { type = NavType.StringType }),
-    ) { RoutineEditorRoute(onBack = back) }
+    ) { RoutineEditorRoute(onBack = { navController.popBackStack() }) }
 }

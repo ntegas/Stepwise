@@ -3,6 +3,7 @@ package com.stepwise.app.routine
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stepwise.app.navigation.ROUTINE_STEP_SEPARATOR
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.plusDays
@@ -39,6 +40,15 @@ internal data class RoutineEditorState(
     val ordered: List<ActivityId> = emptyList(),
     val newSteps: Map<ActivityId, String> = emptyMap(),
     val schedules: Map<ActivityId, RecurrencePattern> = emptyMap(),
+    // FIX-03/04 variant C (owner's 2026-12-15 protocol): a day-sequence/cycle, e.g. a 3-day
+    // workout split where each day of the cycle runs a different set of steps. No new schema -
+    // a cycle day is the existing `RecurrencePattern.EveryNDays(cycleLength)` already every other
+    // step here can select, phased by `CompositionPlacement.startsOn` (also a pre-existing field,
+    // just not previously varied per step within one routine). `cycleDayOffsets` is this editor's
+    // own bookkeeping for which 0-indexed day of the cycle a step belongs to - presence as a key
+    // is what the UI/`placement()` treat as "this step is on cycle-day scheduling".
+    val cycleLength: Int = DEFAULT_CYCLE_LENGTH,
+    val cycleDayOffsets: Map<ActivityId, Int> = emptyMap(),
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
@@ -57,6 +67,9 @@ internal data class RoutineEditorState(
 }
 
 private const val THREE_DAYS = 3
+private const val DEFAULT_CYCLE_LENGTH = 3
+internal const val MIN_CYCLE_LENGTH = 2
+internal const val MAX_CYCLE_LENGTH = 7
 
 internal enum class RoutineInterval(
     val days: Int,
@@ -72,6 +85,7 @@ internal enum class RoutineInterval(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("TooManyFunctions") // One field-setter per editable field, plus FIX-03/04's cycle scheduling sub-feature.
 internal class RoutineEditorViewModel
     @Inject
     @Suppress("LongParameterList")
@@ -90,6 +104,17 @@ internal class RoutineEditorViewModel
         private val routineId = handle.get<String>("routineId")
         val isNewRoutine: Boolean get() = routineId == null
         private val initialTitle = handle.get<String>("actionTitle").orEmpty()
+
+        // Carried over from the Task form's own already-typed steps (`canStartStepSchedule`'s
+        // relaxed gate) so upgrading a simple action to "different days for each step" never
+        // discards what the user already entered - ADR-030 / owner's 2026-12-15 protocol §4.
+        private val initialSteps: List<String> =
+            handle
+                .get<String>("actionSteps")
+                .orEmpty()
+                .split(ROUTINE_STEP_SEPARATOR)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
         private var nextDraftId = 0
         private var original = emptyMap<ActivityId, CompositionPlacement>()
 
@@ -119,7 +144,7 @@ internal class RoutineEditorViewModel
             val draft = RoutineEditorState(owner = owner, title = initialTitle)
             val id = routineId
             if (owner == null || id == null) {
-                mutable.value = draft
+                mutable.value = seedCarriedOverSteps(draft)
                 return
             }
             val date = clock.todayIn(TimeZone.currentSystemDefault()).plusDays(1)
@@ -134,7 +159,54 @@ internal class RoutineEditorViewModel
             }
             original = placements.associateBy { ActivityId(it.sourceId) }
             val patterns = original.mapNotNull { (id, placement) -> placement.pattern?.let { id to it } }.toMap()
-            mutable.value = draft.copy(title = revision.title, ordered = original.keys.toList(), schedules = patterns)
+            val (cycleLength, cycleDayOffsets) = reconstructCycle(original)
+            mutable.value =
+                draft.copy(
+                    title = revision.title,
+                    ordered = original.keys.toList(),
+                    schedules = patterns,
+                    cycleLength = cycleLength,
+                    cycleDayOffsets = cycleDayOffsets,
+                )
+        }
+
+        /**
+         * Re-derives which steps are on a FIX-03/04 variant-C cycle, and their day-within-cycle,
+         * purely from already-persisted [CompositionPlacement]s - no separate "is this a cycle"
+         * flag exists in storage, so an edited routine's cycle UI is reconstructed the same way a
+         * fresh load of any other field would be. A cycle is only recognized when at least two
+         * placements share one [RecurrencePattern.EveryNDays] interval but land on different
+         * phases of it (`startsOn mod interval`) - a lone step using "every other day"/"every
+         * three days" (the pre-existing, unrelated [RoutineInterval] chips) has only one phase and
+         * is correctly left out, so this never mislabels those as a cycle.
+         */
+        private fun reconstructCycle(
+            placements: Map<ActivityId, CompositionPlacement>,
+        ): Pair<Int, Map<ActivityId, Int>> {
+            val phased =
+                placements.entries.mapNotNull { (id, placement) ->
+                    val pattern = placement.pattern as? RecurrencePattern.EveryNDays ?: return@mapNotNull null
+                    val startsOn = placement.startsOn ?: return@mapNotNull null
+                    Triple(id, pattern.intervalDays, startsOn.toEpochDays())
+                }
+            val byInterval = phased.groupBy({ it.second }) { it.first to it.third }
+            val (interval, members) =
+                byInterval.entries
+                    .firstOrNull { (interval, members) ->
+                        members.map { it.second.mod(interval.toLong()) }.distinct().size >
+                            1
+                    }?.toPair()
+                    ?: return DEFAULT_CYCLE_LENGTH to emptyMap()
+            // Rebased on the group's chronologically earliest `startsOn`, not on whichever phase
+            // value happens to be numerically smallest mod `interval` - that would flip day 0 and
+            // day 1 depending on `today`'s own epoch-day parity on any given run.
+            val baseEpochDay = members.minOf { it.second }
+            val offsets =
+                members.associate { (id, epochDay) ->
+                    id to
+                        (epochDay - baseEpochDay).mod(interval.toLong()).toInt()
+                }
+            return interval to offsets
         }
 
         fun title(value: String) {
@@ -144,18 +216,28 @@ internal class RoutineEditorViewModel
         fun toggle(id: ActivityId) {
             mutable.update { current ->
                 val ordered = if (id in current.ordered) current.ordered - id else current.ordered + id
-                current.copy(ordered = ordered, newSteps = current.newSteps - id, failed = false)
+                current.copy(
+                    ordered = ordered,
+                    newSteps = current.newSteps - id,
+                    cycleDayOffsets = current.cycleDayOffsets - id,
+                    failed = false,
+                )
             }
         }
 
         fun addDraftStep(title: String) {
             val name = title.trim()
             if (name.isBlank()) return
-            val id = ActivityId("draft-step-${nextDraftId++}")
-            mutable.update { current ->
-                current.copy(ordered = current.ordered + id, newSteps = current.newSteps + (id to name), failed = false)
-            }
+            mutable.update { current -> current.withDraftStep(name) }
         }
+
+        private fun RoutineEditorState.withDraftStep(name: String): RoutineEditorState {
+            val id = ActivityId("draft-step-${nextDraftId++}")
+            return copy(ordered = ordered + id, newSteps = newSteps + (id to name), failed = false)
+        }
+
+        private fun seedCarriedOverSteps(draft: RoutineEditorState): RoutineEditorState =
+            initialSteps.fold(draft) { state, title -> state.withDraftStep(title) }
 
         fun moveUp(id: ActivityId) {
             mutable.update { current ->
@@ -172,7 +254,83 @@ internal class RoutineEditorViewModel
             id: ActivityId,
             pattern: RecurrencePattern,
         ) {
-            mutable.update { it.copy(schedules = it.schedules + (id to pattern)) }
+            // Choosing one of the ordinary (Daily/Alternate/EveryThird/Weekly) chips always leaves
+            // cycle-day mode, same as `enableCycleDay` always leaves it on - the two are mutually
+            // exclusive per step, so there's only ever one active schedule UI for a given step.
+            mutable.update {
+                it.copy(
+                    schedules = it.schedules + (id to pattern),
+                    cycleDayOffsets =
+                        it.cycleDayOffsets - id,
+                )
+            }
+        }
+
+        /** Puts [id] on FIX-03/04 variant-C cycle scheduling, defaulting to the cycle's first day. */
+        fun enableCycleDay(id: ActivityId) {
+            mutable.update { current ->
+                current.copy(
+                    schedules = current.schedules + (id to RecurrencePattern.EveryNDays(current.cycleLength)),
+                    cycleDayOffsets = current.cycleDayOffsets + (id to 0),
+                )
+            }
+        }
+
+        /** Which 0-indexed day of the shared cycle [id] runs on - only meaningful once [enableCycleDay] was called. */
+        fun setCycleDay(
+            id: ActivityId,
+            day: Int,
+        ) {
+            mutable.update { current ->
+                current.copy(
+                    cycleDayOffsets =
+                        current.cycleDayOffsets + (id to day.coerceIn(0, current.cycleLength - 1)),
+                )
+            }
+        }
+
+        /** Changes the shared cycle length, re-phasing every step already on it so none fall outside it. */
+        fun setCycleLength(length: Int) {
+            val clamped = length.coerceIn(MIN_CYCLE_LENGTH, MAX_CYCLE_LENGTH)
+            mutable.update { current ->
+                val offsets = current.cycleDayOffsets.mapValues { (_, day) -> day.coerceAtMost(clamped - 1) }
+                val schedules =
+                    current.schedules.mapValues { (id, pattern) ->
+                        if (id in offsets) RecurrencePattern.EveryNDays(clamped) else pattern
+                    }
+                current.copy(cycleLength = clamped, cycleDayOffsets = offsets, schedules = schedules)
+            }
+        }
+
+        /**
+         * The owner's "reusable, copyable day templates" (FIX-03/04 variant C): duplicates every
+         * step currently on [sourceDay] as a new draft step on [targetDay], leaving the source
+         * day's own steps untouched - a template is copied, not moved, so both days keep their
+         * (now independent) steps.
+         */
+        fun copyCycleDay(
+            sourceDay: Int,
+            targetDay: Int,
+        ) {
+            if (sourceDay == targetDay) return
+            mutable.update { current ->
+                val titles =
+                    current.cycleDayOffsets
+                        .filterValues { it == sourceDay }
+                        .keys
+                        .mapNotNull { id ->
+                            current.newSteps[id]
+                                ?: current.activities.firstOrNull { it.id == id }?.title
+                        }
+                titles.fold(current) { state, title ->
+                    val withStep = state.withDraftStep(title)
+                    val newId = withStep.ordered.last()
+                    withStep.copy(
+                        schedules = withStep.schedules + (newId to RecurrencePattern.EveryNDays(withStep.cycleLength)),
+                        cycleDayOffsets = withStep.cycleDayOffsets + (newId to targetDay),
+                    )
+                }
+            }
         }
 
         fun save() {
@@ -186,7 +344,10 @@ internal class RoutineEditorViewModel
             // occurrences aren't silently rewritten. Creating today and never seeing it until
             // tomorrow was a confirmed bug (PROJECT_STATE.md), not the intended behavior.
             val firstDay = if (routineId == null) clock.todayIn(zone) else clock.todayIn(zone).plusDays(1)
-            val children = draft.ordered.map { id -> placement(id, draft.schedules[id], firstDay) }
+            val children =
+                draft.ordered.map { id ->
+                    placement(id, draft.schedules[id], draft.cycleDayOffsets[id] ?: 0, firstDay)
+                }
             val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone)
             mutable.value = draft.copy(saving = true, failed = false)
             viewModelScope.launch {
@@ -213,15 +374,18 @@ internal class RoutineEditorViewModel
         private fun placement(
             id: ActivityId,
             selected: RecurrencePattern?,
+            cycleDayOffset: Int,
             firstDay: LocalDate,
         ): CompositionPlacement {
             val previous = original[id]
-            if (previous != null && (selected == null || selected == previous.pattern)) return previous
+            val startsOn = firstDay.plusDays(cycleDayOffset)
+            val patternUnchanged = selected == null || selected == previous?.pattern
+            if (previous != null && patternUnchanged && previous.startsOn == startsOn) return previous
             val pattern = selected ?: RecurrencePattern.Daily
             return if (previous == null) {
-                CompositionPlacement(id.value, ExecutableKind.ACTIVITY, id.value, null, pattern, firstDay, null, null)
+                CompositionPlacement(id.value, ExecutableKind.ACTIVITY, id.value, null, pattern, startsOn, null, null)
             } else {
-                previous.copy(ruleId = null, pattern = pattern, startsOn = firstDay)
+                previous.copy(ruleId = null, pattern = pattern, startsOn = startsOn)
             }
         }
     }

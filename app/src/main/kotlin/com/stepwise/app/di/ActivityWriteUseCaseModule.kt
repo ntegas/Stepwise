@@ -17,6 +17,7 @@ import com.stepwise.domain.usecase.EditActivityUseCase
 import com.stepwise.domain.usecase.EditHabitUseCase
 import com.stepwise.domain.usecase.EditSessionUseCase
 import com.stepwise.domain.usecase.LinkActivityToGoalUseCase
+import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.UnlinkActivityFromGoalUseCase
 import dagger.Module
 import dagger.Provides
@@ -108,4 +109,11 @@ object ActivityWriteUseCaseModule {
         clock: Clock,
         domainEventBus: DomainEventBus,
     ): DeleteSessionUseCase = DeleteSessionUseCase(sessionRepository, clock, domainEventBus)
+
+    // ERR-004 (`ERROR_REGISTER.md`): Today's quick-complete mark must always be correctable.
+    @Provides
+    fun provideUncompleteOccurrenceUseCase(
+        sessionRepository: SessionRepository,
+        deleteSessionUseCase: DeleteSessionUseCase,
+    ): UncompleteOccurrenceUseCase = UncompleteOccurrenceUseCase(sessionRepository, deleteSessionUseCase)
 }

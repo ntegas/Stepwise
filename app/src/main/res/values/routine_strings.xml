@@ -37,4 +37,12 @@
     <string name="routine_shift_done">Shifted - the remaining days moved one day later.</string>
     <string name="routine_shift_failed">Could not shift this routine. It may have changed - try again.</string>
     <string name="routine_child_open_activity">Open · timer &amp; history</string>
+    <string name="routine_cycle">Cycle</string>
+    <string name="routine_cycle_length">Cycle length: %1$d days</string>
+    <string name="routine_cycle_day">Day %1$d</string>
+    <string name="routine_copy_day">Copy a day</string>
+    <string name="routine_copy_day_title">Copy a cycle day</string>
+    <string name="routine_copy_day_from">From</string>
+    <string name="routine_copy_day_to">To</string>
+    <string name="routine_copy_day_confirm">Copy</string>
 </resources>

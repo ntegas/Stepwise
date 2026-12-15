@@ -1,6 +1,7 @@
 package com.stepwise.app.routine
 
 import androidx.lifecycle.SavedStateHandle
+import com.stepwise.app.navigation.ROUTINE_STEP_SEPARATOR
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
@@ -116,6 +117,123 @@ class RoutineEditorViewModelTest {
             val composition = saved.value.single()
             val revision = composition.revisions.last()
             assertEquals(today.plusDays(1), revision.placements.single().startsOn)
+        }
+
+    @Test
+    fun `cycle-day scheduling phases each step by its day in the cycle`() =
+        runTest {
+            val step1 = activity("step-1")
+            val step2 = activity("step-2")
+            activityRepository.seed(step1)
+            activityRepository.seed(step2)
+            val compositions = FakeCompositionRepository()
+            val viewModel = viewModel(compositions, SavedStateHandle())
+
+            viewModel.title("Split")
+            viewModel.toggle(step1.id)
+            viewModel.toggle(step2.id)
+            viewModel.enableCycleDay(step1.id)
+            viewModel.enableCycleDay(step2.id)
+            viewModel.setCycleLength(2)
+            viewModel.setCycleDay(step2.id, 1)
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success)
+            val placements =
+                saved.value
+                    .single()
+                    .revisions
+                    .single()
+                    .placements
+                    .associateBy { it.sourceId }
+            assertEquals(today, placements.getValue(step1.id.value).startsOn)
+            assertEquals(today.plusDays(1), placements.getValue(step2.id.value).startsOn)
+            assertEquals(RecurrencePattern.EveryNDays(2), placements.getValue(step1.id.value).pattern)
+            assertEquals(RecurrencePattern.EveryNDays(2), placements.getValue(step2.id.value).pattern)
+        }
+
+    @Test
+    fun `editing a cycle-day routine without touching schedule keeps each step's own day`() =
+        runTest {
+            val step1 = activity("step-1")
+            val step2 = activity("step-2")
+            activityRepository.seed(step1)
+            activityRepository.seed(step2)
+            val placement1 =
+                CompositionPlacement(
+                    id = step1.id.value,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = step1.id.value,
+                    ruleId = null,
+                    pattern = RecurrencePattern.EveryNDays(2),
+                    startsOn = today,
+                    endsOn = null,
+                    time = null,
+                )
+            val placement2 =
+                placement1.copy(id = step2.id.value, sourceId = step2.id.value, startsOn = today.plusDays(1))
+            val existing =
+                Composition(
+                    "routine-1",
+                    CompositionKind.ROUTINE,
+                    listOf(CompositionRevision(today, "Split", listOf(placement1, placement2))),
+                )
+            val compositions = FakeCompositionRepository(mapOf(USER to listOf(existing)))
+            val viewModel = viewModel(compositions, SavedStateHandle(mapOf("routineId" to "routine-1")))
+
+            check(viewModel.state.value.cycleDayOffsets[step1.id] == 0)
+            check(viewModel.state.value.cycleDayOffsets[step2.id] == 1)
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success)
+            val revision =
+                saved.value
+                    .single()
+                    .revisions
+                    .last()
+            val placements = revision.placements.associateBy { it.sourceId }
+            assertEquals(today.plusDays(1), placements.getValue(step1.id.value).startsOn)
+            assertEquals(today.plusDays(2), placements.getValue(step2.id.value).startsOn)
+        }
+
+    @Test
+    fun `copying a cycle day duplicates its steps onto another day`() =
+        runTest {
+            val step1 = activity("step-1")
+            activityRepository.seed(step1)
+            val compositions = FakeCompositionRepository()
+            val viewModel = viewModel(compositions, SavedStateHandle())
+
+            viewModel.title("Split")
+            viewModel.toggle(step1.id)
+            viewModel.enableCycleDay(step1.id)
+            viewModel.setCycleLength(3)
+            viewModel.copyCycleDay(sourceDay = 0, targetDay = 2)
+
+            val state = viewModel.state.value
+            val copiedId = state.ordered.last()
+            assertEquals(0, state.cycleDayOffsets[step1.id])
+            assertEquals(2, state.cycleDayOffsets[copiedId])
+            assertEquals("step-1", state.newSteps[copiedId])
+            assertEquals(RecurrencePattern.EveryNDays(3), state.schedules[copiedId])
+        }
+
+    @Test
+    fun `steps carried over from the Task form seed the draft without data loss`() =
+        runTest {
+            val compositions = FakeCompositionRepository()
+            val carried = "Push-ups$ROUTINE_STEP_SEPARATOR Pull-ups "
+            val handle = SavedStateHandle(mapOf("actionTitle" to "Workout", "actionSteps" to carried))
+            val viewModel = viewModel(compositions, handle)
+
+            val state = viewModel.state.value
+            assertEquals("Workout", state.title)
+            assertEquals(listOf("Push-ups", "Pull-ups"), state.ordered.map { state.newSteps.getValue(it) })
+            check(viewModel.state.value.canSave)
         }
 
     private fun activity(id: String): Activity =

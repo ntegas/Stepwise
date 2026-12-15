@@ -1,14 +1,18 @@
 package com.stepwise.domain.usecase
 
+import com.stepwise.core.common.AppError
+import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.OccurrenceIdentity
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.SessionRepository
 import kotlinx.datetime.LocalDate
 
 /**
@@ -102,3 +106,25 @@ data class CompleteOccurrenceCommand(
  */
 fun TodayItem.toCompletionTarget(): CompletionTarget =
     CompletionTarget.from(sourceType, sourceId, occurrenceDate ?: date, recurrenceRuleId)
+
+/**
+ * A quick one-tap status - as opposed to [ExecutionStatus.RESCHEDULED]/[ExecutionStatus.IN_PROGRESS]/
+ * [ExecutionStatus.CANCELLED], which always originate from a dedicated flow (reschedule sheet,
+ * Timer, cancel), never a bare tap. Shared between [MarkRoutineChildUseCase] and
+ * [UncompleteOccurrenceUseCase] rather than each declaring its own copy.
+ */
+internal val QUICK_COMPLETION_STATUSES = setOf(ExecutionStatus.DONE, ExecutionStatus.MISSED, ExecutionStatus.PARTIAL)
+
+/** The one message both [MarkRoutineChildUseCase] and [UncompleteOccurrenceUseCase] refuse a quick tap with. */
+internal fun requiresDetailView(): AppResult.Failure =
+    AppResult.Failure(AppError.Validation("This execution requires correction in its detail view", "status"))
+
+/**
+ * Whether [session] carries anything a blind tap (a quick mark or its reversal) could silently
+ * discard - a recorded metric value or free-text notes. Shared, not copied, between
+ * [MarkRoutineChildUseCase.markExisting] and [UncompleteOccurrenceUseCase].
+ */
+internal suspend fun SessionRepository.hasRecordedDetails(session: Session): AppResult<Boolean> =
+    getMetricValuesForSession(session.id).map { metrics ->
+        metrics.any { !it.sync.isDeleted } || !session.notes.isNullOrBlank()
+    }

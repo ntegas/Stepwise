@@ -40,7 +40,7 @@ class MarkRoutineChildUseCase(
     private suspend fun verifyPlacement(command: MarkRoutineChildCommand): AppResult<Unit> =
         days.execute(command.userId, command.routineId, command.date).andThen { day ->
             val child = day?.scheduledChildren?.singleOrNull { it.target == command.target && !it.skipped }
-            val validStatus = command.status in quickStatuses
+            val validStatus = command.status in QUICK_COMPLETION_STATUSES
             val linked = child?.linkedSessionId
             val eligible = day?.kind == CompositionKind.ROUTINE && child != null
             val linkMatches = linked == null || linked == command.target.sessionId()
@@ -60,7 +60,7 @@ class MarkRoutineChildUseCase(
                     AppResult.Failure(AppError.Auth("Routine execution is unavailable"))
                 session.sync.isDeleted ->
                     undo.wasUndone(command.userId, id).andThen { reverted ->
-                        if (reverted) write(command, restoreUndone = true) else detailedExecution()
+                        if (reverted) write(command, restoreUndone = true) else requiresDetailView()
                     }
                 session.status == command.status -> AppResult.Success(false)
                 else -> markExisting(command, session)
@@ -72,9 +72,8 @@ class MarkRoutineChildUseCase(
         command: MarkRoutineChildCommand,
         session: Session,
     ): AppResult<Boolean> =
-        sessions.getMetricValuesForSession(session.id).andThen { metrics ->
-            val hasDetails = metrics.any { !it.sync.isDeleted } || !session.notes.isNullOrBlank()
-            if (hasDetails || session.status !in quickStatuses) detailedExecution() else write(command)
+        sessions.hasRecordedDetails(session).andThen { hasDetails ->
+            if (hasDetails || session.status !in QUICK_COMPLETION_STATUSES) requiresDetailView() else write(command)
         }
 
     private suspend fun write(
@@ -86,11 +85,4 @@ class MarkRoutineChildUseCase(
                 CompleteOccurrenceCommand(command.userId, command.target, command.status),
                 restoreUndone,
             ).map { true }
-
-    private fun detailedExecution(): AppResult.Failure =
-        AppResult.Failure(AppError.Validation("This execution requires correction in its detail view", "status"))
-
-    private companion object {
-        val quickStatuses = setOf(ExecutionStatus.DONE, ExecutionStatus.MISSED, ExecutionStatus.PARTIAL)
-    }
 }

@@ -83,6 +83,9 @@ internal fun RoutineEditorRoute(
                 val hint = if (viewModel.isNewRoutine) R.string.routine_first_day else R.string.routine_next_day
                 Text(stringResource(hint))
             }
+            if (state.cycleDayOffsets.isNotEmpty()) {
+                item { RoutineCycleSettings(state, viewModel) }
+            }
             itemsIndexed(state.ordered, key = { _, id -> id.value }) { index, id ->
                 val activity = state.activities.firstOrNull { it.id == id }
                 val title =
@@ -163,7 +166,15 @@ private fun RoutineEditorChild(
 ) {
     Column {
         Text(title)
-        RoutineStepSchedule(title, state.schedules[id] ?: RecurrencePattern.Daily) { viewModel.schedule(id, it) }
+        RoutineStepSchedule(
+            stepTitle = title,
+            pattern = state.schedules[id] ?: RecurrencePattern.Daily,
+            cycleLength = state.cycleLength,
+            cycleDay = state.cycleDayOffsets[id],
+            onChanged = { viewModel.schedule(id, it) },
+            onEnableCycleDay = { viewModel.enableCycleDay(id) },
+            onCycleDayChanged = { day -> viewModel.setCycleDay(id, day) },
+        )
         if (canMove) {
             TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.routine_move_up)) }
         }
@@ -176,14 +187,20 @@ private fun RoutineEditorChild(
 private fun RoutineStepSchedule(
     stepTitle: String,
     pattern: RecurrencePattern,
+    cycleLength: Int,
+    cycleDay: Int?,
     onChanged: (RecurrencePattern) -> Unit,
+    onEnableCycleDay: () -> Unit,
+    onCycleDayChanged: (Int) -> Unit,
 ) {
     val weekly = pattern as? RecurrencePattern.Weekly
     FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
         RoutineInterval.entries.forEach { interval ->
             StepwiseFilterChip(
                 label = stringResource(interval.label()),
-                selected = interval.pattern() == pattern,
+                // `cycleDay == null` guard: cycle mode also uses `EveryNDays`, so without it a
+                // 2- or 3-day cycle would spuriously highlight Alternate/EveryThird too.
+                selected = cycleDay == null && interval.pattern() == pattern,
                 onSelectedChange = { onChanged(interval.pattern()) },
             )
         }
@@ -191,6 +208,13 @@ private fun RoutineStepSchedule(
             label = stringResource(if (weekly == null) R.string.routine_pick_weekdays else R.string.routine_weekdays),
             selected = weekly != null,
             onSelectedChange = { if (weekly == null) onChanged(RecurrencePattern.Weekly(emptySet())) },
+        )
+        // FIX-03/04 variant C: a day-sequence/cycle, e.g. a 3-day workout split where each day
+        // runs different steps - `com.stepwise.app.routine.RoutineEditorViewModel.enableCycleDay`.
+        StepwiseFilterChip(
+            label = stringResource(R.string.routine_cycle),
+            selected = cycleDay != null,
+            onSelectedChange = { if (cycleDay == null) onEnableCycleDay() },
         )
     }
     if (weekly != null) {
@@ -215,6 +239,9 @@ private fun RoutineStepSchedule(
         }
         if (weekly.daysOfWeek.isEmpty()) Text(stringResource(R.string.routine_pick_weekday))
     }
+    if (cycleDay != null) {
+        RoutineDayPicker(cycleLength, cycleDay, onCycleDayChanged)
+    }
 }
 
 private fun RoutineInterval.label(): Int =
@@ -223,3 +250,80 @@ private fun RoutineInterval.label(): Int =
         RoutineInterval.ALTERNATE -> R.string.routine_alternate
         RoutineInterval.EVERY_THIRD -> R.string.routine_every_third
     }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoutineCycleSettings(
+    state: RoutineEditorState,
+    viewModel: RoutineEditorViewModel,
+) {
+    var copying by rememberSaveable { mutableStateOf(false) }
+    Column {
+        Text(stringResource(R.string.routine_cycle_length, state.cycleLength))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+            for (length in MIN_CYCLE_LENGTH..MAX_CYCLE_LENGTH) {
+                StepwiseFilterChip(
+                    label = length.toString(),
+                    selected = length == state.cycleLength,
+                    onSelectedChange = { viewModel.setCycleLength(length) },
+                )
+            }
+        }
+        StepwiseTextButton(text = stringResource(R.string.routine_copy_day), onClick = { copying = true })
+    }
+    if (copying) {
+        CopyCycleDayDialog(
+            cycleLength = state.cycleLength,
+            onDismiss = { copying = false },
+            onCopy = viewModel::copyCycleDay,
+        )
+    }
+}
+
+@Composable
+private fun CopyCycleDayDialog(
+    cycleLength: Int,
+    onDismiss: () -> Unit,
+    onCopy: (Int, Int) -> Unit,
+) {
+    var source by rememberSaveable { mutableStateOf(0) }
+    // MIN_CYCLE_LENGTH is 2, so day index 1 always exists - a different default from `source`.
+    var target by rememberSaveable { mutableStateOf(1) }
+    StepwiseDialog(
+        title = stringResource(R.string.routine_copy_day_title),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.routine_copy_day_confirm),
+        onConfirm = {
+            onCopy(source, target)
+            onDismiss()
+        },
+        confirmEnabled = source != target,
+        dismissLabel = stringResource(R.string.routine_shift_cancel),
+        content = {
+            Column {
+                Text(stringResource(R.string.routine_copy_day_from))
+                RoutineDayPicker(cycleLength, source) { source = it }
+                Text(stringResource(R.string.routine_copy_day_to))
+                RoutineDayPicker(cycleLength, target) { target = it }
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoutineDayPicker(
+    cycleLength: Int,
+    selectedDay: Int,
+    onSelected: (Int) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+        for (day in 0 until cycleLength) {
+            StepwiseFilterChip(
+                label = stringResource(R.string.routine_cycle_day, day + 1),
+                selected = day == selectedDay,
+                onSelectedChange = { onSelected(day) },
+            )
+        }
+    }
+}

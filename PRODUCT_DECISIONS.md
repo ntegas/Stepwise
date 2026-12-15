@@ -17,5 +17,6 @@ This file is an **index with links**, not a restatement. Full architecture decis
 | **Unified Action Editor** replaces separate Task/Activity/Habit/Project creation screens ("Вариант 1 — один редактор") | 2026-12-15 | `ADR/ADR-030-unified-action-editor.md`; `DEVELOPMENT_LOG.md`, "Owner product-correction review" |
 | Fact-only goal tracking reuses existing `GoalProgressMode.MANUAL`, no new enum value ("Вариант 1 — переиспользовать MANUAL") | 2026-12-15 | `DEVELOPMENT_LOG.md` same entry; mechanism already documented in `ADR/ADR-007-goal-progress-mode.md` |
 | FIX-00–15 product-correction sequence adopted as the current work order | 2026-12-15 | `ROADMAP.md` §"FIX-00–15"; `DEVELOPMENT_LOG.md` same entry |
+| Variant-C cycle scheduling (day-sequence with reusable, copyable day templates) built as a UI/grouping layer over existing `EveryNDays`+`startsOn`, no new schema; `DATA_MODEL.md` §78/§79 corrected (Composition schema is deployed, not a design gate - an earlier log entry's claim otherwise was wrong) | 2026-12-15 | `DEVELOPMENT_LOG.md`, "FIX-01–06 implementation batch" |
 
 Add a row here the same time a decision is recorded in an ADR or in `DEVELOPMENT_LOG.md` — never instead of one of those.
