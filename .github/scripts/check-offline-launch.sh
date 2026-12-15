@@ -94,6 +94,10 @@ adb shell wm dismiss-keyguard
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+# A global Settings key, not a per-app one: it survives every `pm clear` below, so the owner's
+# own Local Defaults seeding (which only this disposable AVD ever sets this to skip) never
+# refills Today behind this script's back and breaks its many empty-agenda assertions.
+adb shell settings put global stepwise_ci_skip_local_seed 1
 adb install "${baseline_apk:-$apk}"
 
 package=com.stepwise.app.local

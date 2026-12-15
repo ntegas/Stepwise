@@ -1,6 +1,7 @@
 package com.stepwise.app
 
 import android.content.Context
+import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
@@ -35,6 +36,11 @@ import javax.inject.Inject
  * Never runs outside [isLocalOnlyBuild] - [SaveRoutineUseCase]/[CreateProjectUseCase] write
  * through the same repositories every real user's data goes through, so this must stay
  * unreachable there.
+ *
+ * Also skipped when [CI_SKIP_SETTING] is set, so the offline-journey smoke test
+ * (`.github/scripts/check-offline-launch.sh`) can still see a truly empty Today after its own
+ * `pm clear` resets - it sets this same global Settings key before every such reset, which the
+ * real owner's device never does, so their install keeps seeding as before.
  */
 @HiltViewModel
 internal class LocalDefaultsSeederViewModel
@@ -48,9 +54,11 @@ internal class LocalDefaultsSeederViewModel
         private val clock: Clock,
     ) : ViewModel() {
         private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        private val contentResolver = context.contentResolver
 
         init {
-            if (isLocalOnlyBuild && !preferences.getBoolean(KEY_SEEDED, false)) {
+            val skipForCi = Settings.Global.getInt(contentResolver, CI_SKIP_SETTING, 0) == 1
+            if (isLocalOnlyBuild && !skipForCi && !preferences.getBoolean(KEY_SEEDED, false)) {
                 viewModelScope.launch {
                     auth.observeUserId().first()?.let { seed(it) }
                     preferences.edit().putBoolean(KEY_SEEDED, true).apply()
@@ -102,6 +110,7 @@ internal class LocalDefaultsSeederViewModel
         private companion object {
             const val PREFERENCES = "local_defaults"
             const val KEY_SEEDED = "seeded"
+            const val CI_SKIP_SETTING = "stepwise_ci_skip_local_seed"
             val MORNING_STEPS =
                 listOf(
                     "Умыться" to RecurrencePattern.Daily,
