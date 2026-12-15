@@ -1,6 +1,21 @@
 # PROJECT_STATE.md — Current Phase & Status
 
-Live status tracker. This is the one place build-order/phase history lives — other documents point here rather than keeping their own copy, so they can't drift apart (`/ANTI_ERROR_STANDARD.md` §1).
+Live status tracker. This is the one place build-order/phase history lives — other documents point here rather than keeping their own copy, so they can't drift apart (`/ANTI_ERROR_STANDARD.md` §1). This is also the one place per-feature implementation status lives — no separate `IMPLEMENTATION_STATUS.md` file, per the same rule.
+
+## Status vocabulary (FIX-00, owner-approved 2026-12-15)
+
+Every feature/fix tracked under the FIX-00–15 sequence (`ROADMAP.md`) carries exactly one of these eight statuses, recorded against the FIX/DEV task it belongs to, in whichever section of this file already tracks that task:
+
+- **NOT STARTED** — not yet begun.
+- **ANALYZED** — requirements/design read and understood; no code written.
+- **IMPLEMENTED** — code written; not yet run or tested.
+- **LOCALLY VERIFIED** — unit/local tests pass in this sandbox (or the sandbox's own verification-debt limits are explicitly disclosed, see below).
+- **ANDROID VERIFIED** — actually run and checked on a real Android build (device or equivalent), not just inferred from code.
+- **CI VERIFIED** — the relevant CI job passed on the exact commit being claimed, not merely "should pass."
+- **OWNER ACCEPTED** — the product owner has seen the actual result (screenshot, build, or description of behavior) and confirmed it matches intent.
+- **BLOCKED** — cannot proceed; state the blocker and who/what it's waiting on.
+
+**Green CI never substitutes for OWNER ACCEPTED**, and no status above may be skipped silently — if evidence for a level is missing, the status stays at the last level actually reached, with the gap stated, not rounded up. This replaces ad hoc "done"/"in progress" language for FIX-tracked work; existing DEV-task entries below keep their existing phrasing unless revisited.
 
 ## Phase history
 
@@ -2700,3 +2715,15 @@ Also confirmed the earlier `768c23d` CI rerun (Task checklist completion-lock fi
 **Owner-requested local defaults seeding** (`b69580c`): the owner asked for two grooming Routines (Morning: wash/brush teeth/beard oil/head massage, daily; Evening: beard scrub Tue+Sat, beard shampoo every 2 days), a one-step "Зал" draft Routine, and a "Алмаз" Project to exist automatically on every fresh install of the `dev`-flavor build used for on-device testing, rather than entering them by hand each reinstall. Added `LocalDefaultsSeederViewModel` (`:app`), gated on `isLocalOnlyBuild` (unreachable in `staging`/`prod` - confirmed dead code there per `LocalProfileRepository`'s own existing KDoc precedent) and a `SharedPreferences` one-shot flag (not "zero Routines exist", which a later deletion would also satisfy and incorrectly re-seed). Writes through the same `SaveRoutineUseCase`/`CreateActivityUseCase`/`CreateProjectUseCase` any real user's data goes through - no new write path. **Disclosed test gap**: no dedicated unit test for this ViewModel - it is the first `:app` ViewModel to take a raw `Context` directly (for `getSharedPreferences`), and this project's existing `:app` ViewModel tests have no Robolectric/Context test infrastructure today; adding it for one dev-only convenience class was judged disproportionate, matching this file's own earlier precedent for declining new test infrastructure outside its actual scope (R-AC10 disclosure above). The reused Use Cases themselves already carry their own test coverage elsewhere.
 
 **Disclosed, pre-existing, not introduced by this entry**: running a local build triggered Room's schema-export KSP step, which generated `core/database/schemas/.../13.json` - `StepwiseDatabase.kt` has been at `version = 13` with real migrations defined through `Migration(12, 13)` for some time, but only schema exports through version 10 were ever committed (`8.json`/`9.json`/`10.json` tracked; `11.json`/`12.json`/`13.json` were not). Committed `13.json` now since it is what Room actually exports for the current version. `11.json`/`12.json` remain missing and **cannot be regenerated after the fact** - Room's schema export only captures the entity graph at the *current* `@Database` version at compile time, not retroactively for older versions, so backfilling those two would require reconstructing them by hand from history rather than a real tool-generated export. Flagging as outstanding documentation/verification debt rather than silently leaving it undiscovered or guessing at a hand-written reconstruction.
+
+## 2026-12-15 — FIX-00: architecture/decisions recorded; ADR-030; new FIX-00–15 governance docs
+
+Status (per the new vocabulary above): **FIX-00: LOCALLY VERIFIED** for the audit/recording work itself (every claim below was independently checked against this repository's actual files/code, not taken on trust from a subagent) — not CI VERIFIED or OWNER ACCEPTED yet, since nothing here changes app behavior for CI to exercise, and the owner has only confirmed two of its sub-decisions so far (see below), not the full FIX-00 closure.
+
+Full narrative is in `DEVELOPMENT_LOG.md` ("Owner product-correction review: unified Action editor (ADR-030) and the FIX-00…15 sequence", 2026-12-15) - not restated here. Summary of what changed in this entry: `ROADMAP.md` now carries a FIX-00–15 section superseding the DEV-000...037 sequence's "single authoritative" framing as the current work order (both sequences stay intact; FIX-00–15 is additive). `PRODUCT_CANON.md` §70 updated for the Unified Action Editor decision (**OWNER ACCEPTED**: "Вариант 1 — один редактор", 2026-12-15), recorded as `ADR/ADR-030-unified-action-editor.md`. Fact-only goal tracking reusing `GoalProgressMode.MANUAL` is also **OWNER ACCEPTED** ("Вариант 1 — переиспользовать MANUAL", 2026-12-15) - no code change yet, this is a decision for the later FIX-08 Goals-simplification work, **NOT STARTED** at the implementation level.
+
+New files added, each **IMPLEMENTED** (written, internally consistent, cross-checked against the existing docs they must not duplicate) but not yet exercised against a real FIX-01+ change: `USER_SCENARIOS.md` (SC-001..010), `ERROR_REGISTER.md` (seeded with the two real bugs already found and fixed this session, ERR-001/ERR-002, in the owner's mandated format), `REGRESSION_MATRIX.md`, `DESIGN_PARITY.md` (also surfaces that `DESIGN_HANDOFF.md` §7 conflicts #1 and #4 are now superseded by the owner's 2026-12-15 protocol, not independently re-opened), `BUTTON_BEHAVIOR.md` and `SCREEN_CONTRACTS.md` (extracted from `DESIGN_HANDOFF.md` §6/§4 rather than new content), `PRODUCT_DECISIONS.md` (index only, links to `ADR/` and this file). `IMPLEMENTATION_STATUS.md` was deliberately **not** created - this section and the status vocabulary above are its replacement, per `ANTI_ERROR_STANDARD.md` §1's own-copy rule.
+
+Process note, disclosed per this session's own standing rules: two background audit subagents run for this task overstepped their scope (publishing Artifacts and posing owner-facing decision questions before finishing their assigned reading); their factual claims were independently re-verified before use rather than trusted, and the remaining audit work was completed directly rather than spawning a third subagent. See `DEVELOPMENT_LOG.md` for detail.
+
+Remaining FIX-00 work, all **NOT STARTED**: nothing further identified at the recording/audit level - FIX-00 is now substantively complete pending any additional owner sign-off; FIX-01 (Unified Action Editor implementation) is next.
