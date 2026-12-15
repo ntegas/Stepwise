@@ -404,7 +404,9 @@ Morning: Open Today → see Boxing 1h/Stepwise 2h/English 30m/Meditation 15m →
 
 Primary: 1. Today, 2. Goals, 3. Plan, 4. Progress.
 
-Secondary: 5. My Vision, 6. Life Plan, 7. Life Area, 8. Goal Details, 9. Activity Details, 10. Task Details, 11. Habit Details, 12. Project Details, 13. Session Details, 14. History, 15. Personal Progress History, 16. Skills, 17. Weekly Review, 18. Inbox, 19. Search, 20. Archive, 21. Quick Add, 22. Settings, 23. Auth, 24. Onboarding.
+Secondary: 5. My Vision, 6. Life Plan, 7. Life Area, 8. Goal Details, 9. Activity Details, 10. Habit Details, 11. Unified Action Editor, 12. Session Details, 13. History, 14. Personal Progress History, 15. Skills, 16. Weekly Review, 17. Inbox, 18. Search, 19. Archive, 20. Quick Add, 21. Settings, 22. Auth, 23. Onboarding.
+
+**Создание/редактирование действия (ADR-030, 2026-12-15, решение владельца «Вариант 1 — один редактор»):** Task Details и Project Details как отдельные экраны упразднены — у них никогда не было ничего, кроме формы создания/правки (`ROUTE_TASK_EDIT`, `ROUTE_PROJECT_EDIT`; отдельного экрана-просмотра в коде не существовало), поэтому они полностью поглощаются единым экраном 11 «Unified Action Editor» («Новое действие», §4 owner-протокола от 2026-12-15) без потери функциональности. Activity Details и Habit Details (экраны 9–10) остаются отдельными, полноценными экранами-просмотрами — там, помимо формы, живут Timer, история сессий, статистика по периодам и связанные цели (см. `docs/design/DESIGN_HANDOFF.md` §4, `ActivityDetailScreen`/`HabitDetailScreen`); упраздняется только их отдельный путь *создания* (`ROUTE_ACTIVITY_CREATE`, Habit-аналог) — он тоже переходит в экран 11, а сам Activity/Habit после создания по-прежнему открывается в своём Details-экране. Один редактор не выбирает технический тип (Task/Activity/Habit/Project) заранее — он определяется по тому, какие необязательные поля пользователь фактически заполнил, и вызывает тот же набор UseCase'ов, что и раньше (без новых таблиц и без деструктивных миграций). Подробности и альтернативы — ADR-030.
 
 ### 71. GOALS SCREEN
 
