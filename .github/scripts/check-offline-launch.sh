@@ -10,9 +10,30 @@ from xml.etree import ElementTree
 root = ElementTree.parse(sys.argv[1])
 nodes = root.iter("node")
 if sys.argv[3] == "choice":
-    nodes = (child for control in nodes if control.get("clickable") == "true"
-             and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
-             for child in control.iter("node"))
+    # A single-option control (e.g. one status chip in a row of several) is never the only
+    # clickable thing whose sole descendant text equals the target - a whole row that also
+    # happens to show just that text (e.g. a not-yet-labelled sibling row) can match too.
+    # The chip itself is always the smallest such control, so break ties by area rather than
+    # by document order.
+    candidates = [
+        control for control in root.iter("node")
+        if control.get("package") == "com.stepwise.app.local"
+        and control.get("clickable") == "true"
+        and [n.get("text") for n in control.iter("node") if n.get("text")] == [sys.argv[2]]
+    ]
+    if not candidates:
+        sys.exit(1)
+
+    def area(control):
+        left, top, right, bottom = map(int, re.findall(r"\d+", control.get("bounds", "")))
+        return max(0, right - left) * max(0, bottom - top)
+
+    best = min(candidates, key=area)
+    left, top, right, bottom = map(int, re.findall(r"\d+", best.get("bounds", "")))
+    if right > left and bottom > top:
+        print((left + right) // 2, (top + bottom) // 2)
+        sys.exit(0)
+    sys.exit(1)
 if sys.argv[3] == "agenda":
     # A partially scrolled title can report bounds under the fixed week controls.
     # Tap only the visible intersection of its clickable row and the agenda.
