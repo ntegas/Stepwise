@@ -34,8 +34,10 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -109,6 +111,13 @@ class PlanViewModelTest {
             clock = FakeClock(NOW),
             domainEventBus = DomainEventBusImpl(),
         )
+    private val shiftFutureOccurrencesUseCase =
+        ShiftFutureOccurrencesUseCase(
+            ruleRepository,
+            FakeIdGenerator(),
+            FakeClock(NOW),
+            DirectCompositionBatchTransaction,
+        )
 
     @BeforeEach
     fun setUp() {
@@ -135,6 +144,7 @@ class PlanViewModelTest {
                 DirectCompositionBatchTransaction,
                 ruleRepository,
             ),
+            shiftFutureOccurrencesUseCase,
             handle,
         )
 
@@ -252,7 +262,7 @@ class PlanViewModelTest {
             vm.onRescheduleClicked(item)
             check((vm.state.value as PlanUiState.Content).rescheduleTarget != null)
 
-            vm.onRescheduleDateSelected(TODAY.plusDays(2))
+            vm.onRescheduleDateSelected(TODAY.plusDays(2), RescheduleScope.ONLY_THIS)
 
             val state = vm.state.value
             check(state is PlanUiState.Content)
@@ -316,10 +326,10 @@ class PlanViewModelTest {
             val vm = viewModel()
 
             vm.onRescheduleClicked(vm.itemOn(TODAY))
-            vm.onRescheduleDateSelected(TODAY.plusDays(-1))
+            vm.onRescheduleDateSelected(TODAY.plusDays(-1), RescheduleScope.ONLY_THIS)
             assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY.plusDays(-1)).taskStatus)
             vm.onRescheduleClicked(vm.itemOn(TODAY.plusDays(-1)))
-            vm.onRescheduleDateSelected(TODAY)
+            vm.onRescheduleDateSelected(TODAY, RescheduleScope.ONLY_THIS)
 
             assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY).taskStatus)
             assertEquals(
@@ -351,7 +361,7 @@ class PlanViewModelTest {
             val vm = viewModel()
 
             vm.onRescheduleClicked(vm.itemOn(TODAY))
-            vm.onRescheduleDateSelected(TODAY.plusDays(-1))
+            vm.onRescheduleDateSelected(TODAY.plusDays(-1), RescheduleScope.ONLY_THIS)
 
             assertEquals(TaskStatus.DONE, vm.itemOn(TODAY.plusDays(-1)).taskStatus)
             assertEquals(saved.value, sessionRepository.observeAll(OWNER).first().single())
@@ -363,6 +373,80 @@ class PlanViewModelTest {
                     .single()
                     .steps,
             )
+        }
+
+    @Test
+    fun `rescheduling THIS_AND_FUTURE splits the rule, preserving the past occurrence`() =
+        runTest {
+            taskRepository.seed(task(TODAY).copy(id = TaskId("recurring-task"), date = null))
+            ruleRepository.seed(
+                RecurrenceRule(
+                    id = RecurrenceRuleId("rule-1"),
+                    userId = OWNER,
+                    ownerType = ExecutableKind.TASK,
+                    ownerId = "recurring-task",
+                    pattern = RecurrencePattern.Daily,
+                    time = null,
+                    startsOn = MONDAY_OF_TODAY,
+                    endsOn = null,
+                    sync = SYNC,
+                ),
+            )
+            val vm = viewModel()
+            val recurringItem = vm.itemOn(TODAY)
+
+            vm.onRescheduleClicked(recurringItem)
+            vm.onRescheduleDateSelected(TODAY.plusDays(3), RescheduleScope.THIS_AND_FUTURE)
+
+            assertNull((vm.state.value as PlanUiState.Content).rescheduleTarget)
+            val rules =
+                ruleRepository
+                    .observeForOwner(ExecutableKind.TASK, "recurring-task")
+                    .first()
+                    .sortedBy { it.startsOn }
+            assertEquals(2, rules.size)
+            assertEquals(MONDAY_OF_TODAY, rules[0].startsOn)
+            assertEquals(TODAY.plusDays(-1), rules[0].endsOn)
+            assertEquals(TODAY.plusDays(3), rules[1].startsOn)
+            assertNull(rules[1].endsOn)
+            assertEquals(RecurrencePattern.Daily, rules[1].pattern)
+        }
+
+    @Test
+    fun `rescheduling THIS_AND_FUTURE on a Monthly rule fails and leaves the rule untouched`() =
+        // Same dispatcher mismatch TodayViewModelTest's own "ownership verification" test already
+        // hit and fixed: a bare runTest { } queues `launch { }` on StandardTestDispatcher, which
+        // never gets to run before viewModelScope's Unconfined-dispatched emit completes, losing
+        // the event. Run the test body itself on an UnconfinedTestDispatcher instead.
+        runTest(UnconfinedTestDispatcher()) {
+            taskRepository.seed(task(TODAY).copy(id = TaskId("recurring-task"), date = null))
+            ruleRepository.seed(
+                RecurrenceRule(
+                    id = RecurrenceRuleId("rule-1"),
+                    userId = OWNER,
+                    ownerType = ExecutableKind.TASK,
+                    ownerId = "recurring-task",
+                    pattern = RecurrencePattern.Monthly(TODAY.dayOfMonth),
+                    time = null,
+                    startsOn = MONDAY_OF_TODAY,
+                    endsOn = null,
+                    sync = SYNC,
+                ),
+            )
+            val vm = viewModel()
+            val recurringItem = vm.itemOn(TODAY)
+            var receivedEvent: PlanEvent? = null
+            val job = launch { receivedEvent = vm.events.first() }
+
+            vm.onRescheduleClicked(recurringItem)
+            vm.onRescheduleDateSelected(TODAY.plusDays(3), RescheduleScope.THIS_AND_FUTURE)
+
+            assertEquals(PlanEvent.RescheduleFailed, receivedEvent)
+            val rules = ruleRepository.observeForOwner(ExecutableKind.TASK, "recurring-task").first()
+            assertEquals(1, rules.size)
+            assertEquals(MONDAY_OF_TODAY, rules.single().startsOn)
+            assertNull(rules.single().endsOn)
+            job.cancel()
         }
 
     private fun PlanViewModel.itemOn(date: LocalDate) =

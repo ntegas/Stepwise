@@ -16,6 +16,8 @@
     <string name="plan_reschedule_cancel">Отмена</string>
     <string name="plan_reschedule_hint_recurring">Будет перенесено только это вхождение — остальная серия останется по графику.</string>
     <string name="plan_reschedule_hint_one_off">Задача будет перенесена на новую дату.</string>
+    <string name="plan_reschedule_scope_only_this">Только это вхождение</string>
+    <string name="plan_reschedule_scope_this_and_future">Это и все будущие</string>
     <string name="plan_open_inbox">Входящие</string>
     <string name="plan_open_lists">Списки</string>
     <string name="plan_month">Месяц</string>

@@ -11,8 +11,10 @@ import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
+import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
 import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,12 +48,14 @@ private const val SELECTED_PERIOD = "plan.selectedPeriod"
 @HiltViewModel
 class PlanViewModel
     @Inject
+    @Suppress("LongParameterList") // One Use Case per reschedule scope, Hilt-injected individually.
     constructor(
         private val authRepository: AuthRepository,
         private val getPlanRangeUseCase: GetPlanRangeUseCase,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
+        private val shiftFutureOccurrencesUseCase: ShiftFutureOccurrencesUseCase,
         private val savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val window = MutableStateFlow(savedStateHandle.restoredWindow() ?: PlanWindow(today))
@@ -142,7 +146,10 @@ class PlanViewModel
             updateContent { it.copy(rescheduleTarget = null) }
         }
 
-        fun onRescheduleDateSelected(newDate: LocalDate) {
+        fun onRescheduleDateSelected(
+            newDate: LocalDate,
+            scope: RescheduleScope,
+        ) {
             val content = _state.value as? PlanUiState.Content ?: return
             val target = content.rescheduleTarget ?: return
             updateContent { it.copy(rescheduleTarget = null) }
@@ -152,14 +159,30 @@ class PlanViewModel
                     _events.emit(PlanEvent.RescheduleFailed)
                     return@launch
                 }
-                val result =
-                    completeOccurrenceUseCase.rescheduleAgendaItem(
-                        editTaskUseCase,
-                        userId,
-                        target.completionTarget,
-                        target.checklistTaskId,
-                        newDate,
-                    )
+                val result: AppResult<Unit> =
+                    when (scope) {
+                        RescheduleScope.ONLY_THIS ->
+                            completeOccurrenceUseCase.rescheduleAgendaItem(
+                                editTaskUseCase,
+                                userId,
+                                target.completionTarget,
+                                target.checklistTaskId,
+                                newDate,
+                            )
+                        RescheduleScope.THIS_AND_FUTURE -> {
+                            val ruleId = (target.completionTarget as? CompletionTarget.Recurring)?.recurrenceRuleId
+                            if (ruleId == null) {
+                                _events.emit(PlanEvent.RescheduleFailed)
+                                return@launch
+                            }
+                            shiftFutureOccurrencesUseCase.execute(
+                                userId,
+                                ruleId,
+                                target.completionTarget.date,
+                                newDate,
+                            )
+                        }
+                    }
                 if (result is AppResult.Failure) {
                     _events.emit(PlanEvent.RescheduleFailed)
                 }

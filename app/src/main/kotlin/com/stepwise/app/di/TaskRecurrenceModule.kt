@@ -12,6 +12,7 @@ import com.stepwise.domain.usecase.CreateRecurrenceRuleUseCase
 import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.SaveTaskWeekdaysUseCase
+import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -44,4 +45,12 @@ object TaskRecurrenceModule {
         clock: Clock,
     ): SaveTaskWeekdaysUseCase =
         SaveTaskWeekdaysUseCase(tasks, rules, occurrences, createTask, editTask, createRule, transaction, clock)
+
+    @Provides
+    fun provideShiftFutureOccurrencesUseCase(
+        rules: RecurrenceRuleRepository,
+        ids: IdGenerator,
+        clock: Clock,
+        transaction: CompositionBatchTransaction,
+    ): ShiftFutureOccurrencesUseCase = ShiftFutureOccurrencesUseCase(rules, ids, clock, transaction)
 }

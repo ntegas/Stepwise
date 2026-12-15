@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +34,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwisePanel
@@ -125,7 +130,7 @@ fun PlanScreen(
     onJumpToToday: () -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
-    onRescheduleDateSelected: (LocalDate) -> Unit,
+    onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
@@ -167,7 +172,7 @@ private fun PlanContent(
     onJumpToToday: () -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
-    onRescheduleDateSelected: (LocalDate) -> Unit,
+    onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
     routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     routineDates: Set<LocalDate>,
@@ -202,6 +207,7 @@ private fun PlanContent(
         RescheduleDialog(
             title = target.title,
             isRecurring = target.isRecurring,
+            allowsFutureScope = target.isRecurring,
             onDismiss = onRescheduleDialogDismissed,
             onDateSelected = onRescheduleDateSelected,
         )
@@ -311,14 +317,17 @@ private fun StatusStripe(status: TaskStatus?) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RescheduleDialog(
     title: String,
     isRecurring: Boolean,
+    allowsFutureScope: Boolean,
     onDismiss: () -> Unit,
-    onDateSelected: (LocalDate) -> Unit,
+    onDateSelected: (LocalDate, RescheduleScope) -> Unit,
 ) {
     val datePickerState = rememberDatePickerState()
+    var scope by remember { mutableStateOf(RescheduleScope.ONLY_THIS) }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -328,7 +337,7 @@ private fun RescheduleDialog(
                 onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
                         val localDate = millis.toPickerDate()
-                        onDateSelected(localDate)
+                        onDateSelected(localDate, scope)
                     }
                 },
             )
@@ -350,6 +359,24 @@ private fun RescheduleDialog(
             modifier =
                 Modifier.padding(horizontal = StepwiseSpacing.medium).padding(bottom = StepwiseSpacing.small),
         )
+        if (allowsFutureScope) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+                modifier =
+                    Modifier.padding(horizontal = StepwiseSpacing.medium).padding(bottom = StepwiseSpacing.small),
+            ) {
+                StepwiseFilterChip(
+                    label = stringResource(R.string.plan_reschedule_scope_only_this),
+                    selected = scope == RescheduleScope.ONLY_THIS,
+                    onSelectedChange = { scope = RescheduleScope.ONLY_THIS },
+                )
+                StepwiseFilterChip(
+                    label = stringResource(R.string.plan_reschedule_scope_this_and_future),
+                    selected = scope == RescheduleScope.THIS_AND_FUTURE,
+                    onSelectedChange = { scope = RescheduleScope.THIS_AND_FUTURE },
+                )
+            }
+        }
         DatePicker(state = datePickerState)
     }
 }

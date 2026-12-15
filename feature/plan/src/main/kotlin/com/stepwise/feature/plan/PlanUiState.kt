@@ -56,6 +56,12 @@ sealed interface PlanEvent {
  * (the rest of the series stays on its normal pattern) or a plain one-off Task's own date, so the
  * dialog can say which (DEV-017 review, user-flow reviewer, MEDIUM — the first draft's dialog
  * never distinguished the two, risking a user believing they just moved a whole recurring series).
+ * [isRecurring] doubles as the gate for offering [RescheduleScope.THIS_AND_FUTURE] (FIX-10-15 #4,
+ * owner-approved 2026-12-15: "extend ADR-024's mechanism" to plain recurring actions) — a recurring
+ * checklist item never reaches this state at all ([PlanViewModel.onRescheduleClicked] already
+ * refuses to open the dialog for one), so [isRecurring] true here always means [checklistTaskId]
+ * is null. A pattern [ShiftFutureOccurrencesUseCase][com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase]
+ * can't shift (Monthly/Custom) is rejected by that use case itself, not pre-filtered here.
  */
 data class PlanRescheduleTarget(
     val title: String,
@@ -63,3 +69,10 @@ data class PlanRescheduleTarget(
     val isRecurring: Boolean,
     val checklistTaskId: TaskId? = null,
 )
+
+/**
+ * Which occurrences a Plan reschedule applies to — [ONLY_THIS] is the pre-existing single-occurrence
+ * move, [THIS_AND_FUTURE] is FIX-10-15 #4's extension of ADR-024's "shift remaining" to plain
+ * recurring actions, via [com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase].
+ */
+enum class RescheduleScope { ONLY_THIS, THIS_AND_FUTURE }
