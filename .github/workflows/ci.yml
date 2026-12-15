@@ -19,6 +19,8 @@ jobs:
   build:
     name: Build, test, lint, static analysis
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -139,6 +141,29 @@ jobs:
           name: stepwise-local-debug-apk
           path: app/build/outputs/apk/dev/debug/*.apk
           if-no-files-found: error
+
+      # One stable, bookmarkable download link for the owner's own dev-testing build, instead
+      # of hunting through PR check runs for the latest green one's Actions artifact (which also
+      # expires on the default retention schedule). Re-published (tag deleted and recreated) on
+      # every green run on codex/functional-beta - a same-repo PR branch, so the default
+      # GITHUB_TOKEN already has the `contents: write` this job declares above; a fork PR would
+      # never match the head-repo check below.
+      - name: Publish the latest downloadable dev build
+        if: >-
+          success() &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'codex/functional-beta'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          apk=(app/build/outputs/apk/dev/debug/*.apk)
+          gh release delete latest-dev-build --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create latest-dev-build "${apk[0]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Latest dev build" \
+            --notes "Auto-published on every green CI run on codex/functional-beta. Debug-signed, offline dev build (auth bypassed, fixed local profile) - built from commit $GITHUB_SHA." \
+            --prerelease
 
   dependency-review:
     name: Dependency review
