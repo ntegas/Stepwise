@@ -54,4 +54,6 @@
     <string name="routine_starts">Начало — %1$s. Ниже выбери дни для каждого шага.</string>
     <string name="routine_invalid_schedule">Вернись и проверь время и дату. Выбери сегодня или более поздний день.</string>
     <string name="routine_empty_day">В этот день нет шагов для копирования.</string>
+    <string name="routine_actions">Меню рутины «%1$s»</string>
+    <string name="routine_no_steps_today">На этот день шагов нет.</string>
 </resources>

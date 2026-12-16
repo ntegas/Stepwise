@@ -1,0 +1,130 @@
+package com.stepwise.app.routine
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.stepwise.app.R
+import com.stepwise.core.common.toDisplayString
+import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.theme.StepwiseDesign
+import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutineShiftPreview
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun RoutineActions(
+    row: RoutineDay,
+    canMark: Boolean,
+    state: RoutineAgendaState,
+    model: RoutineAgendaViewModel,
+    links: RoutineRowLinks,
+) {
+    val id = row.day.compositionId
+    val preview = row.shiftPreview.takeIf { canMark }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var shiftOpen by rememberSaveable { mutableStateOf(false) }
+    val close = { menuOpen = false }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.routine_actions, row.day.title),
+            )
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = close) {
+            if (canMark && row.children.any { it.status == null }) {
+                RoutineActionItem(R.string.routine_bulk_done, close, enabled = !state.busy) {
+                    model.completeAll(id, row.day.date)
+                }
+            }
+            if (canMark && state.undo?.first == id) {
+                RoutineActionItem(R.string.routine_undo, close, enabled = !state.busy) { model.undoAll(id) }
+            }
+            RoutineActionItem(R.string.routine_edit, close) { links.edit(id) }
+            RoutineActionItem(R.string.composition_history_title, close) { links.history(id) }
+            if (preview != null) {
+                RoutineActionItem(R.string.routine_shift_remaining, close, enabled = !state.busy) {
+                    shiftOpen = true
+                }
+            }
+        }
+    }
+    if (shiftOpen && preview != null) {
+        RoutineShiftConfirmation(preview, onDismiss = { shiftOpen = false }) {
+            shiftOpen = false
+            model.shiftRemaining(id, preview)
+        }
+    }
+}
+
+@Composable
+private fun RoutineActionItem(
+    label: Int,
+    close: () -> Unit,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        enabled = enabled,
+        onClick = {
+            close()
+            onClick()
+        },
+    )
+}
+
+@Composable
+private fun RoutineShiftConfirmation(
+    preview: RoutineShiftPreview,
+    onDismiss: () -> Unit,
+    confirm: () -> Unit,
+) {
+    StepwiseDialog(
+        title = stringResource(R.string.routine_shift_confirm_title),
+        text =
+            stringResource(
+                R.string.routine_shift_preview,
+                preview.firstDate.toDisplayString(),
+                preview.shiftedDate.toDisplayString(),
+            ),
+        confirmLabel = stringResource(R.string.routine_shift_confirm),
+        onConfirm = confirm,
+        onDismiss = onDismiss,
+        dismissLabel = stringResource(R.string.routine_shift_cancel),
+    )
+}
+
+@Composable
+internal fun RoutineShiftFeedback(
+    result: Boolean,
+    onDismiss: () -> Unit,
+) {
+    Text(
+        text = stringResource(if (result) R.string.routine_shift_done else R.string.routine_shift_failed),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = StepwiseDesign.current.gutter, vertical = StepwiseSpacing.small),
+    )
+    LaunchedEffect(result) {
+        delay(SHIFT_RESULT_VISIBLE_MS)
+        onDismiss()
+    }
+}
+
+private const val SHIFT_RESULT_VISIBLE_MS = 4000L

@@ -900,7 +900,7 @@ tomorrow=$(date -u -d "$today +1 day" +%F)
 set_fixture_date "$tomorrow"
 launch_app
 tap_label 'Offline routine ▾' true
-wait_for_label 'Edit routine' true > /dev/null
+wait_for_label 'Options for Offline routine' true > /dev/null
 assert_label_absent 'Offline routine activity'
 second_due=$(date -u -d "$today +2 days" +%F)
 set_fixture_date "$second_due"
@@ -932,6 +932,7 @@ new_due=$(date -u -d "$second_due +3 days" +%F)
 old_label=$(LC_ALL=C date -u -d "$old_due" '+%-d %B %Y')
 new_label=$(LC_ALL=C date -u -d "$new_due" '+%-d %B %Y')
 tap_label 'Offline routine ▾' true
+tap_label 'Options for Offline routine' true
 tap_label 'Move remaining days by one day' true
 wait_for_label "The next action moves from $old_label to $new_label. The remaining days move together. Past marks stay in place." > /dev/null
 tap_label Move
@@ -941,7 +942,7 @@ wait_for_label Done true > /dev/null
 set_fixture_date "$old_due"
 launch_app
 tap_label 'Offline routine ▾' true
-wait_for_label 'Edit routine' true > /dev/null
+wait_for_label 'Options for Offline routine' true > /dev/null
 assert_label_absent 'Offline routine activity'
 
 set_fixture_date "$new_due"
@@ -950,6 +951,7 @@ tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
 echo 'Stepwise confirmed the offline routine shift, preserved the prior mark, and showed the action only on its new date'
 
+tap_label 'Options for Offline routine' true
 tap_label History true
 wait_for_label Week > /dev/null
 tap_label "$new_label · Offline routine" true

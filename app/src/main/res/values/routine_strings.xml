@@ -54,4 +54,6 @@
     <string name="routine_starts">Starts %1$s. Choose the days for each step below.</string>
     <string name="routine_invalid_schedule">Go back and check the time and date. Choose today or a later date.</string>
     <string name="routine_empty_day">There are no steps to copy from this day.</string>
+    <string name="routine_actions">Options for %1$s</string>
+    <string name="routine_no_steps_today">No steps scheduled for this day.</string>
 </resources>

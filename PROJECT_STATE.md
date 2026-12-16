@@ -2923,3 +2923,11 @@ Integrated on `0bb92ce`, with green CI #518. Retained the two Android test fixes
 - The first Windows build overlapped stale generated Hilt output. Moving only that generated directory out of the build path and compiling again produced the APK. The complete local Room test run reported SQLiteCantOpenDatabaseException in file-backed migration tests. The app upgrade and the checklist JSON round-trip were checked separately. No CI tests were removed or relaxed.
 
 The closeout also replayed a calendar rollback with a marked later day, reopened the editor with the pending weekday choice, and confirmed the preserved mark and subsequent day separately. The checkbox regression asserts the actual checkable control, including when Android places the label on a child with the same bounds. The timer confirmation now distinguishes dismissal from discard. Both outcomes were exercised on the Android fixture.
+
+## 2026-12-16 — Routine card follow-up
+
+The routine title expands the steps for that date. Management actions are grouped in the per-routine options menu. An empty day states that no steps are scheduled. Identical daily routines still have no shift action. The existing shift preview, history access, bulk completion and limited undo remain available where relevant.
+
+Today counts each due routine card once in the day header, plus each separate visible action. A child already shown in a routine is excluded from that separate action count. A partial routine contributes only to the total. This is the displayed-day tally. It does not write an execution or add time to goal metrics.
+
+Android 35 evidence used a new Evening routine with two steps. The expanded card in Today and Plan showed the steps and retained their Done/Partial results across navigation and an APK update. The daily routine menu offered Edit and History without Shift. The distinct weekday training split still offered Shift in its menu. The final header showed 2/3 for two completed cards and one partial routine. The APK, app tests and Today tests passed locally.

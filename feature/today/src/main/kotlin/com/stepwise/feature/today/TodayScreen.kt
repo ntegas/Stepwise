@@ -75,6 +75,7 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
+    routineProgress: TodayRoutineProgress = TodayRoutineProgress(),
     onOpenTask: ((String) -> Unit)? = null,
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
@@ -83,7 +84,8 @@ fun TodayRoute(
     onOpenGoal: ((String) -> Unit)? = null,
     onWeeklyReview: (() -> Unit)? = null,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val rawState by viewModel.state.collectAsStateWithLifecycle()
+    val state = rawState.withRoutineProgress(routineTargets, routineProgress)
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val rescheduleItem by viewModel.rescheduleItem.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
