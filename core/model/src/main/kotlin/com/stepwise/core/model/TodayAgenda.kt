@@ -69,7 +69,18 @@ data class TodayItem(
     val occurrenceDate: LocalDate?,
     val hasChecklist: Boolean = false,
     val taskStatus: TaskStatus? = null,
-)
+    // Snapshot for safe corrections. A moved task can display a result recorded on a different day.
+    val recordedDate: LocalDate? = null,
+    val recordedStatus: ExecutionStatus? = null,
+) {
+    val markStatus: TaskStatus
+        get() =
+            taskStatus ?: when (recordedStatus) {
+                ExecutionStatus.PARTIAL -> TaskStatus.PARTIAL
+                ExecutionStatus.DONE -> TaskStatus.DONE
+                else -> TaskStatus.NOT_DONE
+            }
+}
 
 /**
  * The one unified read model `/ARCHITECTURE.md` §14 requires `:feature:today` and, later, the

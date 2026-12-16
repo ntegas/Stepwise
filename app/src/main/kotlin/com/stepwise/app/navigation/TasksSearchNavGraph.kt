@@ -16,6 +16,7 @@ import com.stepwise.feature.quickadd.QuickAddSheet
 import com.stepwise.feature.quickadd.QuickAddType
 import com.stepwise.feature.search.SearchResult
 import com.stepwise.feature.search.SearchRoute
+import com.stepwise.feature.tasksinbox.ActionEditorExtensions
 import com.stepwise.feature.tasksinbox.TaskFormRoute
 import com.stepwise.feature.tasksinbox.TaskFormViewModel
 import com.stepwise.feature.tasksinbox.TaskInboxRoute
@@ -54,14 +55,17 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
         TaskInboxRoute(
             onSearch = { navController.navigate(ROUTE_SEARCH) },
             onTaskClick = { taskId -> navController.navigate(taskEditRoute(taskId.value)) },
-            onAddTaskClick = { navController.navigate(ROUTE_TASK_CREATE) },
             onBack = { navController.popBackStack() },
         )
     }
     composable(
-        route = "$ROUTE_TASK_CREATE?$ARG_GOAL_ID={$ARG_GOAL_ID}",
+        route = "$ROUTE_TASK_CREATE?$ARG_GOAL_ID={$ARG_GOAL_ID}&$ARG_OPTION={$ARG_OPTION}",
         arguments =
             listOf(
+                navArgument(ARG_OPTION) {
+                    type = NavType.StringType
+                    defaultValue = ActionOption.NONE.name
+                },
                 navArgument(ARG_GOAL_ID) {
                     type = NavType.StringType
                     nullable = true
@@ -74,16 +78,13 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
         LaunchedEffect(entry) {
             entry.savedStateHandle.remove<String>(QUICK_DRAFT)?.let(editor::onTitleChanged)
         }
+        val initial = entry.arguments?.getString(ARG_OPTION)
         TaskFormRoute(
+            extensions = if (fromGoal) ActionEditorExtensions() else actionExtensions(initial, navController),
             viewModel = editor,
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
-            onScheduleSteps =
-                if (fromGoal) {
-                    null
-                } else {
-                    { title, steps -> navController.navigate(routineCreateRoute(title, steps)) }
-                },
+            onScheduleSteps = { draft -> navController.navigate(routineCreateRoute(draft)) },
             onSavedWithoutDate = {
                 navController.popBackStack()
                 if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {

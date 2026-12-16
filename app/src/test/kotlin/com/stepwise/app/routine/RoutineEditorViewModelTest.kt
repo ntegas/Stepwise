@@ -29,6 +29,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -223,6 +225,46 @@ class RoutineEditorViewModelTest {
         }
 
     @Test
+    fun `new routine keeps the action date time and weekdays while one step chooses its own days`() =
+        runTest {
+            val compositions = FakeCompositionRepository()
+            val start = today.plusDays(3)
+            val args =
+                mapOf(
+                    "actionTitle" to "Workout",
+                    "actionSteps" to "Warm-up",
+                    "actionDate" to start.toString(),
+                    "actionTime" to "19:15",
+                    "actionWeekdays" to "MONDAY,WEDNESDAY",
+                )
+            val model = viewModel(compositions, SavedStateHandle(args))
+            model.addDraftStep("Boxing")
+            model.schedule(
+                model.state.value.ordered
+                    .last(),
+                RecurrencePattern.Weekly(setOf(DayOfWeek.FRIDAY)),
+            )
+            model.save()
+
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success)
+            val placements =
+                saved.value
+                    .single()
+                    .revisions
+                    .single()
+                    .placements
+            assertEquals(2, placements.size)
+            placements.forEach {
+                assertEquals(start, it.startsOn)
+                assertEquals(LocalTime(19, 15), it.time)
+            }
+            val shared = RecurrencePattern.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY))
+            assertEquals(shared, placements.first().pattern)
+            assertEquals(RecurrencePattern.Weekly(setOf(DayOfWeek.FRIDAY)), placements.last().pattern)
+        }
+
+    @Test
     fun `steps carried over from the Task form seed the draft without data loss`() =
         runTest {
             val compositions = FakeCompositionRepository()
@@ -236,16 +278,18 @@ class RoutineEditorViewModelTest {
             check(viewModel.state.value.canSave)
         }
 
-    private fun activity(id: String): Activity =
-        Activity(
-            id = ActivityId(id),
-            userId = USER,
-            lifeAreaId = null,
-            title = id,
-            icon = null,
-            archived = false,
-            sync = SyncMetadata(NOW, 1, null),
-        )
+    @Test
+    fun `a past start cannot silently become a new daily routine today`() =
+        runTest {
+            val compositions = FakeCompositionRepository()
+            val args = mapOf("actionTitle" to "Run", "actionSteps" to "Warm-up", "actionDate" to "2000-01-01")
+            val model = viewModel(compositions, SavedStateHandle(args))
+            check(model.state.value.scheduleUnavailable)
+            check(!model.state.value.canSave)
+            model.save()
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success && saved.value.isEmpty())
+        }
 
     private fun viewModel(
         compositions: FakeCompositionRepository,
@@ -268,3 +312,14 @@ class RoutineEditorViewModelTest {
             handle = handle,
         )
 }
+
+private fun activity(id: String): Activity =
+    Activity(
+        id = ActivityId(id),
+        userId = USER,
+        lifeAreaId = null,
+        title = id,
+        icon = null,
+        archived = false,
+        sync = SyncMetadata(NOW, 1, null),
+    )

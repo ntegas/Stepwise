@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -50,13 +51,16 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseIconBadge
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.icon.stepwiseIconForKey
 import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
@@ -71,7 +75,6 @@ fun GoalsRoute(
     onGoalClick: (GoalId) -> Unit,
     onLifeAreaClick: (LifeAreaId) -> Unit,
     onAddLifeArea: () -> Unit,
-    onAddGoalClick: () -> Unit,
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onLifePlanClick: () -> Unit,
@@ -86,7 +89,6 @@ fun GoalsRoute(
         topBar = {
             StepwisePageHeader(
                 title = stringResource(R.string.goals_title),
-                // The global add menu remains the only floating button. These are contextual shortcuts.
                 actions =
                     if (state is GoalsListUiState.SignedOut) {
                         emptyList()
@@ -96,11 +98,6 @@ fun GoalsRoute(
                                 Icons.Filled.Search,
                                 stringResource(R.string.goals_manage_search),
                                 onSearchClick,
-                            ),
-                            StepwiseTopBarAction(
-                                Icons.Filled.Add,
-                                stringResource(R.string.goals_add_content_description),
-                                onAddGoalClick,
                             ),
                         )
                     },
@@ -199,7 +196,7 @@ private fun GoalsListContent(
         key(segment) {
             LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (segment == GoalsSegment.LIFE_AREAS) {
-                    item { LifeAreasSection(state.lifeAreas, onLifeAreaClick, onAddLifeArea, onLifePlanClick) }
+                    lifeAreasSection(state, onLifeAreaClick, onAddLifeArea, onLifePlanClick)
                 } else {
                     item {
                         GoalsLibrary(onActivitiesClick, onHabitsClick, onProjectsClick, onProgrammesClick, onInboxClick)
@@ -223,20 +220,60 @@ private fun GoalsListContent(
 
 private enum class GoalsSegment { GOALS, LIFE_AREAS }
 
-@Composable
-private fun LifeAreasSection(
-    areas: List<LifeArea>,
+private fun LazyListScope.lifeAreasSection(
+    state: GoalsListUiState.Content,
     onLifeAreaClick: (LifeAreaId) -> Unit,
     onAddLifeArea: () -> Unit,
     onLifePlanClick: () -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-    ) {
-        areas.forEach { area -> StepwiseAssistChip(label = area.name, onClick = { onLifeAreaClick(area.id) }) }
-        StepwiseAssistChip(label = stringResource(R.string.goals_add_life_area), onClick = onAddLifeArea)
-        StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
+    val areas = state.lifeAreas
+    val linkedGoals = (state.active + state.completed).groupingBy { it.lifeAreaId }
+    val counts = linkedGoals.eachCount()
+    item {
+        val hint = if (areas.isEmpty()) R.string.goals_area_first else R.string.goals_area_intro
+        Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            StepwiseAssistChip(label = stringResource(R.string.goals_add_life_area), onClick = onAddLifeArea)
+            StepwiseAssistChip(label = stringResource(R.string.goals_manage_life_plan), onClick = onLifePlanClick)
+        }
+    }
+    itemsIndexed(areas, key = { _, area -> area.id.value }) { index, area ->
+        StepwisePanelRow(first = index == 0, last = index == areas.lastIndex) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onLifeAreaClick(area.id) }
+                        .padding(StepwiseSpacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+            ) {
+                StepwiseIconBadge(
+                    icon = stepwiseIconForKey(area.icon),
+                    backgroundColor = StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size],
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(area.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(
+                            R.string.goals_group_count,
+                            stringResource(R.string.goals_title),
+                            counts[area.id] ?: 0,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

@@ -41,6 +41,7 @@ import com.stepwise.feature.activities.ActivityFormRoute
 import com.stepwise.feature.activities.HabitDetailRoute
 import com.stepwise.feature.activities.HabitFormRoute
 import com.stepwise.feature.activities.HabitsRoute
+import com.stepwise.feature.goals.ArchiveRoute
 import com.stepwise.feature.goals.GoalDetailRoute
 import com.stepwise.feature.goals.GoalFormRoute
 import com.stepwise.feature.goals.GoalsRoute
@@ -69,12 +70,10 @@ private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 // DEV-018: reached from the Goals tab, not tabs themselves - see GoalsListScreen's own
 // "Manage" row KDoc for why Activities/Habits have no bottom-nav tab of their own.
 private const val ROUTE_ACTIVITIES = "activities"
-internal const val ROUTE_ACTIVITY_CREATE = "activityCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_ACTIVITY_ID = "activityId"
 private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}?$EDIT_SESSION={$EDIT_SESSION}"
 private const val ROUTE_ACTIVITY_EDIT = "activityEdit/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_HABITS = "habits"
-internal const val ROUTE_HABIT_CREATE = "habitCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_HABIT_ID = "habitId"
 private const val ROUTE_HABIT_DETAIL = "habitDetail/{$ARG_HABIT_ID}?$EDIT_SESSION={$EDIT_SESSION}"
 private const val ROUTE_HABIT_EDIT = "habitEdit/{$ARG_HABIT_ID}"
@@ -94,7 +93,6 @@ internal const val ROUTE_VISION_AREA = "visionArea/{$ARG_LIFE_AREA_ID}"
 // DEV-023: reached from the Goals tab's own ManageRow, not a tab itself - same reasoning as
 // Activities/Habits/Life Plan above.
 private const val ROUTE_PROJECTS = "projects"
-internal const val ROUTE_PROJECT_CREATE = "projectCreate" // internal: see ROUTE_GOAL_CREATE's own comment
 private const val ARG_PROJECT_ID = "projectId"
 private const val ROUTE_PROJECT_EDIT = "projectEdit/{$ARG_PROJECT_ID}"
 
@@ -123,6 +121,7 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 
 // DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
 // reasoning as every other drill-down destination above.
+private const val ROUTE_ARCHIVE = "archive"
 internal const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
 private const val ROUTE_PERSONAL_HISTORY = "personalHistory"
@@ -318,9 +317,15 @@ private fun NavGraphBuilder.settingsNavGraph(navController: NavHostController) {
             onBack = back,
             onVisionClick = { navController.navigate(ROUTE_VISION_WHOLE_LIFE) },
             onLifeAreasClick = { navController.navigate(ROUTE_LIFE_PLAN) },
-            onArchiveClick = { navController.navigate(ROUTE_GOALS) },
+            onArchiveClick = { navController.navigate(ROUTE_ARCHIVE) },
             showCloudSettings = !isLocalOnlyBuild,
             onPhoneCalendarClick = { navController.navigate(ROUTE_PHONE_CALENDAR) },
+        )
+    }
+    composable(ROUTE_ARCHIVE) {
+        ArchiveRoute(
+            onBack = back,
+            onOpen = { kind, id -> navController.navigate(archiveDestination(kind, id)) },
         )
     }
     composable(ROUTE_PHONE_CALENDAR) {
@@ -332,7 +337,6 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
     composable(ROUTE_GOALS) {
         GoalsRoute(
             onGoalClick = { goalId -> navController.navigate("goalDetail/${goalId.value}") },
-            onAddGoalClick = { navController.navigate(ROUTE_GOAL_CREATE) },
             onLifeAreaClick = { navController.navigate("lifeAreaGoals/${Uri.encode(it.value)}") },
             onAddLifeArea = { navController.navigate(ROUTE_LIFE_AREA_CREATE) },
             onActivitiesClick = { navController.navigate(ROUTE_ACTIVITIES) },
@@ -415,12 +419,9 @@ private fun NavGraphBuilder.projectsNavGraph(navController: NavHostController) {
     composable(ROUTE_PROJECTS) {
         ProjectListRoute(
             onProjectClick = { projectId -> navController.navigate("projectEdit/${projectId.value}") },
-            onAddProjectClick = { navController.navigate(ROUTE_PROJECT_CREATE) },
+            onAddProjectClick = { navController.navigate(actionRoute(ActionOption.LIST)) },
             onBack = { navController.popBackStack() },
         )
-    }
-    composable(ROUTE_PROJECT_CREATE) {
-        ProjectFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
     }
     composable(
         route = ROUTE_PROJECT_EDIT,
@@ -474,11 +475,8 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         ActivitiesRoute(
             onBack = { navController.popBackStack() },
             onActivityClick = { activityId -> navController.navigate("activityDetail/${activityId.value}") },
-            onAddActivityClick = { navController.navigate(ROUTE_ACTIVITY_CREATE) },
+            onAddActivityClick = { navController.navigate(actionRoute(ActionOption.TIMER)) },
         )
-    }
-    composable(ROUTE_ACTIVITY_CREATE) {
-        ActivityFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
     }
     composable(
         route = ROUTE_ACTIVITY_EDIT,
@@ -501,11 +499,8 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
         HabitsRoute(
             onBack = { navController.popBackStack() },
             onHabitClick = { habitId -> navController.navigate("habitDetail/${habitId.value}") },
-            onAddHabitClick = { navController.navigate(ROUTE_HABIT_CREATE) },
+            onAddHabitClick = { navController.navigate(actionRoute(ActionOption.REGULARITY)) },
         )
-    }
-    composable(ROUTE_HABIT_CREATE) {
-        HabitFormRoute(onSaved = { navController.popBackStack() }, onBack = { navController.popBackStack() })
     }
     composable(
         route = ROUTE_HABIT_EDIT,

@@ -12,10 +12,10 @@ import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
-import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
@@ -59,7 +59,7 @@ class PlanViewModel
         private val clock: Clock,
         private val editTaskUseCase: EditTaskUseCase,
         private val shiftFutureOccurrencesUseCase: ShiftFutureOccurrencesUseCase,
-        private val uncompleteOccurrenceUseCase: UncompleteOccurrenceUseCase,
+        private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
         private val savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val window = MutableStateFlow(savedStateHandle.restoredWindow() ?: PlanWindow(today))
@@ -196,16 +196,9 @@ class PlanViewModel
             }
         }
 
-        /**
-         * Reverts a completed row back to "not done" (ERR-004, `ERROR_REGISTER.md`'s "marks must
-         * always be correctable" rule, extended to Plan in FIX-10-15 #7 — this icon used to be a
-         * dead decorative checkmark with no way to undo it from this screen). Mirrors
-         * `TodayViewModel.onUncomplete`/`submit()` exactly, including the double-tap guard, so the
-         * two screens behave identically for the same underlying action.
-         */
-        fun onUncomplete(item: TodayItem) {
+        fun onCycleMark(item: TodayItem) {
             submit(item, PlanEvent.CompletionFailed) { userId ->
-                uncompleteOccurrenceUseCase.execute(userId, item.toCompletionTarget())
+                cycleAgendaMarkUseCase.execute(userId, item)
             }
         }
 

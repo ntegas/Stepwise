@@ -108,7 +108,7 @@ class CompleteOccurrenceUseCase(
             .onSuccess { domainEventBus.publish(DomainEvent.DataChanged(entityKind = "Session")) }
 
     // Defaults to true, not false: writing a real status should always supersede a stale
-    // tombstone (ERR-004, `ERROR_REGISTER.md`) - UncompleteOccurrenceUseCase's whole point is a
+    // tombstone (ERR-004, `ERROR_REGISTER.md`) - CycleAgendaMarkUseCase's whole point is a
     // tap-to-undo that a later re-tap can fully reverse, which needs this clear on the plain
     // `execute()` path every non-Composition caller actually uses. Every caller that needs the
     // opposite - MarkRoutineChildUseCase/MarkProgrammeChildUseCase/CompleteCompositionDayUseCase/

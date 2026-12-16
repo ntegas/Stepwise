@@ -17,8 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -63,17 +61,17 @@ fun ProjectListRoute(
                         contentDescription = stringResource(R.string.project_form_back_content_description),
                         onClick = onBack,
                     ),
+                action =
+                    if (state is ProjectListUiState.SignedOut) {
+                        null
+                    } else {
+                        StepwiseTopBarAction(
+                            Icons.Filled.Add,
+                            stringResource(R.string.project_list_add_content_description),
+                            onAddProjectClick,
+                        )
+                    },
             )
-        },
-        floatingActionButton = {
-            if (state !is ProjectListUiState.SignedOut) {
-                FloatingActionButton(onClick = onAddProjectClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.project_list_add_content_description),
-                    )
-                }
-            }
         },
     ) { padding ->
         ProjectListScreen(

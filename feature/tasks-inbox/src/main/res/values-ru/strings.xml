@@ -55,7 +55,11 @@
     <string name="task_form_priority_invalid">Приоритет должен быть целым числом</string>
     <string name="task_form_goal_label">Цель</string>
     <string name="task_form_goal_none">Не выбрано</string>
-    <string name="task_form_project_label">Проект</string>
+    <string name="task_form_project_label">Список</string>
+    <string name="action_options">Дополнительные параметры</string>
+    <string name="action_options_set">Дополнительные параметры · выбраны</string>
+    <string name="action_options_hide">Свернуть параметры</string>
+    <string name="action_schedule_options">Чтобы назначить шагам разные дни, снимите выбранные дополнительные параметры. Цель, список, напоминание и приоритет можно сохранить с общим расписанием.</string>
     <string name="task_form_project_none">Не выбрано</string>
     <string name="task_form_archived_label">В архиве</string>
     <string name="task_form_error_generic">Не удалось сохранить действие — попробуйте снова.</string>
@@ -91,4 +95,6 @@
     <string name="lists_open">Активные списки · %1$d</string>
     <string name="lists_completed">Завершённые списки · %1$d</string>
     <string name="lists_empty">Пока нет списков — нажмите +, чтобы создать.</string>
+    <string name="task_mark_unavailable">Здесь отметку изменить нельзя. Для повтора выберите день в «Плане».</string>
+    <string name="task_open_action">Открыть дело</string>
 </resources>

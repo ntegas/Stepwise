@@ -150,6 +150,8 @@ class GetPlanRangeUseCase(
                 date = date,
                 time = task.time,
                 isCompleted = isOneOffSessionCompleted(session),
+                recordedStatus = session?.status,
+                recordedDate = session?.date,
                 goalImpactScore = task.goalImpactScore,
                 recurrenceRuleId = null,
                 occurrenceDate = null,

@@ -76,7 +76,7 @@ fun StepwiseRoundAction(
     action: StepwiseTopBarAction,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = action.onClick, modifier = modifier.size(48.dp)) {
+    IconButton(onClick = action.onClick, modifier = modifier.size(StepwiseDesign.current.rhythm.touchTarget)) {
         Surface(
             modifier = Modifier.size(StepwiseDesign.current.rhythm.control),
             shape = CircleShape,

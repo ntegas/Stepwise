@@ -238,6 +238,8 @@ class GetTodayAgendaUseCase(
                     date = date,
                     time = task.time,
                     isCompleted = isOneOffSessionCompleted(session),
+                    recordedStatus = session?.status,
+                    recordedDate = session?.date,
                     goalImpactScore = task.goalImpactScore,
                     recurrenceRuleId = null,
                     occurrenceDate = null,
@@ -268,7 +270,7 @@ class GetTodayAgendaUseCase(
             inboxCount = liveTasks.count { it.date == null },
             items = ordered,
             overdue = overdue.sortedWith(TODAY_ITEM_ORDER),
-            completedCount = items.count { it.isCompleted },
+            completedCount = items.count { it.recordedStatus == ExecutionStatus.DONE },
             totalCount = items.size,
         )
     }

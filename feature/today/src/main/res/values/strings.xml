@@ -20,7 +20,7 @@
     <string name="today_reschedule_failed">Couldn\'t reschedule that action — try again.</string>
     <string name="today_item_completed">Completed</string>
     <string name="today_item_mark_done">Mark done</string>
-    <string name="today_completion_failed">Couldn\'t mark that done — try again.</string>
+    <string name="today_completion_failed">Cannot change this mark. Open the action to review its details.</string>
     <string name="today_overdue_done">Mark done</string>
     <string name="today_open_action">Open action</string>
 </resources>

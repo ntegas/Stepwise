@@ -39,6 +39,7 @@ internal data class RoutineAgendaState(
     val titles: Map<CompletionTarget, String> = emptyMap(),
     val busy: Boolean = false,
     val failed: Boolean = false,
+    val failedTarget: CompletionTarget? = null,
     val readFailed: Boolean = false,
     val undo: Pair<String, String>? = null,
     // FB-W08/W09 user-flow review (MEDIUM): [failed] above is shared across every action on every
@@ -121,7 +122,7 @@ internal class RoutineAgendaViewModel
             date: LocalDate,
             target: CompletionTarget,
             status: ExecutionStatus,
-        ) = submit { owner ->
+        ) = submit(target) { owner ->
             if (date != today()) return@submit AppResult.Success(state.value.undo)
             markChild.execute(MarkRoutineChildCommand(owner, id, date, target, status)).map { state.value.undo }
         }
@@ -167,10 +168,13 @@ internal class RoutineAgendaViewModel
             mutable.update { it.copy(shiftResult = null) }
         }
 
-        private fun submit(write: suspend (UserId) -> AppResult<Pair<String, String>?>) {
+        private fun submit(
+            target: CompletionTarget? = null,
+            write: suspend (UserId) -> AppResult<Pair<String, String>?>,
+        ) {
             val owner = state.value.owner ?: return
             if (state.value.busy) return
-            mutable.update { it.copy(busy = true, failed = false) }
+            mutable.update { it.copy(busy = true, failed = false, failedTarget = null) }
             viewModelScope.launch {
                 val result = write(owner)
                 mutable.update {
@@ -178,7 +182,8 @@ internal class RoutineAgendaViewModel
                         it
                     } else {
                         when (result) {
-                            is AppResult.Failure -> it.copy(busy = false, failed = true)
+                            is AppResult.Failure ->
+                                it.copy(busy = false, failed = target == null, failedTarget = target)
                             is AppResult.Success -> it.copy(busy = false, undo = result.value)
                         }
                     }

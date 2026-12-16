@@ -1,11 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.stepwise.feature.tasksinbox
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -26,7 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwisePriorityPicker
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTimePickerField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
@@ -42,7 +44,8 @@ fun TaskFormRoute(
     onBack: () -> Unit,
     viewModel: TaskFormViewModel = hiltViewModel(),
     onSavedWithoutDate: () -> Unit = onSaved,
-    onScheduleSteps: ((String, List<String>) -> Unit)? = null,
+    onScheduleSteps: ((TaskFormUiState) -> Unit)? = null,
+    extensions: ActionEditorExtensions = ActionEditorExtensions(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
@@ -62,6 +65,7 @@ fun TaskFormRoute(
         onPriorityChanged = viewModel::onPriorityChanged,
         onArchivedChanged = viewModel::onArchivedChanged,
         onSave = viewModel::save,
+        extensions = extensions,
         stepsEditor = {
             viewModel.phraseFor(state)?.let { preview ->
                 ActionPhrasePreview(preview) { viewModel.applyPhrase(preview) }
@@ -78,7 +82,7 @@ fun TaskFormRoute(
             TaskWeekdaysPicker(
                 state,
                 viewModel::selectRepeatDay,
-                onScheduleSteps?.let { navigate -> { navigate(state.title, state.steps.map { it.title }) } },
+                onScheduleSteps?.let { navigate -> { navigate(state) } },
             )
         },
     )
@@ -99,6 +103,7 @@ fun TaskFormScreen(
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
     stepsEditor: @Composable () -> Unit = {},
+    extensions: ActionEditorExtensions = ActionEditorExtensions(),
 ) {
     val titleRes =
         if (state.mode is TaskFormMode.Edit) R.string.task_form_title_edit else R.string.task_form_title_create
@@ -127,6 +132,7 @@ fun TaskFormScreen(
             onArchivedChanged = onArchivedChanged,
             onSave = onSave,
             stepsEditor = stepsEditor,
+            extensions = extensions,
             modifier = Modifier.padding(padding),
         )
     }
@@ -146,6 +152,7 @@ private fun TaskFormFields(
     onArchivedChanged: (Boolean) -> Unit,
     onSave: () -> Unit,
     stepsEditor: @Composable () -> Unit,
+    extensions: ActionEditorExtensions,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -162,6 +169,10 @@ private fun TaskFormFields(
             isError = state.titleError,
             supportingText = actionTitleHint(state),
         )
+        if (extensions.fields != null) {
+            extensions.fields.invoke(state.title)
+            return@Column
+        }
         stepsEditor()
         if (!state.hasRepeatRule) TaskDateField(state, onDateChanged)
         StepwiseTimePickerField(
@@ -175,17 +186,12 @@ private fun TaskFormFields(
             supportingText = if (state.timeError) stringResource(R.string.task_form_time_invalid) else null,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        // Directly follows Time, not after the unrelated Goal/Project pickers (DEV-027 review
-        // panel, MEDIUM) - the reminder picker's entire enablement depends on Time (ADR-019
-        // point 3), so the dependency should be visually adjacent, the same way this form
-        // already keeps Date/Time next to each other.
-        TaskFormReminderPicker(state = state, onReminderMinutesBeforeSelected = onReminderMinutesBeforeSelected)
-        TaskPriorityPicker(state.priority, onPriorityChanged)
-        TaskFormAttachmentPickers(
-            state = state,
-            onGoalSelected = onGoalSelected,
-            onProjectSelected = onProjectSelected,
-        )
+        ActionOptions(state) {
+            if (state.canChooseTracking()) extensions.options()
+            TaskFormReminderPicker(state, onReminderMinutesBeforeSelected)
+            StepwisePriorityPicker(state.priority, onPriorityChanged)
+            TaskFormAttachmentPickers(state, onGoalSelected, onProjectSelected)
+        }
         TaskFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
 }
@@ -210,47 +216,22 @@ private fun TaskDateField(
 }
 
 @Composable
-private fun TaskPriorityPicker(
-    priority: String,
-    onSelected: (String) -> Unit,
+private fun ActionOptions(
+    state: TaskFormUiState,
+    content: @Composable () -> Unit,
 ) {
-    val labels =
-        mapOf(
-            "1" to stringResource(R.string.task_form_priority_low),
-            "2" to stringResource(R.string.task_form_priority_normal),
-            "3" to stringResource(R.string.task_form_priority_high),
-        )
-    val items = if (priority.isNotBlank() && priority !in labels) labels.keys + priority else labels.keys
-    Text(
-        text = stringResource(R.string.task_form_priority_label),
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-        StepwiseFilterChip(
-            label = stringResource(R.string.task_form_priority_none),
-            selected = priority.isBlank(),
-            onSelectedChange = { onSelected("") },
-        )
-        items.forEach { id ->
-            StepwiseFilterChip(
-                label = labels[id] ?: id,
-                selected = priority == id,
-                onSelectedChange = { onSelected(if (priority == id) "" else id) },
-            )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val show = expanded || state.priorityError
+    val label =
+        when {
+            show -> R.string.action_options_hide
+            state.hasActionOptions -> R.string.action_options_set
+            else -> R.string.action_options
         }
-    }
+    StepwiseTextButton(text = stringResource(label), onClick = { expanded = !show })
+    if (show) content()
 }
 
-/**
- * `ADR-019` point 3: a reminder needs a concrete time to anchor to, so this picker only becomes
- * usable once [TaskFormUiState.time] parses to a real [LocalTime] - shown disabled with an
- * explanatory hint otherwise, rather than letting a user pick a reminder that can never actually
- * fire. [REMINDER_PRESETS_MINUTES] are plain preset values, not a free-text field - this form's
- * own established "basic fields now" convention (`TaskFormUiState`'s own KDoc); `priority` stays
- * a plain field for the same reason (`date`/`time` gained real pickers - `StepwiseDatePickerField`/
- * `StepwiseTimePickerField`, closing the standing DEV-016/DEV-027 disclosed gap).
- */
 @Composable
 private fun TaskFormReminderPicker(
     state: TaskFormUiState,

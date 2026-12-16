@@ -80,7 +80,10 @@ class GetTaskInboxUseCase(
     ): Flow<AppResult<List<TaskWithStatus>>> =
         combine(tasksFlow, sessionRepository.observeAll(userId)) { tasks, sessions ->
             val executions = OneOffTaskExecutions(sessions.associateBy(Session::id))
-            tasks.map { task -> TaskWithStatus(task, task.statusFrom(executions.forTask(task))) }
+            tasks.map { task ->
+                val result = executions.forTask(task)
+                TaskWithStatus(task, task.statusFrom(result), result?.date, result?.status)
+            }
         }.distinctUntilChanged()
             .map<List<TaskWithStatus>, AppResult<List<TaskWithStatus>>> { AppResult.Success(it) }
             .catch { cause ->

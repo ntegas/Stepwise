@@ -2,16 +2,14 @@ package com.stepwise.core.designsystem.component
 
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
-/** Minimum touch target per DESIGN_SYSTEM.md's accessibility requirement (touch target sizes). */
-private val MinTouchTarget = 48.dp
-private val ActionHeight = 52.dp
+import androidx.compose.ui.text.style.TextAlign
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 
 @Composable
 fun StepwiseButton(
@@ -22,10 +20,10 @@ fun StepwiseButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = ActionHeight),
+        modifier = modifier.defaultMinSize(minHeight = StepwiseDesign.current.rhythm.actionHeight),
         enabled = enabled,
     ) {
-        Text(text)
+        Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 
@@ -38,7 +36,7 @@ fun StepwiseOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = MinTouchTarget),
+        modifier = modifier.defaultMinSize(minHeight = StepwiseDesign.current.rhythm.touchTarget),
         enabled = enabled,
     ) {
         Text(text)
@@ -54,7 +52,7 @@ fun StepwiseTextButton(
 ) {
     TextButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = MinTouchTarget),
+        modifier = modifier.defaultMinSize(minHeight = StepwiseDesign.current.rhythm.touchTarget),
         enabled = enabled,
     ) {
         Text(text)

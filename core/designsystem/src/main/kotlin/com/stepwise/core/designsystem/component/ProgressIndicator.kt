@@ -1,14 +1,24 @@
 package com.stepwise.core.designsystem.component
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.stepwise.core.designsystem.theme.StepwiseDesign
+import com.stepwise.core.designsystem.theme.StepwiseMotion
 
 /**
  * Determinate progress display — the visual read of a Goal/Task's computed
@@ -28,12 +38,23 @@ fun StepwiseLinearProgressIndicator(
     contentDescription: String? = null,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    LinearProgressIndicator(
-        progress = { progress.coerceIn(0f, 1f) },
-        modifier = modifier.fillMaxWidth().withOptionalDescription(contentDescription),
-        color = color,
-        trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+    val value = progress.coerceIn(0f, 1f)
+    val fill by animateFloatAsState(
+        targetValue = value,
+        animationSpec = tween(StepwiseMotion.PROGRESS_BAR_MS, easing = StepwiseMotion.StandardEasing),
+        label = "Progress",
     )
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(StepwiseDesign.current.rhythm.progressHeight)
+                .withOptionalDescription(contentDescription)
+                .progressSemantics(value)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), CircleShape),
+    ) {
+        Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(color, CircleShape))
+    }
 }
 
 @Composable

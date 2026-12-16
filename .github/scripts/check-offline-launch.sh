@@ -313,10 +313,11 @@ verify_in_place_update() {
   tap_label Goals
   tap_label Habits
   tap_label 'New habit'
-  tap_label 'Habit name'
+  tap_label 'Action name'
   adb shell input text 'Distance%stest'
   adb shell input keyevent KEYCODE_BACK
-  tap_label 'Target per period'
+  tap_label 'With a number' true
+  tap_label 'Target per period' true
   adb shell input text 10
   adb shell input keyevent KEYCODE_BACK
   tap_label 'distance_km (km)'
@@ -719,8 +720,12 @@ wait_for_label Done true > /dev/null
 
 
 wait_for_label 'Progress: 1/1' true > /dev/null
+tap_label Completed true
+wait_for_label 'Partially complete' true > /dev/null
 launch_app
-wait_for_label 'Offline test task' true > /dev/null
+wait_for_label 'Partially complete' true > /dev/null
+tap_label 'Partially complete' true
+tap_label 'Mark done' true
 wait_for_label 'Progress: 1/1' true > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
@@ -732,7 +737,7 @@ tap_label Back
 tap_label Back
 tap_label Activities true
 tap_label 'New activity'
-tap_label 'Activity name'
+tap_label 'Action name'
 adb shell input text 'Offline%sroutine%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
@@ -783,7 +788,7 @@ launch_app
 tap_label Goals
 tap_label Activities true
 tap_label 'New activity'
-tap_label 'Activity name'
+tap_label 'Action name'
 adb shell input text 'Offline%smeasured%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
@@ -899,14 +904,16 @@ adb shell wm size 600x980
 launch_app
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
-tap_label Partial true
+tap_label 'Offline routine activity · Done' true
+tap_label 'Offline routine activity · Partial' true
 
 tap_label Plan
 # The collapsed Plan group exposes only its persisted outcome.
 wait_for_label Partial true > /dev/null
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
-tap_label Done true choice
+tap_label 'Offline routine activity · Not done' true
+tap_label 'Offline routine activity · Done' true
 tap_label 'Offline routine ▴' up
 wait_for_label Done up > /dev/null
 launch_app
@@ -1152,7 +1159,7 @@ launch_app
 tap_label Goals
 tap_label Activities true
 tap_label 'New activity'
-tap_label 'Activity name'
+tap_label 'Action name'
 adb shell input text 'Offline%stimer%sactivity'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save true
@@ -1216,6 +1223,11 @@ launch_app
 open_timer_activity
 tap_label Archive true
 wait_for_label Unarchive true > /dev/null
+launch_app
+tap_label Settings
+tap_label Archive true
+wait_for_label 'Offline timer activity' true > /dev/null
+capture_screen Archive
 launch_app
 tap_label Goals
 tap_label Programmes true

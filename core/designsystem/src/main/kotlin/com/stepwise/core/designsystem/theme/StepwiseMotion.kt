@@ -5,10 +5,7 @@ import androidx.compose.animation.core.Easing
 
 /**
  * Centralized animation timing (DESIGN_SYSTEM.md's "Animation" token category).
- * No animated component exists yet — these are the values a future one reads,
- * rather than a screen picking its own duration. Reduced-motion support (skipping
- * or shortening these) is applied at the call site once a real animation exists;
- * not built speculatively here.
+ * Compose animations respect the system animation duration scale.
  */
 object StepwiseMotion {
     const val DURATION_SHORT_MS = 100

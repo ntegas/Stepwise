@@ -40,6 +40,8 @@ internal data class RoutineEditorState(
     val ordered: List<ActivityId> = emptyList(),
     val newSteps: Map<ActivityId, String> = emptyMap(),
     val schedules: Map<ActivityId, RecurrencePattern> = emptyMap(),
+    val initialSchedule: RoutineDraftSchedule = RoutineDraftSchedule(),
+    val scheduleUnavailable: Boolean = false,
     // FIX-03/04 variant C (owner's 2026-12-15 protocol): a day-sequence/cycle, e.g. a 3-day
     // workout split where each day of the cycle runs a different set of steps. No new schema -
     // a cycle day is the existing `RecurrencePattern.EveryNDays(cycleLength)` already every other
@@ -62,7 +64,7 @@ internal data class RoutineEditorState(
                 ordered.none {
                     (schedules[it] as? RecurrencePattern.Weekly)?.daysOfWeek?.isEmpty() == true
                 }
-            return hasDraft && available && ready && hasWeekdays
+            return hasDraft && available && ready && hasWeekdays && !scheduleUnavailable
         }
 }
 
@@ -104,6 +106,7 @@ internal class RoutineEditorViewModel
         private val routineId = handle.get<String>("routineId")
         val isNewRoutine: Boolean get() = routineId == null
         private val initialTitle = handle.get<String>("actionTitle").orEmpty()
+        private val scheduleSeed = if (isNewRoutine) RoutineDraftSchedule.read(handle) else RoutineDraftSchedule()
 
         // Carried over from the Task form's own already-typed steps (`canStartStepSchedule`'s
         // relaxed gate) so upgrading a simple action to "different days for each step" never
@@ -141,7 +144,13 @@ internal class RoutineEditorViewModel
         }
 
         private suspend fun loadDraft(owner: UserId?) {
-            val draft = RoutineEditorState(owner = owner, title = initialTitle)
+            val draft =
+                RoutineEditorState(
+                    owner = owner,
+                    title = initialTitle,
+                    initialSchedule = scheduleSeed,
+                    scheduleUnavailable = scheduleSeed.unavailable(clock.todayIn(TimeZone.currentSystemDefault())),
+                )
             val id = routineId
             if (owner == null || id == null) {
                 mutable.value = seedCarriedOverSteps(draft)
@@ -314,14 +323,13 @@ internal class RoutineEditorViewModel
         ) {
             if (sourceDay == targetDay) return
             mutable.update { current ->
+                if (sourceDay !in 0 until current.cycleLength || targetDay !in 0 until current.cycleLength) {
+                    return@update current
+                }
                 val titles =
-                    current.cycleDayOffsets
-                        .filterValues { it == sourceDay }
-                        .keys
-                        .mapNotNull { id ->
-                            current.newSteps[id]
-                                ?: current.activities.firstOrNull { it.id == id }?.title
-                        }
+                    current.ordered.filter { current.cycleDayOffsets[it] == sourceDay }.mapNotNull { id ->
+                        current.newSteps[id] ?: current.activities.firstOrNull { it.id == id }?.title
+                    }
                 titles.fold(current) { state, title ->
                     val withStep = state.withDraftStep(title)
                     val newId = withStep.ordered.last()
@@ -335,15 +343,20 @@ internal class RoutineEditorViewModel
 
         fun save() {
             val draft = mutable.value
-            val owner = draft.owner ?: return
-            if (!draft.canSave) return
+            val owner = draft.owner
             val zone = TimeZone.currentSystemDefault()
-            // A brand-new routine (no `routineId`) has no history to protect, so it starts today -
+            // A brand-new routine starts today unless the owner chose a later start date.
             // only an edit to an already-active routine defers to tomorrow (the same cutover
             // `SaveTaskWeekdaysUseCase` uses for a schedule change), so today's already-resolved
             // occurrences aren't silently rewritten. Creating today and never seeing it until
             // tomorrow was a confirmed bug (PROJECT_STATE.md), not the intended behavior.
-            val firstDay = if (routineId == null) clock.todayIn(zone) else clock.todayIn(zone).plusDays(1)
+            val today = clock.todayIn(zone)
+            if (draft.initialSchedule.unavailable(today)) {
+                mutable.value = draft.copy(scheduleUnavailable = true)
+                return
+            }
+            if (owner == null || !draft.canSave) return
+            val firstDay = if (routineId == null) draft.initialSchedule.start ?: today else today.plusDays(1)
             val children =
                 draft.ordered.map { id ->
                     placement(id, draft.schedules[id], draft.cycleDayOffsets[id] ?: 0, firstDay)
@@ -381,9 +394,18 @@ internal class RoutineEditorViewModel
             val startsOn = firstDay.plusDays(cycleDayOffset)
             val patternUnchanged = selected == null || selected == previous?.pattern
             if (previous != null && patternUnchanged && previous.startsOn == startsOn) return previous
-            val pattern = selected ?: RecurrencePattern.Daily
+            val pattern = selected ?: scheduleSeed.defaultPattern()
             return if (previous == null) {
-                CompositionPlacement(id.value, ExecutableKind.ACTIVITY, id.value, null, pattern, startsOn, null, null)
+                CompositionPlacement(
+                    id.value,
+                    ExecutableKind.ACTIVITY,
+                    id.value,
+                    null,
+                    pattern,
+                    startsOn,
+                    null,
+                    scheduleSeed.time,
+                )
             } else {
                 previous.copy(ruleId = null, pattern = pattern, startsOn = startsOn)
             }

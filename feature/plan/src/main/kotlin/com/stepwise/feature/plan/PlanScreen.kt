@@ -116,7 +116,7 @@ fun PlanRoute(
             onWindow = viewModel::selectWindow,
             onNextWeek = { viewModel.onNextWeek() },
             onJumpToToday = viewModel::onJumpToToday,
-            onUncomplete = viewModel::onUncomplete,
+            onCycleMark = viewModel::onCycleMark,
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
@@ -134,7 +134,7 @@ fun PlanScreen(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
@@ -161,7 +161,7 @@ fun PlanScreen(
                 onNextWeek = onNextWeek,
                 onJumpToToday = onJumpToToday,
                 pendingItemKeys = pendingItemKeys,
-                onUncomplete = onUncomplete,
+                onCycleMark = onCycleMark,
                 onRescheduleClicked = onRescheduleClicked,
                 onRescheduleDialogDismissed = onRescheduleDialogDismissed,
                 onRescheduleDateSelected = onRescheduleDateSelected,
@@ -180,7 +180,7 @@ private fun PlanContent(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
@@ -205,7 +205,7 @@ private fun PlanContent(
                         jumpToToday = onJumpToToday.takeIf { day.date == days.first().date },
                         today = state.today,
                         pendingItemKeys = pendingItemKeys,
-                        onUncomplete = onUncomplete,
+                        onCycleMark = onCycleMark,
                         onRescheduleClicked = onRescheduleClicked,
                         routineTargets = routineTargets[day.date].orEmpty(),
                         hasRoutines = day.date in routineDates,
@@ -234,7 +234,7 @@ private fun PlanDayRow(
     jumpToToday: (() -> Unit)?,
     today: LocalDate,
     pendingItemKeys: Set<String>,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     hasRoutines: Boolean,
@@ -259,7 +259,7 @@ private fun PlanDayRow(
         StepwisePanel(Modifier.fillMaxWidth()) {
             standalone.forEachIndexed { index, item ->
                 if (index > 0) StepwiseDivider()
-                PlanItemRow(item, item.stableKey() in pendingItemKeys, onUncomplete, onRescheduleClicked, onOpenTask)
+                PlanItemRow(item, item.stableKey() in pendingItemKeys, onCycleMark, onRescheduleClicked, onOpenTask)
             }
         }
     }
@@ -269,7 +269,7 @@ private fun PlanDayRow(
 private fun PlanItemRow(
     item: TodayItem,
     isPending: Boolean,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onOpenTask: ((String, LocalDate?) -> Unit)?,
 ) {
@@ -292,7 +292,11 @@ private fun PlanItemRow(
                 modifier = Modifier.padding(end = StepwiseSpacing.small),
             )
         }
-        StatusStripe(item.taskStatus)
+        if (item.hasChecklist) {
+            StatusStripe(item.taskStatus)
+        } else {
+            PlanMark(item, isPending, onCycleMark)
+        }
         Column(modifier = Modifier.weight(1f).then(titleClick)) {
             Text(
                 text = item.title,
@@ -301,13 +305,12 @@ private fun PlanItemRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val statusLabel =
-                when (item.taskStatus) {
+                when (item.markStatus) {
                     TaskStatus.DONE -> DesignSystemR.string.action_status_done
                     TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
                     TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-                    null -> null
                 }
-            if (statusLabel != null) {
+            if (item.taskStatus != null || item.isCompleted) {
                 Text(
                     text = stringResource(statusLabel),
                     style = MaterialTheme.typography.bodySmall,
@@ -315,7 +318,7 @@ private fun PlanItemRow(
                 )
             }
         }
-        PlanItemAction(item, isPending, onUncomplete, onRescheduleClicked)
+        PlanItemAction(item, isPending, onRescheduleClicked)
     }
 }
 

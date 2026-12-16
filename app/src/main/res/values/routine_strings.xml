@@ -15,6 +15,7 @@
     <string name="routine_add_activity">Add %1$s</string>
     <string name="routine_activity_unavailable">Unavailable activity</string>
     <string name="routine_error">Could not update the routine.</string>
+    <string name="routine_step_error">Could not change the mark. Open this activity to check its history.</string>
     <string name="routine_save">Save</string>
     <string name="routine_move_up">Move up</string>
     <string name="routine_remove">Remove</string>
@@ -45,4 +46,12 @@
     <string name="routine_copy_day_from">From</string>
     <string name="routine_copy_day_to">To</string>
     <string name="routine_copy_day_confirm">Copy</string>
+    <string name="routine_step_count">Steps done · %1$d/%2$d</string>
+    <string name="routine_rest_day">No steps</string>
+    <string name="routine_mark_step">%1$s · %2$s</string>
+    <string name="routine_time_status">%1$s · %2$s</string>
+    <string name="routine_running">In progress</string>
+    <string name="routine_starts">Starts %1$s. Choose the days for each step below.</string>
+    <string name="routine_invalid_schedule">Go back and check the time and date. Choose today or a later date.</string>
+    <string name="routine_empty_day">There are no steps to copy from this day.</string>
 </resources>

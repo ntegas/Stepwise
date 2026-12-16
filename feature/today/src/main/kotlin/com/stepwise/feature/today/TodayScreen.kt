@@ -101,8 +101,7 @@ fun TodayRoute(
         TodayScreen(
             state = state,
             pendingItemKeys = pendingItemKeys,
-            onQuickDone = viewModel::onQuickDone,
-            onUncomplete = viewModel::onUncomplete,
+            onCycleMark = viewModel::onCycleMark,
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
@@ -124,8 +123,7 @@ fun TodayRoute(
 fun TodayScreen(
     state: TodayUiState,
     pendingItemKeys: Set<String>,
-    onQuickDone: (TodayItem) -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     modifier: Modifier = Modifier,
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
@@ -148,8 +146,7 @@ fun TodayScreen(
                 modifier = modifier,
                 agenda = state.agenda,
                 pendingItemKeys = pendingItemKeys,
-                onQuickDone = onQuickDone,
-                onUncomplete = onUncomplete,
+                onCycleMark = onCycleMark,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
                 onInbox = onInbox,
@@ -168,8 +165,7 @@ fun TodayScreen(
 private fun TodayAgendaContent(
     agenda: TodayAgenda,
     pendingItemKeys: Set<String>,
-    onQuickDone: (TodayItem) -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
     onOpenTask: ((String) -> Unit)?,
@@ -210,7 +206,7 @@ private fun TodayAgendaContent(
                 )
             }
         }
-        val actions = AgendaActions(onQuickDone, onUncomplete, onOpenTask, onOpenActivity, onOpenHabit)
+        val actions = AgendaActions(onCycleMark, onOpenTask, onOpenActivity, onOpenHabit)
         if (agenda.overdue.isNotEmpty()) {
             item { AgendaLabel(R.string.today_overdue_header) }
             agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
@@ -224,7 +220,6 @@ private fun TodayAgendaContent(
 
 private class AgendaActions(
     val done: (TodayItem) -> Unit,
-    val uncomplete: (TodayItem) -> Unit,
     val task: ((String) -> Unit)?,
     val activity: ((String) -> Unit)?,
     val habit: ((String) -> Unit)?,
@@ -239,7 +234,7 @@ private fun LazyListScope.agendaItems(
     itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
         StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
             with(actions) {
-                TodayItemRow(row, row.stableKey() in pending, done, uncomplete, task, activity, habit, move)
+                TodayItemRow(row, row.stableKey() in pending, done, task, activity, habit, move)
             }
         }
     }
@@ -249,8 +244,7 @@ private fun LazyListScope.agendaItems(
 private fun TodayItemRow(
     item: TodayItem,
     isPending: Boolean,
-    onQuickDone: (TodayItem) -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     onOpenTask: ((String) -> Unit)?,
     onOpenActivity: ((String) -> Unit)? = null,
     onOpenHabit: ((String) -> Unit)? = null,
@@ -278,7 +272,7 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onReschedule == null) TodayCheck(item, isPending, onQuickDone, onUncomplete, open)
+            if (onReschedule == null) TodayCheck(item, isPending, onCycleMark, open)
             Column(modifier = Modifier.weight(1f).then(titleClick)) {
                 TodayItemTitle(item)
                 if (onReschedule != null) {
@@ -300,7 +294,7 @@ private fun TodayItemRow(
             }
         }
         if (onReschedule != null) {
-            OverdueActions(item, isPending, open, onQuickDone, onReschedule)
+            OverdueActions(item, isPending, open, onCycleMark, onReschedule)
         }
     }
 }
@@ -318,11 +312,10 @@ private fun TodayItemTitle(item: TodayItem) {
         overflow = TextOverflow.Ellipsis,
     )
     val label =
-        when (item.taskStatus) {
+        when (item.markStatus) {
             TaskStatus.DONE -> DesignSystemR.string.action_status_done
             TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
             TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
-            null -> null
         }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
         item.time?.let {
@@ -332,7 +325,7 @@ private fun TodayItemTitle(item: TodayItem) {
                 color = colors.onSurfaceVariant,
             )
         }
-        if (label != null) {
+        if (item.taskStatus != null || item.isCompleted) {
             Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
@@ -342,13 +335,12 @@ private fun TodayItemTitle(item: TodayItem) {
 private fun TodayCheck(
     item: TodayItem,
     isPending: Boolean,
-    onQuickDone: (TodayItem) -> Unit,
-    onUncomplete: (TodayItem) -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
     open: ((String) -> Unit)?,
 ) {
     if (isPending) {
         CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
-    } else if (item.hasChecklist && !item.isCompleted && open != null) {
+    } else if (item.hasChecklist && open != null) {
         IconButton(onClick = { open(item.sourceId) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.List,
@@ -361,7 +353,7 @@ private fun TodayCheck(
         // `ERROR_REGISTER.md`), not lock the circle the way it did before this fix.
         StepwiseCheckCircle(
             state = state,
-            onClick = { if (item.isCompleted) onUncomplete(item) else onQuickDone(item) },
+            onClick = { onCycleMark(item) },
             enabled = true,
             contentDescription =
                 stringResource(

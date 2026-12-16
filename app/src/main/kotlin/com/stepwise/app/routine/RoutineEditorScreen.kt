@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,12 +33,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
+import com.stepwise.core.common.toDisplayString
+import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.RecurrencePattern
@@ -51,10 +57,20 @@ internal fun RoutineEditorRoute(
     onSaved: () -> Unit = onBack,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
+    var pendingStep by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.saved) {
         if (state.saved) onSaved()
     }
+    LaunchedEffect(state.ordered.size) {
+        if (pendingStep && state.ordered.isNotEmpty()) {
+            val headerItems = if (state.cycleDayOffsets.isEmpty()) 1 else 2
+            list.scrollToItem(headerItems + state.ordered.lastIndex)
+            pendingStep = false
+        }
+    }
     Scaffold(
+        modifier = Modifier.imePadding(),
         topBar = {
             StepwiseTopBar(
                 title = stringResource(R.string.routine_editor),
@@ -66,23 +82,14 @@ internal fun RoutineEditorRoute(
                     ),
             )
         },
+        bottomBar = { RoutineSaveBar(state, viewModel::save) },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = StepwiseSpacing.medium),
+            state = list,
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = StepwiseDesign.current.gutter),
             verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
         ) {
-            item {
-                OutlinedTextField(
-                    value = state.title,
-                    onValueChange = viewModel::title,
-                    enabled = state.owner != null && !state.saving,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.routine_title)) },
-                    singleLine = true,
-                )
-                val hint = if (viewModel.isNewRoutine) R.string.routine_first_day else R.string.routine_next_day
-                Text(stringResource(hint))
-            }
+            item { RoutineEditorHeader(state, viewModel) }
             if (state.cycleDayOffsets.isNotEmpty()) {
                 item { RoutineCycleSettings(state, viewModel) }
             }
@@ -93,9 +100,56 @@ internal fun RoutineEditorRoute(
                 RoutineEditorChild(title, id, index > 0, state, viewModel)
             }
             item {
-                RoutineEditorFooter(state, viewModel)
+                RoutineEditorFooter(state, viewModel) { pendingStep = true }
             }
         }
+    }
+}
+
+@Composable
+private fun RoutineEditorHeader(
+    state: RoutineEditorState,
+    viewModel: RoutineEditorViewModel,
+) {
+    StepwiseTextField(
+        value = state.title,
+        onValueChange = viewModel::title,
+        readOnly = state.owner == null || state.saving,
+        label = stringResource(R.string.routine_title),
+    )
+    val start = state.initialSchedule.start
+    val hint =
+        when {
+            !viewModel.isNewRoutine -> stringResource(R.string.routine_next_day)
+            start != null -> stringResource(R.string.routine_starts, start.toDisplayString())
+            else -> stringResource(R.string.routine_first_day)
+        }
+    val time = state.initialSchedule.time
+    Text(
+        text = if (time == null) hint else stringResource(R.string.routine_time_status, time, hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+    )
+}
+
+@Composable
+private fun RoutineSaveBar(
+    state: RoutineEditorState,
+    save: () -> Unit,
+) {
+    val gutter = StepwiseDesign.current.gutter
+    Column(Modifier.navigationBarsPadding().padding(horizontal = gutter, vertical = StepwiseSpacing.small)) {
+        if (state.scheduleUnavailable || state.failed) {
+            val error = if (state.scheduleUnavailable) R.string.routine_invalid_schedule else R.string.routine_error
+            Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+        }
+        StepwiseButton(
+            text = stringResource(R.string.routine_save),
+            onClick = save,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = state.canSave,
+        )
     }
 }
 
@@ -103,6 +157,7 @@ internal fun RoutineEditorRoute(
 private fun RoutineEditorFooter(
     state: RoutineEditorState,
     viewModel: RoutineEditorViewModel,
+    onAdded: () -> Unit,
 ) {
     var addingStep by rememberSaveable { mutableStateOf(false) }
     Column {
@@ -113,19 +168,22 @@ private fun RoutineEditorFooter(
             enabled = state.owner != null && !state.saving,
         )
         available.forEach { activity ->
-            TextButton(onClick = { viewModel.toggle(activity.id) }) {
+            TextButton(
+                enabled = !state.saving,
+                onClick = {
+                    onAdded()
+                    viewModel.toggle(activity.id)
+                },
+            ) {
                 Text(stringResource(R.string.routine_add_activity, activity.title))
             }
-        }
-        if (state.failed) Text(stringResource(R.string.routine_error))
-        Button(onClick = viewModel::save, enabled = state.canSave) {
-            Text(stringResource(R.string.routine_save))
         }
     }
     if (addingStep) {
         NewRoutineStepDialog(
             onDismiss = { addingStep = false },
             onAdd = { title ->
+                onAdded()
                 viewModel.addDraftStep(title)
                 addingStep = false
             },
@@ -156,6 +214,7 @@ private fun NewRoutineStepDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RoutineEditorChild(
     title: String,
@@ -164,21 +223,23 @@ private fun RoutineEditorChild(
     state: RoutineEditorState,
     viewModel: RoutineEditorViewModel,
 ) {
-    Column {
-        Text(title)
+    StepwiseCard(Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
         RoutineStepSchedule(
             stepTitle = title,
-            pattern = state.schedules[id] ?: RecurrencePattern.Daily,
+            pattern = state.schedules[id] ?: state.initialSchedule.defaultPattern(),
             cycleLength = state.cycleLength,
             cycleDay = state.cycleDayOffsets[id],
             onChanged = { viewModel.schedule(id, it) },
             onEnableCycleDay = { viewModel.enableCycleDay(id) },
             onCycleDayChanged = { day -> viewModel.setCycleDay(id, day) },
         )
-        if (canMove) {
-            TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.routine_move_up)) }
+        FlowRow {
+            if (canMove) {
+                TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.routine_move_up)) }
+            }
+            TextButton(onClick = { viewModel.toggle(id) }) { Text(stringResource(R.string.routine_remove)) }
         }
-        TextButton(onClick = { viewModel.toggle(id) }) { Text(stringResource(R.string.routine_remove)) }
     }
 }
 
@@ -195,15 +256,6 @@ private fun RoutineStepSchedule(
 ) {
     val weekly = pattern as? RecurrencePattern.Weekly
     FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-        RoutineInterval.entries.forEach { interval ->
-            StepwiseFilterChip(
-                label = stringResource(interval.label()),
-                // `cycleDay == null` guard: cycle mode also uses `EveryNDays`, so without it a
-                // 2- or 3-day cycle would spuriously highlight Alternate/EveryThird too.
-                selected = cycleDay == null && interval.pattern() == pattern,
-                onSelectedChange = { onChanged(interval.pattern()) },
-            )
-        }
         StepwiseFilterChip(
             label = stringResource(if (weekly == null) R.string.routine_pick_weekdays else R.string.routine_weekdays),
             selected = weekly != null,
@@ -216,6 +268,13 @@ private fun RoutineStepSchedule(
             selected = cycleDay != null,
             onSelectedChange = { if (cycleDay == null) onEnableCycleDay() },
         )
+        RoutineInterval.entries.forEach { interval ->
+            StepwiseFilterChip(
+                label = stringResource(interval.label()),
+                selected = cycleDay == null && interval.pattern() == pattern,
+                onSelectedChange = { onChanged(interval.pattern()) },
+            )
+        }
     }
     if (weekly != null) {
         val locale = LocalConfiguration.current.locales[0]
@@ -250,80 +309,3 @@ private fun RoutineInterval.label(): Int =
         RoutineInterval.ALTERNATE -> R.string.routine_alternate
         RoutineInterval.EVERY_THIRD -> R.string.routine_every_third
     }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RoutineCycleSettings(
-    state: RoutineEditorState,
-    viewModel: RoutineEditorViewModel,
-) {
-    var copying by rememberSaveable { mutableStateOf(false) }
-    Column {
-        Text(stringResource(R.string.routine_cycle_length, state.cycleLength))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-            for (length in MIN_CYCLE_LENGTH..MAX_CYCLE_LENGTH) {
-                StepwiseFilterChip(
-                    label = length.toString(),
-                    selected = length == state.cycleLength,
-                    onSelectedChange = { viewModel.setCycleLength(length) },
-                )
-            }
-        }
-        StepwiseTextButton(text = stringResource(R.string.routine_copy_day), onClick = { copying = true })
-    }
-    if (copying) {
-        CopyCycleDayDialog(
-            cycleLength = state.cycleLength,
-            onDismiss = { copying = false },
-            onCopy = viewModel::copyCycleDay,
-        )
-    }
-}
-
-@Composable
-private fun CopyCycleDayDialog(
-    cycleLength: Int,
-    onDismiss: () -> Unit,
-    onCopy: (Int, Int) -> Unit,
-) {
-    var source by rememberSaveable { mutableStateOf(0) }
-    // MIN_CYCLE_LENGTH is 2, so day index 1 always exists - a different default from `source`.
-    var target by rememberSaveable { mutableStateOf(1) }
-    StepwiseDialog(
-        title = stringResource(R.string.routine_copy_day_title),
-        onDismiss = onDismiss,
-        confirmLabel = stringResource(R.string.routine_copy_day_confirm),
-        onConfirm = {
-            onCopy(source, target)
-            onDismiss()
-        },
-        confirmEnabled = source != target,
-        dismissLabel = stringResource(R.string.routine_shift_cancel),
-        content = {
-            Column {
-                Text(stringResource(R.string.routine_copy_day_from))
-                RoutineDayPicker(cycleLength, source) { source = it }
-                Text(stringResource(R.string.routine_copy_day_to))
-                RoutineDayPicker(cycleLength, target) { target = it }
-            }
-        },
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RoutineDayPicker(
-    cycleLength: Int,
-    selectedDay: Int,
-    onSelected: (Int) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-        for (day in 0 until cycleLength) {
-            StepwiseFilterChip(
-                label = stringResource(R.string.routine_cycle_day, day + 1),
-                selected = day == selectedDay,
-                onSelectedChange = { onSelected(day) },
-            )
-        }
-    }
-}

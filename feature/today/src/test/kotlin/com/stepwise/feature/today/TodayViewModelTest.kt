@@ -30,12 +30,12 @@ import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
-import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -119,10 +119,15 @@ class TodayViewModelTest {
             clock,
             DomainEventBusImpl(),
         )
-    private val uncompleteOccurrenceUseCase =
-        UncompleteOccurrenceUseCase(
+    private val cycleAgendaMarkUseCase =
+        CycleAgendaMarkUseCase(
             sessionRepository,
             DeleteSessionUseCase(sessionRepository, clock, DomainEventBusImpl()),
+            completeOccurrenceUseCase,
+            DirectCompositionBatchTransaction,
+            DomainEventBusImpl(),
+            taskRepository,
+            ruleRepository,
         )
 
     @BeforeEach
@@ -140,7 +145,7 @@ class TodayViewModelTest {
             authRepository,
             getTodayAgendaUseCase,
             completeOccurrenceUseCase,
-            uncompleteOccurrenceUseCase,
+            cycleAgendaMarkUseCase,
             EditTaskUseCase(
                 taskRepository,
                 FakeGoalRepository(),
@@ -253,7 +258,7 @@ class TodayViewModelTest {
             check(before is TodayUiState.Content)
             val item = before.agenda.items.single()
 
-            vm.onQuickDone(item)
+            vm.onCycleMark(item)
 
             val after = vm.state.value
             check(after is TodayUiState.Content)
@@ -295,7 +300,7 @@ class TodayViewModelTest {
             check(before is TodayUiState.Content)
             val item = before.agenda.items.single()
 
-            vm.onQuickDone(item)
+            vm.onCycleMark(item)
 
             val after = vm.state.value
             check(after is TodayUiState.Content)
@@ -318,14 +323,14 @@ class TodayViewModelTest {
             val before = vm.state.value
             check(before is TodayUiState.Content)
             // A TodayItem pointing at a Task that doesn't exist - MetricResolver's own
-            // ownership check rejects it, exercising the failure path onQuickDone used to discard
+            // ownership check rejects it, exercising the failure path onCycleMark used to discard
             // entirely (DEV-015 review, user-flow reviewer, HIGH).
             val existingItem = before.agenda.items.single()
             val missingTaskItem = existingItem.copy(sourceId = "no-such-task")
 
             var receivedEvent: TodayEvent? = null
             val job = launch { receivedEvent = vm.events.first() }
-            vm.onQuickDone(missingTaskItem)
+            vm.onCycleMark(missingTaskItem)
 
             assertEquals(TodayEvent.CompletionFailed, receivedEvent)
             job.cancel()
@@ -335,27 +340,31 @@ class TodayViewModelTest {
     fun `uncomplete then quick-done again does not get stuck on a stale tombstone`() =
         runTest {
             // ERR-004 (`ERROR_REGISTER.md`): without `CompleteOccurrenceUseCase.executeWithoutEvent`'s
-            // `restoreUndone` default change, the second `onQuickDone` below would silently fail to
-            // clear the tombstone `onUncomplete` left, and the item would look stuck as not-done.
+            // `restoreUndone` default change, the second `onCycleMark` below would silently fail to
+            // clear the tombstone `onCycleMark` left, and the item would look stuck as not-done.
             taskRepository.seed(task())
             val vm = viewModel()
             val before = vm.state.value
             check(before is TodayUiState.Content)
             val item = before.agenda.items.single()
 
-            vm.onQuickDone(item)
+            vm.onCycleMark(item)
             val afterDone = vm.state.value
             check(afterDone is TodayUiState.Content)
             val doneItem = afterDone.agenda.items.single()
             assertTrue(doneItem.isCompleted)
 
-            vm.onUncomplete(doneItem)
+            vm.onCycleMark(doneItem)
+            val partial = (vm.state.value as TodayUiState.Content).agenda
+            assertEquals(TaskStatus.PARTIAL, partial.items.single().taskStatus)
+            assertEquals(0, partial.completedCount)
+            vm.onCycleMark(partial.items.single())
             val afterUndo = vm.state.value
             check(afterUndo is TodayUiState.Content)
             val undoneItem = afterUndo.agenda.items.single()
             assertFalse(undoneItem.isCompleted)
 
-            vm.onQuickDone(undoneItem)
+            vm.onCycleMark(undoneItem)
             val afterRedo = vm.state.value
             check(afterRedo is TodayUiState.Content)
             assertTrue(
@@ -375,7 +384,7 @@ class TodayViewModelTest {
             check(before is TodayUiState.Content)
             val item = before.agenda.items.single()
 
-            vm.onQuickDone(item)
+            vm.onCycleMark(item)
 
             assertEquals(1, sessionRepository.sessionCount)
         }

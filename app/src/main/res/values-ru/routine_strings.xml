@@ -15,6 +15,7 @@
     <string name="routine_add_activity">Добавить «%1$s»</string>
     <string name="routine_activity_unavailable">Недоступное действие</string>
     <string name="routine_error">Не удалось обновить рутину.</string>
+    <string name="routine_step_error">Не удалось изменить отметку. Открой действие и проверь историю.</string>
     <string name="routine_save">Сохранить</string>
     <string name="routine_move_up">Переместить выше</string>
     <string name="routine_remove">Убрать</string>
@@ -45,4 +46,12 @@
     <string name="routine_copy_day_from">Откуда</string>
     <string name="routine_copy_day_to">Куда</string>
     <string name="routine_copy_day_confirm">Скопировать</string>
+    <string name="routine_step_count">Готово шагов · %1$d/%2$d</string>
+    <string name="routine_rest_day">Нет шагов</string>
+    <string name="routine_mark_step">%1$s · %2$s</string>
+    <string name="routine_time_status">%1$s · %2$s</string>
+    <string name="routine_running">В процессе</string>
+    <string name="routine_starts">Начало — %1$s. Ниже выбери дни для каждого шага.</string>
+    <string name="routine_invalid_schedule">Вернись и проверь время и дату. Выбери сегодня или более поздний день.</string>
+    <string name="routine_empty_day">В этот день нет шагов для копирования.</string>
 </resources>

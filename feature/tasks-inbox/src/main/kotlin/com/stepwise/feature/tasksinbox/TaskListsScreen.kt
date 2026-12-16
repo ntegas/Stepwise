@@ -302,16 +302,19 @@ private fun ListedTaskRow(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable(onClick = onClick),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
-            Text(row.task.title, style = MaterialTheme.typography.titleMedium)
-            val date = row.task.date?.toDisplayString() ?: stringResource(R.string.task_list_no_date)
-            val detail =
-                if (repeating) {
-                    stringResource(R.string.task_list_repeating)
-                } else {
-                    stringResource(R.string.task_list_row_detail, date, stringResource(status))
-                }
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!repeating) TaskRowMark(row, onClick)
+            Column(verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+                Text(row.task.title, style = MaterialTheme.typography.titleMedium)
+                val date = row.task.date?.toDisplayString() ?: stringResource(R.string.task_list_no_date)
+                val detail =
+                    if (repeating) {
+                        stringResource(R.string.task_list_repeating)
+                    } else {
+                        stringResource(R.string.task_list_row_detail, date, stringResource(status))
+                    }
+                Text(detail, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

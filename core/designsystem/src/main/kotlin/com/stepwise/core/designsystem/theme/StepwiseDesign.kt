@@ -54,4 +54,7 @@ data class DesignRhythm(
     val field: Dp = 56.dp,
     val tabHeight: Dp = 64.dp,
     val segment: Dp = 38.dp,
+    val touchTarget: Dp = 48.dp,
+    val actionHeight: Dp = 54.dp,
+    val progressHeight: Dp = 6.dp,
 )

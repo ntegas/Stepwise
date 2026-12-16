@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="archive_title">Archive</string>
+    <string name="archive_tasks">Actions</string>
+    <string name="archive_projects">Lists and projects</string>
+    <string name="archive_error">Could not load the archive. Reopen it to try again.</string>
+    <string name="archive_empty">Nothing archived yet. Items you archive will appear here.</string>
+    <string name="goals_area_intro">Choose an area to see its goals and actions.</string>
+    <string name="goals_area_first">Start with a suggested area or name your own.</string>
     <string name="goals_title">Goals</string>
     <string name="goals_loading">Loading goals…</string>
     <string name="goals_empty">No goals yet — tap + to create your first one.</string>

@@ -20,7 +20,7 @@
     <string name="today_reschedule_failed">Не удалось перенести действие — попробуйте снова.</string>
     <string name="today_item_completed">Выполнено</string>
     <string name="today_item_mark_done">Отметить выполненным</string>
-    <string name="today_completion_failed">Не удалось отметить выполненным — попробуйте снова.</string>
+    <string name="today_completion_failed">Не удалось изменить отметку. Откройте дело и проверьте подробности.</string>
     <string name="today_overdue_done">Сделал</string>
     <string name="today_open_action">Открыть дело</string>
 </resources>

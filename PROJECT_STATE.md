@@ -2887,3 +2887,20 @@ Confirmed by direct code inspection against commit `3bd5bbcf`, not taken on the 
 5. **Life Areas creation form still shows a horizontal icon picker and a free-text category field** (`LifeAreaFormScreen.kt`/`LifeAreaFormUiState.kt`). The existing FIX-07 "LOCALLY VERIFIED as already satisfied" entry above reasoned from canon's literal "no *mandatory* category" wording (true - `category` has no blocking validation) - a defensible reading, not retracted here, but it leaves the form looking unsimplified to an actual user. Needs an owner decision: is "not mandatory" sufficient, or does canon's intent require visually removing/collapsing the field and the horizontal layout too?
 
 **CI flake confirmed on the retrospective commit `b68897e` (doc-only, 2026-12-16).** First attempt (run `49751972316`) failed on "Verify the Android update and offline daily loop" (`Timed out waiting for: Offline numeric goal` right after a cold relaunch landed on the Progress tab) despite `b68897e`'s app code being byte-identical to `3bd5bbc`, which had already passed this exact scenario cleanly. Re-ran the failed job once (`gh api -X POST .../rerun-failed-jobs`, the one allowed re-run for a suspected flake) - it came back `success` (08:59:31Z→10:10:54Z, ~71m23s, within the observed range), confirming the flake diagnosis rather than a real regression. No code change made.
+
+
+## 2026-12-16 — Action, routine and navigation correction batch
+
+Base: PR #3 head `3bd5bbcf` (CI #509 passed). Acceptance criteria are tracked in SC-001–006 and DESIGN_PARITY.md.
+
+1. Walk through creating a basic action, then create timer, regularity and list variants from the same name field. Exercise existing detail and edit routes.
+2. Carry a new action's named steps, start date, time and weekdays into the routine editor. Check today's steps, different weekdays and existing historical marks after restart. Keep a draft when settings cannot be carried across.
+3. Cycle quick marks through done, partial and unmarked in Today, Plan, Inbox and Lists. Verify single execution records and preservation of detailed sessions.
+4. Check preset life areas, linked goals and actions, archive navigation and the single global add button.
+5. Review the integrated diff and run the existing quality and Android journeys on the combined revision. Publish the fixes together and record the actual CI and visual evidence in this section.
+
+The app builds locally on the integrated base `01c7af7`. The shared editor now handles basic creation, timer tracking, regularity and lists. Existing actions with steps or history keep their identity. A new draft can carry title, steps, date, time and weekdays into detailed scheduling. Fields without a matching routine setting block that transition and remain in the draft. The archive has its own destination. Preset life areas are visible in the editor.
+
+Local verification passed on 2026-12-16. The dev APK assembled and 558 unit tests passed across domain, tasks-inbox, Today, Plan, Goals and app. Changed Kotlin passed ktlint and detekt, changed resources parsed, and package inspection verified the offline application ID. Compiler outputs for two simultaneous runs initially collided on Windows. The successful run used one build process with the SDK platform package and both required JDKs available. No database schema change.
+
+Open work includes turning an already-saved action into a routine with different steps per day while preserving its identity, inline checklist editing for ordinary actions, and screen-by-screen visual comparison with the original mockups. Android acceptance and CI for this revision still need evidence. The review panel could not complete its run. Integration checks included the combined source diff and local regression tests.

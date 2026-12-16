@@ -72,6 +72,8 @@ internal suspend fun <T> resolveScheduledItems(
                     date = occurrence.displayDate,
                     time = rule.time,
                     isCompleted = isScheduledItemCompleted(occurrence.skipped, session),
+                    recordedStatus = session?.status,
+                    recordedDate = session?.date,
                     goalImpactScore = impactScore,
                     recurrenceRuleId = rule.id,
                     occurrenceDate = occurrence.occurrenceDate,

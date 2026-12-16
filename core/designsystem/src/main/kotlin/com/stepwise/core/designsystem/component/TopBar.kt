@@ -2,8 +2,6 @@ package com.stepwise.core.designsystem.component
 
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -43,18 +41,10 @@ fun StepwiseTopBar(
             ),
         modifier = modifier,
         navigationIcon = {
-            navigationAction?.let { nav ->
-                IconButton(onClick = nav.onClick) {
-                    Icon(imageVector = nav.icon, contentDescription = nav.contentDescription)
-                }
-            }
+            navigationAction?.let { StepwiseRoundAction(it) }
         },
         actions = {
-            listOfNotNull(action, secondaryAction).forEach { act ->
-                IconButton(onClick = act.onClick) {
-                    Icon(imageVector = act.icon, contentDescription = act.contentDescription)
-                }
-            }
+            listOfNotNull(action, secondaryAction).forEach { StepwiseRoundAction(it) }
         },
         scrollBehavior = scrollBehavior,
     )

@@ -6,17 +6,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.stepwise.core.designsystem.icon.StepwiseIconCatalog
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
@@ -54,7 +61,7 @@ fun StepwiseIconBadge(
     Box(
         modifier =
             modifier
-                .size(40.dp)
+                .size(StepwiseDesign.current.rhythm.tile)
                 .clip(RoundedCornerShape(12.dp))
                 .background(background),
         contentAlignment = Alignment.Center,
@@ -65,18 +72,7 @@ fun StepwiseIconBadge(
     }
 }
 
-/**
- * Same shape as [StepwiseDatePickerField]/[StepwiseTimePickerField] (`DateTimePickerField.kt`'s
- * `PickerFieldRow`) - a [StepwiseTextField] plus a trailing affordance that opens an overlay,
- * rather than a one-off container, so this field stays drop-in next to sibling `StepwiseTextField`s
- * (same `isError`/`supportingText` capability) instead of looking like a different kind of field.
- * The trailing affordance is the picked [StepwiseIconBadge] itself rather than a generic icon,
- * since it is the more informative preview here. [iconLabel] is `@Composable` because it's the
- * caller's own localized lookup (`:core:designsystem` owns no string resources, per
- * `DESIGN_SYSTEM.md`'s "no component contains a string literal" rule) - called here only to
- * render the picked value's display text and content description, and again per cell inside the
- * grid sheet.
- */
+/** The whole row opens the sheet, including when there is no icon yet. */
 @Composable
 @Suppress("LongParameterList") // Same shape/reason as StepwiseDatePickerField (rule 25).
 fun StepwiseIconPickerField(
@@ -91,25 +87,27 @@ fun StepwiseIconPickerField(
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
     val selectedOption = StepwiseIconCatalog.firstOrNull { it.key == selectedKey }
-    val displayText = selectedOption?.let { iconLabel(it.key) } ?: ""
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        StepwiseTextField(
-            value = displayText,
-            onValueChange = {},
-            label = label,
-            isError = isError,
-            supportingText = supportingText,
-            readOnly = true,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { sheetOpen = true }) {
-            StepwiseIconBadge(
-                icon = selectedOption?.icon,
-                backgroundColor = badgeColor,
-                hasValue = selectedKey.isNotBlank(),
-                contentDescription = displayText.ifBlank { null },
-            )
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { sheetOpen = true }
+                .padding(horizontal = StepwiseDesign.current.gutter, vertical = StepwiseSpacing.small),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = if (isError) colors.error else colors.onSurfaceVariant)
+            if (supportingText != null) Text(supportingText, style = MaterialTheme.typography.bodySmall)
         }
+        StepwiseIconBadge(
+            icon = selectedOption?.icon,
+            backgroundColor = badgeColor,
+            hasValue = selectedKey.isNotBlank(),
+            contentDescription = selectedOption?.let { iconLabel(it.key) },
+        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.primary)
     }
     if (sheetOpen) {
         StepwiseIconPickerSheet(

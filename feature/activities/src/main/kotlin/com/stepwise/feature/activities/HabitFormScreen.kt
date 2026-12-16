@@ -111,11 +111,6 @@ private fun HabitFormContent(
     onActivitySelected: (ActivityId?) -> Unit,
     onSave: () -> Unit,
 ) {
-    // FIX-10-15 #6 (2026-12-16): an explicit tracking-type choice, mirroring FIX-08's
-    // GoalTrackingChoice exactly - Create mode only, HabitFormViewModel.save never redefines an
-    // existing Habit's tracking shape on Edit. SIMPLE hides Target/Metric entirely instead of
-    // forcing every fact-only habit ("floss teeth") through the full measurement system.
-    val simple = state.mode is HabitFormMode.Create && state.trackingChoice == HabitTrackingChoice.SIMPLE
     Column(
         modifier =
             Modifier
@@ -131,37 +126,61 @@ private fun HabitFormContent(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.habit_form_name_required) else null,
         )
-        if (state.mode is HabitFormMode.Create) {
-            HabitTrackingChoiceRow(state.trackingChoice, onTrackingChoiceChanged)
-        }
-        if (!simple) {
-            StepwiseTextField(
-                value = state.targetValue,
-                onValueChange = onTargetValueChanged,
-                label = stringResource(R.string.habit_form_target_label),
-                isError = state.targetValueError,
-                supportingText =
-                    if (state.targetValueError) stringResource(R.string.habit_form_target_invalid) else null,
-                keyboardType = KeyboardType.Number,
-                modifier = Modifier.padding(top = StepwiseSpacing.small),
-            )
-            HabitMetricSection(state = state, onMetricSelected = onMetricSelected)
-        }
-        HabitActivitySection(state = state, onActivitySelected = onActivitySelected)
-        if (state.hasError) {
-            Text(
-                text = stringResource(R.string.habit_form_error_generic),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = StepwiseSpacing.small),
-            )
-        }
-        StepwiseButton(
-            text = stringResource(R.string.habit_form_save),
-            onClick = onSave,
-            enabled = !state.isSubmitting,
-            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
+        HabitActionFields(
+            state,
+            onTrackingChoiceChanged,
+            onTargetValueChanged,
+            onMetricSelected,
+            onActivitySelected,
+            onSave,
         )
     }
+}
+
+@Composable
+fun HabitActionFields(
+    state: HabitFormUiState,
+    onTrackingChoiceChanged: (HabitTrackingChoice) -> Unit,
+    onTargetValueChanged: (String) -> Unit,
+    onMetricSelected: (MetricId) -> Unit,
+    onActivitySelected: (ActivityId?) -> Unit,
+    onSave: () -> Unit,
+) {
+    // FIX-10-15 #6 (2026-12-16): an explicit tracking-type choice, mirroring FIX-08's
+    // GoalTrackingChoice exactly - Create mode only, HabitFormViewModel.save never redefines an
+    // existing Habit's tracking shape on Edit. SIMPLE hides Target/Metric entirely instead of
+    // forcing every fact-only habit ("floss teeth") through the full measurement system.
+    val simple = state.mode is HabitFormMode.Create && state.trackingChoice == HabitTrackingChoice.SIMPLE
+    if (state.mode is HabitFormMode.Create) {
+        HabitTrackingChoiceRow(state.trackingChoice, onTrackingChoiceChanged)
+    }
+    if (!simple) {
+        StepwiseTextField(
+            value = state.targetValue,
+            onValueChange = onTargetValueChanged,
+            label = stringResource(R.string.habit_form_target_label),
+            isError = state.targetValueError,
+            supportingText =
+                if (state.targetValueError) stringResource(R.string.habit_form_target_invalid) else null,
+            keyboardType = KeyboardType.Number,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+        HabitMetricSection(state = state, onMetricSelected = onMetricSelected)
+    }
+    HabitActivitySection(state = state, onActivitySelected = onActivitySelected)
+    if (state.hasError) {
+        Text(
+            text = stringResource(R.string.habit_form_error_generic),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
+    StepwiseButton(
+        text = stringResource(R.string.habit_form_save),
+        onClick = onSave,
+        enabled = !state.isSubmitting,
+        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
+    )
 }
 
 @Composable

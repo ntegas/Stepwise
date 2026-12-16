@@ -30,13 +30,14 @@ import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
+import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
-import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -122,10 +123,15 @@ class PlanViewModelTest {
             FakeClock(NOW),
             DirectCompositionBatchTransaction,
         )
-    private val uncompleteOccurrenceUseCase =
-        UncompleteOccurrenceUseCase(
+    private val cycleAgendaMarkUseCase =
+        CycleAgendaMarkUseCase(
             sessionRepository,
             DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl()),
+            completeOccurrenceUseCase,
+            DirectCompositionBatchTransaction,
+            DomainEventBusImpl(),
+            taskRepository,
+            ruleRepository,
         )
 
     @BeforeEach
@@ -154,7 +160,7 @@ class PlanViewModelTest {
                 ruleRepository,
             ),
             shiftFutureOccurrencesUseCase,
-            uncompleteOccurrenceUseCase,
+            cycleAgendaMarkUseCase,
             handle,
         )
 
@@ -471,8 +477,10 @@ class PlanViewModelTest {
             val vm = viewModel()
             check(vm.itemOn(TODAY).isCompleted)
 
-            vm.onUncomplete(vm.itemOn(TODAY))
+            vm.onCycleMark(vm.itemOn(TODAY))
 
+            assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY).taskStatus)
+            vm.onCycleMark(vm.itemOn(TODAY))
             assertFalse(vm.itemOn(TODAY).isCompleted)
             assertEquals(emptyList<Any>(), sessionRepository.observeAll(OWNER).first())
         }
@@ -493,11 +501,68 @@ class PlanViewModelTest {
             var receivedEvent: PlanEvent? = null
             val job = launch { receivedEvent = vm.events.first() }
 
-            vm.onUncomplete(vm.itemOn(TODAY))
+            vm.onCycleMark(vm.itemOn(TODAY))
 
             assertEquals(PlanEvent.CompletionFailed, receivedEvent)
             assertTrue(vm.itemOn(TODAY).isCompleted)
             job.cancel()
+        }
+
+    @Test
+    fun `cycling a repeat only touches its own day and rejects a stale tap`() =
+        runTest {
+            taskRepository.seed(task(TODAY).copy(date = null))
+            ruleRepository.seed(
+                RecurrenceRule(
+                    id = RecurrenceRuleId("daily"),
+                    userId = OWNER,
+                    ownerType = ExecutableKind.TASK,
+                    ownerId = "task-1",
+                    pattern = RecurrencePattern.Daily,
+                    time = null,
+                    startsOn = MONDAY_OF_TODAY,
+                    endsOn = null,
+                    sync = SYNC,
+                ),
+            )
+            val vm = viewModel()
+            val yesterday = TODAY.plusDays(-1)
+            vm.onCycleMark(vm.itemOn(yesterday))
+            val pending = vm.itemOn(TODAY)
+            vm.onCycleMark(pending)
+            assertEquals(TaskStatus.DONE, vm.itemOn(TODAY).taskStatus)
+            assertTrue(cycleAgendaMarkUseCase.execute(OWNER, pending) is AppResult.Failure)
+            vm.onCycleMark(vm.itemOn(TODAY))
+            assertEquals(TaskStatus.PARTIAL, vm.itemOn(TODAY).taskStatus)
+            vm.onCycleMark(vm.itemOn(TODAY))
+            assertEquals(TaskStatus.NOT_DONE, vm.itemOn(TODAY).taskStatus)
+            assertEquals(TaskStatus.DONE, vm.itemOn(yesterday).taskStatus)
+            val remaining = sessionRepository.observeAll(OWNER).first()
+            assertEquals(yesterday, remaining.single().date)
+        }
+
+    @Test
+    fun `an undated mark corrected in Plan after scheduling retains its original identity`() =
+        runTest {
+            val undated = task(TODAY).copy(date = null)
+            taskRepository.seed(undated)
+            val inbox = GetTaskInboxUseCase(taskRepository, sessionRepository)
+            val rows = inbox.execute(OWNER).first()
+            check(rows is AppResult.Success)
+            val yesterday = TODAY.plusDays(-1)
+            val done = cycleAgendaMarkUseCase.execute(OWNER, rows.value.single(), yesterday)
+            assertTrue(done is AppResult.Success)
+            val result = inbox.execute(OWNER).first()
+            check(result is AppResult.Success)
+            assertEquals(TaskStatus.DONE, result.value.single().status)
+            taskRepository.seed(undated.copy(date = TODAY))
+            val vm = viewModel()
+            vm.onCycleMark(vm.itemOn(TODAY))
+            val partial = sessionRepository.observeAll(OWNER).first()
+            assertEquals(yesterday, partial.single().date)
+            assertEquals(ExecutionStatus.PARTIAL, partial.single().status)
+            vm.onCycleMark(vm.itemOn(TODAY))
+            assertTrue(sessionRepository.observeAll(OWNER).first().isEmpty())
         }
 
     private fun PlanViewModel.itemOn(date: LocalDate) =

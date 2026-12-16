@@ -124,20 +124,23 @@ fun TodayItem.stableKey(): String = "$kind-$sourceId-${recurrenceRuleId?.value ?
  * A quick one-tap status - as opposed to [ExecutionStatus.RESCHEDULED]/[ExecutionStatus.IN_PROGRESS]/
  * [ExecutionStatus.CANCELLED], which always originate from a dedicated flow (reschedule sheet,
  * Timer, cancel), never a bare tap. Shared between [MarkRoutineChildUseCase] and
- * [UncompleteOccurrenceUseCase] rather than each declaring its own copy.
+ * [CycleAgendaMarkUseCase] rather than each declaring its own copy.
  */
 internal val QUICK_COMPLETION_STATUSES = setOf(ExecutionStatus.DONE, ExecutionStatus.MISSED, ExecutionStatus.PARTIAL)
 
-/** The one message both [MarkRoutineChildUseCase] and [UncompleteOccurrenceUseCase] refuse a quick tap with. */
+/** The one message both [MarkRoutineChildUseCase] and [CycleAgendaMarkUseCase] refuse a quick tap with. */
 internal fun requiresDetailView(): AppResult.Failure =
     AppResult.Failure(AppError.Validation("This execution requires correction in its detail view", "status"))
 
 /**
  * Whether [session] carries anything a blind tap (a quick mark or its reversal) could silently
  * discard - a recorded metric value or free-text notes. Shared, not copied, between
- * [MarkRoutineChildUseCase.markExisting] and [UncompleteOccurrenceUseCase].
+ * [MarkRoutineChildUseCase.markExisting] and [CycleAgendaMarkUseCase].
  */
 internal suspend fun SessionRepository.hasRecordedDetails(session: Session): AppResult<Boolean> =
     getMetricValuesForSession(session.id).map { metrics ->
-        metrics.any { !it.sync.isDeleted } || !session.notes.isNullOrBlank()
+        metrics.any { !it.sync.isDeleted } ||
+            !session.notes.isNullOrBlank() ||
+            session.startedAt != null ||
+            session.pausedAt != null
     }

@@ -4,17 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
-import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
-import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
-import com.stepwise.domain.usecase.UncompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
@@ -47,7 +45,7 @@ import javax.inject.Inject
  * ever surface; no Goal-level progress number exists anywhere yet, since DEV-019's Calculation
  * Engine hasn't been built. Disclosed, not silently narrowed — tracked in `PROJECT_STATE.md`.
  *
- * **[onQuickDone] guards against a double-tap firing two concurrent completions** for the same
+ * **[onCycleMark] guards against a double-tap firing two concurrent completions** for the same
  * item (DEV-015 review, adversarial reviewer, MEDIUM) — [pendingItemKeys] tracks which items
  * already have a completion in flight and ignores a repeat tap until it resolves, closing the
  * realistic UI-driven race even though `item.isCompleted` alone doesn't update until the agenda's
@@ -72,7 +70,7 @@ class TodayViewModel
         private val authRepository: AuthRepository,
         private val getTodayAgendaUseCase: GetTodayAgendaUseCase,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
-        private val uncompleteOccurrenceUseCase: UncompleteOccurrenceUseCase,
+        private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
         private val editTaskUseCase: EditTaskUseCase,
         private val clock: Clock,
     ) : ViewModel() {
@@ -112,28 +110,9 @@ class TodayViewModel
                 is AppResult.Failure -> TodayUiState.Error(error.message)
             }
 
-        /** "Quick Done" (`/PRODUCT_CANON.md` §9) — defaults to [ExecutionStatus.DONE], no metric entry. */
-        fun onQuickDone(item: TodayItem) {
+        fun onCycleMark(item: TodayItem) {
             submit(item, TodayEvent.CompletionFailed) { userId ->
-                completeOccurrenceUseCase.execute(
-                    CompleteOccurrenceCommand(
-                        userId = userId,
-                        target = item.toCompletionTarget(),
-                        status = ExecutionStatus.DONE,
-                    ),
-                )
-            }
-        }
-
-        /**
-         * Reverts a Quick Done back to "not done" (ERR-004, `ERROR_REGISTER.md`) — the owner's
-         * "marks must always be correctable" rule. [UncompleteOccurrenceUseCase] itself refuses a
-         * session that carries recorded detail (a note or metric values) rather than discarding it;
-         * that refusal surfaces as the same [TodayEvent.CompletionFailed] a failed Quick Done would.
-         */
-        fun onUncomplete(item: TodayItem) {
-            submit(item, TodayEvent.CompletionFailed) { userId ->
-                uncompleteOccurrenceUseCase.execute(userId, item.toCompletionTarget())
+                cycleAgendaMarkUseCase.execute(userId, item)
             }
         }
 

@@ -55,7 +55,11 @@
     <string name="task_form_priority_invalid">Priority must be a whole number</string>
     <string name="task_form_goal_label">Goal</string>
     <string name="task_form_goal_none">None</string>
-    <string name="task_form_project_label">Project</string>
+    <string name="task_form_project_label">List</string>
+    <string name="action_options">More options</string>
+    <string name="action_options_set">More options · set</string>
+    <string name="action_options_hide">Hide options</string>
+    <string name="action_schedule_options">Clear the selected extra options to schedule steps separately. A shared schedule can keep the goal, list, reminder and priority.</string>
     <string name="task_form_project_none">None</string>
     <string name="task_form_archived_label">Archived</string>
     <string name="task_form_error_generic">Couldn\'t save this action — please try again.</string>
@@ -91,4 +95,6 @@
     <string name="lists_open">Open lists · %1$d</string>
     <string name="lists_completed">Completed lists · %1$d</string>
     <string name="lists_empty">No lists yet — tap + to create one.</string>
+    <string name="task_mark_unavailable">Cannot change this mark here. For a repeating action, choose a day in Plan.</string>
+    <string name="task_open_action">Open action</string>
 </resources>

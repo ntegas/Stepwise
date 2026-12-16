@@ -1,5 +1,7 @@
 package com.stepwise.core.model
 
+import kotlinx.datetime.LocalDate
+
 /**
  * Always DERIVED from a Task's `Session`/`ExecutionStatus` plus its checklist state via
  * [com.stepwise.domain.usecase.statusFrom] - never stored or set independently. Sits alongside,
@@ -16,4 +18,6 @@ enum class TaskStatus {
 data class TaskWithStatus(
     val task: Task,
     val status: TaskStatus,
+    val recordedDate: LocalDate? = null,
+    val recordedStatus: ExecutionStatus? = null,
 )

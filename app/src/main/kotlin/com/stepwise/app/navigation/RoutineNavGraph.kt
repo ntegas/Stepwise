@@ -10,6 +10,7 @@ import com.stepwise.app.routine.PlanWithRoutines
 import com.stepwise.app.routine.RoutineEditorRoute
 import com.stepwise.app.routine.RoutineRowLinks
 import com.stepwise.app.routine.TodayWithRoutines
+import com.stepwise.feature.tasksinbox.TaskFormUiState
 
 private const val ROUTE_ROUTINE_CREATE = "routineCreate"
 private const val ARG_ACTION_TITLE = "actionTitle"
@@ -18,13 +19,16 @@ private const val ARG_ACTION_STEPS = "actionSteps"
 /** Joins carried-over step titles into one nav arg; a control char no title can contain, so no step needs escaping. */
 internal const val ROUTINE_STEP_SEPARATOR = "\u001F"
 
-internal fun routineCreateRoute(
-    title: String,
-    steps: List<String> = emptyList(),
-): String {
+internal fun routineCreateRoute(draft: TaskFormUiState): String {
+    val title = draft.title
+    val steps = draft.steps.map { it.title }
     val params =
         buildList {
             if (title.isNotBlank()) add("$ARG_ACTION_TITLE=${Uri.encode(title)}")
+            if (draft.date.isNotBlank()) add("actionDate=${Uri.encode(draft.date)}")
+            if (draft.time.isNotBlank()) add("actionTime=${Uri.encode(draft.time)}")
+            val days = draft.repeatDays.joinToString(",") { it.name }
+            if (days.isNotEmpty()) add("actionWeekdays=${Uri.encode(days)}")
             val joined =
                 steps
                     .map { it.trim() }
@@ -93,18 +97,16 @@ private fun NavGraphBuilder.routinePlanDestinations(
 
 private fun NavGraphBuilder.routineCreateDestination(navController: NavHostController) {
     composable(
-        route = "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}&$ARG_ACTION_STEPS={$ARG_ACTION_STEPS}",
+        route =
+            "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}&$ARG_ACTION_STEPS={$ARG_ACTION_STEPS}" +
+                "&actionDate={actionDate}&actionTime={actionTime}&actionWeekdays={actionWeekdays}",
         arguments =
-            listOf(
-                navArgument(ARG_ACTION_TITLE) {
+            listOf(ARG_ACTION_TITLE, ARG_ACTION_STEPS, "actionDate", "actionTime", "actionWeekdays").map { key ->
+                navArgument(key) {
                     type = NavType.StringType
                     defaultValue = ""
-                },
-                navArgument(ARG_ACTION_STEPS) {
-                    type = NavType.StringType
-                    defaultValue = ""
-                },
-            ),
+                }
+            },
     ) { entry ->
         RoutineEditorRoute(
             onBack = { navController.popBackStack() },

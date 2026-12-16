@@ -43,6 +43,7 @@ import com.stepwise.core.designsystem.component.StepwiseEditHeader
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseInlineField
 import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwisePriorityPicker
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
 import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -377,6 +378,7 @@ private fun MoreOptions(
             itemLabel = { if (it.archived) "${it.name}$archivedSuffix" else it.name },
             onSelectedChange = { id -> onLifeAreaSelected(id?.let(::LifeAreaId)) },
             noneLabel = stringResource(R.string.goal_form_life_area_none),
+            wrap = true,
         )
         Text(
             text = stringResource(R.string.goal_form_project_label),
@@ -394,6 +396,7 @@ private fun MoreOptions(
             itemLabel = { if (it.archived) "${it.title}$archivedSuffix" else it.title },
             onSelectedChange = { id -> onProjectSelected(id?.let(::ProjectId)) },
             noneLabel = stringResource(R.string.goal_form_project_none),
+            wrap = true,
         )
         StepwiseTextField(
             value = state.category,
@@ -408,19 +411,9 @@ private fun MoreOptions(
             singleLine = false,
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
-        StepwiseTextField(
-            value = state.priority,
-            onValueChange = onPriorityChanged,
-            label = stringResource(R.string.goal_form_priority_label),
-            isError = state.priorityError,
-            supportingText =
-                if (state.priorityError) {
-                    stringResource(R.string.goal_form_priority_invalid)
-                } else {
-                    stringResource(R.string.goal_form_priority_hint)
-                },
-            keyboardType = KeyboardType.Number,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
+        StepwisePriorityPicker(state.priority, onPriorityChanged)
+        if (state.priorityError) {
+            Text(stringResource(R.string.goal_form_priority_invalid), color = MaterialTheme.colorScheme.error)
+        }
     }
 }
