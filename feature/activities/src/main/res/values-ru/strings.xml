@@ -36,6 +36,8 @@
     <string name="habit_form_title_edit">Редактировать привычку</string>
     <string name="habit_form_name_label">Название привычки</string>
     <string name="habit_form_name_required">Укажите название привычки</string>
+    <string name="habit_tracking_simple">Простая</string>
+    <string name="habit_tracking_measurable">С числом</string>
     <string name="habit_form_target_label">Цель за период</string>
     <string name="habit_form_target_invalid">Цель должна быть положительным числом</string>
     <string name="habit_form_metric_label">Метрика</string>

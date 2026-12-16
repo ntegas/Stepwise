@@ -51,6 +51,7 @@ fun HabitFormRoute(
         state = state,
         onBack = onBack,
         onTitleChanged = viewModel::onTitleChanged,
+        onTrackingChoiceChanged = viewModel::onTrackingChoiceChanged,
         onTargetValueChanged = viewModel::onTargetValueChanged,
         onMetricSelected = viewModel::onMetricSelected,
         onActivitySelected = viewModel::onActivitySelected,
@@ -64,6 +65,7 @@ fun HabitFormScreen(
     state: HabitFormUiState,
     onBack: () -> Unit,
     onTitleChanged: (String) -> Unit,
+    onTrackingChoiceChanged: (HabitTrackingChoice) -> Unit,
     onTargetValueChanged: (String) -> Unit,
     onMetricSelected: (MetricId) -> Unit,
     onActivitySelected: (ActivityId?) -> Unit,
@@ -88,6 +90,7 @@ fun HabitFormScreen(
             state = state,
             padding = padding,
             onTitleChanged = onTitleChanged,
+            onTrackingChoiceChanged = onTrackingChoiceChanged,
             onTargetValueChanged = onTargetValueChanged,
             onMetricSelected = onMetricSelected,
             onActivitySelected = onActivitySelected,
@@ -102,11 +105,17 @@ private fun HabitFormContent(
     state: HabitFormUiState,
     padding: PaddingValues,
     onTitleChanged: (String) -> Unit,
+    onTrackingChoiceChanged: (HabitTrackingChoice) -> Unit,
     onTargetValueChanged: (String) -> Unit,
     onMetricSelected: (MetricId) -> Unit,
     onActivitySelected: (ActivityId?) -> Unit,
     onSave: () -> Unit,
 ) {
+    // FIX-10-15 #6 (2026-12-16): an explicit tracking-type choice, mirroring FIX-08's
+    // GoalTrackingChoice exactly - Create mode only, HabitFormViewModel.save never redefines an
+    // existing Habit's tracking shape on Edit. SIMPLE hides Target/Metric entirely instead of
+    // forcing every fact-only habit ("floss teeth") through the full measurement system.
+    val simple = state.mode is HabitFormMode.Create && state.trackingChoice == HabitTrackingChoice.SIMPLE
     Column(
         modifier =
             Modifier
@@ -122,16 +131,22 @@ private fun HabitFormContent(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.habit_form_name_required) else null,
         )
-        StepwiseTextField(
-            value = state.targetValue,
-            onValueChange = onTargetValueChanged,
-            label = stringResource(R.string.habit_form_target_label),
-            isError = state.targetValueError,
-            supportingText = if (state.targetValueError) stringResource(R.string.habit_form_target_invalid) else null,
-            keyboardType = KeyboardType.Number,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-        HabitMetricSection(state = state, onMetricSelected = onMetricSelected)
+        if (state.mode is HabitFormMode.Create) {
+            HabitTrackingChoiceRow(state.trackingChoice, onTrackingChoiceChanged)
+        }
+        if (!simple) {
+            StepwiseTextField(
+                value = state.targetValue,
+                onValueChange = onTargetValueChanged,
+                label = stringResource(R.string.habit_form_target_label),
+                isError = state.targetValueError,
+                supportingText =
+                    if (state.targetValueError) stringResource(R.string.habit_form_target_invalid) else null,
+                keyboardType = KeyboardType.Number,
+                modifier = Modifier.padding(top = StepwiseSpacing.small),
+            )
+            HabitMetricSection(state = state, onMetricSelected = onMetricSelected)
+        }
         HabitActivitySection(state = state, onActivitySelected = onActivitySelected)
         if (state.hasError) {
             Text(
@@ -146,6 +161,29 @@ private fun HabitFormContent(
             enabled = !state.isSubmitting,
             modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
         )
+    }
+}
+
+@Composable
+private fun HabitTrackingChoiceRow(
+    selected: HabitTrackingChoice,
+    onChanged: (HabitTrackingChoice) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+        item {
+            StepwiseFilterChip(
+                label = stringResource(R.string.habit_tracking_simple),
+                selected = selected == HabitTrackingChoice.SIMPLE,
+                onSelectedChange = { onChanged(HabitTrackingChoice.SIMPLE) },
+            )
+        }
+        item {
+            StepwiseFilterChip(
+                label = stringResource(R.string.habit_tracking_measurable),
+                selected = selected == HabitTrackingChoice.MEASURABLE,
+                onSelectedChange = { onChanged(HabitTrackingChoice.MEASURABLE) },
+            )
+        }
     }
 }
 

@@ -36,6 +36,8 @@
     <string name="habit_form_title_edit">Edit Habit</string>
     <string name="habit_form_name_label">Habit name</string>
     <string name="habit_form_name_required">Habit name is required</string>
+    <string name="habit_tracking_simple">Simple</string>
+    <string name="habit_tracking_measurable">With a number</string>
     <string name="habit_form_target_label">Target per period</string>
     <string name="habit_form_target_invalid">Target must be a positive number</string>
     <string name="habit_form_metric_label">Metric</string>
