@@ -313,11 +313,10 @@ verify_in_place_update() {
   tap_label Goals
   tap_label Habits
   tap_label 'New habit'
-  tap_label 'Action name'
+  tap_label 'Habit name'
   adb shell input text 'Distance%stest'
   adb shell input keyevent KEYCODE_BACK
-  tap_label 'With a number' true
-  tap_label 'Target per period' true
+  tap_label 'Target per period'
   adb shell input text 10
   adb shell input keyevent KEYCODE_BACK
   tap_label 'distance_km (km)'
