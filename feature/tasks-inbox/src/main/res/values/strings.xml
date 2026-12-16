@@ -97,4 +97,8 @@
     <string name="lists_empty">No lists yet — tap + to create one.</string>
     <string name="task_mark_unavailable">Cannot change this mark here. For a repeating action, choose a day in Plan.</string>
     <string name="task_open_action">Open action</string>
+    <string name="action_step_weekdays">Step-specific weekdays</string>
+    <string name="action_step_weekdays_hide">Hide step weekdays</string>
+    <string name="action_step_weekdays_hint">Changes apply from the next day. Pick at least one weekday for each step.</string>
+    <string name="action_step_weekday_control">%1$s, %2$s</string>
 </resources>

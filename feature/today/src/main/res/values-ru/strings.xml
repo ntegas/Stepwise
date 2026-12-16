@@ -3,7 +3,6 @@
     <string name="today_inbox">Входящие · %1$d</string>
     <string name="today_weekly_review">Итоги недели</string>
     <string name="today_linked_goal">Открыть цель</string>
-    <string name="today_open_steps">Открыть шаги</string>
     <string name="today_title">Сегодня</string>
     <string name="today_settings_content_description">Настройки</string>
     <string name="today_search_content_description">Поиск</string>

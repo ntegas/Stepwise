@@ -249,12 +249,19 @@ assert_checkbox() {
 import sys
 from xml.etree import ElementTree
 
-for node in ElementTree.parse(sys.argv[1]).iter("node"):
-    if node.get("package") != "com.stepwise.app.local":
+root = ElementTree.parse(sys.argv[1])
+parents = {child: parent for parent in root.iter() for child in parent}
+for node in root.iter("node"):
+    if node.get("package") != "com.stepwise.app.local" or node.get("content-desc") != sys.argv[2]:
         continue
-    if node.get("content-desc") == sys.argv[2] and node.get("checkable") == "true":
-        if node.get("checked") == sys.argv[3]:
-            break
+    control = node
+    if node.get("checkable") != "true":
+        # Compose may expose the full-row label as a child of the clickable checkbox row.
+        control = parents[node]
+        if control.get("package") != node.get("package") or control.get("bounds") != node.get("bounds"):
+            continue
+    if control.get("checkable") == "true" and control.get("checked") == sys.argv[3]:
+        break
 else:
     raise SystemExit(f"Expected {sys.argv[2]} checked={sys.argv[3]}")
 PY
@@ -1257,7 +1264,7 @@ open_home_list() {
   launch_app
   tap_label Plan
   tap_label Lists
-  tap_label 'Home repairs' false any Projects
+  tap_label 'Home repairs' false any MyLists
 }
 
 launch_app
@@ -1296,6 +1303,15 @@ open_home_list
 wait_for_label "$programme_day_label · Done" > /dev/null
 wait_for_label 'Completed: 1/1' > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
+
+# The project library and My lists share project data and have different destinations.
+launch_app
+tap_label Goals
+tap_label Projects
+wait_for_label 'New project' > /dev/null
+wait_for_label 'Home repairs' true > /dev/null
+capture_screen Projects
+open_home_list
 
 add_list_task() {
   tap_label 'Add action' true
@@ -1424,12 +1440,19 @@ tap_label Repeat true
 tap_label 'Every day' true
 tap_label Save true
 
-tap_label 'Daily checklist' true
-wait_for_label 'Edit action' > /dev/null
-tap_label 'Check Prepare' true
-wait_for_label 'Partially complete' true > /dev/null
-tap_label 'Check Review' true
-wait_for_label 'Action completed' true > /dev/null
+tap_label 'Show steps for Daily checklist' true
+tap_label 'Mark step Prepare' true
+assert_checkbox 'Mark step Prepare' true
+tap_label Plan
+tap_label Day up
+first_checklist_label=$(LC_ALL=C date -u -d "$daily_checklist_first" '+%-d %B %Y')
+wait_for_label "Today, $first_checklist_label" true > /dev/null
+tap_label 'Show steps for Daily checklist' true
+wait_for_label 'Mark step Prepare' true > /dev/null
+assert_checkbox 'Mark step Prepare' true
+tap_label 'Mark step Review' true
+assert_checkbox 'Mark step Review' true
+capture_screen Inline-checklist
 
 set_fixture_date "$daily_checklist_next"
 launch_app
@@ -1452,6 +1475,24 @@ wait_for_label 'Edit action' > /dev/null
 wait_for_label 'Action completed' true > /dev/null
 assert_checkbox 'Check Prepare' true
 assert_checkbox 'Check Review' true
+
+# Edit the existing checklist without replacing it. The next already marked day stays intact.
+split_day=$(date -u -d "$daily_checklist_next +1 day" +%F)
+split_weekday=$(LC_ALL=C date -u -d "$split_day" +%a)
+tap_label 'Different days for each step' true
+tap_label "Prepare, $split_weekday" true
+tap_label Save true
+set_fixture_date "$daily_checklist_next"
+launch_app
+tap_label 'Daily checklist' true
+assert_checkbox 'Check Prepare' true
+assert_checkbox 'Check Review' false
+set_fixture_date "$split_day"
+launch_app
+tap_label 'Daily checklist' true
+assert_checkbox 'Check Review' false
+assert_label_absent 'Check Prepare'
+capture_screen Existing-action-weekdays
 set_fixture_date "$saved_fixture_day"
 echo 'Stepwise completed a daily checklist and preserved separate marks for each day across restarts'
 

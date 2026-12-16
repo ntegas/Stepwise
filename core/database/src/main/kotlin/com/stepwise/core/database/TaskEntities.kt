@@ -12,11 +12,13 @@ import com.stepwise.core.model.LifeAreaId
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.ReminderId
+import com.stepwise.core.model.StepWeekdays
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.json.JSONArray
@@ -108,8 +110,38 @@ private fun decodeTaskSteps(steps: JSONArray?): List<TaskStep> {
     if (steps == null) return emptyList()
     return List(steps.length()) { index ->
         val step = steps.getJSONObject(index)
-        TaskStep(id = step.getString("id"), title = step.getString("title"), checked = step.optBoolean("checked"))
+        TaskStep(
+            id = step.getString("id"),
+            title = step.getString("title"),
+            checked = step.optBoolean("checked"),
+            weekdayRevisions = decodeStepWeekdays(step.optJSONArray("weekdayRevisions")),
+        )
     }
+}
+
+private fun decodeStepWeekdays(encoded: JSONArray?): List<StepWeekdays> {
+    if (encoded == null) return emptyList()
+    return List(encoded.length()) { index ->
+        val revision = encoded.getJSONObject(index)
+        val days = revision.getJSONArray("days")
+        StepWeekdays(
+            LocalDate.parse(revision.getString("from")),
+            (0 until days.length()).map { DayOfWeek.valueOf(days.getString(it)) }.toSet(),
+        )
+    }
+}
+
+private fun encodeTaskStep(step: TaskStep): JSONObject {
+    val encoded = JSONObject().put("id", step.id).put("title", step.title).put("checked", step.checked)
+    if (step.weekdayRevisions.isNotEmpty()) {
+        val history = JSONArray()
+        step.weekdayRevisions.forEach { revision ->
+            val days = JSONArray(revision.days.sorted().map { it.name })
+            history.put(JSONObject().put("from", revision.from.toString()).put("days", days))
+        }
+        encoded.put("weekdayRevisions", history)
+    }
+    return encoded
 }
 
 private fun decodeStepChecks(encoded: JSONObject?): Map<LocalDate, Set<String>> {
@@ -128,7 +160,7 @@ private fun encodeTaskSteps(
     if (steps.isEmpty() && stepChecksByDate.isEmpty()) return null
     val encoded = JSONArray()
     steps.forEach { step ->
-        encoded.put(JSONObject().put("id", step.id).put("title", step.title).put("checked", step.checked))
+        encoded.put(encodeTaskStep(step))
     }
     val checklist = JSONObject().put("steps", encoded)
     if (completedOn != null) checklist.put("completedOn", completedOn.toString())

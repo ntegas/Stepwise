@@ -2,19 +2,16 @@
 
 package com.stepwise.feature.plan
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -36,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
+import com.stepwise.core.designsystem.component.StepwiseChecklistMark
+import com.stepwise.core.designsystem.component.StepwiseChecklistToggle
 import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
@@ -54,12 +54,12 @@ import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.PlanDay
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.canCheckInline
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
@@ -117,6 +117,7 @@ fun PlanRoute(
             onNextWeek = { viewModel.onNextWeek() },
             onJumpToToday = viewModel::onJumpToToday,
             onCycleMark = viewModel::onCycleMark,
+            onChecklistMark = viewModel::onChecklistMark,
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
@@ -135,6 +136,7 @@ fun PlanScreen(
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
     onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
@@ -162,6 +164,7 @@ fun PlanScreen(
                 onJumpToToday = onJumpToToday,
                 pendingItemKeys = pendingItemKeys,
                 onCycleMark = onCycleMark,
+                onChecklistMark = onChecklistMark,
                 onRescheduleClicked = onRescheduleClicked,
                 onRescheduleDialogDismissed = onRescheduleDialogDismissed,
                 onRescheduleDateSelected = onRescheduleDateSelected,
@@ -181,6 +184,7 @@ private fun PlanContent(
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
     onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
     onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
@@ -206,6 +210,7 @@ private fun PlanContent(
                         today = state.today,
                         pendingItemKeys = pendingItemKeys,
                         onCycleMark = onCycleMark,
+                        onChecklistMark = onChecklistMark,
                         onRescheduleClicked = onRescheduleClicked,
                         routineTargets = routineTargets[day.date].orEmpty(),
                         hasRoutines = day.date in routineDates,
@@ -235,6 +240,7 @@ private fun PlanDayRow(
     today: LocalDate,
     pendingItemKeys: Set<String>,
     onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     routineTargets: Set<CompletionTarget>,
     hasRoutines: Boolean,
@@ -259,7 +265,17 @@ private fun PlanDayRow(
         StepwisePanel(Modifier.fillMaxWidth()) {
             standalone.forEachIndexed { index, item ->
                 if (index > 0) StepwiseDivider()
-                PlanItemRow(item, item.stableKey() in pendingItemKeys, onCycleMark, onRescheduleClicked, onOpenTask)
+                key(item.stableKey()) {
+                    PlanItemRow(
+                        item,
+                        today,
+                        item.stableKey() in pendingItemKeys,
+                        onCycleMark,
+                        onChecklistMark,
+                        onRescheduleClicked,
+                        onOpenTask,
+                    )
+                }
             }
         }
     }
@@ -268,10 +284,38 @@ private fun PlanDayRow(
 @Composable
 private fun PlanItemRow(
     item: TodayItem,
+    today: LocalDate,
+    isPending: Boolean,
+    onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
+    onRescheduleClicked: (TodayItem) -> Unit,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
+) {
+    var expanded by rememberSaveable(item.stableKey()) { mutableStateOf(false) }
+    Column {
+        PlanItemHeading(item, isPending, onCycleMark, onRescheduleClicked, onOpenTask, expanded) {
+            expanded = !expanded
+        }
+        if (expanded) {
+            val enabled = !isPending && item.canCheckInline(today)
+            for (step in item.checklistSteps) {
+                key(step.id) {
+                    StepwiseChecklistMark(step.title, step.checked, enabled) { onChecklistMark(item, step.id, it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanItemHeading(
+    item: TodayItem,
     isPending: Boolean,
     onCycleMark: (TodayItem) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onOpenTask: ((String, LocalDate?) -> Unit)?,
+    expanded: Boolean,
+    onExpand: () -> Unit,
 ) {
     val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
     val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId, item.occurrenceDate) }
@@ -293,7 +337,7 @@ private fun PlanItemRow(
             )
         }
         if (item.hasChecklist) {
-            StatusStripe(item.taskStatus)
+            StepwiseChecklistToggle(item.title, expanded, onExpand)
         } else {
             PlanMark(item, isPending, onCycleMark)
         }
@@ -320,22 +364,6 @@ private fun PlanItemRow(
         }
         PlanItemAction(item, isPending, onRescheduleClicked)
     }
-}
-
-@Composable
-private fun StatusStripe(status: TaskStatus?) {
-    val stripe =
-        when (status) {
-            TaskStatus.DONE -> StepwiseStatusColors.success
-            TaskStatus.PARTIAL -> StepwiseStatusColors.partial
-            else -> MaterialTheme.colorScheme.primary
-        }
-    Spacer(
-        Modifier
-            .padding(end = StepwiseSpacing.small)
-            .size(StepwiseSpacing.extraSmall, StepwiseSpacing.extraLarge)
-            .background(stripe, MaterialTheme.shapes.small),
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

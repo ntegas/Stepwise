@@ -63,6 +63,7 @@ internal suspend fun <T> resolveScheduledItems(
             // Session and occurrence linkage can become visible in separate Room invalidations.
             val sessionId = occurrence.sessionId ?: occurrence.virtualSessionId()
             val session = sessionId?.let(sessionsById::get)
+            val checklist = (owner as? Task)?.forChecklistDay(occurrence.occurrenceDate)
             items +=
                 TodayItem(
                     kind = kind,
@@ -81,8 +82,13 @@ internal suspend fun <T> resolveScheduledItems(
                     // rule A9) - [Task.statusFrom], which also knows about checklist-derived PARTIAL. T is
                     // actually a Task whenever sourceType is TASK (every caller passes a Map<String, Task>
                     // for that call), so this cast is safe.
-                    taskStatus = (owner as? Task)?.forChecklistDay(occurrence.occurrenceDate)?.statusFrom(session),
-                    hasChecklist = owner is Task && owner.steps.isNotEmpty(),
+                    taskStatus = checklist?.statusFrom(session),
+                    hasChecklist = !checklist?.steps.isNullOrEmpty(),
+                    checklistSteps = checklist?.steps.orEmpty(),
+                    checklistUsesWeeklyRule =
+                        checklist != null &&
+                            !occurrence.skipped &&
+                            rule.isEditableChecklistDay(occurrence.occurrenceDate),
                 )
         }
     }

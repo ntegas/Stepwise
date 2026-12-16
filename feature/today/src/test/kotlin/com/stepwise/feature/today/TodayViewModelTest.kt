@@ -36,6 +36,7 @@ import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -130,6 +131,19 @@ class TodayViewModelTest {
             ruleRepository,
         )
 
+    private val setTaskStepCheckedUseCase =
+        SetTaskStepCheckedUseCase(
+            taskRepository,
+            ruleRepository,
+            sessionRepository,
+            DirectCompositionBatchTransaction,
+            completeOccurrenceUseCase,
+            FakeClock(NOW),
+            DomainEventBusImpl(),
+            occurrenceRepository,
+            DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl()),
+        )
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -146,17 +160,33 @@ class TodayViewModelTest {
             getTodayAgendaUseCase,
             completeOccurrenceUseCase,
             cycleAgendaMarkUseCase,
-            EditTaskUseCase(
-                taskRepository,
-                FakeGoalRepository(),
-                FakeProjectRepository(),
-                FakeLifeAreaRepository(),
-                clock,
-                DirectCompositionBatchTransaction,
-                ruleRepository,
-            ),
-            clock,
+            setTaskStepCheckedUseCase = setTaskStepCheckedUseCase,
+            editTaskUseCase =
+                EditTaskUseCase(
+                    taskRepository,
+                    FakeGoalRepository(),
+                    FakeProjectRepository(),
+                    FakeLifeAreaRepository(),
+                    clock,
+                    DirectCompositionBatchTransaction,
+                    ruleRepository,
+                ),
+            clock = clock,
         )
+
+    @Test
+    fun `tapping an agenda step saves the mark and refreshes the same row`() =
+        runTest {
+            taskRepository.seed(task().copy(steps = listOf(TaskStep("read", "Read"), TaskStep("notes", "Write notes"))))
+            val model = viewModel()
+            val initial = (model.state.value as TodayUiState.Content).agenda.items.single()
+
+            model.onChecklistMark(initial, "read", true)
+
+            val after = (model.state.value as TodayUiState.Content).agenda.items.single()
+            assertEquals(listOf(true, false), after.checklistSteps.map { it.checked })
+            assertEquals(TaskStatus.PARTIAL, after.taskStatus)
+        }
 
     @Test
     fun `rescheduling an overdue action uses the original date for the reschedule record`() =

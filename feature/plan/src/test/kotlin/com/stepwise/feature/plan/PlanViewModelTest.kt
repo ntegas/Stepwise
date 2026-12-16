@@ -37,6 +37,7 @@ import com.stepwise.domain.usecase.GetPlanRangeUseCase
 import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -134,6 +135,19 @@ class PlanViewModelTest {
             ruleRepository,
         )
 
+    private val setTaskStepCheckedUseCase =
+        SetTaskStepCheckedUseCase(
+            taskRepository,
+            ruleRepository,
+            sessionRepository,
+            DirectCompositionBatchTransaction,
+            completeOccurrenceUseCase,
+            FakeClock(NOW),
+            DomainEventBusImpl(),
+            occurrenceRepository,
+            DeleteSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl()),
+        )
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -161,6 +175,7 @@ class PlanViewModelTest {
             ),
             shiftFutureOccurrencesUseCase,
             cycleAgendaMarkUseCase,
+            setTaskStepCheckedUseCase,
             handle,
         )
 

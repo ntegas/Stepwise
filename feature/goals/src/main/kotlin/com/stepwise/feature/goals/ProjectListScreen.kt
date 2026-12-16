@@ -31,10 +31,10 @@ import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTile
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
@@ -53,22 +53,25 @@ fun ProjectListRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwisePageHeader(
                 title = stringResource(R.string.project_list_title),
-                navigationAction =
+                subtitle = stringResource(R.string.project_list_subtitle),
+                leading =
                     StepwiseTopBarAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.project_form_back_content_description),
                         onClick = onBack,
                     ),
-                action =
+                actions =
                     if (state is ProjectListUiState.SignedOut) {
-                        null
+                        emptyList()
                     } else {
-                        StepwiseTopBarAction(
-                            Icons.Filled.Add,
-                            stringResource(R.string.project_list_add_content_description),
-                            onAddProjectClick,
+                        listOf(
+                            StepwiseTopBarAction(
+                                Icons.Filled.Add,
+                                stringResource(R.string.project_list_add_content_description),
+                                onAddProjectClick,
+                            ),
                         )
                     },
             )

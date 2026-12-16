@@ -16,6 +16,7 @@ import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.weekdaysOn
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.ReminderRepository
 import com.stepwise.domain.usecase.CancelReminderUseCase
@@ -31,6 +32,7 @@ import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.UpsertReminderCommand
 import com.stepwise.domain.usecase.forChecklistDay
 import com.stepwise.domain.usecase.isEditableTaskWeekdays
+import com.stepwise.domain.usecase.nextChecklistScheduleChange
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +84,7 @@ class TaskFormViewModel
         private val editingTaskId: TaskId? = savedStateHandle.get<String>(KEY_TASK_ID)?.let { TaskId(it) }
         private val requestedGoalId = savedStateHandle.get<String>("goalId")?.let(::GoalId)
         private var loadedSteps: List<TaskStep> = emptyList()
+        private var loadedStepWeekdays: Map<String, Set<DayOfWeek>>? = null
         private val requestedDay = savedStateHandle.get<String>("occurrenceDate")?.let { LocalDate.parse(it) }
         private var checklistDay: LocalDate? = null
         private var loadedRepeatDays: Set<DayOfWeek> = emptySet()
@@ -140,6 +143,9 @@ class TaskFormViewModel
                     loadedRepeatDays = (rule?.pattern as? RecurrencePattern.Weekly)?.daysOfWeek.orEmpty()
                     loadedRepeatTime = if (rule == null) draft.time else rule.time?.toString().orEmpty()
                     loadedRepeatRuleId = rule?.id?.value
+                    val next = maxOf(result.value.nextChecklistScheduleChange(today), rule?.startsOn ?: today)
+                    val template = result.value.steps
+                    loadedStepWeekdays = template.nextStepWeekdays(next, loadedRepeatDays)
                     _state.value =
                         draft.copy(
                             hasRepeatRule = rule != null,
@@ -148,6 +154,11 @@ class TaskFormViewModel
                             repeatDays = loadedRepeatDays,
                             canEditRepeat = rule?.isEditableTaskWeekdays ?: true,
                             time = loadedRepeatTime,
+                            stepTemplates = template,
+                            stepWeekdays = loadedStepWeekdays,
+                            canSetStepWeekdays =
+                                !result.value.archived &&
+                                    (rule?.isEditableTaskWeekdays ?: true),
                         )
                     loadExistingReminder(result.value.reminderId)
                 }
@@ -204,6 +215,18 @@ class TaskFormViewModel
             _state.value = current.copy(repeatDays = days, repeatError = false, hasError = false)
         }
 
+        fun setStepWeekdays(weekdays: Map<String, Set<DayOfWeek>>) {
+            val current = _state.value
+            if (current.isSubmitting || !current.canSetStepWeekdays || weekdays.isEmpty()) return
+            _state.value =
+                current.copy(
+                    stepWeekdays = weekdays,
+                    repeatDays = weekdays.values.flatten().toSet(),
+                    repeatError = false,
+                    hasError = false,
+                )
+        }
+
         fun renameStep(
             id: String,
             title: String,
@@ -219,7 +242,21 @@ class TaskFormViewModel
             val current = _state.value
             if (current.isSubmitting || current.stepsLocked || current.hasRepeatRule) return
             val edited = edit(current.steps)
-            _state.value = current.copy(steps = edited, canCheckSteps = edited == loadedSteps, hasError = false)
+            val schedule =
+                current.stepWeekdays?.let { days ->
+                    edited
+                        .associate { step ->
+                            step.id to (days[step.id] ?: current.repeatDays)
+                        }.takeIf { it.isNotEmpty() }
+                }
+            _state.value =
+                current.copy(
+                    steps = edited,
+                    canCheckSteps = edited == loadedSteps,
+                    hasError = false,
+                    stepWeekdays = schedule,
+                    repeatDays = schedule?.values?.flatten()?.toSet() ?: current.repeatDays,
+                )
         }
 
         fun checkStep(
@@ -438,12 +475,19 @@ class TaskFormViewModel
                     clearPriority = validated.priority == null,
                     steps = current.trimmedSteps().takeUnless { it == loadedSteps },
                 )
+            val stepScheduleChanged = current.stepWeekdays != loadedStepWeekdays
             val repeatChanged = current.repeatDays != loadedRepeatDays || current.time != loadedRepeatTime
-            if (current.canEditRepeat && current.repeatDays.isNotEmpty() && repeatChanged) {
+            val needsScheduleEdit = repeatChanged || stepScheduleChanged
+            if (current.canEditRepeat && current.repeatDays.isNotEmpty() && needsScheduleEdit) {
                 val zone = TimeZone.currentSystemDefault()
-                return weekdays.edit(command, current.repeatDays, zone, loadedRepeatRuleId).andThen { task ->
-                    updateRecurringReminder(task, validated, current, userId)
-                }
+                return weekdays
+                    .edit(
+                        command,
+                        current.repeatDays,
+                        zone,
+                        loadedRepeatRuleId,
+                        current.stepWeekdays.takeIf { stepScheduleChanged },
+                    ).andThen { task -> updateRecurringReminder(task, validated, current, userId) }
             }
             return resolveReminderForEdit(taskId, validated, current, userId).andThen { reminder ->
                 editTaskUseCase.execute(command.copy(reminderId = reminder.reminderId, clearReminder = reminder.clear))
@@ -514,3 +558,10 @@ private data class ReminderEditOutcome(
     val reminderId: ReminderId?,
     val clear: Boolean,
 )
+
+private fun List<TaskStep>.nextStepWeekdays(
+    next: LocalDate,
+    fallback: Set<DayOfWeek>,
+): Map<String, Set<DayOfWeek>>? =
+    takeIf { list -> list.any { it.weekdaysOn(next) != null } }
+        ?.associate { step -> step.id to (step.weekdaysOn(next) ?: fallback) }

@@ -79,19 +79,16 @@ internal fun OverdueActions(
     onReschedule: (TodayItem) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-        if (item.hasChecklist || item.isCompleted) {
+        if (!item.hasChecklist && item.isCompleted) {
             open?.let {
                 OverdueButton(
                     modifier = Modifier.weight(1f),
-                    text =
-                        stringResource(
-                            if (item.hasChecklist) R.string.today_open_steps else R.string.today_open_action,
-                        ),
+                    text = stringResource(R.string.today_open_action),
                     onClick = { it(item.sourceId) },
                     enabled = !pending,
                 )
             }
-        } else {
+        } else if (!item.hasChecklist) {
             OverdueButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(R.string.today_overdue_done),

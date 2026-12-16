@@ -20,6 +20,7 @@ import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -122,6 +123,54 @@ class SaveTaskWeekdaysUseCaseTest {
             assertEquals(2, finalRules.size, "exactly A's bounded old rule + its new rule, never a third from B")
             val current = finalRules.maxBy { it.startsOn }
             assertEquals(afterARule.pattern, current.pattern, "B's pattern must never have been written")
+        }
+
+    @Test
+    fun `a saved checklist keeps its identity and today's steps when future weekdays differ`() =
+        runTest {
+            val today = LocalDate(2026, 11, 16)
+            val routine =
+                CreateTaskCommand(
+                    userId = OWNER,
+                    title = "Workout",
+                    date = today,
+                    steps = listOf(TaskStep("stretch", "Stretch"), TaskStep("walk", "Walk")),
+                )
+            val task = (createTaskUseCase.execute(routine) as AppResult.Success).value
+            val tuesday = setOf(DayOfWeek.TUESDAY)
+            val wednesday = setOf(DayOfWeek.WEDNESDAY)
+            val saved =
+                weekdays.edit(
+                    EditTaskCommand(userId = OWNER, taskId = task.id),
+                    tuesday + wednesday,
+                    TimeZone.UTC,
+                    expectedCurrentRuleId = null,
+                    stepWeekdays = mapOf("stretch" to tuesday, "walk" to wednesday),
+                ) as AppResult.Success
+
+            assertEquals(task.id, saved.value.id)
+            assertEquals(today, saved.value.date)
+            assertEquals(
+                listOf("stretch", "walk"),
+                saved.value
+                    .forChecklistDay(today)
+                    .steps
+                    .map(TaskStep::id),
+            )
+            assertEquals(
+                listOf("stretch"),
+                saved.value
+                    .forChecklistDay(LocalDate(2026, 11, 17))
+                    .steps
+                    .map(TaskStep::id),
+            )
+            assertEquals(
+                listOf("walk"),
+                saved.value
+                    .forChecklistDay(LocalDate(2026, 11, 18))
+                    .steps
+                    .map(TaskStep::id),
+            )
         }
 
     // Logic review (HIGH): the only previous coverage of "schedule changes preserve independent

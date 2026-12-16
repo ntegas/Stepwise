@@ -378,7 +378,7 @@ private fun TimerConfirmDialogs(
         ConfirmActionDialog(
             title = stringResource(R.string.timer_cancel_confirm_title),
             message = stringResource(R.string.timer_cancel_confirm_message),
-            confirmLabel = stringResource(R.string.timer_cancel),
+            confirmLabel = stringResource(R.string.timer_discard_confirm),
             onConfirm = onConfirmCancelTimer,
             onDismiss = onCancelTimerDialogDismissed,
         )

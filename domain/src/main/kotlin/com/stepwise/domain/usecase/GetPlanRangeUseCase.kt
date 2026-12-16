@@ -157,6 +157,7 @@ class GetPlanRangeUseCase(
                 occurrenceDate = null,
                 hasChecklist = task.steps.isNotEmpty(),
                 taskStatus = task.statusFrom(session),
+                checklistSteps = task.steps,
             )
         }
     }

@@ -25,7 +25,9 @@ internal fun TaskWeekdaysPicker(
 ) {
     if (!state.canEditRepeat || (!state.hasRepeatRule && state.steps.any { it.checked })) return
     var expanded by rememberSaveable { mutableStateOf(false) }
-    if (!expanded && !state.hasRepeatRule) {
+    if (state.stepWeekdays != null) {
+        Text(stringResource(R.string.action_step_weekdays))
+    } else if (!expanded && !state.hasRepeatRule) {
         StepwiseTextButton(
             text = stringResource(R.string.task_repeat_days),
             onClick = { expanded = true },
@@ -52,6 +54,14 @@ internal fun TaskWeekdaysPicker(
             Text(stringResource(R.string.task_repeat_preserve_today), style = MaterialTheme.typography.bodySmall)
         }
     }
+    StepScheduleLink(state, onScheduleSteps)
+}
+
+@Composable
+private fun StepScheduleLink(
+    state: TaskFormUiState,
+    onScheduleSteps: (() -> Unit)?,
+) {
     if (onScheduleSteps != null && state.mode is TaskFormMode.Create) {
         StepwiseTextButton(
             text = stringResource(R.string.task_repeat_step_schedule),
@@ -75,7 +85,7 @@ internal fun TaskFormUiState.canStartStepSchedule(): Boolean =
         steps.all { it.title.isNotBlank() && !it.checked } &&
         !hasActionOptions
 
-private fun DayOfWeek.repeatLabel(): Int =
+internal fun DayOfWeek.repeatLabel(): Int =
     when (this) {
         DayOfWeek.MONDAY -> R.string.task_repeat_monday
         DayOfWeek.TUESDAY -> R.string.task_repeat_tuesday

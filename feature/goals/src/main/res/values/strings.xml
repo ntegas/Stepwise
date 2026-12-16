@@ -87,6 +87,7 @@
     <string name="milestone_delete_error">Couldn\'t delete this milestone — please try again.</string>
 
     <string name="project_list_title">Projects</string>
+    <string name="project_list_subtitle">Break a goal into projects and actions.</string>
     <string name="project_list_loading">Loading projects…</string>
     <string name="project_list_empty">No projects yet — tap + to create your first one.</string>
     <string name="project_list_section_active">Active</string>

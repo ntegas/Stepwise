@@ -77,6 +77,9 @@ data class TaskFormUiState(
     val hasRepeatRule: Boolean = false,
     val canEditRepeat: Boolean = true,
     val repeatError: Boolean = false,
+    val stepTemplates: List<TaskStep> = emptyList(),
+    val stepWeekdays: Map<String, Set<DayOfWeek>>? = null,
+    val canSetStepWeekdays: Boolean = false,
 )
 
 internal fun TaskFormUiState.copyFrom(task: Task): TaskFormUiState =

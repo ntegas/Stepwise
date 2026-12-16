@@ -84,6 +84,7 @@ fun TaskFormRoute(
                 viewModel::selectRepeatDay,
                 onScheduleSteps?.let { navigate -> { navigate(state) } },
             )
+            TaskStepWeekdaySettings(state, viewModel::setStepWeekdays)
         },
     )
 }

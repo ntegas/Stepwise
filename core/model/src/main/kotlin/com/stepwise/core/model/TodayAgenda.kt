@@ -72,6 +72,8 @@ data class TodayItem(
     // Snapshot for safe corrections. A moved task can display a result recorded on a different day.
     val recordedDate: LocalDate? = null,
     val recordedStatus: ExecutionStatus? = null,
+    val checklistSteps: List<TaskStep> = emptyList(),
+    val checklistUsesWeeklyRule: Boolean = false,
 ) {
     val markStatus: TaskStatus
         get() =

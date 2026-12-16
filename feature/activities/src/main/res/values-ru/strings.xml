@@ -69,6 +69,7 @@
     <string name="timer_stop">Стоп</string>
     <string name="timer_save">Сохранить</string>
     <string name="timer_cancel">Отменить</string>
+    <string name="timer_discard_confirm">Сбросить</string>
     <string name="timer_cancel_confirm_title">Отменить этот таймер?</string>
     <string name="timer_cancel_confirm_message">Затраченное время этой сессии будет отменено и не сохранится.</string>
     <string name="timer_save_warning_title">Сохранить без учёта времени?</string>

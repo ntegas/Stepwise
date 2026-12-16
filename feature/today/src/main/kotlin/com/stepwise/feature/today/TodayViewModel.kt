@@ -13,6 +13,8 @@ import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
+import com.stepwise.domain.usecase.canCheckInline
 import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
@@ -66,11 +68,13 @@ import javax.inject.Inject
 @HiltViewModel
 class TodayViewModel
     @Inject
+    @Suppress("LongParameterList") // The agenda and the three write paths use distinct domain contracts.
     constructor(
         private val authRepository: AuthRepository,
         private val getTodayAgendaUseCase: GetTodayAgendaUseCase,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
+        private val setTaskStepCheckedUseCase: SetTaskStepCheckedUseCase,
         private val editTaskUseCase: EditTaskUseCase,
         private val clock: Clock,
     ) : ViewModel() {
@@ -109,6 +113,24 @@ class TodayViewModel
                 is AppResult.Success -> TodayUiState.Content(value)
                 is AppResult.Failure -> TodayUiState.Error(error.message)
             }
+
+        fun onChecklistMark(
+            item: TodayItem,
+            stepId: String,
+            checked: Boolean,
+        ) {
+            if (!item.canCheckInline(today())) return
+            submit(item, TodayEvent.CompletionFailed) { userId ->
+                setTaskStepCheckedUseCase.execute(
+                    userId,
+                    TaskId(item.sourceId),
+                    stepId,
+                    checked,
+                    TimeZone.currentSystemDefault(),
+                    item.occurrenceDate,
+                )
+            }
+        }
 
         fun onCycleMark(item: TodayItem) {
             submit(item, TodayEvent.CompletionFailed) { userId ->

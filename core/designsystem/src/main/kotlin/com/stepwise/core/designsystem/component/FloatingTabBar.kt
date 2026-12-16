@@ -50,9 +50,10 @@ fun StepwiseFloatingTabBar(
     BoxWithConstraints(modifier.navigationBarsPadding()) {
         val compact = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val spacing = if (compact) StepwiseSpacing.extraSmall else StepwiseSpacing.small
+        val design = StepwiseDesign.current
         Row(
-            modifier = Modifier.padding(vertical = spacing, horizontal = spacing),
-            horizontalArrangement = Arrangement.spacedBy(spacing),
+            modifier = Modifier.padding(vertical = spacing, horizontal = if (compact) spacing else design.gutter),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) spacing else design.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(

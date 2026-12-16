@@ -17,6 +17,7 @@ import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.Settings
+import com.stepwise.core.model.StepWeekdays
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
@@ -31,6 +32,7 @@ import com.stepwise.core.model.WidgetQuickAction
 import com.stepwise.core.model.WidgetScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -252,7 +254,8 @@ class StepwiseDatabaseTest {
             val day = LocalDate(2026, 12, 12)
             val nextDay = LocalDate(2026, 12, 13)
             val base = taskWithDefaults("checklist", null, archived = false)
-            val steps = listOf(TaskStep("water", "Water"), TaskStep("prune", "Prune"))
+            val changes = listOf(StepWeekdays(nextDay, setOf(DayOfWeek.SUNDAY)))
+            val steps = listOf(TaskStep("water", "Water", weekdayRevisions = changes), TaskStep("prune", "Prune"))
             val recurring =
                 base.copy(
                     steps = steps,

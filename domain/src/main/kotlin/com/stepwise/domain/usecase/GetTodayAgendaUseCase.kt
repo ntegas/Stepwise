@@ -245,6 +245,7 @@ class GetTodayAgendaUseCase(
                     occurrenceDate = null,
                     hasChecklist = task.steps.isNotEmpty(),
                     taskStatus = task.statusFrom(session),
+                    checklistSteps = task.steps,
                 )
             val isDoneOrCancelled = session != null && session.status in DONE_OR_CANCELLED
             when {

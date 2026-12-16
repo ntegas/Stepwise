@@ -42,9 +42,11 @@ fun StepwiseFilterChip(
     selected: Boolean,
     onSelectedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
+        enabled = enabled,
         shape = CircleShape,
         border = null,
         colors =

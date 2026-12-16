@@ -15,7 +15,9 @@ import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetPlanRangeUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase
+import com.stepwise.domain.usecase.canCheckInline
 import com.stepwise.domain.usecase.rescheduleAgendaItem
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
@@ -60,6 +62,7 @@ class PlanViewModel
         private val editTaskUseCase: EditTaskUseCase,
         private val shiftFutureOccurrencesUseCase: ShiftFutureOccurrencesUseCase,
         private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
+        private val setTaskStepCheckedUseCase: SetTaskStepCheckedUseCase,
         private val savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val window = MutableStateFlow(savedStateHandle.restoredWindow() ?: PlanWindow(today))
@@ -193,6 +196,24 @@ class PlanViewModel
                 if (result is AppResult.Failure) {
                     _events.emit(PlanEvent.RescheduleFailed)
                 }
+            }
+        }
+
+        fun onChecklistMark(
+            item: TodayItem,
+            stepId: String,
+            checked: Boolean,
+        ) {
+            if (!item.canCheckInline(today)) return
+            submit(item, PlanEvent.CompletionFailed) { userId ->
+                setTaskStepCheckedUseCase.execute(
+                    userId,
+                    TaskId(item.sourceId),
+                    stepId,
+                    checked,
+                    TimeZone.currentSystemDefault(),
+                    item.occurrenceDate,
+                )
             }
         }
 

@@ -97,4 +97,8 @@
     <string name="lists_empty">Пока нет списков — нажмите +, чтобы создать.</string>
     <string name="task_mark_unavailable">Здесь отметку изменить нельзя. Для повтора выберите день в «Плане».</string>
     <string name="task_open_action">Открыть дело</string>
+    <string name="action_step_weekdays">Дни недели для шагов</string>
+    <string name="action_step_weekdays_hide">Свернуть дни для шагов</string>
+    <string name="action_step_weekdays_hint">Изменения действуют со следующего дня. Выберите хотя бы один день недели для каждого шага.</string>
+    <string name="action_step_weekday_control">%1$s, %2$s</string>
 </resources>

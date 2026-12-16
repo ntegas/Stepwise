@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,7 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
 import com.stepwise.core.designsystem.component.StepwiseCheckState
+import com.stepwise.core.designsystem.component.StepwiseChecklistMark
+import com.stepwise.core.designsystem.component.StepwiseChecklistToggle
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
@@ -54,8 +59,10 @@ import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.canCheckInline
 import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import com.stepwise.core.designsystem.R as DesignSystemR
 
@@ -102,6 +109,8 @@ fun TodayRoute(
             state = state,
             pendingItemKeys = pendingItemKeys,
             onCycleMark = viewModel::onCycleMark,
+            onChecklistMark = viewModel::onChecklistMark,
+            today = viewModel.today(),
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
@@ -124,6 +133,8 @@ fun TodayScreen(
     state: TodayUiState,
     pendingItemKeys: Set<String>,
     onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
+    today: LocalDate,
     modifier: Modifier = Modifier,
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
@@ -147,6 +158,8 @@ fun TodayScreen(
                 agenda = state.agenda,
                 pendingItemKeys = pendingItemKeys,
                 onCycleMark = onCycleMark,
+                onChecklistMark = onChecklistMark,
+                today = today,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
                 onInbox = onInbox,
@@ -166,6 +179,8 @@ private fun TodayAgendaContent(
     agenda: TodayAgenda,
     pendingItemKeys: Set<String>,
     onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
+    today: LocalDate,
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
     onOpenTask: ((String) -> Unit)?,
@@ -206,7 +221,7 @@ private fun TodayAgendaContent(
                 )
             }
         }
-        val actions = AgendaActions(onCycleMark, onOpenTask, onOpenActivity, onOpenHabit)
+        val actions = AgendaActions(onCycleMark, onChecklistMark, today, onOpenTask, onOpenActivity, onOpenHabit)
         if (agenda.overdue.isNotEmpty()) {
             item { AgendaLabel(R.string.today_overdue_header) }
             agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
@@ -220,6 +235,8 @@ private fun TodayAgendaContent(
 
 private class AgendaActions(
     val done: (TodayItem) -> Unit,
+    val markStep: (TodayItem, String, Boolean) -> Unit,
+    val today: LocalDate,
     val task: ((String) -> Unit)?,
     val activity: ((String) -> Unit)?,
     val habit: ((String) -> Unit)?,
@@ -233,9 +250,7 @@ private fun LazyListScope.agendaItems(
 ) {
     itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
         StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
-            with(actions) {
-                TodayItemRow(row, row.stableKey() in pending, done, task, activity, habit, move)
-            }
+            TodayItemRow(row, row.stableKey() in pending, actions, move)
         }
     }
 }
@@ -244,10 +259,7 @@ private fun LazyListScope.agendaItems(
 private fun TodayItemRow(
     item: TodayItem,
     isPending: Boolean,
-    onCycleMark: (TodayItem) -> Unit,
-    onOpenTask: ((String) -> Unit)?,
-    onOpenActivity: ((String) -> Unit)? = null,
-    onOpenHabit: ((String) -> Unit)? = null,
+    actions: AgendaActions,
     onReschedule: ((TodayItem) -> Unit)? = null,
 ) {
     // Every ExecutableKind gets a tap target now - previously only TASK did, which left
@@ -255,11 +267,12 @@ private fun TodayItemRow(
     // HIGH finding, 2026-12-11 design-alignment review).
     val open =
         when (item.sourceType) {
-            ExecutableKind.TASK -> onOpenTask
-            ExecutableKind.ACTIVITY -> onOpenActivity
-            ExecutableKind.HABIT -> onOpenHabit
+            ExecutableKind.TASK -> actions.task
+            ExecutableKind.ACTIVITY -> actions.activity
+            ExecutableKind.HABIT -> actions.habit
         }
     val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId) }
+    var expanded by rememberSaveable(item.stableKey()) { mutableStateOf(false) }
     Column(
         modifier =
             Modifier
@@ -272,7 +285,11 @@ private fun TodayItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onReschedule == null) TodayCheck(item, isPending, onCycleMark, open)
+            if (item.hasChecklist) {
+                StepwiseChecklistToggle(item.title, expanded) { expanded = !expanded }
+            } else if (onReschedule == null) {
+                TodayCheck(item, isPending, actions.done)
+            }
             Column(modifier = Modifier.weight(1f).then(titleClick)) {
                 TodayItemTitle(item)
                 if (onReschedule != null) {
@@ -283,8 +300,8 @@ private fun TodayItemRow(
                     )
                 }
             }
-            if (item.canStartActivity(isPending) && onOpenActivity != null) {
-                IconButton(onClick = { onOpenActivity(item.sourceId) }) {
+            if (item.canStartActivity(isPending) && actions.activity != null) {
+                IconButton(onClick = { actions.activity.invoke(item.sourceId) }) {
                     Icon(
                         Icons.Filled.PlayArrow,
                         contentDescription = stringResource(R.string.today_open_activity),
@@ -293,8 +310,23 @@ private fun TodayItemRow(
                 }
             }
         }
+        if (expanded) TodayChecklist(item, isPending, actions)
         if (onReschedule != null) {
-            OverdueActions(item, isPending, open, onCycleMark, onReschedule)
+            OverdueActions(item, isPending, open, actions.done, onReschedule)
+        }
+    }
+}
+
+@Composable
+private fun TodayChecklist(
+    item: TodayItem,
+    isPending: Boolean,
+    actions: AgendaActions,
+) {
+    val enabled = !isPending && item.canCheckInline(actions.today)
+    for (step in item.checklistSteps) {
+        key(step.id) {
+            StepwiseChecklistMark(step.title, step.checked, enabled) { actions.markStep(item, step.id, it) }
         }
     }
 }
@@ -336,17 +368,9 @@ private fun TodayCheck(
     item: TodayItem,
     isPending: Boolean,
     onCycleMark: (TodayItem) -> Unit,
-    open: ((String) -> Unit)?,
 ) {
     if (isPending) {
         CircularProgressIndicator(modifier = Modifier.size(PendingIndicatorSize))
-    } else if (item.hasChecklist && open != null) {
-        IconButton(onClick = { open(item.sourceId) }) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.List,
-                contentDescription = stringResource(R.string.today_open_steps),
-            )
-        }
     } else {
         val state = item.checkState()
         // Always enabled - a recorded result must stay correctable with one more tap (ERR-004,

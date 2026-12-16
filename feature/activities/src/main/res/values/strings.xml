@@ -69,6 +69,7 @@
     <string name="timer_stop">Stop</string>
     <string name="timer_save">Save</string>
     <string name="timer_cancel">Cancel</string>
+    <string name="timer_discard_confirm">Discard</string>
     <string name="timer_cancel_confirm_title">Discard this Timer?</string>
     <string name="timer_cancel_confirm_message">The elapsed time for this session will be discarded and not saved.</string>
     <string name="timer_save_warning_title">Save without recording time?</string>

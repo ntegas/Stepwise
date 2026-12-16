@@ -87,6 +87,7 @@
     <string name="milestone_delete_error">Не удалось удалить этап — попробуйте снова.</string>
 
     <string name="project_list_title">Проекты</string>
+    <string name="project_list_subtitle">Разделите цель на проекты и действия.</string>
     <string name="project_list_loading">Загрузка проектов…</string>
     <string name="project_list_empty">Пока нет проектов — нажмите +, чтобы создать первый.</string>
     <string name="project_list_section_active">Активные</string>

@@ -12,6 +12,7 @@ import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskStep
 import com.stepwise.core.model.TodayItemKind
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
@@ -22,9 +23,11 @@ import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
@@ -174,6 +177,40 @@ class GetPlanRangeUseCaseTest {
             val result = plan()
 
             assertTrue(result.days.all { it.items.size == 1 && it.items.single().kind == TodayItemKind.TASK })
+        }
+
+    @Test
+    fun `a recurring checklist projects the checks for each occurrence and protects history`() =
+        runTest {
+            val repeat = task("repeat", date = null)
+            taskRepository.seed(
+                repeat.copy(
+                    steps = listOf(TaskStep("water", "Water plants"), TaskStep("feed", "Feed pets")),
+                    stepChecksByDate = mapOf(MONDAY to setOf("water"), SUNDAY to setOf("feed")),
+                ),
+            )
+            ruleRepository.seed(
+                RecurrenceRule(
+                    id = RecurrenceRuleId("repeat-rule"),
+                    userId = OWNER,
+                    ownerType = ExecutableKind.TASK,
+                    ownerId = repeat.id.value,
+                    pattern = RecurrencePattern.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)),
+                    time = null,
+                    startsOn = MONDAY,
+                    endsOn = null,
+                    sync = SYNC,
+                ),
+            )
+
+            val days = plan().days
+            val previous = days.first().items.single()
+            val today = days.last().items.single()
+
+            assertEquals(listOf(true, false), previous.checklistSteps.map { it.checked })
+            assertEquals(listOf(false, true), today.checklistSteps.map { it.checked })
+            assertFalse(previous.canCheckInline(SUNDAY))
+            assertTrue(today.canCheckInline(SUNDAY))
         }
 
     private fun generateDates(range: ClosedRange<LocalDate>): List<LocalDate> {

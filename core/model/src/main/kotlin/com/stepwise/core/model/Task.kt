@@ -64,4 +64,5 @@ data class TaskStep(
     val id: String,
     val title: String,
     val checked: Boolean = false,
+    val weekdayRevisions: List<StepWeekdays> = emptyList(),
 )

@@ -7,6 +7,7 @@ import com.stepwise.core.common.plusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRule
+import com.stepwise.core.model.StepWeekdays
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
@@ -66,12 +67,14 @@ class SaveTaskWeekdaysUseCase(
         days: Set<DayOfWeek>,
         zone: TimeZone,
         expectedCurrentRuleId: String?,
+        stepWeekdays: Map<String, Set<DayOfWeek>>? = null,
     ): AppResult<Task> {
         if (days.isEmpty()) return editTask.execute(command)
         val today = clock.todayIn(zone)
         return transaction.run {
             TaskAccess.verifyOwnedTask(tasks, command.userId, command.taskId).andThen { task ->
-                saveEdit(task, command, RecurrencePattern.Weekly(days), today, expectedCurrentRuleId)
+                val schedule = TaskWeekdayEdit(RecurrencePattern.Weekly(days), expectedCurrentRuleId, stepWeekdays)
+                saveEdit(task, command, schedule, today)
             }
         }
     }
@@ -79,9 +82,8 @@ class SaveTaskWeekdaysUseCase(
     private suspend fun saveEdit(
         task: Task,
         command: EditTaskCommand,
-        pattern: RecurrencePattern.Weekly,
+        schedule: TaskWeekdayEdit,
         today: LocalDate,
-        expectedCurrentRuleId: String?,
     ): AppResult<Task> {
         val owned = ownedRules(task.userId, task.id)
         val current = owned.filter { (it.endsOn ?: today) >= today }.maxByOrNull(RecurrenceRule::startsOn)
@@ -93,9 +95,17 @@ class SaveTaskWeekdaysUseCase(
         // minting their own new rule, leaving two simultaneously-active unbounded weekly rules
         // on one Task (found by this project's own adversarial review of this exact file).
         return when {
-            current?.id?.value != expectedCurrentRuleId -> scheduleChanged()
-            isUnsupportedEdit(task, command, current, owned) -> unsupportedSchedule()
-            else -> applyScheduleEdit(task, command, pattern, today, current)
+            current?.id?.value != schedule.expectedRuleId -> scheduleChanged()
+            isUnsupportedEdit(
+                task,
+                command,
+                current,
+                owned,
+                today,
+                schedule.stepWeekdays != null,
+            ) -> unsupportedSchedule()
+            !schedule.matches(command.steps ?: task.steps) -> unsupportedSchedule()
+            else -> applyScheduleEdit(task, command, schedule, today, current)
         }
     }
 
@@ -104,21 +114,24 @@ class SaveTaskWeekdaysUseCase(
         command: EditTaskCommand,
         current: RecurrenceRule?,
         owned: List<RecurrenceRule>,
+        today: LocalDate,
+        configuringSteps: Boolean,
     ): Boolean {
         val startsWhileArchived = current == null && (command.archived ?: task.archived)
         val scheduleUnavailable = current != null && (!current.isEditableTaskWeekdays || owned.overlaps(current))
         val priorChecks = current == null && (task.checklistCompletedOn != null || task.steps.any { it.checked })
-        return startsWhileArchived || priorChecks || scheduleUnavailable
+        val unanchoredChecks = priorChecks && (!configuringSteps || task.date?.let { it <= today } != true)
+        return startsWhileArchived || unanchoredChecks || scheduleUnavailable
     }
 
     private suspend fun applyScheduleEdit(
         task: Task,
         command: EditTaskCommand,
-        pattern: RecurrencePattern.Weekly,
+        schedule: TaskWeekdayEdit,
         today: LocalDate,
         current: RecurrenceRule?,
     ): AppResult<Task> {
-        val cutover = today.plusDays(1)
+        val cutover = task.nextChecklistScheduleChange(today)
         val start = current?.startsOn ?: maxOf(command.date ?: cutover, cutover)
         // When editing an already-active schedule, `start` binds to the OLD rule's own
         // `startsOn`, not `cutover` - this only keeps `task.date` meaningful because no other
@@ -128,8 +141,24 @@ class SaveTaskWeekdaysUseCase(
         val placedDate = task.date?.takeIf { it < start } ?: start
         val updated = command.copy(date = placedDate, clearDate = false)
         return editTask.execute(updated).andThen { saved ->
-            replaceFutureRule(saved, current, pattern, command.time, start, cutover).map { saved }
+            replaceFutureRule(saved, current, schedule.pattern, command.time, start, cutover)
+                .andThen { saveStepDays(saved, schedule.stepWeekdays, maxOf(start, cutover)) }
         }
+    }
+
+    private suspend fun saveStepDays(
+        task: Task,
+        weekdays: Map<String, Set<DayOfWeek>>?,
+        from: LocalDate,
+    ): AppResult<Task> {
+        if (weekdays == null) return AppResult.Success(task)
+        val steps =
+            task.steps.map { step ->
+                val revision = StepWeekdays(from, weekdays.getValue(step.id))
+                step.copy(weekdayRevisions = step.weekdayRevisions.filter { it.from < from } + revision)
+            }
+        val updated = task.copy(steps = steps, sync = task.sync.copy(updatedAt = clock.now()))
+        return tasks.upsert(updated).map { updated }
     }
 
     private suspend fun replaceFutureRule(
@@ -197,3 +226,18 @@ private fun scheduleChanged(): AppResult.Failure =
     AppResult.Failure(
         AppError.Validation("This action's schedule changed elsewhere - reopen it and try again", field = "weekdays"),
     )
+
+private data class TaskWeekdayEdit(
+    val pattern: RecurrencePattern.Weekly,
+    val expectedRuleId: String?,
+    val stepWeekdays: Map<String, Set<DayOfWeek>>?,
+) {
+    fun matches(steps: List<com.stepwise.core.model.TaskStep>): Boolean =
+        stepWeekdays == null ||
+            (
+                stepWeekdays.isNotEmpty() &&
+                    steps.map { it.id }.toSet() == stepWeekdays.keys &&
+                    stepWeekdays.values.none { it.isEmpty() } &&
+                    stepWeekdays.values.flatten().toSet() == pattern.daysOfWeek
+            )
+}
