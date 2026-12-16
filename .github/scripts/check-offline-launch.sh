@@ -975,6 +975,7 @@ tap_label 'Pick a date' true
 tap_label Cancel
 tap_label 'Pick a time' true
 tap_label Cancel
+tap_label 'More options' true
 tap_label High true
 tap_label Save true
 wait_for_label Inbox > /dev/null
