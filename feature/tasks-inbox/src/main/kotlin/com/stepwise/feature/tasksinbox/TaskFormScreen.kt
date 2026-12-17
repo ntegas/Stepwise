@@ -67,6 +67,7 @@ fun TaskFormRoute(
         onSave = viewModel::save,
         extensions = extensions,
         stepsEditor = {
+            CreateRoutineLink(state, onScheduleSteps?.let { navigate -> { navigate(state) } })
             viewModel.phraseFor(state)?.let { preview ->
                 ActionPhrasePreview(preview) { viewModel.applyPhrase(preview) }
             }
@@ -79,11 +80,7 @@ fun TaskFormRoute(
                     onCheck = viewModel::checkStep,
                 )
             }
-            TaskWeekdaysPicker(
-                state,
-                viewModel::selectRepeatDay,
-                onScheduleSteps?.let { navigate -> { navigate(state) } },
-            )
+            TaskWeekdaysPicker(state, viewModel::selectRepeatDay)
             TaskStepWeekdaySettings(state, viewModel::setStepWeekdays)
         },
     )

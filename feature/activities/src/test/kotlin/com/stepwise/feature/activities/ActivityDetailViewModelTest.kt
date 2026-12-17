@@ -67,6 +67,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.minutes
 
 private val NOW = LocalDateTime(2026, 11, 15, 12, 0).toInstant(TimeZone.UTC)
 private val OWNER = UserId("owner-1")
@@ -176,8 +177,15 @@ class ActivityDetailViewModelTest {
     private fun viewModel(
         activityId: ActivityId = ACTIVITY_ID,
         editSessionId: String? = null,
+        trackRoutineTime: Boolean = false,
     ) = ActivityDetailViewModel(
-        SavedStateHandle(mapOf("activityId" to activityId.value, "editSessionId" to editSessionId)),
+        SavedStateHandle(
+            mapOf(
+                "activityId" to activityId.value,
+                "editSessionId" to editSessionId,
+                ARG_TRACK_ROUTINE_TIME to trackRoutineTime,
+            ),
+        ),
         authRepository,
         observeActivityUseCase,
         getGoalLinksForSourceUseCase,
@@ -255,6 +263,59 @@ class ActivityDetailViewModelTest {
             val state = vm.state.value
             check(state is ActivityDetailUiState.Content)
             assertEquals(false, state.manualEntryDialogVisible)
+        }
+
+    @Test
+    fun `time-enabled routine action accepts entered minutes without a goal link`() =
+        runTest {
+            activityRepository.seed(activity())
+            metricRepository.seed(DURATION_METRIC)
+            val vm = viewModel(trackRoutineTime = true)
+            vm.onLogSessionClicked()
+
+            val state = vm.state.value as ActivityDetailUiState.Content
+            val input = checkNotNull(state.manualEntryDialog).metricInputs.single()
+            assertEquals(DURATION_METRIC.id, input.metricId)
+            assertTrue(input.routineDuration)
+            vm.onManualEntryMetricValueChanged(DURATION_METRIC.id, "45")
+            vm.onConfirmManualEntry()
+
+            vm.onLogSessionClicked()
+            vm.onManualEntryMetricValueChanged(DURATION_METRIC.id, "48")
+            vm.onConfirmManualEntry()
+
+            val session =
+                sessionRepository
+                    .observeForSource(
+                        ExecutableKind.ACTIVITY,
+                        ACTIVITY_ID.value,
+                    ).first()
+                    .single()
+            val values = getSessionMetricValuesUseCase.execute(OWNER, session.id) as AppResult.Success
+            assertEquals(48.0, values.value.single().actualValue)
+        }
+
+    @Test
+    fun `time-enabled routine action saves elapsed minutes from one timer session`() =
+        runTest {
+            activityRepository.seed(activity())
+            metricRepository.seed(DURATION_METRIC)
+            val vm = viewModel(trackRoutineTime = true)
+            vm.onTimerAction(TimerAction.Start)
+            timerClock.advanceTo(NOW + 15.minutes)
+            vm.onTimerAction(TimerAction.Stop)
+            vm.onTimerAction(TimerAction.Save)
+
+            val session =
+                sessionRepository
+                    .observeForSource(
+                        ExecutableKind.ACTIVITY,
+                        ACTIVITY_ID.value,
+                    ).first()
+                    .single()
+            val values = getSessionMetricValuesUseCase.execute(OWNER, session.id) as AppResult.Success
+            assertEquals(ExecutionStatus.DONE, session.status)
+            assertEquals(15.0, values.value.single().actualValue)
         }
 
     @Test

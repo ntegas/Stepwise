@@ -879,8 +879,7 @@ tap_label Action
 tap_label 'Action name'
 adb shell input text 'Offline%sroutine'
 adb shell input keyevent KEYCODE_BACK
-tap_label Repeat true
-tap_label 'Different days for each step' true
+tap_label 'Create a routine' true
 wait_for_label 'Offline routine' > /dev/null
 tap_label 'Add Offline routine activity'
 tap_label 'Every other day' true
@@ -891,6 +890,7 @@ wait_for_label 'Offline test task' true > /dev/null
 launch_app
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
+assert_label_absent 'Time for Offline routine activity'
 capture_screen Routine-first-day
 # An every-other-day routine has a gap tomorrow. Complete the next actual occurrence.
 adb root
@@ -1116,15 +1116,16 @@ tap_label 'Life Areas' true
 tap_label Health true
 wait_for_label 'Boxing goal' true > /dev/null
 wait_for_label 'Practise jab' true > /dev/null
-echo 'Stepwise opened the same linked actions via Progress and Life Areas'
+tap_label Today
+wait_for_label 'Weekly gym' true > /dev/null
+echo 'Stepwise opened linked actions from Life Areas and returned to Today using its tab'
 launch_app
 tap_label Add
 tap_label Action
 tap_label 'Action name'
 adb shell input text 'Steps%sby%sday'
 adb shell input keyevent KEYCODE_BACK
-tap_label Repeat true
-tap_label 'Different days for each step' true
+tap_label 'Create a routine' true
 wait_for_label 'Steps by day' > /dev/null
 tap_label 'Create a step' true
 tap_label 'Step name'

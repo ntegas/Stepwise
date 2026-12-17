@@ -9,6 +9,7 @@ import com.stepwise.data.repository.RoomCompositionUndoRepository
 import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.CompositionUndoRepository
+import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.RecurrenceOccurrenceRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
@@ -19,6 +20,7 @@ import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
+import com.stepwise.domain.usecase.RoutinePlannedTime
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
@@ -50,6 +52,7 @@ object CompositionUseCaseModule {
         occurrences: RecurrenceOccurrenceRepository,
         undo: CompositionUndoRepository,
         ids: IdGenerator,
+        metrics: MetricRepository,
     ): CompleteCompositionDayUseCase =
         CompleteCompositionDayUseCase(
             getCompositionDay,
@@ -61,6 +64,7 @@ object CompositionUseCaseModule {
             occurrences,
             undo,
             ids,
+            RoutinePlannedTime(metrics),
         )
 
     @Provides
@@ -113,7 +117,9 @@ object CompositionUseCaseModule {
         undo: CompositionUndoRepository,
         transaction: CompositionBatchTransaction,
         events: DomainEventBus,
-    ): MarkRoutineChildUseCase = MarkRoutineChildUseCase(days, complete, sessions, undo, transaction, events)
+        metrics: MetricRepository,
+    ): MarkRoutineChildUseCase =
+        MarkRoutineChildUseCase(days, complete, sessions, undo, transaction, events, RoutinePlannedTime(metrics))
 
     @Provides
     fun provideShiftRoutineScheduleUseCase(

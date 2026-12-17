@@ -35,11 +35,12 @@ class DeleteSessionUseCase(
     internal suspend fun executeWithoutEvent(
         userId: UserId,
         sessionId: SessionId,
+        removeMetrics: Boolean = false,
     ): AppResult<Unit> =
         sessionRepository
             .getById(sessionId)
             .andThen { existing -> verifyDeletable(existing, userId) }
-            .andThen { session -> tombstone(session) }
+            .andThen { session -> tombstone(session, removeMetrics) }
 
     private fun verifyDeletable(
         session: Session?,
@@ -51,8 +52,16 @@ class DeleteSessionUseCase(
             else -> AppResult.Success(session)
         }
 
-    private suspend fun tombstone(session: Session): AppResult<Unit> {
-        val deleted = session.copy(sync = session.sync.copy(updatedAt = clock.now(), deletedAt = clock.now()))
-        return sessionRepository.upsertSessionWithMetricValues(deleted, metricValues = emptyList())
+    private suspend fun tombstone(
+        session: Session,
+        removeMetrics: Boolean,
+    ): AppResult<Unit> {
+        val now = clock.now()
+        val deleted = session.copy(sync = session.sync.copy(updatedAt = now, deletedAt = now))
+        if (!removeMetrics) return sessionRepository.upsertSessionWithMetricValues(deleted, metricValues = emptyList())
+        return sessionRepository.getMetricValuesForSession(session.id).andThen { values ->
+            val tombstones = values.map { it.copy(sync = it.sync.copy(updatedAt = now, deletedAt = now)) }
+            sessionRepository.upsertSessionWithMetricValues(deleted, tombstones)
+        }
     }
 }

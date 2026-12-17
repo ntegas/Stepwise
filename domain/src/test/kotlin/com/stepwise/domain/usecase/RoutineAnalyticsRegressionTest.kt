@@ -15,12 +15,16 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Metric
+import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeCompositionRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeRecurrenceOccurrenceRepository
 import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
@@ -31,6 +35,7 @@ import com.stepwise.domain.repository.CompositionUndoRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
 
@@ -50,6 +55,8 @@ class RoutineAnalyticsRegressionTest {
     private val epoch = Instant.fromEpochMilliseconds(0)
     private val allTime = PeriodRange(start = null, end = date, kind = PeriodKind.ALL_TIME)
     private val sessions = FakeSessionRepository()
+    private val duration = MetricId("duration")
+    private val metrics = FakeMetricRepository().apply { seed(Metric(duration, DURATION_MINUTES_METRIC_KEY, "min")) }
     private val walking =
         CompositionPlacement(
             id = "walking-placement",
@@ -108,6 +115,28 @@ class RoutineAnalyticsRegressionTest {
             assertEquals(0, statsFor("routine").sessionCount)
         }
 
+    @Test
+    fun `a planned routine mark can be corrected without creating measured minutes`() =
+        runTest {
+            val planned = walking.copy(timeTracking = RoutineTimeTracking.PLANNED, plannedMinutes = 60)
+            val compositions = routine("routine", planned)
+            val mark = markUseCase(compositions)
+            val target = target(compositions, "routine")
+            val done = MarkRoutineChildCommand(owner, "routine", date, target, ExecutionStatus.DONE)
+
+            check(mark.execute(done) is AppResult.Success)
+            check(mark.execute(done) is AppResult.Success)
+            val credit = sessions.getMetricValuesForSession(target.sessionId())
+            check(credit is AppResult.Success)
+            assertTrue(credit.value.single().hasPlannedDurationOnly(duration))
+            assertEquals(60.0, credit.value.single().plannedValue)
+
+            check(mark.execute(done.copy(status = ExecutionStatus.PARTIAL)) is AppResult.Success)
+            val corrected = sessions.getMetricValuesForSession(target.sessionId())
+            check(corrected is AppResult.Success)
+            assertTrue(corrected.value.all { it.sync.isDeleted })
+        }
+
     private fun revision(vararg placements: CompositionPlacement): CompositionRevision =
         CompositionRevision(date, "Routine", placements.toList())
 
@@ -158,6 +187,7 @@ class RoutineAnalyticsRegressionTest {
             NoOpUndoRepository,
             NoOpBatchTransaction,
             events,
+            RoutinePlannedTime(metrics),
         )
     }
 

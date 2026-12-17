@@ -15,6 +15,7 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
@@ -29,6 +30,7 @@ import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
@@ -80,6 +82,7 @@ class GetGoalProgressUseCaseTest {
     private val goalActivityLinkRepository = FakeGoalActivityLinkRepository()
     private val sessionRepository = FakeSessionRepository()
     private val taskRepository = FakeTaskRepository()
+    private val metrics = FakeMetricRepository()
     private val useCase =
         GetGoalProgressUseCase(
             goalRepository,
@@ -87,6 +90,7 @@ class GetGoalProgressUseCaseTest {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            metrics,
         )
 
     private fun seedLink(
@@ -195,6 +199,27 @@ class GetGoalProgressUseCaseTest {
             check(result is AppResult.Success)
             assertEquals(70.0, result.value.currentValue)
             assertEquals(70.0, result.value.percent)
+        }
+
+    @Test
+    fun `a routine plan does not replace the latest measured goal duration`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.TARGET_VALUE, targetValue = 100.0))
+            metrics.upsert(Metric(DURATION_METRIC, "duration_minutes", "min"))
+            seedLink()
+            seedSessionWithMetric(DATE.minusDays(1), actualValue = 45.0)
+            val routine = seedSessionWithMetric(DATE, actualValue = 0.0)
+            val editSession = EditSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+            val planned = MetricEntry(DURATION_METRIC, plannedValue = 60.0, actualValue = 0.0)
+            assertTrue(
+                editSession.execute(
+                    EditSessionCommand(USER, routine, metricValues = listOf(planned)),
+                ) is AppResult.Success,
+            )
+
+            val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
+            check(result is AppResult.Success)
+            assertEquals(45.0, result.value.currentValue)
         }
 
     @Test

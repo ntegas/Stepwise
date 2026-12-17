@@ -15,11 +15,15 @@ import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.Metric
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.OccurrenceIdentity
 import com.stepwise.core.model.RecurrenceOccurrence
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
@@ -38,6 +42,7 @@ import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutinePlannedTime
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
@@ -76,6 +81,8 @@ class RoutineBulkCompletionTest {
     private val transaction = RoomCompositionBatchTransaction(database)
     private val receipts = RoomCompositionUndoRepository(database.compositionUndoDao())
     private val ids = FakeIdGenerator()
+    private val metrics = MetricRepositoryImpl(database.metricDao())
+    private val plannedTime = RoutinePlannedTime(metrics)
     private val completion =
         CompleteOccurrenceUseCase(
             metricResolver =
@@ -104,6 +111,7 @@ class RoutineBulkCompletionTest {
             occurrences,
             receipts,
             ids,
+            plannedTime,
         )
     private val undo =
         UndoCompositionCompletionUseCase(
@@ -198,7 +206,16 @@ class RoutineBulkCompletionTest {
                     clock,
                 )
             val due = routineOn(agenda, date).children.single()
-            val mark = MarkRoutineChildUseCase(compositionDay, completion, sessions, receipts, transaction, events)
+            val mark =
+                MarkRoutineChildUseCase(
+                    compositionDay,
+                    completion,
+                    sessions,
+                    receipts,
+                    transaction,
+                    events,
+                    plannedTime,
+                )
             val command =
                 MarkRoutineChildCommand(owner, saved.value.id, date, due.child.target, ExecutionStatus.PARTIAL)
             assertEquals(AppResult.Success(Unit), mark.execute(command))
@@ -323,6 +340,45 @@ class RoutineBulkCompletionTest {
             assertEquals(2, facts.size)
             val reading = facts.single { it.sourceId == "reading" }
             assertEquals(SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "reading", date), reading.id)
+        }
+
+    @Test
+    fun `bulk done credits only a planned activity and undo removes that credit`() =
+        runTest {
+            val duration = MetricId("duration")
+            check(metrics.upsert(Metric(duration, "duration_minutes", "min")) is AppResult.Success)
+            val planned = dated("walking").copy(timeTracking = RoutineTimeTracking.PLANNED, plannedMinutes = 60)
+            seedRoutine(listOf(planned, dated("reading")))
+
+            val done = batch.execute(owner, "routine", TimeZone.UTC)
+            check(done is AppResult.Success)
+            assertEquals(2, done.value.created.size)
+            val plannedId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "walking", date)
+            val untimedId = SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, "reading", date)
+            val credit = sessions.getMetricValuesForSession(plannedId)
+            check(credit is AppResult.Success)
+            assertEquals(1, credit.value.size)
+            assertEquals(duration, credit.value.single().metricId)
+            assertEquals(60.0, credit.value.single().plannedValue)
+            assertEquals(0.0, credit.value.single().actualValue, 0.0)
+            assertEquals(
+                AppResult.Success(emptyList<SessionMetricValue>()),
+                sessions.getMetricValuesForSession(untimedId),
+            )
+
+            val retried = batch.execute(owner, "routine", TimeZone.UTC)
+            check(retried is AppResult.Success)
+            assertTrue(retried.value.created.isEmpty())
+            assertEquals(credit, sessions.getMetricValuesForSession(plannedId))
+
+            val reverted = undo.execute(owner, checkNotNull(done.value.undoBatchId))
+            check(reverted is AppResult.Success)
+            assertEquals(done.value.created.toSet(), reverted.value.undone.toSet())
+            assertTrue(sessions.observeAll(owner).first().isEmpty())
+            assertEquals(
+                AppResult.Success(emptyList<SessionMetricValue>()),
+                sessions.getMetricValuesForSession(plannedId),
+            )
         }
 
     @Test

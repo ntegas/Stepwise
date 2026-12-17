@@ -1,10 +1,12 @@
 package com.stepwise.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.RoutineTimeTracking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -41,6 +43,9 @@ data class CompositionPlacementEntity(
     val startsOn: LocalDate?,
     val endsOn: LocalDate?,
     val time: LocalTime?,
+    @ColumnInfo(defaultValue = "'NONE'")
+    val timeTracking: RoutineTimeTracking = RoutineTimeTracking.NONE,
+    val plannedMinutes: Int? = null,
 ) {
     init {
         require(position >= 0)
@@ -52,5 +57,13 @@ data class CompositionPlacementEntity(
                 else -> recurrenceRuleId == null && endsOn == null && time == null
             }
         require(validSchedule) { "Invalid composition placement schedule" }
+        require(timeTracking == RoutineTimeTracking.NONE || sourceType == ExecutableKind.ACTIVITY)
+        require(
+            if (timeTracking == RoutineTimeTracking.PLANNED) {
+                plannedMinutes != null && plannedMinutes > 0
+            } else {
+                plannedMinutes == null
+            },
+        ) { "Invalid composition placement duration" }
     }
 }

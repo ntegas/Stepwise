@@ -325,13 +325,22 @@ internal fun EditSessionDialog(
                             StepwiseTextField(
                                 value = metricInput.value,
                                 onValueChange = { onMetricValueChanged(metricInput.metricId, it) },
-                                label = metricInput.label,
+                                label =
+                                    if (metricInput.routineDuration) {
+                                        stringResource(R.string.routine_duration_minutes)
+                                    } else {
+                                        metricInput.label
+                                    },
                                 isError = metricInput.error,
                                 supportingText =
-                                    if (metricInput.error) {
-                                        stringResource(R.string.manual_entry_metric_invalid)
-                                    } else {
-                                        null
+                                    when {
+                                        metricInput.error -> stringResource(R.string.manual_entry_metric_invalid)
+                                        metricInput.plannedDurationOnly ->
+                                            stringResource(
+                                                R.string.routine_duration_planned,
+                                                metricInput.plannedValue?.toInt() ?: 0,
+                                            )
+                                        else -> null
                                     },
                                 keyboardType = KeyboardType.Number,
                                 modifier = Modifier.padding(top = StepwiseSpacing.small),

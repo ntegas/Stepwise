@@ -5,6 +5,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEvent
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.model.CompositionKind
+import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.UserId
@@ -29,41 +30,44 @@ class MarkRoutineChildUseCase(
     private val undo: CompositionUndoRepository,
     private val transaction: CompositionBatchTransaction,
     private val events: DomainEventBus,
+    private val plannedTime: RoutinePlannedTime,
 ) {
     suspend fun execute(command: MarkRoutineChildCommand): AppResult<Unit> =
         transaction
-            .run { verifyPlacement(command).andThen { markCurrentSession(command) } }
+            .run { verifyPlacement(command).andThen { placement -> markCurrentSession(command, placement) } }
             .onSuccess { changed ->
                 if (changed) events.publish(DomainEvent.DataChanged(entityKind = "Session"))
             }.map { }
 
-    private suspend fun verifyPlacement(command: MarkRoutineChildCommand): AppResult<Unit> =
+    private suspend fun verifyPlacement(command: MarkRoutineChildCommand): AppResult<CompositionPlacement> =
         days.execute(command.userId, command.routineId, command.date).andThen { day ->
             val child = day?.scheduledChildren?.singleOrNull { it.target == command.target && !it.skipped }
-            val validStatus = command.status in QUICK_COMPLETION_STATUSES
+            val validDay = day?.kind == CompositionKind.ROUTINE && command.status in QUICK_COMPLETION_STATUSES
             val linked = child?.linkedSessionId
-            val eligible = day?.kind == CompositionKind.ROUTINE && child != null
             val linkMatches = linked == null || linked == command.target.sessionId()
-            if (!validStatus || !eligible || !linkMatches) {
+            if (!validDay || child == null || !linkMatches) {
                 AppResult.Failure(AppError.Validation("Routine action is unavailable", "status"))
             } else {
-                AppResult.Success(Unit)
+                AppResult.Success(child.placement)
             }
         }
 
-    private suspend fun markCurrentSession(command: MarkRoutineChildCommand): AppResult<Boolean> {
+    private suspend fun markCurrentSession(
+        command: MarkRoutineChildCommand,
+        placement: CompositionPlacement,
+    ): AppResult<Boolean> {
         val id = command.target.sessionId()
         return sessions.getById(id).andThen { session ->
             when {
-                session == null -> write(command)
+                session == null -> write(command, placement)
                 session.userId != command.userId || !session.matches(command.target) ->
                     AppResult.Failure(AppError.Auth("Routine execution is unavailable"))
                 session.sync.isDeleted ->
                     undo.wasUndone(command.userId, id).andThen { reverted ->
-                        if (reverted) write(command, restoreUndone = true) else requiresDetailView()
+                        if (reverted) write(command, placement, restoreUndone = true) else requiresDetailView()
                     }
                 session.status == command.status -> AppResult.Success(false)
-                else -> markExisting(command, session)
+                else -> markExisting(command, session, placement)
             }
         }
     }
@@ -71,18 +75,26 @@ class MarkRoutineChildUseCase(
     private suspend fun markExisting(
         command: MarkRoutineChildCommand,
         session: Session,
+        placement: CompositionPlacement,
     ): AppResult<Boolean> =
-        sessions.hasRecordedDetails(session).andThen { hasDetails ->
-            if (hasDetails || session.status !in QUICK_COMPLETION_STATUSES) requiresDetailView() else write(command)
+        plannedTime.hasProtectedDetails(sessions, session).andThen { hasDetails ->
+            if (hasDetails || session.status !in QUICK_COMPLETION_STATUSES) {
+                requiresDetailView()
+            } else {
+                write(command, placement)
+            }
         }
 
     private suspend fun write(
         command: MarkRoutineChildCommand,
+        placement: CompositionPlacement,
         restoreUndone: Boolean = false,
     ): AppResult<Boolean> =
-        complete
-            .executeWithoutEvent(
-                CompleteOccurrenceCommand(command.userId, command.target, command.status),
-                restoreUndone,
-            ).map { true }
+        plannedTime.entries(placement, command.status).andThen { entries ->
+            complete
+                .executeWithoutEvent(
+                    CompleteOccurrenceCommand(command.userId, command.target, command.status, metricValues = entries),
+                    restoreUndone,
+                ).map { true }
+        }
 }

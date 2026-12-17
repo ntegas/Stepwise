@@ -25,8 +25,6 @@ import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.first
 
-private const val DURATION_MINUTES_METRIC_KEY = "duration_minutes"
-
 /**
  * One Life Area's (or, with [lifeArea] `null`, the Unmapped bucket's) Attention/Execution/Trend
  * figures. Deliberately does NOT carry Goal Progress - that's `GetLifePlanOverviewUseCase`'s own
@@ -216,7 +214,14 @@ private fun EnrichedSession.lifeAreaId(index: Map<Pair<ExecutableKind, String>, 
 private fun List<EnrichedSession>.durationMinutesReadings(durationMetricId: MetricId?): List<Double> {
     if (durationMetricId == null) return emptyList()
     return mapNotNull { enriched ->
-        val matching = enriched.metricValues.filter { it.metricId == durationMetricId }
+        val matching =
+            enriched.metricValues.filter { value ->
+                value.metricId == durationMetricId &&
+                    !(
+                        enriched.session.sourceType == ExecutableKind.ACTIVITY &&
+                            value.hasPlannedDurationOnly(durationMetricId)
+                    )
+            }
         if (matching.isEmpty()) null else matching.sumOf { it.actualValue }
     }
 }

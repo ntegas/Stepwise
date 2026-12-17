@@ -134,13 +134,11 @@ internal fun requiresDetailView(): AppResult.Failure =
 
 /**
  * Whether [session] carries anything a blind tap (a quick mark or its reversal) could silently
- * discard - a recorded metric value or free-text notes. Shared, not copied, between
- * [MarkRoutineChildUseCase.markExisting] and [CycleAgendaMarkUseCase].
+ * discard, including measured results and notes.
  */
 internal suspend fun SessionRepository.hasRecordedDetails(session: Session): AppResult<Boolean> =
     getMetricValuesForSession(session.id).map { metrics ->
-        metrics.any { !it.sync.isDeleted } ||
-            !session.notes.isNullOrBlank() ||
-            session.startedAt != null ||
-            session.pausedAt != null
+        metrics.any { !it.sync.isDeleted } || session.hasNotesOrTimer()
     }
+
+internal fun Session.hasNotesOrTimer(): Boolean = !notes.isNullOrBlank() || startedAt != null || pausedAt != null

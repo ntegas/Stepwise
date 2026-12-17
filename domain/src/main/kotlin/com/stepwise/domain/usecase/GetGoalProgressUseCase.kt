@@ -23,6 +23,7 @@ import com.stepwise.core.model.Session
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
+import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.MilestoneRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
@@ -44,12 +45,14 @@ import kotlinx.coroutines.flow.first
  * decision recorded in `CALCULATION_ENGINE.md`'s "MANUAL mode" section and `DEVELOPMENT_LOG.md`
  * (2026-12-15).
  */
+@Suppress("LongParameterList") // Reads goal settings, linked sources and their measurement definitions.
 class GetGoalProgressUseCase(
     private val goalRepository: GoalRepository,
     private val milestoneRepository: MilestoneRepository,
     private val goalActivityLinkRepository: GoalActivityLinkRepository,
     private val sessionRepository: SessionRepository,
     private val taskRepository: TaskRepository,
+    private val metrics: MetricRepository,
 ) {
     suspend fun execute(
         userId: UserId,
@@ -139,9 +142,19 @@ class GetGoalProgressUseCase(
     private suspend fun readingsForGoal(goal: Goal): AppResult<List<Pair<Session, Double>>> {
         val pairs = sessionsForGoal(goal.id)
         val ids = pairs.map { (_, session) -> session.id }.toSet()
-        return sessionRepository.getMetricValuesForSessions(goal.userId, ids).map { values ->
-            pairs.flatMap { (metricId, session) ->
-                values[session.id].orEmpty().filter { it.metricId == metricId }.map { session to it.actualValue }
+        if (ids.isEmpty()) return AppResult.Success(emptyList())
+        return metrics.getByKey(DURATION_MINUTES_METRIC_KEY).andThen { duration ->
+            sessionRepository.getMetricValuesForSessions(goal.userId, ids).map { values ->
+                pairs.flatMap { (metricId, session) ->
+                    values[session.id]
+                        .orEmpty()
+                        .filter { it.metricId == metricId }
+                        .filterNot {
+                            session.sourceType == ExecutableKind.ACTIVITY &&
+                                duration != null &&
+                                it.hasPlannedDurationOnly(duration.id)
+                        }.map { session to it.actualValue }
+                }
             }
         }
     }

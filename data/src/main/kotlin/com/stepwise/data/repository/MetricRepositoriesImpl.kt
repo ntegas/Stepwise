@@ -27,6 +27,9 @@ class MetricRepositoryImpl(
     override suspend fun getById(id: MetricId): AppResult<Metric?> =
         runCatchingDatabaseCall { dao.getById(id.value)?.toDomain() }
 
+    override suspend fun getByKey(key: String): AppResult<Metric?> =
+        runCatchingDatabaseCall { dao.getByKey(key)?.toDomain() }
+
     override suspend fun upsert(metric: Metric): AppResult<Unit> =
         runCatchingDatabaseCall { dao.upsert(metric.toEntity()) }
 }

@@ -78,7 +78,7 @@ class UndoCompositionCompletionUseCase(
             if (!restored) {
                 AppResult.Success(false)
             } else {
-                deleteSession.executeWithoutEvent(userId, entry.sessionId).andThen {
+                deleteSession.executeWithoutEvent(userId, entry.sessionId, removeMetrics = true).andThen {
                     undo.consume(userId, batchId, entry.sessionId).map { true }
                 }
             }

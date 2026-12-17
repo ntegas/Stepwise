@@ -40,6 +40,7 @@ internal data class RoutineEditorState(
     val ordered: List<ActivityId> = emptyList(),
     val newSteps: Map<ActivityId, String> = emptyMap(),
     val schedules: Map<ActivityId, RecurrencePattern> = emptyMap(),
+    val timeTracking: Map<ActivityId, RoutineStepTimeDraft> = emptyMap(),
     val initialSchedule: RoutineDraftSchedule = RoutineDraftSchedule(),
     val scheduleUnavailable: Boolean = false,
     // FIX-03/04 variant C (owner's 2026-12-15 protocol): a day-sequence/cycle, e.g. a 3-day
@@ -64,7 +65,10 @@ internal data class RoutineEditorState(
                 ordered.none {
                     (schedules[it] as? RecurrencePattern.Weekly)?.daysOfWeek?.isEmpty() == true
                 }
-            return hasDraft && available && ready && hasWeekdays && !scheduleUnavailable
+            val validSchedule = hasWeekdays && !scheduleUnavailable
+            val validTime = ordered.none { timeTracking[it]?.invalid == true }
+            val readyToSave = hasDraft && available && ready
+            return readyToSave && validSchedule && validTime
         }
 }
 
@@ -174,6 +178,10 @@ internal class RoutineEditorViewModel
                     title = revision.title,
                     ordered = original.keys.toList(),
                     schedules = patterns,
+                    timeTracking =
+                        original.mapValues { (_, placement) ->
+                            RoutineStepTimeDraft(placement.timeTracking, placement.plannedMinutes?.toString().orEmpty())
+                        },
                     cycleLength = cycleLength,
                     cycleDayOffsets = cycleDayOffsets,
                 )
@@ -229,6 +237,7 @@ internal class RoutineEditorViewModel
                     ordered = ordered,
                     newSteps = current.newSteps - id,
                     cycleDayOffsets = current.cycleDayOffsets - id,
+                    timeTracking = current.timeTracking - id,
                     failed = false,
                 )
             }
@@ -247,6 +256,22 @@ internal class RoutineEditorViewModel
 
         private fun seedCarriedOverSteps(draft: RoutineEditorState): RoutineEditorState =
             initialSteps.fold(draft) { state, title -> state.withDraftStep(title) }
+
+        fun setTimeTracking(
+            id: ActivityId,
+            value: RoutineStepTimeDraft,
+        ) {
+            mutable.update { state ->
+                if (state.saving || id !in state.ordered) {
+                    state
+                } else {
+                    state.copy(
+                        timeTracking = state.timeTracking + (id to value),
+                        failed = false,
+                    )
+                }
+            }
+        }
 
         fun moveUp(id: ActivityId) {
             mutable.update { current ->
@@ -326,16 +351,18 @@ internal class RoutineEditorViewModel
                 if (sourceDay !in 0 until current.cycleLength || targetDay !in 0 until current.cycleLength) {
                     return@update current
                 }
-                val titles =
+                val templates =
                     current.ordered.filter { current.cycleDayOffsets[it] == sourceDay }.mapNotNull { id ->
-                        current.newSteps[id] ?: current.activities.firstOrNull { it.id == id }?.title
+                        val title = current.newSteps[id] ?: current.activities.firstOrNull { it.id == id }?.title
+                        title?.let { it to (current.timeTracking[id] ?: RoutineStepTimeDraft()) }
                     }
-                titles.fold(current) { state, title ->
+                templates.fold(current) { state, (title, tracking) ->
                     val withStep = state.withDraftStep(title)
                     val newId = withStep.ordered.last()
                     withStep.copy(
                         schedules = withStep.schedules + (newId to RecurrencePattern.EveryNDays(withStep.cycleLength)),
                         cycleDayOffsets = withStep.cycleDayOffsets + (newId to targetDay),
+                        timeTracking = withStep.timeTracking + (newId to tracking),
                     )
                 }
             }
@@ -360,6 +387,7 @@ internal class RoutineEditorViewModel
             val children =
                 draft.ordered.map { id ->
                     placement(id, draft.schedules[id], draft.cycleDayOffsets[id] ?: 0, firstDay)
+                        .withTimeTracking(draft.timeTracking[id] ?: RoutineStepTimeDraft())
                 }
             val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone)
             mutable.value = draft.copy(saving = true, failed = false)

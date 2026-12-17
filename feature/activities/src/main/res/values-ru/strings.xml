@@ -57,6 +57,7 @@
     <string name="detail_session_history_header">История сессий</string>
     <string name="detail_session_history_empty">Пока нет записанных сессий.</string>
     <string name="detail_log_session_action">Записать сессию</string>
+    <string name="routine_enter_time_action">Ввести время</string>
     <string name="session_edit_action">Изменить</string>
     <string name="session_delete_action">Удалить</string>
     <string name="session_edit_content_description">Изменить сессию за %1$s</string>
@@ -87,6 +88,8 @@
     <string name="manual_entry_date_label">Дата (ГГГГ-ММ-ДД)</string>
     <string name="manual_entry_date_picker_content_description">Выбрать дату</string>
     <string name="manual_entry_status_label">Статус</string>
+    <string name="routine_duration_minutes">Минуты</string>
+    <string name="routine_duration_planned">Время по плану · %1$d мин</string>
     <string name="manual_entry_metric_invalid">Введите корректное число</string>
     <string name="manual_entry_error_generic">Не удалось записать сессию — попробуйте снова.</string>
     <string name="manual_entry_save">Сохранить</string>

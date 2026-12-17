@@ -11,6 +11,7 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.CompositionRepository
@@ -87,6 +88,8 @@ class SaveRoutineUseCase(
                     AppError.Validation("Routine actions must have unique placement IDs", "children")
                 targets.toSet().size != targets.size ->
                     AppError.Validation("Two routine actions share an execution target", "children")
+                children.any { !it.validTimeTracking() } ->
+                    AppError.Validation("Invalid routine step time tracking", "plannedMinutes")
                 else -> null
             }
         if (error != null) return AppResult.Failure(error)
@@ -105,6 +108,17 @@ class SaveRoutineUseCase(
             .saveNextRevision(revision)
             .map { SavedRoutine(id, it) }
     }
+
+    private fun CompositionPlacement.validTimeTracking(): Boolean =
+        when (timeTracking) {
+            RoutineTimeTracking.NONE -> plannedMinutes == null
+            RoutineTimeTracking.ACTUAL ->
+                sourceType == ExecutableKind.ACTIVITY &&
+                    ruleId == null &&
+                    plannedMinutes == null
+            RoutineTimeTracking.PLANNED ->
+                sourceType == ExecutableKind.ACTIVITY && (plannedMinutes ?: 0) > 0
+        }
 
     // A routine's local schedule shares the source/day Session identity with standalone execution.
     private fun CompositionPlacement.executionKey(): Triple<ExecutableKind, String, RecurrenceRuleId?> =

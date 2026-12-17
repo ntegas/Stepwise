@@ -50,6 +50,7 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
             // own "activityDetail/{activityId}") verbatim - same screen, same route, no new
             // Timer UI.
             activityDetail = { activityId -> navController.navigate("activityDetail/${Uri.encode(activityId)}") },
+            timedActivityDetail = { activityId -> navController.navigate(routineTimedActivityRoute(activityId)) },
         )
     routineTodayDestination(navController, links)
     routinePlanDestinations(navController, links)
@@ -111,8 +112,8 @@ private fun NavGraphBuilder.routineCreateDestination(navController: NavHostContr
         RoutineEditorRoute(
             onBack = { navController.popBackStack() },
             onSaved = {
-                if (navController.currentBackStackEntry == entry && navController.popBackStack()) {
-                    navController.popBackStack()
+                if (navController.currentBackStackEntry == entry) {
+                    navController.popBackStack(ROUTE_TODAY, inclusive = false)
                 }
             },
         )

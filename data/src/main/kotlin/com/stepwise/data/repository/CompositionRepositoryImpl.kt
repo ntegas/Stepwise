@@ -174,6 +174,8 @@ private fun CompositionPlacementEntity.toDomain(): CompositionPlacement =
         startsOn,
         endsOn,
         time,
+        timeTracking,
+        plannedMinutes,
     )
 
 private fun CompositionPlacement.toEntity(
@@ -193,4 +195,6 @@ private fun CompositionPlacement.toEntity(
         startsOn = startsOn,
         endsOn = endsOn,
         time = time,
+        timeTracking = timeTracking,
+        plannedMinutes = plannedMinutes,
     )

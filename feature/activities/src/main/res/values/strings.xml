@@ -57,6 +57,7 @@
     <string name="detail_session_history_header">Session history</string>
     <string name="detail_session_history_empty">No sessions logged yet.</string>
     <string name="detail_log_session_action">Log a session</string>
+    <string name="routine_enter_time_action">Enter time</string>
     <string name="session_edit_action">Edit</string>
     <string name="session_delete_action">Delete</string>
     <string name="session_edit_content_description">Edit session on %1$s</string>
@@ -87,6 +88,8 @@
     <string name="manual_entry_date_label">Date (YYYY-MM-DD)</string>
     <string name="manual_entry_date_picker_content_description">Pick a date</string>
     <string name="manual_entry_status_label">Status</string>
+    <string name="routine_duration_minutes">Minutes</string>
+    <string name="routine_duration_planned">Planned time · %1$d min</string>
     <string name="manual_entry_metric_invalid">Enter a valid number</string>
     <string name="manual_entry_error_generic">Couldn\'t log this session — please try again.</string>
     <string name="manual_entry_save">Save</string>

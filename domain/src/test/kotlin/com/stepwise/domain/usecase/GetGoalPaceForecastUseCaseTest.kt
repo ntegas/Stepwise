@@ -28,6 +28,7 @@ import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
@@ -90,6 +91,7 @@ class GetGoalPaceForecastUseCaseTest {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            FakeMetricRepository(),
         )
     private val clock = FakeClock(Instant.fromEpochMilliseconds(TODAY.toEpochDays().toLong() * MILLIS_PER_DAY))
     private val useCase = GetGoalPaceForecastUseCase(goalRepository, getGoalProgressUseCase, clock)

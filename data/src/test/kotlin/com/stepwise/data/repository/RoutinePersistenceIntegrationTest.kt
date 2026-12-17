@@ -25,6 +25,7 @@ import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutinePlannedTime
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -195,6 +196,7 @@ class RoutinePersistenceIntegrationTest {
                 occurrences,
                 RoomCompositionUndoRepository(database.compositionUndoDao()),
                 ids,
+                RoutinePlannedTime(MetricRepositoryImpl(database.metricDao())),
             )
 
         suspend fun seedActivities(vararg sourceIds: String) {

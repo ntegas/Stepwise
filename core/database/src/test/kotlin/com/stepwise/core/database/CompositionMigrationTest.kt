@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.core.model.TaskStep
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -78,7 +79,7 @@ class CompositionMigrationTest {
             createV8Database()
 
             withDatabase { database ->
-                assertEquals(13, database.openHelper.writableDatabase.version)
+                assertEquals(14, database.openHelper.writableDatabase.version)
                 assertEquals("standalone", database.sessionSyncDao().getById("session-1")?.sourceId)
                 val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
                 assertEquals(40.0, metric.actualValue, 0.0)
@@ -197,6 +198,35 @@ class CompositionMigrationTest {
             }
         }
 
+    @Test
+    fun `v13 keeps routine placements and recorded time while new settings persist separately`() =
+        runTest {
+            val day = LocalDate.fromEpochDays(20791L)
+            createFixture("stepwise.roomV13Fixture", ::seedLegacyRoutine)
+            withDatabase { database ->
+                val dao = database.compositionDao()
+                val old = dao.placementsFor("owner", "routine", day).single()
+                assertEquals("standalone", old.sourceId)
+                assertEquals(RecurrencePattern.Daily, old.pattern)
+                assertEquals(RoutineTimeTracking.NONE, old.timeTracking)
+                assertNull(old.plannedMinutes)
+                val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
+                assertEquals(40.0, metric.actualValue, 0.0)
+
+                val next = LocalDate.fromEpochDays(20792L)
+                val revision = CompositionRevisionEntity("owner", "routine", next, "Boxing")
+                val changed =
+                    old.copy(
+                        effectiveOn = next,
+                        timeTracking = RoutineTimeTracking.PLANNED,
+                        plannedMinutes = 60,
+                    )
+                dao.savePendingRevision(day, revision, listOf(changed))
+                assertEquals(old, dao.placementsFor("owner", "routine", day).single())
+                assertEquals(changed, dao.placementsFor("owner", "routine", next).single())
+            }
+        }
+
     private fun placement(
         revision: CompositionRevisionEntity,
         id: String,
@@ -217,8 +247,22 @@ class CompositionMigrationTest {
             time = null,
         )
 
-    private fun createV8Database() {
-        val schemaPath = checkNotNull(System.getProperty("stepwise.roomV8Fixture"))
+    private fun createV8Database() =
+        createFixture("stepwise.roomV8Fixture") { database ->
+            seedStandaloneExecution(database)
+            database.execSQL(
+                """
+                INSERT INTO tasks (id, userId, title, archived, createdAt, updatedAt, version)
+                VALUES ('task-1', 'owner', 'Groceries', 0, 0, 0, 1)
+                """.trimIndent(),
+            )
+        }
+
+    private fun createFixture(
+        fixtureProperty: String,
+        seed: (SQLiteDatabase) -> Unit,
+    ) {
+        val schemaPath = checkNotNull(System.getProperty(fixtureProperty))
         val schemaText = File(schemaPath).readText()
         val schema = JSONObject(schemaText).getJSONObject("database")
         val file = context.getDatabasePath(databaseName)
@@ -235,15 +279,25 @@ class CompositionMigrationTest {
             for (index in 0 until setup.length()) {
                 database.execSQL(setup.getString(index))
             }
-            seedStandaloneExecution(database)
-            database.execSQL(
-                """
-                INSERT INTO tasks (id, userId, title, archived, createdAt, updatedAt, version)
-                VALUES ('task-1', 'owner', 'Groceries', 0, 0, 0, 1)
-                """.trimIndent(),
-            )
+            seed(database)
             database.version = schema.getInt("version")
         }
+    }
+
+    private fun seedLegacyRoutine(database: SQLiteDatabase) {
+        seedStandaloneExecution(database)
+        database.execSQL("INSERT INTO compositions (userId, id, kind) VALUES ('owner', 'routine', 'ROUTINE')")
+        database.execSQL(
+            "INSERT INTO composition_revisions (userId, compositionId, effectiveOn, title) " +
+                "VALUES ('owner', 'routine', 20791, 'Evening routine')",
+        )
+        database.execSQL(
+            """
+            INSERT INTO composition_placements
+                (userId, compositionId, effectiveOn, id, position, sourceType, sourceId, pattern, startsOn)
+            VALUES ('owner', 'routine', 20791, 'step', 0, 'ACTIVITY', 'standalone', 'DAILY', 20791)
+            """.trimIndent(),
+        )
     }
 
     private fun createIndices(

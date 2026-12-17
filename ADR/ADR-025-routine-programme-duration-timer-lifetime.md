@@ -31,3 +31,9 @@ No schema change; no new Room entity, no new Postgres migration. `GetLifetimePra
 | P10 duration provenance and no double-count | `LifetimeDurationTest` (new, `ARCHITECTURE.md`'s own named test strategy for P10) — a Routine child's own Session contributes its `duration_minutes` exactly once; an untimed Done child contributes zero; a session with an unrelated metric only is excluded; a Habit timed with the same metric never leaks into this Activity-only aggregate. |
 | P11 secondary map/optional controls | New Progress UI section, collapsed by default, reusing `ExecutableTitles` for display names. |
 | R-AC9 existing non-routine actions and timer continue unchanged | No change to `StartTimerUseCase`/`StopTimerUseCase`/`ActivityDetailViewModel`'s existing call sites. |
+
+## Update on 2026-12-17
+
+The owner added an opt-in time choice for each routine step. The default is an execution mark without time. Actual-time tracking opens the existing timer and manual record form. The timer can start and stop even when the activity has no linked goal. Planned-time tracking saves the configured minutes on Done and does not infer a duration for Partial. Planned minutes are shown as planned and do not inflate measured time.
+
+This supersedes the earlier prohibition on a planned duration for an explicitly configured routine step. The Room migration adds the tracking mode and planned minutes to the versioned placement. It defaults older placements to no time tracking and leaves recorded sessions intact. Completion still uses the existing session identity and metric entry. The editor keeps time settings collapsed until requested.

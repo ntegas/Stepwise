@@ -35,6 +35,7 @@ import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.TaskId
+import com.stepwise.feature.activities.ARG_TRACK_ROUTINE_TIME
 import com.stepwise.feature.activities.ActivitiesRoute
 import com.stepwise.feature.activities.ActivityDetailRoute
 import com.stepwise.feature.activities.ActivityFormRoute
@@ -71,7 +72,8 @@ private const val ROUTE_GOAL_EDIT = "goalEdit/{$ARG_GOAL_ID}"
 // "Manage" row KDoc for why Activities/Habits have no bottom-nav tab of their own.
 private const val ROUTE_ACTIVITIES = "activities"
 private const val ARG_ACTIVITY_ID = "activityId"
-private const val ROUTE_ACTIVITY_DETAIL = "activityDetail/{$ARG_ACTIVITY_ID}?$EDIT_SESSION={$EDIT_SESSION}"
+private const val ROUTE_ACTIVITY_DETAIL =
+    "activityDetail/{$ARG_ACTIVITY_ID}?$EDIT_SESSION={$EDIT_SESSION}&$ARG_TRACK_ROUTINE_TIME={$ARG_TRACK_ROUTINE_TIME}"
 private const val ROUTE_ACTIVITY_EDIT = "activityEdit/{$ARG_ACTIVITY_ID}"
 private const val ROUTE_HABITS = "habits"
 private const val ARG_HABIT_ID = "habitId"
@@ -147,6 +149,10 @@ private val BOTTOM_BAR_VISIBLE_ROUTES =
             ROUTE_LIFE_PLAN,
             ROUTE_PROJECTS,
             ROUTE_PERSONAL_HISTORY,
+            ROUTE_ACTION_LISTS,
+            ROUTE_PROGRAMMES,
+            ROUTE_HISTORY_FOR_SOURCE,
+            ROUTE_COMPOSITION_HISTORY,
         )
 
 /**
@@ -486,7 +492,12 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
     }
     composable(
         route = ROUTE_ACTIVITY_DETAIL,
-        arguments = detailArguments(ARG_ACTIVITY_ID),
+        arguments =
+            detailArguments(ARG_ACTIVITY_ID) +
+                navArgument(ARG_TRACK_ROUTINE_TIME) {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
     ) { backStackEntry ->
         val activityId = backStackEntry.arguments?.getString(ARG_ACTIVITY_ID)
         ActivityDetailRoute(
@@ -532,6 +543,7 @@ private fun NavController.navigateToTab(route: String) {
             saveState = true
         }
         launchSingleTop = true
-        restoreState = true
+        // Today is the pop target, so restoring it can reopen the hub just popped above it.
+        restoreState = route != ROUTE_TODAY
     }
 }

@@ -8,7 +8,7 @@ package com.stepwise.feature.quickadd
  * exactly two choices here, nothing technical-entity-shaped.
  *
  * Routine's only remaining creation path is still a detour through the Task/Action form's
- * "Different days for each step" button (`TaskWeekdaysPicker.canStartStepSchedule`) - this
+ * "Create a routine" button in the Action form - this
  * project's own review panel had flagged that detour as a discoverability/data-loss regression
  * awaiting an owner decision. The owner's 2026-12-15 protocol §4 ("a simple action must be
  * upgradable to steps/repeat in place, without creating a new object or losing data") resolves

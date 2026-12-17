@@ -330,6 +330,15 @@ val MIGRATION_12_13 =
         }
     }
 
+/** Older placements retain their schedule and start with time recording disabled. */
+val MIGRATION_13_14 =
+    object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE composition_placements ADD COLUMN timeTracking TEXT NOT NULL DEFAULT 'NONE'")
+            db.execSQL("ALTER TABLE composition_placements ADD COLUMN plannedMinutes INTEGER")
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -351,4 +360,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_10_11,
         MIGRATION_11_12,
         MIGRATION_12_13,
+        MIGRATION_13_14,
     )

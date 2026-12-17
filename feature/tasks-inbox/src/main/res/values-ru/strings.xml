@@ -101,4 +101,5 @@
     <string name="action_step_weekdays_hide">Свернуть дни для шагов</string>
     <string name="action_step_weekdays_hint">Изменения действуют со следующего дня. Выберите хотя бы один день недели для каждого шага.</string>
     <string name="action_step_weekday_control">%1$s, %2$s</string>
+    <string name="task_form_create_routine">Создать рутину</string>
 </resources>

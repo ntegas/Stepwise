@@ -234,6 +234,9 @@ private fun RoutineEditorChild(
             onEnableCycleDay = { viewModel.enableCycleDay(id) },
             onCycleDayChanged = { day -> viewModel.setCycleDay(id, day) },
         )
+        RoutineStepTimeOptions(title, state.timeTracking[id] ?: RoutineStepTimeDraft()) {
+            viewModel.setTimeTracking(id, it)
+        }
         FlowRow {
             if (canMove) {
                 TextButton(onClick = { viewModel.moveUp(id) }) { Text(stringResource(R.string.routine_move_up)) }

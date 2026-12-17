@@ -3,6 +3,7 @@ package com.stepwise.app.di
 import com.stepwise.core.common.Clock
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
+import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.MilestoneRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
@@ -48,6 +49,7 @@ object ProgressUseCaseModule {
         goalActivityLinkRepository: GoalActivityLinkRepository,
         sessionRepository: SessionRepository,
         taskRepository: TaskRepository,
+        metrics: MetricRepository,
     ): GetGoalProgressUseCase =
         GetGoalProgressUseCase(
             goalRepository,
@@ -55,6 +57,7 @@ object ProgressUseCaseModule {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            metrics,
         )
 
     @Provides

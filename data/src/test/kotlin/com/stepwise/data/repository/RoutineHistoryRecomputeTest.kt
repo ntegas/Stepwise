@@ -23,6 +23,7 @@ import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutinePlannedTime
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -83,7 +84,9 @@ class RoutineHistoryRecomputeTest {
     private val editor = SaveRoutineUseCase(compositions, ids, events)
     private val transaction = RoomCompositionBatchTransaction(database)
     private val receipts = RoomCompositionUndoRepository(database.compositionUndoDao())
-    private val mark = MarkRoutineChildUseCase(compositionDay, completion, sessions, receipts, transaction, events)
+    private val plannedTime = RoutinePlannedTime(MetricRepositoryImpl(database.metricDao()))
+    private val mark =
+        MarkRoutineChildUseCase(compositionDay, completion, sessions, receipts, transaction, events, plannedTime)
 
     @After
     fun closeDatabase() = database.close()

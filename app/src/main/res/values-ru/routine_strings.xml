@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="routine_editor">Расписание шагов</string>
+    <string name="routine_editor">Рутина</string>
     <string name="routine_back">Назад</string>
     <string name="routine_title">Название действия</string>
     <string name="routine_first_day">Шаги на сегодня появятся в «Сегодня» сразу после сохранения.</string>
@@ -37,7 +37,6 @@
     <string name="routine_shift_cancel">Отмена</string>
     <string name="routine_shift_done">Сдвинуто — оставшиеся дни перенесены на день позже.</string>
     <string name="routine_shift_failed">Не удалось сдвинуть рутину. Возможно, она изменилась — попробуй снова.</string>
-    <string name="routine_child_open_activity">Открыть · таймер и история</string>
     <string name="routine_cycle">Цикл</string>
     <string name="routine_cycle_length">Длина цикла: %1$d дн.</string>
     <string name="routine_cycle_day">День %1$d</string>
@@ -56,4 +55,14 @@
     <string name="routine_empty_day">В этот день нет шагов для копирования.</string>
     <string name="routine_actions">Меню рутины «%1$s»</string>
     <string name="routine_no_steps_today">На этот день шагов нет.</string>
+    <string name="routine_time_options">Учитывать время</string>
+    <string name="routine_time_options_selected">Учёт времени · %1$s</string>
+    <string name="routine_time_none">Без учёта</string>
+    <string name="routine_time_actual">Таймер или вручную</string>
+    <string name="routine_time_planned">По плану</string>
+    <string name="routine_planned_minutes">Минут по плану</string>
+    <string name="routine_planned_row">По плану · %1$d мин</string>
+    <string name="routine_time_for_step">%1$s · %2$s</string>
+    <string name="routine_open_time">Время</string>
+    <string name="routine_open_time_for_step">Время для шага «%1$s»</string>
 </resources>

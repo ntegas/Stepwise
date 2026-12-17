@@ -21,7 +21,6 @@ import kotlinx.datetime.DayOfWeek
 internal fun TaskWeekdaysPicker(
     state: TaskFormUiState,
     onDaySelected: (DayOfWeek, Boolean) -> Unit,
-    onScheduleSteps: (() -> Unit)?,
 ) {
     if (!state.canEditRepeat || (!state.hasRepeatRule && state.steps.any { it.checked })) return
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -54,17 +53,16 @@ internal fun TaskWeekdaysPicker(
             Text(stringResource(R.string.task_repeat_preserve_today), style = MaterialTheme.typography.bodySmall)
         }
     }
-    StepScheduleLink(state, onScheduleSteps)
 }
 
 @Composable
-private fun StepScheduleLink(
+internal fun CreateRoutineLink(
     state: TaskFormUiState,
     onScheduleSteps: (() -> Unit)?,
 ) {
     if (onScheduleSteps != null && state.mode is TaskFormMode.Create) {
         StepwiseTextButton(
-            text = stringResource(R.string.task_repeat_step_schedule),
+            text = stringResource(R.string.task_form_create_routine),
             onClick = onScheduleSteps,
             enabled = state.canStartStepSchedule(),
         )

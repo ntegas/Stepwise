@@ -101,4 +101,5 @@
     <string name="action_step_weekdays_hide">Hide step weekdays</string>
     <string name="action_step_weekdays_hint">Changes apply from the next day. Pick at least one weekday for each step.</string>
     <string name="action_step_weekday_control">%1$s, %2$s</string>
+    <string name="task_form_create_routine">Create a routine</string>
 </resources>

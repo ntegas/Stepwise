@@ -4,25 +4,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.stepwise.app.R
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
 import com.stepwise.core.designsystem.component.StepwiseCheckState
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.domain.usecase.ScheduledChild
 
 @Composable
@@ -60,6 +59,13 @@ internal fun RoutineStepRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            scheduled.placement.plannedMinutes?.let { minutes ->
+                Text(
+                    stringResource(R.string.routine_planned_row, minutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (failed) {
                 val activity = target.sourceType == ExecutableKind.ACTIVITY
                 Text(
@@ -69,14 +75,16 @@ internal fun RoutineStepRow(
                 )
             }
         }
-        if (target.sourceType == ExecutableKind.ACTIVITY) {
-            IconButton(onClick = { links.activityDetail(target.sourceId) }) {
-                Icon(
-                    Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.routine_child_open_activity),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+        if (today &&
+            target.sourceType == ExecutableKind.ACTIVITY &&
+            scheduled.placement.timeTracking == RoutineTimeTracking.ACTUAL
+        ) {
+            val label = stringResource(R.string.routine_open_time_for_step, title)
+            StepwiseTextButton(
+                text = stringResource(R.string.routine_open_time),
+                onClick = { links.timedActivityDetail(target.sourceId) },
+                modifier = Modifier.semantics { contentDescription = label },
+            )
         }
     }
 }

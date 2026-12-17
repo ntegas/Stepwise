@@ -21,6 +21,13 @@ data class CompositionRevisionAtDate(
     val revision: CompositionRevision,
 )
 
+/** Optional time recording for a scheduled routine step. */
+enum class RoutineTimeTracking {
+    NONE,
+    ACTUAL,
+    PLANNED,
+}
+
 data class CompositionPlacement(
     val id: String,
     val sourceType: ExecutableKind,
@@ -30,4 +37,6 @@ data class CompositionPlacement(
     val startsOn: LocalDate?,
     val endsOn: LocalDate?,
     val time: LocalTime?,
+    val timeTracking: RoutineTimeTracking = RoutineTimeTracking.NONE,
+    val plannedMinutes: Int? = null,
 )

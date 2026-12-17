@@ -8,6 +8,7 @@ import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.RecurrencePattern
+import com.stepwise.core.model.RoutineTimeTracking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
@@ -81,6 +82,12 @@ class Converters {
 
     @TypeConverter
     fun stringToProgressSourceKind(value: String?): ProgressSourceKind? = value?.let { ProgressSourceKind.valueOf(it) }
+
+    @TypeConverter
+    fun routineTimeTrackingToString(value: RoutineTimeTracking): String = value.name
+
+    @TypeConverter
+    fun stringToRoutineTimeTracking(value: String): RoutineTimeTracking = RoutineTimeTracking.valueOf(value)
 
     @TypeConverter
     fun recurrencePatternToString(value: RecurrencePattern?): String? = value?.let(::encodeRecurrencePattern)

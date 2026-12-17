@@ -62,14 +62,18 @@ internal fun TimerSection(
     onLogSession: () -> Unit,
 ) {
     val timer = state.activeTimer
+    val logAction =
+        if (state.trackRoutineTime) R.string.routine_enter_time_action else R.string.detail_log_session_action
     var minimized by rememberSaveable(timer?.sessionId?.value) { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-        StepwiseButton(
-            text = stringResource(if (timer == null) R.string.timer_start else R.string.timer_open),
-            onClick = { if (timer == null) onAction(TimerAction.Start) else minimized = false },
-            modifier = Modifier.weight(1f),
-            enabled = !state.timerSubmitting,
-        )
+        if (timer != null || !state.hasRoutineSessionToday) {
+            StepwiseButton(
+                text = stringResource(if (timer == null) R.string.timer_start else R.string.timer_open),
+                onClick = { if (timer == null) onAction(TimerAction.Start) else minimized = false },
+                modifier = Modifier.weight(1f),
+                enabled = !state.timerSubmitting,
+            )
+        }
         Surface(
             onClick = onLogSession,
             modifier = Modifier.weight(1f).heightIn(min = StepwiseSpacing.extraExtraLarge),
@@ -77,7 +81,7 @@ internal fun TimerSection(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = stringResource(R.string.detail_log_session_action),
+                    text = stringResource(logAction),
                     modifier = Modifier.padding(StepwiseSpacing.small),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,

@@ -69,7 +69,7 @@ class GetLifetimePracticeHoursUseCase(
 
     private suspend fun readings(userId: UserId): AppResult<List<TimedPractice>> =
         getMetricsUseCase.execute().first().andThen { metrics ->
-            val durationMetricId = metrics.firstOrNull { it.key == DURATION_METRIC_KEY }?.id
+            val durationMetricId = metrics.firstOrNull { it.key == DURATION_MINUTES_METRIC_KEY }?.id
             if (durationMetricId == null) AppResult.Success(emptyList()) else aggregate(userId, durationMetricId)
         }
 
@@ -98,11 +98,8 @@ class GetLifetimePracticeHoursUseCase(
         val minutes =
             valuesBySession[id]
                 ?.firstOrNull { it.metricId == durationMetricId && !it.sync.isDeleted }
+                ?.takeUnless { it.hasPlannedDurationOnly(durationMetricId) }
                 ?.actualValue
         return minutes?.let { TimedPractice(date, sourceId, it) }
-    }
-
-    private companion object {
-        const val DURATION_METRIC_KEY = "duration_minutes"
     }
 }

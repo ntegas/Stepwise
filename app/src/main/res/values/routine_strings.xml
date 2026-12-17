@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="routine_editor">Step schedule</string>
+    <string name="routine_editor">Routine</string>
     <string name="routine_back">Back</string>
     <string name="routine_title">Action name</string>
     <string name="routine_first_day">Steps scheduled for today will appear in Today as soon as you save.</string>
@@ -37,7 +37,6 @@
     <string name="routine_shift_cancel">Cancel</string>
     <string name="routine_shift_done">Shifted - the remaining days moved one day later.</string>
     <string name="routine_shift_failed">Could not shift this routine. It may have changed - try again.</string>
-    <string name="routine_child_open_activity">Open · timer &amp; history</string>
     <string name="routine_cycle">Cycle</string>
     <string name="routine_cycle_length">Cycle length: %1$d days</string>
     <string name="routine_cycle_day">Day %1$d</string>
@@ -56,4 +55,14 @@
     <string name="routine_empty_day">There are no steps to copy from this day.</string>
     <string name="routine_actions">Options for %1$s</string>
     <string name="routine_no_steps_today">No steps scheduled for this day.</string>
+    <string name="routine_time_options">Track time</string>
+    <string name="routine_time_options_selected">Track time · %1$s</string>
+    <string name="routine_time_none">No time</string>
+    <string name="routine_time_actual">Timer or manual</string>
+    <string name="routine_time_planned">Planned time</string>
+    <string name="routine_planned_minutes">Planned minutes</string>
+    <string name="routine_planned_row">Planned time · %1$d min</string>
+    <string name="routine_time_for_step">%1$s · %2$s</string>
+    <string name="routine_open_time">Time</string>
+    <string name="routine_open_time_for_step">Time for %1$s</string>
 </resources>

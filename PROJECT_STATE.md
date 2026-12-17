@@ -2931,3 +2931,16 @@ The routine title expands the steps for that date. Management actions are groupe
 Today counts each due routine card once in the day header, plus each separate visible action. A child already shown in a routine is excluded from that separate action count. A partial routine contributes only to the total. This is the displayed-day tally. It does not write an execution or add time to goal metrics.
 
 Android 35 evidence used a new Evening routine with two steps. The expanded card in Today and Plan showed the steps and retained their Done/Partial results across navigation and an APK update. The daily routine menu offered Edit and History without Shift. The distinct weekday training split still offered Shift in its menu. The final header showed 2/3 for two completed cards and one partial routine. The APK, app tests and Today tests passed locally.
+
+
+## 2026-12-17 — Creating routines, returning to Today, and recording step duration
+
+The global add menu keeps Action and Goal. Create a routine is visible under the action name. The routine editor carries eligible draft fields and opens Today after the first save. Lists and history destinations show the main tabs. Selecting Today returns to its existing screen without restoring the hub just closed.
+
+A routine step tracks completion by default. Per-step settings can enable manual minutes and Start/Stop, or credit planned minutes on Done. Planned duration remains separate from measured time in goal progress and practice totals. Bulk undo removes the automatically credited duration with its completion. Routine changes still start on the next local day. See ADR-025 for the storage and execution rules.
+
+The development APK assembled. The domain, Activities, app, and focused bulk completion suites passed (519 tests). Two file-backed Robolectric migration cases hit Windows SQLite code 14 while opening the database. The actual APK on Android upgraded a v13 fixture to v14, kept the existing schedule and 40 measured minutes, and gave the old step the no-time default. The other five migration cases passed. No test expectations were relaxed.
+
+The Android build used a disposable checkout and Gradle cache outside OneDrive and a fresh Gradle process. This resolved Windows output collisions and access errors when opening Gradle JARs. The review panel returned findings on time edits and goal progress. A follow-up panel run was unavailable, so those paths were checked against the combined diff and local regression results.
+
+On the Samsung SM-S926B, a separately installed verification build created a four-step routine from Action. The routine appeared immediately and expanded in Today. The tick-only step cycled through the three marks. Plan showed the saved mark, and the Today tab returned from both Plan and Goals. A timer run and a 45-minute entry saved measured duration. The 60-minute planned step saved planned duration on Done. The four steps each had exactly one completion in the fixture, and the tick-only step had no duration metric. The installed CI #520 app was brought back to the foreground after testing. No merge was performed.

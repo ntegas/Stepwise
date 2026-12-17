@@ -34,6 +34,7 @@ class CompleteCompositionDayUseCase(
     private val occurrences: RecurrenceOccurrenceRepository,
     private val undo: CompositionUndoRepository,
     private val ids: IdGenerator,
+    private val plannedTime: RoutinePlannedTime,
 ) {
     suspend fun execute(
         userId: UserId,
@@ -81,7 +82,7 @@ class CompleteCompositionDayUseCase(
             when {
                 existing == null && child.linkedSessionId != null ->
                     AppResult.Failure(AppError.Validation("Linked execution is unavailable", "sessionId"))
-                existing == null -> completeNewChild(userId, child.target, sessionId)
+                existing == null -> completeNewChild(userId, child, sessionId)
                 existing.userId != userId ->
                     AppResult.Failure(AppError.Auth("Composition execution is unavailable"))
                 !existing.matches(child.target) ->
@@ -89,7 +90,7 @@ class CompleteCompositionDayUseCase(
                 existing.sync.isDeleted ->
                     undo.wasUndone(userId, sessionId).andThen { wasUndone ->
                         if (wasUndone) {
-                            completeNewChild(userId, child.target, sessionId, restoreUndone = true)
+                            completeNewChild(userId, child, sessionId, restoreUndone = true)
                         } else {
                             AppResult.Success(sessionId to null)
                         }
@@ -101,15 +102,17 @@ class CompleteCompositionDayUseCase(
 
     private suspend fun completeNewChild(
         userId: UserId,
-        target: CompletionTarget,
+        child: ScheduledChild,
         sessionId: SessionId,
         restoreUndone: Boolean = false,
     ): AppResult<Pair<SessionId, CompositionUndoEntry>> =
-        prepareUndoEntry(target, sessionId, restoreUndone).andThen { entry ->
-            val command = CompleteOccurrenceCommand(userId, target, ExecutionStatus.DONE)
-            completeOccurrence
-                .executeWithoutEvent(command, restoreUndone)
-                .map { session -> session.id to entry.copy(sessionId = session.id) }
+        prepareUndoEntry(child.target, sessionId, restoreUndone).andThen { entry ->
+            plannedTime.entries(child.placement, ExecutionStatus.DONE).andThen { readings ->
+                val command = CompleteOccurrenceCommand(userId, child.target, ExecutionStatus.DONE, readings)
+                completeOccurrence
+                    .executeWithoutEvent(command, restoreUndone)
+                    .map { session -> session.id to entry.copy(sessionId = session.id) }
+            }
         }
 
     private suspend fun prepareUndoEntry(
