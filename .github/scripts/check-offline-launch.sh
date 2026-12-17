@@ -1184,7 +1184,10 @@ tap_label 'Tuesday step, Tue' true
 tap_label Save true
 # Diagnostic for a new "Timed out waiting for: Steps by day" timeout observed on CI, a week
 # later on next_monday: confirm the routine actually exists right after creation, before jumping
-# forward, since there is no earlier check of that and the save could have silently failed.
+# forward, since there is no earlier check of that and the save could have silently failed. The
+# Offline routine scenario above never checks this without a relaunch either - restart first, the
+# same way it does, so this diagnostic tests the same thing rather than a weaker, untested claim.
+launch_app
 wait_for_label 'Steps by day ▾' true > /dev/null
 capture_screen Steps-by-day-created
 
