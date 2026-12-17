@@ -52,6 +52,25 @@ if sys.argv[3] == "agenda":
                 print((left + right) // 2, (top + bottom) // 2)
                 sys.exit(0)
     sys.exit(1)
+if sys.argv[3] == "last":
+    # A routine still shows its own past, never-marked occurrence alongside the one being acted
+    # on (Plan keeps any day with scheduled children, not only today's) - both carry the exact
+    # same title. The one being acted on is always the latest in document order, since Plan lists
+    # days chronologically.
+    match = None
+    for node in nodes:
+        if node.get("package") != "com.stepwise.app.local":
+            continue
+        if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
+            continue
+        left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        if right > left and bottom > top:
+            match = (left, top, right, bottom)
+    if match is None:
+        sys.exit(1)
+    left, top, right, bottom = match
+    print((left + right) // 2, (top + bottom) // 2)
+    sys.exit(0)
 for node in nodes:
     if node.get("package") != "com.stepwise.app.local":
         continue
@@ -81,6 +100,21 @@ XML
 </node></hierarchy>
 XML
   [[ "$(label_point "$fixture" 'Buy milk' agenda)" == '224 337' ]]
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" bounds="[0,0][600,980]">
+  <node clickable="true" bounds="[48,100][376,172]">
+    <node package="com.stepwise.app.local" text="Offline routine &#9662;" bounds="[48,118][226,152]"/>
+  </node>
+  <node clickable="true" bounds="[48,600][376,672]">
+    <node package="com.stepwise.app.local" text="Offline routine &#9662;" bounds="[48,618][226,652]"/>
+  </node>
+</node></hierarchy>
+XML
+  # Plan can list the same routine title twice (its own unmarked past occurrence plus the one
+  # being acted on). "any" must still find the first match - everything else in this script
+  # relies on that - and "last" must pick the later one in document order.
+  [[ "$(label_point "$fixture" 'Offline routine ▾')" == '137 135' ]]
+  [[ "$(label_point "$fixture" 'Offline routine ▾' last)" == '137 635' ]]
 }
 
 check_agenda_lookup
@@ -916,20 +950,12 @@ tap_label 'Offline routine activity · Partial' true
 tap_label Plan
 # The collapsed Plan group exposes only its persisted outcome.
 wait_for_label Partial true > /dev/null
-tap_label 'Offline routine ▾' true
+# Plan also still lists the routine's own creation-day occurrence (never marked, so it is not
+# today and carries no mark control) alongside the one being acted on here - both show the exact
+# same title. Target the latest in document order, since Plan lists days chronologically and the
+# occurrence being acted on is always the later one.
+tap_label 'Offline routine ▾' true last
 wait_for_label 'Offline routine activity' true > /dev/null
-# Diagnostic for a flaky "Offline routine activity · Not done" timeout observed on CI: capture the
-# exact expanded state right before the mark tap, since the collapsed-on-timeout dump alone cannot
-# tell us whether the row ever showed the mark control or collapsed only afterward.
-capture_screen Routine-plan-expanded
-echo 'Diagnostic: Plan row state right after expanding, before the Not-done mark tap' >&2
-cat "$window" >&2
-sleep 2
-adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
-adb pull /sdcard/stepwise-window.xml "$window.delayed" > /dev/null
-capture_screen Routine-plan-expanded-delayed
-echo 'Diagnostic: same row 2s later, still before any mark tap' >&2
-cat "$window.delayed" >&2
 tap_label 'Offline routine activity · Not done' true
 tap_label 'Offline routine activity · Done' true
 tap_label 'Offline routine ▴' up
