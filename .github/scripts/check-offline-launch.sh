@@ -918,6 +918,18 @@ tap_label Plan
 wait_for_label Partial true > /dev/null
 tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
+# Diagnostic for a flaky "Offline routine activity · Not done" timeout observed on CI: capture the
+# exact expanded state right before the mark tap, since the collapsed-on-timeout dump alone cannot
+# tell us whether the row ever showed the mark control or collapsed only afterward.
+capture_screen Routine-plan-expanded
+echo 'Diagnostic: Plan row state right after expanding, before the Not-done mark tap' >&2
+cat "$window" >&2
+sleep 2
+adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
+adb pull /sdcard/stepwise-window.xml "$window.delayed" > /dev/null
+capture_screen Routine-plan-expanded-delayed
+echo 'Diagnostic: same row 2s later, still before any mark tap' >&2
+cat "$window.delayed" >&2
 tap_label 'Offline routine activity · Not done' true
 tap_label 'Offline routine activity · Done' true
 tap_label 'Offline routine ▴' up
