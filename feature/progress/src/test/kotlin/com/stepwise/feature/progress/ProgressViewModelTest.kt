@@ -176,6 +176,7 @@ class ProgressViewModelTest {
                     goalActivityLinkRepository,
                     sessionRepository,
                     taskRepository,
+                    metricRepository,
                 ),
             getActivitiesUseCase = GetActivitiesUseCase(activityRepository),
             getHabitsUseCase = GetHabitsUseCase(habitRepository),

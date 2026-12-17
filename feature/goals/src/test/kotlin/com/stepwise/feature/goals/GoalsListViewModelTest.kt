@@ -18,6 +18,7 @@ import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
@@ -78,6 +79,7 @@ class GoalsListViewModelTest {
     private val goalActivityLinkRepository = FakeGoalActivityLinkRepository()
     private val sessionRepository = FakeSessionRepository()
     private val taskRepository = FakeTaskRepository()
+    private val metricRepository = FakeMetricRepository()
     private val getGoalProgressUseCase =
         GetGoalProgressUseCase(
             goalRepository,
@@ -85,6 +87,7 @@ class GoalsListViewModelTest {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            metricRepository,
         )
     private val clock = FakeClock(NOW)
 
