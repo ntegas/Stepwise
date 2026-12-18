@@ -7,6 +7,7 @@ import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.common.plusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.HabitId
+import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.Reminder
 import com.stepwise.core.model.ReminderId
@@ -130,43 +131,58 @@ class ScheduleReminderUseCase(
         reminder: Reminder,
         timeZone: TimeZone,
     ): AppResult<Instant> {
-        val liveRule =
+        val liveRules =
             recurrenceRuleRepository
                 .observeForOwner(reminder.ownerType.toExecutableKind(), reminder.ownerId)
                 .first()
-                .firstOrNull { !it.sync.isDeleted }
-        return if (liveRule != null) {
-            resolveRecurringAnchor(liveRule.id, liveRule.time, reminder, timeZone)
+                .filter { it.userId == reminder.userId && !it.sync.isDeleted }
+        return if (liveRules.isNotEmpty()) {
+            resolveRecurringAnchors(liveRules, reminder, timeZone)
         } else {
             resolveOneOffAnchor(reminder, timeZone)
         }
     }
 
-    private suspend fun resolveRecurringAnchor(
-        ruleId: RecurrenceRuleId,
-        ruleTime: LocalTime?,
+    private suspend fun resolveRecurringAnchors(
+        rules: List<RecurrenceRule>,
         reminder: Reminder,
         timeZone: TimeZone,
     ): AppResult<Instant> {
-        if (ruleTime == null) {
-            return AppResult.Failure(AppError.Domain("Reminder requires a scheduled time"))
+        var earliest: Instant? = null
+        for (rule in rules) {
+            val time = rule.time ?: continue
+            when (val result = resolveRecurringAnchor(rule.id, time, reminder, timeZone)) {
+                is AppResult.Failure -> return result
+                is AppResult.Success -> {
+                    val candidate = result.value
+                    if (candidate != null) earliest = minOf(earliest ?: candidate, candidate)
+                }
+            }
         }
+        val firesAt = earliest
+        return if (firesAt == null) {
+            AppResult.Failure(AppError.Domain("No future timed occurrence found to anchor this reminder to"))
+        } else {
+            AppResult.Success(firesAt)
+        }
+    }
+
+    private suspend fun resolveRecurringAnchor(
+        ruleId: RecurrenceRuleId,
+        ruleTime: LocalTime,
+        reminder: Reminder,
+        timeZone: TimeZone,
+    ): AppResult<Instant?> {
         val now = clock.now()
         val today = now.toLocalDateTime(timeZone).date
         val range = today..today.plusDays(RANGE_DAYS)
-        return resolveOccurrencesUseCase.execute(reminder.userId, ruleId, range).andThen { occurrences ->
-            val firesAt =
-                occurrences
-                    .filterNot { it.skipped }
-                    .map { LocalDateTime(it.displayDate, ruleTime).toInstant(timeZone) }
-                    .map { it - reminder.minutesBefore.minutes }
-                    .filter { it > now }
-                    .minOrNull()
-            if (firesAt == null) {
-                AppResult.Failure(AppError.Domain("No future occurrence found to anchor this reminder to"))
-            } else {
-                AppResult.Success(firesAt)
-            }
+        return resolveOccurrencesUseCase.execute(reminder.userId, ruleId, range).map { occurrences ->
+            occurrences
+                .filterNot { it.skipped }
+                .map { LocalDateTime(it.displayDate, ruleTime).toInstant(timeZone) }
+                .map { it - reminder.minutesBefore.minutes }
+                .filter { it > now }
+                .minOrNull()
         }
     }
 

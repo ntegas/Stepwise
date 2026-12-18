@@ -54,15 +54,29 @@ fun activityStats(
 ): ActivityStats {
     val currentRate = executionRate(currentPeriod.map { it.toExecutionRateInput() })
     val previousRate = executionRate(previousPeriod.map { it.toExecutionRateInput() })
-    val excludedFromCount = setOf(ExecutionStatus.CANCELLED, ExecutionStatus.IN_PROGRESS)
     return ActivityStats(
         plannedTotal = currentPeriod.sumOf { it.plannedValue ?: 0.0 },
         actualTotal = currentPeriod.sumOf { it.actualValue ?: 0.0 },
-        sessionCount = currentPeriod.count { it.status !in excludedFromCount },
+        sessionCount = currentPeriod.count { it.status !in sessionsExcludedFromCount },
         executionRate = currentRate,
         trend = if (currentRate == null || previousRate == null) null else currentRate - previousRate,
     )
 }
+
+/**
+ * A Session whose status means "never actually happened or still happening" - shared by
+ * [activityStats]'s own `sessionCount` and `GetLifetimePracticeHoursUseCase` (`:domain`), rather
+ * than each independently re-declaring the same two-value set (FB-W10 architecture review,
+ * MEDIUM: a third copy of this exact literal had drifted in next to a already-disclosed
+ * `RESCHEDULED` mismatch between this file and [ExecutionRateInput]'s own exclusion set -
+ * `/PROJECT_STATE.md`'s own DEV-021 entry). Deliberately narrower than that mismatch: `MISSED`/
+ * `RESCHEDULED` are not added here, since unlike [executionRate]'s own denominator this set's
+ * only other consumer (lifetime duration) doesn't need them explicitly excluded -
+ * [MetricResolver.resolveMerged] (`:domain`) already guarantees a Session can carry a live
+ * `duration_minutes` value only while `DONE`/`PARTIAL`, so broadening this set would be dead
+ * code for that caller, not a real fix to the `RESCHEDULED` question itself.
+ */
+val sessionsExcludedFromCount = setOf(ExecutionStatus.CANCELLED, ExecutionStatus.IN_PROGRESS)
 
 private fun ActivityStatsSessionInput.toExecutionRateInput() =
     ExecutionRateInput(status = status, plannedValue = plannedValue, actualValue = actualValue)

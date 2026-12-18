@@ -3,9 +3,11 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.calculation.activityStats
 import com.stepwise.core.calculation.lifeAreaAttention
+import com.stepwise.core.calculation.sessionsExcludedFromCount
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
@@ -22,8 +24,6 @@ import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.first
-
-private const val DURATION_MINUTES_METRIC_KEY = "duration_minutes"
 
 /**
  * One Life Area's (or, with [lifeArea] `null`, the Unmapped bucket's) Attention/Execution/Trend
@@ -44,6 +44,14 @@ data class LifeAreaBalance(
 data class LifeBalanceOverview(
     val period: PeriodRange,
     val areas: List<LifeAreaBalance>,
+    val execution: PeriodExecution? = null,
+    val recordedMinutes: Double? = null,
+)
+
+data class PeriodExecution(
+    val rate: Double?,
+    val trend: Double?,
+    val counts: Map<ExecutionStatus, Int>,
 )
 
 private data class EnrichedSession(
@@ -90,7 +98,19 @@ class GetLifeBalanceUseCase(
         check(contextResult is AppResult.Success)
         val context = contextResult.value
         val balances = context.lifeAreas.map { area -> buildAreaBalance(area, context) }
-        return AppResult.Success(LifeBalanceOverview(period, balances + buildUnmappedBalance(context)))
+        // Archived areas stay hidden in the breakdown, but their recorded time still belongs to the week.
+        val durations =
+            context.currentGrouped.values
+                .flatten()
+                .durationMinutesReadings(context.durationMetricId)
+        return AppResult.Success(
+            LifeBalanceOverview(
+                period,
+                balances + buildUnmappedBalance(context),
+                context.periodExecution(),
+                recordedMinutes = durations.takeIf { it.isNotEmpty() }?.sum(),
+            ),
+        )
     }
 
     private suspend fun loadContext(
@@ -153,6 +173,17 @@ class GetLifeBalanceUseCase(
     }
 }
 
+// Each session belongs to exactly one bucket. Rate the sessions themselves so a small
+// area cannot outweigh a larger one, and include unmapped and historically archived sources.
+private fun LifeBalanceContext.periodExecution(): PeriodExecution? {
+    val current = currentGrouped.values.flatten().map { it.toStatsInput() }
+    val counts = current.groupingBy { it.status }.eachCount() - sessionsExcludedFromCount
+    if (counts.isEmpty()) return null
+    val previous = previousGrouped.values.flatten().map { it.toStatsInput() }
+    val stats = activityStats(current, previous)
+    return PeriodExecution(stats.executionRate, stats.trend, counts)
+}
+
 private fun balanceFrom(
     lifeArea: LifeArea?,
     current: List<EnrichedSession>,
@@ -183,7 +214,14 @@ private fun EnrichedSession.lifeAreaId(index: Map<Pair<ExecutableKind, String>, 
 private fun List<EnrichedSession>.durationMinutesReadings(durationMetricId: MetricId?): List<Double> {
     if (durationMetricId == null) return emptyList()
     return mapNotNull { enriched ->
-        val matching = enriched.metricValues.filter { it.metricId == durationMetricId }
+        val matching =
+            enriched.metricValues.filter { value ->
+                value.metricId == durationMetricId &&
+                    !(
+                        enriched.session.sourceType == ExecutableKind.ACTIVITY &&
+                            value.hasPlannedDurationOnly(durationMetricId)
+                    )
+            }
         if (matching.isEmpty()) null else matching.sumOf { it.actualValue }
     }
 }

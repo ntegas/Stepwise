@@ -1,6 +1,6 @@
 package com.stepwise.feature.goals
-
 import androidx.lifecycle.SavedStateHandle
+import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
 import com.stepwise.core.model.Goal
@@ -14,15 +14,24 @@ import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeSessionRepository
+import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.GetGoalProgressUseCase
+import com.stepwise.domain.usecase.GetGoalSourcesUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
+import com.stepwise.domain.usecase.GoalSourceReader
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +39,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -71,12 +81,25 @@ class GoalDetailViewModelTest {
     private val goalRepository = FakeGoalRepository()
     private val milestoneRepository = FakeMilestoneRepository()
     private val projectRepository = FakeProjectRepository()
+    private val goalActivityLinkRepository = FakeGoalActivityLinkRepository()
+    private val sessionRepository = FakeSessionRepository()
+    private val taskRepository = FakeTaskRepository()
+    private val metricRepository = FakeMetricRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val idGenerator = FakeIdGenerator()
     private val clock = FakeClock(NOW)
     private val observeGoalUseCase = ObserveGoalUseCase(goalRepository)
     private val getMilestonesUseCase = GetMilestonesUseCase(goalRepository, milestoneRepository)
     private val getProjectByIdUseCase = GetProjectByIdUseCase(projectRepository)
+    private val getGoalProgressUseCase =
+        GetGoalProgressUseCase(
+            goalRepository,
+            milestoneRepository,
+            goalActivityLinkRepository,
+            sessionRepository,
+            taskRepository,
+            metricRepository,
+        )
     private val updateGoalStatusUseCase = UpdateGoalStatusUseCase(goalRepository, clock)
     private val addMilestoneUseCase = AddMilestoneUseCase(goalRepository, milestoneRepository, idGenerator, clock)
     private val editMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
@@ -99,11 +122,38 @@ class GoalDetailViewModelTest {
             observeGoalUseCase,
             getMilestonesUseCase,
             getProjectByIdUseCase,
+            getGoalProgressUseCase,
             updateGoalStatusUseCase,
             addMilestoneUseCase,
             editMilestoneUseCase,
             deleteMilestoneUseCase,
+            clock,
+            GetGoalSourcesUseCase(
+                goalRepository,
+                goalActivityLinkRepository,
+                GoalSourceReader(FakeActivityRepository(), FakeHabitRepository()),
+                taskRepository,
+                sessionRepository,
+            ),
         )
+
+    @Test
+    fun `a dated numeric goal waits for history and loses its forecast when paused`() =
+        runTest {
+            goalRepository.seed(
+                goal().copy(
+                    progressMode = GoalProgressMode.TARGET_VALUE,
+                    type = GoalType.QUANTITY,
+                    targetValue = 10.0,
+                    unit = "km",
+                    deadline = LocalDate(2026, 12, 31),
+                ),
+            )
+            val vm = viewModel()
+            assertEquals(PaceForecastResult.NoHistoryYet, (vm.state.value as GoalDetailUiState.Content).forecast)
+            vm.pause()
+            assertEquals(PaceForecastResult.NotApplicable, (vm.state.value as GoalDetailUiState.Content).forecast)
+        }
 
     @Test
     fun `a goal that doesn't exist yields NotFound`() =
@@ -216,6 +266,29 @@ class GoalDetailViewModelTest {
 
             check(state is GoalDetailUiState.Content)
             assertEquals(null, state.project)
+        }
+
+    @Test
+    fun `a Goal's progress is surfaced in state from GetGoalProgressUseCase`() =
+        runTest {
+            goalRepository.seed(goal())
+            milestoneRepository.seed(milestone().copy(completed = true))
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals(100.0, state.progress?.percent)
+        }
+
+    @Test
+    fun `a Goal with no milestones yet surfaces a null progress percent`() =
+        runTest {
+            goalRepository.seed(goal())
+
+            val state = viewModel().state.value
+
+            check(state is GoalDetailUiState.Content)
+            assertEquals(null, state.progress?.percent)
         }
 
     @Test

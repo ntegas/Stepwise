@@ -501,12 +501,25 @@ create policy "catalog is readable" on metrics for select using (true);
 -- ---------------------------------------------------------------------------
 -- Metrics seed data (/DATA_MODEL.md's named canonical units) — run as a privileged migration
 -- role, which bypasses RLS, same as any other DDL/seed statement in this file.
+--
+-- Fixed literal ids, NOT gen_random_uuid() — a real bug found during manual testing: the Android
+-- app has no pull/reconciliation mechanism for this table (confirmed by reading every sync mapper
+-- in :data/sync — only Session/SessionMetricValue have one, and PostgrestSyncClient has no
+-- generic "pull every row changed since X"), so a locally-seeded Metric catalog
+-- (core/database/.../CanonicalMetricSeed.kt) can only ever agree with this table's ids if both
+-- sides use the SAME fixed values by construction. A `session_metric_values` row pushes its
+-- `metric_id` verbatim (SessionMetricValueSyncMapper.kt) against this table's `metric_id uuid not
+-- null references metrics(id)` foreign key - a random id here would make every metric-bearing
+-- Session push fail that constraint forever, silently, the moment local Metric selection was
+-- ever possible (which it wasn't, until the Android-side fix - this migration has never run
+-- against a live Supabase project yet, per PROJECT_STATE.md's DEV-007 entry, so changing these ids
+-- now backfills nothing and breaks no existing row).
 -- ---------------------------------------------------------------------------
 
 insert into metrics (id, key, canonical_unit) values
-  (gen_random_uuid(), 'duration_minutes', 'min'),
-  (gen_random_uuid(), 'distance_km', 'km'),
-  (gen_random_uuid(), 'count', 'count'),
-  (gen_random_uuid(), 'pages', 'pages'),
-  (gen_random_uuid(), 'amount_minor_units', 'minor_units'),
-  (gen_random_uuid(), 'weight_kg', 'kg');
+  ('a9bdd078-f81b-49b3-8ac8-e8fb48ff2eb2', 'duration_minutes', 'min'),
+  ('33a46e7f-f44b-48fd-b9f0-a7f4c1e550ab', 'distance_km', 'km'),
+  ('4a0b5889-fa1a-4064-afa1-9e143d87cfea', 'count', 'count'),
+  ('e4e1b053-ddf5-4853-8e89-87ddd1f6a77c', 'pages', 'pages'),
+  ('9cdfcd6f-c393-41cc-8d82-c828968759a8', 'amount_minor_units', 'minor_units'),
+  ('1bb07bbe-615f-48fb-8b0f-090519057dfb', 'weight_kg', 'kg');

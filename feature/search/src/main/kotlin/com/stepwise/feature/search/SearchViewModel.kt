@@ -101,11 +101,11 @@ class SearchViewModel
                     .firstOrNull()
             if (failure != null) return failure
             val results =
-                goals.toResultsOrEmpty { SearchResult.GoalResult(it.id, it.title) } +
+                goals.toResultsOrEmpty { SearchResult.GoalResult(it.id, it.title, it.deadline) } +
                     activities.toResultsOrEmpty { SearchResult.ActivityResult(it.id, it.title) } +
                     habits.toResultsOrEmpty { SearchResult.HabitResult(it.id, it.title) } +
                     projects.toResultsOrEmpty { SearchResult.ProjectResult(it.id, it.title) } +
-                    tasks.toResultsOrEmpty { SearchResult.TaskResult(it.id, it.title) }
+                    tasks.toResultsOrEmpty { SearchResult.TaskResult(it.id, it.title, it.date) }
             return AppResult.Success(results)
         }
 

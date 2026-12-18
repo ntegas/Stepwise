@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 /**
  * Stores Sessions and their metric values exactly the way DEV-008's real transaction does:
@@ -36,6 +37,11 @@ class FakeSessionRepository : SessionRepository {
 
     override fun observeAll(userId: UserId): Flow<List<Session>> =
         sessions.map { all -> all.values.filter { it.userId == userId && it.sync.deletedAt == null } }
+
+    override fun observeInRange(
+        userId: UserId,
+        range: ClosedRange<LocalDate>,
+    ): Flow<List<Session>> = observeAll(userId).map { rows -> rows.filter { it.date in range } }
 
     override fun observeForSource(
         sourceType: ExecutableKind,

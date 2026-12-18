@@ -1,0 +1,6 @@
+<resources>
+    <string name="inbox_subtitle">Capture now, organise later.</string>
+    <string name="inbox_options">Options</string>
+    <string name="inbox_search">Search</string>
+    <string name="lists_about">Group actions for one goal or a shared plan</string>
+</resources>

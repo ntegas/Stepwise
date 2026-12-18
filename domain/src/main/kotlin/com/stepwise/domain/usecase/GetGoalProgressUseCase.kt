@@ -4,6 +4,7 @@ import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.calculation.MilestoneProgressInput
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.calculation.frequencyProgress
+import com.stepwise.core.calculation.manualProgress
 import com.stepwise.core.calculation.metricProgress
 import com.stepwise.core.calculation.milestonesProgress
 import com.stepwise.core.calculation.targetValueProgress
@@ -15,12 +16,14 @@ import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
+import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
+import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.MilestoneRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
@@ -37,16 +40,19 @@ import kotlinx.coroutines.flow.first
  * own reactive re-query, the same way `GetTodayAgendaUseCase` itself re-queries on every
  * `combine` tick rather than this layer trying to guess at staleness.
  *
- * `GoalProgressMode.MANUAL` has no backing field anywhere in the canonical `Goal` entity to read
- * a stored value from (`CALCULATION_ENGINE.md`'s own "MANUAL mode" section) — returns
- * [AppError.Domain] rather than guessing a number or crashing.
+ * `GoalProgressMode.MANUAL` (fact-only goals) reads the Goal's own existing lifecycle
+ * `status` field rather than a dedicated progress field — no schema change, per the owner's
+ * decision recorded in `CALCULATION_ENGINE.md`'s "MANUAL mode" section and `DEVELOPMENT_LOG.md`
+ * (2026-12-15).
  */
+@Suppress("LongParameterList") // Reads goal settings, linked sources and their measurement definitions.
 class GetGoalProgressUseCase(
     private val goalRepository: GoalRepository,
     private val milestoneRepository: MilestoneRepository,
     private val goalActivityLinkRepository: GoalActivityLinkRepository,
     private val sessionRepository: SessionRepository,
     private val taskRepository: TaskRepository,
+    private val metrics: MetricRepository,
 ) {
     suspend fun execute(
         userId: UserId,
@@ -60,10 +66,7 @@ class GetGoalProgressUseCase(
                 GoalProgressMode.FREQUENCY -> frequencyResult(goal, period)
                 GoalProgressMode.MILESTONES -> milestonesResult(goal)
                 GoalProgressMode.TASKS -> tasksResult(userId, goal)
-                GoalProgressMode.MANUAL ->
-                    AppResult.Failure(
-                        AppError.Domain("MANUAL progress has no stored value yet - see CALCULATION_ENGINE.md"),
-                    )
+                GoalProgressMode.MANUAL -> AppResult.Success(manualProgress(goal.status == LifecycleStatus.COMPLETED))
             }
         }
 
@@ -139,9 +142,19 @@ class GetGoalProgressUseCase(
     private suspend fun readingsForGoal(goal: Goal): AppResult<List<Pair<Session, Double>>> {
         val pairs = sessionsForGoal(goal.id)
         val ids = pairs.map { (_, session) -> session.id }.toSet()
-        return sessionRepository.getMetricValuesForSessions(goal.userId, ids).map { values ->
-            pairs.flatMap { (metricId, session) ->
-                values[session.id].orEmpty().filter { it.metricId == metricId }.map { session to it.actualValue }
+        if (ids.isEmpty()) return AppResult.Success(emptyList())
+        return metrics.getByKey(DURATION_MINUTES_METRIC_KEY).andThen { duration ->
+            sessionRepository.getMetricValuesForSessions(goal.userId, ids).map { values ->
+                pairs.flatMap { (metricId, session) ->
+                    values[session.id]
+                        .orEmpty()
+                        .filter { it.metricId == metricId }
+                        .filterNot {
+                            session.sourceType == ExecutableKind.ACTIVITY &&
+                                duration != null &&
+                                it.hasPlannedDurationOnly(duration.id)
+                        }.map { session to it.actualValue }
+                }
             }
         }
     }
@@ -159,10 +172,7 @@ class GetGoalProgressUseCase(
             sessionsForGoal(goalId)
                 .map { (_, session) -> session }
                 .distinctBy { it.id }
-                .count { session ->
-                    session.date in period &&
-                        (session.status == ExecutionStatus.DONE || session.status == ExecutionStatus.PARTIAL)
-                }
+                .count { it.qualifiesForGoalFrequency(period) }
         return AppResult.Success(count)
     }
 }
@@ -173,7 +183,10 @@ private fun invalidTargetError(): AppResult<GoalProgressResult> =
 private fun Session.isMoreRecentThan(other: Session): Boolean =
     if (date != other.date) date > other.date else sync.updatedAt > other.sync.updatedAt
 
-private fun ProgressSourceKind.toExecutableKind(): ExecutableKind =
+internal fun Session.qualifiesForGoalFrequency(period: PeriodRange): Boolean =
+    date in period && (status == ExecutionStatus.DONE || status == ExecutionStatus.PARTIAL)
+
+internal fun ProgressSourceKind.toExecutableKind(): ExecutableKind =
     when (this) {
         ProgressSourceKind.ACTIVITY -> ExecutableKind.ACTIVITY
         ProgressSourceKind.HABIT -> ExecutableKind.HABIT

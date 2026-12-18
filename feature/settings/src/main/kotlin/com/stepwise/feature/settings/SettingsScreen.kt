@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -25,10 +23,9 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.component.StepwiseEditHeader
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
-import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.AppTheme
 import com.stepwise.core.model.UnitSystem
@@ -40,8 +37,12 @@ import java.io.File
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -64,14 +65,12 @@ fun SettingsRoute(
 
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwiseEditHeader(
                 title = stringResource(R.string.settings_title),
-                navigationAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.settings_back_content_description),
-                        onClick = { if (!isDeletingAccount) onBack() },
-                    ),
+                onClose = { if (!isDeletingAccount) onBack() },
+                closeLabel = stringResource(R.string.settings_done),
+                closeDescription = stringResource(R.string.settings_back_content_description),
+                closeEnabled = !isDeletingAccount,
             )
         },
     ) { padding ->
@@ -86,10 +85,14 @@ fun SettingsRoute(
             onNotificationsEnabledChanged = viewModel::onNotificationsEnabledChanged,
             onWidgetDetailLevelChanged = viewModel::onWidgetDetailLevelChanged,
             onExportDataClick = viewModel::onExportDataClick,
+            onPhoneCalendarClick = onPhoneCalendarClick,
             onSignOutClick = viewModel::onSignOutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
             onDeleteAccountDismissed = viewModel::onDeleteAccountDismissed,
+            onVisionClick = onVisionClick,
+            onLifeAreasClick = onLifeAreasClick,
+            onArchiveClick = onArchiveClick,
         )
     }
 }
@@ -110,8 +113,12 @@ fun SettingsScreen(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     when (state) {
         is SettingsUiState.Loading ->
@@ -130,10 +137,14 @@ fun SettingsScreen(
                 onNotificationsEnabledChanged = onNotificationsEnabledChanged,
                 onWidgetDetailLevelChanged = onWidgetDetailLevelChanged,
                 onExportDataClick = onExportDataClick,
+                onPhoneCalendarClick = onPhoneCalendarClick,
                 onSignOutClick = onSignOutClick,
                 onDeleteAccountClick = onDeleteAccountClick,
                 onDeleteAccountConfirmed = onDeleteAccountConfirmed,
                 onDeleteAccountDismissed = onDeleteAccountDismissed,
+                onVisionClick = onVisionClick,
+                onLifeAreasClick = onLifeAreasClick,
+                onArchiveClick = onArchiveClick,
             )
     }
 }
@@ -154,8 +165,12 @@ private fun SettingsContent(
     onDeleteAccountClick: () -> Unit,
     onDeleteAccountConfirmed: () -> Unit,
     onDeleteAccountDismissed: () -> Unit,
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCloudSettings: Boolean = true,
+    onPhoneCalendarClick: (() -> Unit)? = null,
 ) {
     // DEV-030 review fix (user-flow reviewer, MEDIUM): isDeletingAccount previously only
     // disabled AccountSection's own two buttons, leaving Preferences/Data fully interactive
@@ -169,6 +184,13 @@ private fun SettingsContent(
     val sections =
         listOf<@Composable () -> Unit>(
             {
+                MyLifeSection(
+                    onVisionClick = onVisionClick,
+                    onLifeAreasClick = onLifeAreasClick,
+                    onArchiveClick = onArchiveClick,
+                )
+            },
+            {
                 PreferencesSection(
                     settings = state.settings,
                     onLanguageChanged = onLanguageChanged,
@@ -180,6 +202,11 @@ private fun SettingsContent(
                 )
             },
             { DataSection(isExporting = state.isExporting, onExportDataClick = onExportDataClick) },
+            {
+                if (onPhoneCalendarClick != null) {
+                    CalendarSection(onPhoneCalendarClick = onPhoneCalendarClick)
+                }
+            },
             {
                 if (showCloudSettings) {
                     AccountSection(
@@ -204,6 +231,7 @@ private fun SettingsContent(
                 )
             }
         }
+        item { SettingsIdentity(showCloudSettings) }
         items(sections) { section -> section() }
     }
 

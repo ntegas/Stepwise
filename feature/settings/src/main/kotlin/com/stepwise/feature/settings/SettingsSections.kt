@@ -1,143 +1,58 @@
 package com.stepwise.feature.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.stepwise.core.designsystem.component.StepwiseCard
-import com.stepwise.core.designsystem.component.StepwiseFilterChip
+import com.stepwise.core.designsystem.component.StepwiseDivider
+import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
-import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.model.AppTheme
-import com.stepwise.core.model.Settings
-import com.stepwise.core.model.UnitSystem
-import com.stepwise.core.model.WidgetDetailLevel
-
-private val CURRENCIES = listOf("USD", "EUR", "RUB")
 
 // Split out of SettingsScreen.kt (detekt TooManyFunctions) - one composable per §58 section,
 // see SettingsContent's own wiring for how these are assembled.
 
 @Composable
-private fun SectionCard(
+internal fun SettingsGroup(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        Column(modifier = Modifier.padding(top = StepwiseSpacing.small)) {
-            content()
-        }
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.medium)) {
+        StepwiseSectionLabel(
+            text = title,
+            modifier = Modifier.padding(start = StepwiseSpacing.extraSmall, bottom = StepwiseSpacing.small),
+        )
+        StepwisePanel { content() }
     }
 }
 
-private data class PreferenceLabels(
-    val language: Map<String, String>,
-    val units: Map<UnitSystem, String>,
-    val theme: Map<AppTheme, String>,
-    val widgetDetail: Map<WidgetDetailLevel, String>,
-)
-
-// Resolved up front, not inside the itemLabel lambdas below: StepwiseSingleSelectChipRow's
-// `itemLabel: (T) -> String` is a plain function type, not `@Composable`, so stringResource
-// cannot be called from within one of those lambdas directly. Extracted out of
-// PreferencesSection once that function crossed detekt's LongMethod threshold.
 @Composable
-private fun rememberPreferenceLabels(): PreferenceLabels =
-    PreferenceLabels(
-        language =
-            mapOf(
-                "en" to stringResource(R.string.settings_language_en),
-                "ru" to stringResource(R.string.settings_language_ru),
-            ),
-        units =
-            mapOf(
-                UnitSystem.METRIC to stringResource(R.string.settings_units_metric),
-                UnitSystem.IMPERIAL to stringResource(R.string.settings_units_imperial),
-            ),
-        theme =
-            mapOf(
-                AppTheme.LIGHT to stringResource(R.string.settings_theme_light),
-                AppTheme.DARK to stringResource(R.string.settings_theme_dark),
-                AppTheme.SYSTEM to stringResource(R.string.settings_theme_system),
-            ),
-        widgetDetail =
-            mapOf(
-                WidgetDetailLevel.FULL to stringResource(R.string.settings_widget_detail_full),
-                WidgetDetailLevel.HIDE_SENSITIVE_VALUES to stringResource(R.string.settings_widget_detail_hidden),
-            ),
-    )
-
-@Suppress("LongParameterList") // One callback per §58 preference field - see SettingsContent's own wiring.
-@Composable
-internal fun PreferencesSection(
-    settings: Settings,
-    onLanguageChanged: (String) -> Unit,
-    onUnitsChanged: (UnitSystem) -> Unit,
-    onCurrencyChanged: (String) -> Unit,
-    onThemeChanged: (AppTheme) -> Unit,
-    onNotificationsEnabledChanged: (Boolean) -> Unit,
-    onWidgetDetailLevelChanged: (WidgetDetailLevel) -> Unit,
+internal fun MyLifeSection(
+    onVisionClick: () -> Unit,
+    onLifeAreasClick: () -> Unit,
+    onArchiveClick: () -> Unit,
 ) {
-    val labels = rememberPreferenceLabels()
-
-    SectionCard(title = stringResource(R.string.settings_section_preferences)) {
-        LabeledRow(stringResource(R.string.settings_language)) {
-            StepwiseSingleSelectChipRow(
-                items = listOf("en", "ru"),
-                selectedId = settings.language,
-                itemId = { it },
-                itemLabel = { requireNotNull(labels.language[it]) },
-                onSelectedChange = { it?.let(onLanguageChanged) },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_units)) {
-            StepwiseSingleSelectChipRow(
-                items = UnitSystem.entries,
-                selectedId = settings.units.name,
-                itemId = { it.name },
-                itemLabel = { requireNotNull(labels.units[it]) },
-                onSelectedChange = { id -> id?.let { onUnitsChanged(UnitSystem.valueOf(it)) } },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_currency)) {
-            StepwiseSingleSelectChipRow(
-                items = CURRENCIES,
-                selectedId = settings.currency,
-                itemId = { it },
-                itemLabel = { it },
-                onSelectedChange = { it?.let(onCurrencyChanged) },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_theme)) {
-            StepwiseSingleSelectChipRow(
-                items = AppTheme.entries,
-                selectedId = settings.theme.name,
-                itemId = { it.name },
-                itemLabel = { requireNotNull(labels.theme[it]) },
-                onSelectedChange = { id -> id?.let { onThemeChanged(AppTheme.valueOf(it)) } },
-            )
-        }
-        LabeledRow(stringResource(R.string.settings_widget_detail_level)) {
-            StepwiseSingleSelectChipRow(
-                items = WidgetDetailLevel.entries,
-                selectedId = settings.widgetDetailLevel.name,
-                itemId = { it.name },
-                itemLabel = { requireNotNull(labels.widgetDetail[it]) },
-                onSelectedChange = { id -> id?.let { onWidgetDetailLevelChanged(WidgetDetailLevel.valueOf(it)) } },
-            )
-        }
-        StepwiseFilterChip(
-            label = stringResource(R.string.settings_notifications),
-            selected = settings.notificationsEnabled,
-            onSelectedChange = onNotificationsEnabledChanged,
-        )
+    SettingsGroup(title = stringResource(R.string.settings_section_my_life)) {
+        StepwiseListRow(label = stringResource(R.string.settings_my_vision), onClick = onVisionClick)
+        StepwiseListRow(label = stringResource(R.string.settings_life_areas), onClick = onLifeAreasClick)
+        StepwiseListRow(label = stringResource(R.string.settings_archive), onClick = onArchiveClick, isLast = true)
     }
 }
 
@@ -148,11 +63,23 @@ internal fun DataSection(
 ) {
     val exportLabel =
         if (isExporting) stringResource(R.string.settings_exporting) else stringResource(R.string.settings_export_data)
-    SectionCard(title = stringResource(R.string.settings_section_data)) {
+    SettingsGroup(title = stringResource(R.string.settings_section_data)) {
         StepwiseOutlinedButton(
             text = exportLabel,
             onClick = onExportDataClick,
             enabled = !isExporting,
+            modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.small),
+        )
+    }
+}
+
+@Composable
+internal fun CalendarSection(onPhoneCalendarClick: () -> Unit) {
+    SettingsGroup(title = stringResource(R.string.settings_section_calendar)) {
+        StepwiseListRow(
+            label = stringResource(R.string.settings_phone_calendar),
+            onClick = onPhoneCalendarClick,
+            isLast = true,
         )
     }
 }
@@ -163,8 +90,9 @@ internal fun AccountSection(
     onSignOutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
 ) {
-    SectionCard(title = stringResource(R.string.settings_section_account)) {
-        StepwiseOutlinedButton(text = stringResource(R.string.settings_sign_out), onClick = onSignOutClick)
+    SettingsGroup(title = stringResource(R.string.settings_section_account)) {
+        StepwiseTextButton(text = stringResource(R.string.settings_sign_out), onClick = onSignOutClick)
+        StepwiseDivider()
         StepwiseTextButton(
             text =
                 if (isDeletingAccount) {
@@ -181,25 +109,57 @@ internal fun AccountSection(
 
 @Composable
 internal fun PrivacySection() {
-    SectionCard(title = stringResource(R.string.settings_section_privacy)) {
-        Text(text = stringResource(R.string.settings_privacy_text), style = MaterialTheme.typography.bodyMedium)
+    SettingsGroup(title = stringResource(R.string.settings_section_privacy)) {
+        SettingsNote(R.string.settings_privacy_text)
     }
 }
 
 @Composable
 internal fun BackupSyncSection() {
-    SectionCard(title = stringResource(R.string.settings_section_backup_sync)) {
-        Text(text = stringResource(R.string.settings_backup_sync_text), style = MaterialTheme.typography.bodyMedium)
+    SettingsGroup(title = stringResource(R.string.settings_section_backup_sync)) {
+        SettingsNote(R.string.settings_backup_sync_text)
     }
 }
 
 @Composable
-private fun LabeledRow(
-    label: String,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = Modifier.padding(bottom = StepwiseSpacing.small)) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge)
-        content()
+private fun SettingsNote(text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(StepwiseSpacing.medium),
+    )
+}
+
+@Composable
+internal fun SettingsIdentity(cloud: Boolean) {
+    StepwisePanel(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.large)) {
+        Row(
+            Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val icon = if (cloud) Icons.Filled.Person else Icons.Filled.Home
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                        .padding(StepwiseSpacing.medium)
+                        .size(StepwiseSpacing.large),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(if (cloud) R.string.settings_my_account else R.string.settings_local),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(if (cloud) R.string.settings_signed_in else R.string.settings_local_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }

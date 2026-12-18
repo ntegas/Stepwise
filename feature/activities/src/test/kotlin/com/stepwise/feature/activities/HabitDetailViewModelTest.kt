@@ -157,24 +157,44 @@ class HabitDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(habitId: HabitId = HABIT_ID) =
-        HabitDetailViewModel(
-            SavedStateHandle(mapOf("habitId" to habitId.value)),
-            authRepository,
-            observeHabitUseCase,
-            getGoalLinksForSourceUseCase,
-            getGoalsUseCase,
-            getMetricsUseCase,
-            getSessionHistoryUseCase,
-            getSessionMetricValuesUseCase,
-            editHabitUseCase,
-            linkActivityToGoalUseCase,
-            unlinkActivityFromGoalUseCase,
-            completeOccurrenceUseCase,
-            editSessionUseCase,
-            deleteSessionUseCase,
-            FakeClock(NOW),
-        )
+    private fun viewModel(
+        habitId: HabitId = HABIT_ID,
+        editSessionId: String? = null,
+    ) = HabitDetailViewModel(
+        SavedStateHandle(mapOf("habitId" to habitId.value, "editSessionId" to editSessionId)),
+        authRepository,
+        observeHabitUseCase,
+        getGoalLinksForSourceUseCase,
+        getGoalsUseCase,
+        getMetricsUseCase,
+        getSessionHistoryUseCase,
+        getSessionMetricValuesUseCase,
+        editHabitUseCase,
+        linkActivityToGoalUseCase,
+        unlinkActivityFromGoalUseCase,
+        completeOccurrenceUseCase,
+        editSessionUseCase,
+        deleteSessionUseCase,
+        FakeClock(NOW),
+    )
+
+    @Test
+    fun `history opens only the requested session once`() =
+        runTest {
+            habitRepository.seed(habit())
+            val original = viewModel()
+            original.onLogSessionClicked()
+            original.onManualEntryDateChanged("2026-11-15")
+            original.onConfirmManualEntry()
+            val id = (original.state.value as HabitDetailUiState.Content).sessions.single().id
+            val opened = viewModel(editSessionId = id.value)
+            assertEquals(id, (opened.state.value as HabitDetailUiState.Content).editSessionDialog?.sessionId)
+            opened.onEditSessionDialogDismissed()
+            opened.toggleArchived()
+            assertEquals(null, (opened.state.value as HabitDetailUiState.Content).editSessionDialog)
+            val invalid = viewModel(editSessionId = "unknown")
+            assertEquals(null, (invalid.state.value as HabitDetailUiState.Content).editSessionDialog)
+        }
 
     @Test
     fun `a habit that doesn't exist yields NotFound`() =

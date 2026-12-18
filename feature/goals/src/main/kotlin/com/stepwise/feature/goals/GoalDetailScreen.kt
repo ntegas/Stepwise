@@ -1,17 +1,17 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.stepwise.feature.goals
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,18 +30,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
-import com.stepwise.core.designsystem.component.StepwiseAssistChip
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.component.StepwiseEditHeader
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
-import com.stepwise.core.designsystem.component.StepwiseTopBar
-import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
@@ -55,9 +55,12 @@ fun GoalDetailRoute(
     onEditClick: (GoalId) -> Unit,
     onBack: () -> Unit,
     viewModel: GoalDetailViewModel = hiltViewModel(),
+    links: GoalSourceLinks? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshDetails() }
     GoalDetailScreen(
+        links = links,
         state = state,
         onBack = onBack,
         onEditClick = onEditClick,
@@ -101,18 +104,19 @@ fun GoalDetailScreen(
     onDeleteMilestoneClick: (MilestoneId) -> Unit,
     onDeleteMilestoneDismiss: () -> Unit,
     onDeleteMilestoneConfirm: () -> Unit,
+    links: GoalSourceLinks? = null,
 ) {
     Scaffold(
-        topBar = {
-            StepwiseTopBar(
-                title = (state as? GoalDetailUiState.Content)?.goal?.title ?: stringResource(R.string.goals_title),
-                navigationAction =
-                    StepwiseTopBarAction(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.goal_form_back_content_description),
-                        onClick = onBack,
-                    ),
-            )
+        topBar = { GoalHeader(state, onEditClick, onBack) },
+        bottomBar = {
+            val active = (state as? GoalDetailUiState.Content)?.takeIf { it.goal.status == LifecycleStatus.ACTIVE }
+            if (active?.sources != null && links != null) {
+                StepwiseButton(
+                    text = stringResource(R.string.goal_source_add),
+                    onClick = { links.addTask(active.goal.id) },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(StepwiseSpacing.medium),
+                )
+            }
         },
     ) { padding ->
         when (state) {
@@ -133,9 +137,9 @@ fun GoalDetailScreen(
             }
             is GoalDetailUiState.Content -> {
                 GoalDetailContent(
+                    links = links,
                     modifier = Modifier.padding(padding),
                     state = state,
-                    onEditClick = onEditClick,
                     onPause = onPause,
                     onResume = onResume,
                     onComplete = onComplete,
@@ -159,9 +163,25 @@ fun GoalDetailScreen(
 }
 
 @Composable
-private fun GoalDetailContent(
-    state: GoalDetailUiState.Content,
+private fun GoalHeader(
+    state: GoalDetailUiState,
     onEditClick: (GoalId) -> Unit,
+    onBack: () -> Unit,
+) {
+    val goal = (state as? GoalDetailUiState.Content)?.goal
+    StepwiseEditHeader(
+        title = stringResource(R.string.goal_detail_title),
+        onClose = onBack,
+        closeLabel = stringResource(R.string.goal_form_back_content_description),
+        saveLabel = if (goal != null) stringResource(R.string.goal_detail_edit) else null,
+        onSave = goal?.let { { onEditClick(it.id) } },
+    )
+}
+
+@Composable
+private fun GoalDetailContent(
+    links: GoalSourceLinks?,
+    state: GoalDetailUiState.Content,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onComplete: () -> Unit,
@@ -187,10 +207,17 @@ private fun GoalDetailContent(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
+        Text(
+            text = state.goal.title,
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.medium),
+        )
+        GoalProgressCard(state)
         GoalMetadata(goal = state.goal, project = state.project)
+        GoalForecastCard(state.forecast, state.goal.unit)
+        if (links != null) GoalSourcesSection(state, links)
         LifecycleActions(
             goal = state.goal,
-            onEditClick = onEditClick,
             onPause = onPause,
             onResume = onResume,
             onComplete = onComplete,
@@ -309,19 +336,9 @@ private fun GoalMetadata(
     goal: Goal,
     project: Project?,
 ) {
-    val targetValue = goal.targetValue
-    val unit = goal.unit
-    // Goal is defined in :core:model, a different module - Kotlin won't smart-cast its
-    // nullable properties across a module boundary, so bind to locals first.
-    if (targetValue != null && unit != null) {
-        Text(
-            text = stringResource(R.string.goals_target_label, formatTargetValue(targetValue), unit),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
     goal.deadline?.let { deadline ->
         Text(
-            text = deadline.toDisplayString(),
+            text = stringResource(R.string.goal_due, deadline.toDisplayString()),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
         )
@@ -330,13 +347,6 @@ private fun GoalMetadata(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-    }
-    if (goal.status == LifecycleStatus.PAUSED) {
-        StepwiseAssistChip(
-            label = stringResource(R.string.goals_status_paused),
-            onClick = {},
             modifier = Modifier.padding(top = StepwiseSpacing.small),
         )
     }
@@ -352,14 +362,13 @@ private fun GoalMetadata(
 @Composable
 private fun LifecycleActions(
     goal: Goal,
-    onEditClick: (GoalId) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onComplete: () -> Unit,
     onArchive: () -> Unit,
     onReopen: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.padding(top = StepwiseSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
@@ -383,11 +392,6 @@ private fun LifecycleActions(
             }
         }
     }
-    StepwiseTextButton(
-        text = stringResource(R.string.goal_detail_edit),
-        onClick = { onEditClick(goal.id) },
-        modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-    )
 }
 
 @Composable

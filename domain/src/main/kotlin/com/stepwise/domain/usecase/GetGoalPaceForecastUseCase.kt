@@ -7,9 +7,11 @@ import com.stepwise.core.calculation.isGoalEligibleForPaceForecast
 import com.stepwise.core.calculation.paceForecast
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.GoalRepository
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -49,18 +51,27 @@ class GetGoalPaceForecastUseCase(
                 AppResult.Success(PaceForecastResult.NotApplicable)
             } else {
                 getGoalProgressUseCase.execute(userId, goalId, PeriodRange.allTime(today)).map { progress ->
-                    paceForecast(
-                        PaceForecastInput(
-                            progressMode = goal.progressMode,
-                            status = goal.status,
-                            targetValue = goal.targetValue,
-                            currentValue = progress.currentValue,
-                            deadline = goal.deadline,
-                            createdOn = goal.createdAt.toLocalDateTime(timeZone).date,
-                        ),
-                        today,
-                    )
+                    forecastFromProgress(goal, progress.currentValue, today, timeZone)
                 }
             }
         }
 }
+
+/** Use a single ownership-checked progress snapshot for both the detail card and its forecast. */
+fun forecastFromProgress(
+    goal: Goal,
+    currentValue: Double?,
+    today: LocalDate,
+    timeZone: TimeZone,
+): PaceForecastResult =
+    paceForecast(
+        PaceForecastInput(
+            progressMode = goal.progressMode,
+            status = goal.status,
+            targetValue = goal.targetValue,
+            currentValue = currentValue,
+            deadline = goal.deadline,
+            createdOn = goal.createdAt.toLocalDateTime(timeZone).date,
+        ),
+        today,
+    )

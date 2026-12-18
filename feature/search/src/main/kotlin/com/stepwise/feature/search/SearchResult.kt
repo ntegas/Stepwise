@@ -5,6 +5,7 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.TaskId
+import kotlinx.datetime.LocalDate
 
 /**
  * One typed-id-per-entity-type result, the same shape [TaskFormMode.Edit] uses rather than a
@@ -23,6 +24,7 @@ sealed interface SearchResult {
     data class GoalResult(
         val id: GoalId,
         override val title: String,
+        val deadline: LocalDate? = null,
     ) : SearchResult
 
     data class ActivityResult(
@@ -43,5 +45,6 @@ sealed interface SearchResult {
     data class TaskResult(
         val id: TaskId,
         override val title: String,
+        val date: LocalDate? = null,
     ) : SearchResult
 }

@@ -3,12 +3,15 @@ package com.stepwise.app.di
 import com.stepwise.core.common.Clock
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
+import com.stepwise.domain.repository.MetricRepository
 import com.stepwise.domain.repository.MilestoneRepository
 import com.stepwise.domain.repository.SessionRepository
 import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.GetActivityStatsUseCase
 import com.stepwise.domain.usecase.GetGoalPaceForecastUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
+import com.stepwise.domain.usecase.GetLifetimePracticeHoursUseCase
+import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryPageUseCase
 import com.stepwise.domain.usecase.GetSessionHistoryUseCase
 import dagger.Module
@@ -46,6 +49,7 @@ object ProgressUseCaseModule {
         goalActivityLinkRepository: GoalActivityLinkRepository,
         sessionRepository: SessionRepository,
         taskRepository: TaskRepository,
+        metrics: MetricRepository,
     ): GetGoalProgressUseCase =
         GetGoalProgressUseCase(
             goalRepository,
@@ -53,6 +57,7 @@ object ProgressUseCaseModule {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            metrics,
         )
 
     @Provides
@@ -61,4 +66,10 @@ object ProgressUseCaseModule {
         getGoalProgressUseCase: GetGoalProgressUseCase,
         clock: Clock,
     ): GetGoalPaceForecastUseCase = GetGoalPaceForecastUseCase(goalRepository, getGoalProgressUseCase, clock)
+
+    @Provides
+    fun provideGetLifetimePracticeHoursUseCase(
+        sessionRepository: SessionRepository,
+        getMetricsUseCase: GetMetricsUseCase,
+    ): GetLifetimePracticeHoursUseCase = GetLifetimePracticeHoursUseCase(sessionRepository, getMetricsUseCase)
 }

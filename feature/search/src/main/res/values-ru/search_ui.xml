@@ -1,0 +1,5 @@
+<resources>
+    <string name="search_cancel">Отмена</string>
+    <string name="search_due">До %1$s</string>
+    <string name="search_no_date">Без даты</string>
+</resources>

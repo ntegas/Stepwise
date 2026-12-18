@@ -2,14 +2,22 @@
 <resources>
     <string name="search_title">Поиск</string>
     <string name="search_back_content_description">Назад</string>
-    <string name="search_query_label">Поиск</string>
+    <string name="search_query_label">Поиск по названию</string>
     <string name="search_loading">Загрузка…</string>
     <string name="search_error_generic">Не удалось выполнить поиск — попробуйте снова.</string>
-    <string name="search_empty_prompt">Ищите среди целей, активностей, привычек, проектов и задач.</string>
+    <string name="search_empty_prompt">Ищите среди целей, активностей, привычек, проектов и действий.</string>
     <string name="search_empty_no_results">Ничего не найдено.</string>
     <string name="search_type_goal">Цель</string>
+    <string name="search_filter_all">Все</string>
+    <string name="search_filter_goals">Цели</string>
+    <string name="search_filter_activities">Активности</string>
+    <string name="search_filter_habits">Привычки</string>
+    <string name="search_filter_projects">Проекты</string>
+    <string name="search_filter_actions">Действия</string>
     <string name="search_type_activity">Активность</string>
     <string name="search_type_habit">Привычка</string>
     <string name="search_type_project">Проект</string>
-    <string name="search_type_task">Задача</string>
+    <string name="search_type_task">Действие</string>
+    <string name="search_clear">Очистить поиск</string>
+    <string name="search_results_title">Результаты</string>
 </resources>

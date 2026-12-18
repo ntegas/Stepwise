@@ -18,6 +18,27 @@ sealed interface GoalFormMode {
 }
 
 /**
+ * How a new Goal tracks progress - the explicit, visible choice FIX-08 put to the owner
+ * (`DEVELOPMENT_LOG.md`, 2026-12-15: "Явный выбор в форме создания", not a silent default
+ * change). Create mode only - [GoalFormCommandMapper.toEditGoalCommand] never redefines an
+ * existing Goal's `progressMode`, so this choice has nothing to drive on Edit.
+ *
+ * [SIMPLE] maps to [GoalProgressMode.MANUAL] (fact-only - "Получить права": no number, just
+ * done/not-done, read off the Goal's own existing [com.stepwise.core.model.LifecycleStatus]
+ * - `CALCULATION_ENGINE.md`'s "MANUAL mode"). It is the default, matching this form's own
+ * progressive-disclosure principle (`PRODUCT_CANON.md` §12's basic form) extended to not force a
+ * number up front either. [MEASURABLE] reveals the Target/Unit fields and maps to
+ * [GoalProgressMode.TARGET_VALUE] - both become required only in this choice (`GoalFormValidation`).
+ * [MILESTONES] maps to [GoalProgressMode.MILESTONES]; stages are added afterward from Goal
+ * Detail's own "+ Add Milestone" (pre-existing, unchanged by this choice).
+ */
+enum class GoalTrackingChoice {
+    SIMPLE,
+    MEASURABLE,
+    MILESTONES,
+}
+
+/**
  * `:feature:goals`'s own Create/Edit Goal form state. Field-level `*Error` flags drive inline
  * validation messages; [hasError] is a save-time failure from the Use Case layer (or a mid-save
  * sign-out) — `GoalFormScreen` resolves its own fixed, localized `goal_form_error_generic` string
@@ -45,6 +66,7 @@ data class GoalFormUiState(
     val priority: String = "",
     val lifeAreas: List<LifeArea> = emptyList(),
     val projects: List<Project> = emptyList(),
+    val trackingChoice: GoalTrackingChoice = GoalTrackingChoice.SIMPLE,
     val moreOptionsExpanded: Boolean = false,
     val existingProgressMode: GoalProgressMode? = null,
     val titleError: Boolean = false,

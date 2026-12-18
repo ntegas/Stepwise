@@ -1,6 +1,10 @@
 package com.stepwise.feature.settings
 
 import com.stepwise.core.model.AppTheme
+import com.stepwise.core.model.Composition
+import com.stepwise.core.model.CompositionKind
+import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
@@ -57,6 +61,22 @@ private fun emptyExport(settings: Settings? = null) =
     )
 
 class ExportJsonMapperTest {
+    @Test
+    fun `composition export preserves effective dates and ordered placements`() {
+        val first = CompositionPlacement("first", ExecutableKind.ACTIVITY, "walking", null, null, null, null, null)
+        val second = first.copy(id = "second", sourceId = "running")
+        val revision = CompositionRevision(LocalDate(2026, 12, 6), "Morning", listOf(first, second))
+        val composition = Composition("routine", CompositionKind.ROUTINE, listOf(revision))
+
+        val json = emptyExport().copy(compositions = listOf(composition)).toJson()
+        val group = checkNotNull(json["compositions"]).jsonArray.single().jsonObject
+        val history = checkNotNull(group["revisions"]).jsonArray.single().jsonObject
+        val placements = checkNotNull(history["placements"]).jsonArray
+
+        assertEquals("2026-12-06", history["effectiveOn"]?.jsonPrimitive?.content)
+        assertEquals(listOf("first", "second"), placements.map { it.jsonObject["id"]?.jsonPrimitive?.content })
+    }
+
     @Test
     fun `an empty export renders every array empty and a null settings as JSON null`() {
         val json = emptyExport().toJson()

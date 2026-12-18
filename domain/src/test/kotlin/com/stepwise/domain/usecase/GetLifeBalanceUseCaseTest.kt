@@ -135,6 +135,37 @@ class GetLifeBalanceUseCaseTest {
     }
 
     @Test
+    fun `period execution counts each recorded outcome once and compares eligible sessions only`() =
+        runTest {
+            lifeAreaRepository.seed(lifeArea("health"))
+            activityRepository.seed(activity("boxing", LifeAreaId("health")))
+            val boxing = ExecutableKind.ACTIVITY to "boxing"
+            val ungrouped = ExecutableKind.TASK to "milk"
+            seedSession(boxing, LAST_WEEK_DATE)
+            seedSession(boxing, THIS_WEEK_DATE)
+            seedSession(ungrouped, THIS_WEEK_DATE, status = ExecutionStatus.MISSED)
+            seedSession(ungrouped, THIS_WEEK_DATE, metricId = null, status = ExecutionStatus.PARTIAL)
+            seedSession(ungrouped, THIS_WEEK_DATE, status = ExecutionStatus.RESCHEDULED)
+            seedSession(ungrouped, THIS_WEEK_DATE, status = ExecutionStatus.CANCELLED)
+            seedSession(ungrouped, THIS_WEEK_DATE, status = ExecutionStatus.IN_PROGRESS)
+
+            val result = useCase.execute(USER, PERIOD)
+            check(result is AppResult.Success)
+            val summary = checkNotNull(result.value.execution)
+            assertEquals(50.0, summary.rate)
+            assertEquals(-50.0, summary.trend)
+            assertEquals(
+                mapOf(
+                    ExecutionStatus.DONE to 1,
+                    ExecutionStatus.MISSED to 1,
+                    ExecutionStatus.PARTIAL to 1,
+                    ExecutionStatus.RESCHEDULED to 1,
+                ),
+                summary.counts,
+            )
+        }
+
+    @Test
     fun `attentionMinutes sums duration readings across every source mapped to the same area`() =
         runTest {
             seedDurationMetric(metricRepository)
@@ -188,12 +219,13 @@ class GetLifeBalanceUseCaseTest {
             seedDurationMetric(metricRepository)
             lifeAreaRepository.seed(lifeArea("old-hobby", archived = true))
             activityRepository.seed(activity("painting", LifeAreaId("old-hobby")))
-            seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE)
+            seedSession(ExecutableKind.ACTIVITY to "painting", THIS_WEEK_DATE, actualValue = 35.0)
 
             val result = useCase.execute(USER, PERIOD)
 
             check(result is AppResult.Success)
             assertEquals(emptyList<LifeAreaId?>(), result.value.areas.map { it.lifeArea?.id })
+            assertEquals(35.0, result.value.recordedMinutes)
         }
 
     @Test

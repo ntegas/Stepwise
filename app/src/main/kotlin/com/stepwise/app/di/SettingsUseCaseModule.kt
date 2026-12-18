@@ -2,8 +2,11 @@ package com.stepwise.app.di
 
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEventBus
+import com.stepwise.core.database.StepwiseDatabase
+import com.stepwise.data.repository.CompositionRepositoryImpl
 import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.HabitRepository
@@ -36,6 +39,12 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 object SettingsUseCaseModule {
     @Provides
+    fun provideCompositionRepository(
+        database: StepwiseDatabase,
+        clock: Clock,
+    ): CompositionRepository = CompositionRepositoryImpl(database, clock)
+
+    @Provides
     fun provideGetSettingsUseCase(
         settingsRepository: SettingsRepository,
         clock: Clock,
@@ -66,6 +75,7 @@ object SettingsUseCaseModule {
         reminderRepository: ReminderRepository,
         settingsRepository: SettingsRepository,
         clock: Clock,
+        compositionRepository: CompositionRepository,
     ): ExportUserDataUseCase =
         ExportUserDataUseCase(
             visionRepository,
@@ -83,6 +93,7 @@ object SettingsUseCaseModule {
             reminderRepository,
             settingsRepository,
             clock,
+            compositionRepository,
         )
 
     @Provides

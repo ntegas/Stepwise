@@ -32,7 +32,7 @@ internal fun validateGoalForm(current: GoalFormUiState): GoalFormValidationResul
     val title = current.title.trim()
     val targetValueText = current.targetValue.trim()
     val targetValue = targetValueText.toDoubleOrNull()
-    val targetValueInvalid = isTargetValueInvalid(targetValueText, targetValue)
+    val targetValueInvalid = isTargetValueInvalid(targetValueText, targetValue, current.trackingChoice)
     val unitText = current.unit.trim()
     val unitInvalid = isUnitInvalid(targetValueText, targetValueInvalid, unitText)
     val deadlineText = current.deadline.trim()
@@ -65,11 +65,15 @@ internal fun validateGoalForm(current: GoalFormUiState): GoalFormValidationResul
     )
 }
 
+// [GoalTrackingChoice.MEASURABLE] is the one choice that requires a numeric target - a blank
+// value is only an error in that choice (FIX-08: the other two choices hide this field entirely,
+// so a blank there is just the normal, unused state).
 private fun isTargetValueInvalid(
     targetValueText: String,
     targetValue: Double?,
+    tracking: GoalTrackingChoice,
 ): Boolean {
-    if (targetValueText.isBlank()) return false
+    if (targetValueText.isBlank()) return tracking == GoalTrackingChoice.MEASURABLE
     return targetValue == null || !targetValue.isFinite() || targetValue <= 0.0
 }
 

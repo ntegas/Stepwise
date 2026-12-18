@@ -13,5 +13,6 @@ sealed interface HabitsListUiState {
     data class Content(
         val active: List<Habit>,
         val archived: List<Habit>,
+        val summaries: Map<String, PracticeSummary> = emptyMap(),
     ) : HabitsListUiState
 }

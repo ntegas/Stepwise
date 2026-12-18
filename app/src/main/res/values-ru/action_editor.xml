@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_plain">Вернуться к обычному действию</string>
+    <string name="action_measure_time">Учитывать время по таймеру</string>
+    <string name="action_track_habit">Отслеживать регулярность</string>
+    <string name="action_independent_list">Собрать независимые дела в список</string>
+    <string name="action_needs_name">Введите название</string>
+</resources>

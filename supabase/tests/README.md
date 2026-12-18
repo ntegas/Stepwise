@@ -114,6 +114,12 @@ psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0007_timer_pause_r
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0008_reminders.sql
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0009_reminders_owner_ownership.sql
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0010_settings.sql
+
+# Skills (FB-D08 bucket 4, ADR-029) and its ownership trigger - same database, apply 0011 on
+# top too. rls_adversarial_test.sql itself already covers skills/skill_sources (added in this
+# same pass, closing a CRITICAL finding from this feature's own security review: it had shipped
+# with zero RLS/ownership test coverage) - this is the apply step.
+psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f ../migrations/0011_skills.sql
 psql -d stepwise_rls_test -v ON_ERROR_STOP=1 -f rls_adversarial_test.sql
 ```
 
@@ -129,11 +135,13 @@ Covers `/docs/security/SECURITY_TEST_MATRIX.md` rows 1 (cross-user SELECT), 2 (c
 UPDATE/DELETE), 5 (tombstone visibility: owner still sees it, another user still doesn't), and 8
 (a client-claimed `user_id` on INSERT is rejected outright, not silently reassigned) across both
 directly-owned tables and the nested-ownership ones (`milestones`, `goal_activity_links`,
-`session_metric_values`, `recurrence_occurrences`), plus the `metrics` global-catalog policy
-(readable by anyone, writable by no ordinary authenticated role), the true-anonymous case (no
-JWT claim set at all), and the ownership-consistency triggers that close a confirmed cross-user
-forgery path through a polymorphic reference (DEV-007 review, adversarial reviewer — see
-`0002_canonical_schema.sql`'s own header).
+`session_metric_values`, `recurrence_occurrences`, `skill_sources`), plus the `metrics`
+global-catalog policy (readable by anyone, writable by no ordinary authenticated role), the
+true-anonymous case (no JWT claim set at all), and the ownership-consistency triggers that close
+a confirmed cross-user forgery path through a polymorphic reference (DEV-007 review, adversarial
+reviewer — see `0002_canonical_schema.sql`'s own header; extended for `skills`/`skill_sources` at
+FB-D08 bucket 4, closing a CRITICAL finding from that feature's own security review that it had
+shipped with no such test at all).
 
 ## What `sync_engine_adversarial_test.sql` checks, and what it doesn't
 

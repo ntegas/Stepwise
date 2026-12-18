@@ -2,9 +2,7 @@
 
 package com.stepwise.feature.activities
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -22,12 +20,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stepwise.core.calculation.formatMetricValue
+import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -41,6 +41,7 @@ import com.stepwise.core.model.SessionId
 fun HabitDetailRoute(
     onBack: () -> Unit,
     onEditClicked: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     viewModel: HabitDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,6 +75,7 @@ fun HabitDetailRoute(
             state = state,
             onEditClicked = onEditClicked,
             onToggleArchived = viewModel::toggleArchived,
+            onGoalClicked = onGoalClicked,
             onLinkGoalClicked = viewModel::onLinkGoalClicked,
             onLinkGoalDialogDismissed = viewModel::onLinkGoalDialogDismissed,
             onLinkGoalSelected = viewModel::onLinkGoalSelected,
@@ -105,6 +107,7 @@ private fun HabitDetailContent(
     state: HabitDetailUiState,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -142,6 +145,7 @@ private fun HabitDetailContent(
                 modifier = modifier,
                 onEditClicked = onEditClicked,
                 onToggleArchived = onToggleArchived,
+                onGoalClicked = onGoalClicked,
                 onLinkGoalClicked = onLinkGoalClicked,
                 onLinkGoalDialogDismissed = onLinkGoalDialogDismissed,
                 onLinkGoalSelected = onLinkGoalSelected,
@@ -176,6 +180,7 @@ private fun HabitDetailContentBody(
     modifier: Modifier,
     onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -201,34 +206,23 @@ private fun HabitDetailContentBody(
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
     Column(modifier = contentModifier) {
-        val metric = state.metrics.firstOrNull { it.id == state.habit.metricId }
-        val unit = metric?.canonicalUnit ?: state.habit.metricId.value
-        Text(
-            text = stringResource(R.string.habit_detail_target_label, state.habit.targetValue.toString(), unit),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        val archiveRes =
-            if (state.habit.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        ) {
-            StepwiseOutlinedButton(text = stringResource(R.string.activity_detail_edit), onClick = onEditClicked)
-            StepwiseOutlinedButton(text = stringResource(archiveRes), onClick = onToggleArchived)
-        }
+        HabitTarget(state)
+        StepwiseButton(stringResource(R.string.detail_log_session_action), onLogSessionClicked)
+        state.summary?.let { PracticeCounts(it) }
         GoalLinksSection(
             links = state.goalLinks,
             goals = state.goals,
             metrics = state.metrics,
             onLinkGoalClicked = onLinkGoalClicked,
             onUnlinkClicked = onUnlinkClicked,
+            onGoalClicked = onGoalClicked,
         )
         SessionHistorySection(
             sessions = state.sessions,
-            onLogSessionClicked = onLogSessionClicked,
             onEditSessionClicked = onEditSessionClicked,
             onDeleteSessionClicked = onDeleteSessionClicked,
         )
+        LibraryActions(state.habit.archived, onEditClicked, onToggleArchived)
     }
     HabitDetailDialogs(
         state = state,
@@ -248,6 +242,24 @@ private fun HabitDetailContentBody(
         onEditSessionDialogDismissed = onEditSessionDialogDismissed,
         onConfirmDeleteSession = onConfirmDeleteSession,
         onDeleteSessionDialogDismissed = onDeleteSessionDialogDismissed,
+    )
+}
+
+@Composable
+private fun HabitTarget(state: HabitDetailUiState.Content) {
+    val habit = state.habit
+    val metric = state.metrics.firstOrNull { it.id == habit.metricId }
+    val units = LocalMeasurementUnits.current
+    val locale = LocalConfiguration.current.locales[0]
+    val target = metric?.let { formatMetricValue(habit.targetValue, it, units, locale) }
+    Text(
+        text =
+            stringResource(
+                R.string.habit_detail_target_label,
+                target?.value ?: habit.targetValue.toString(),
+                target?.unit ?: habit.metricId.value,
+            ),
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 

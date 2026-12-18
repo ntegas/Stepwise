@@ -2,12 +2,13 @@ package com.stepwise.core.designsystem.component
 
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * The one top bar every screen uses (DEVELOPMENT_PROTOCOL.md rule 20) — a
@@ -21,27 +22,29 @@ fun StepwiseTopBar(
     navigationAction: StepwiseTopBarAction? = null,
     action: StepwiseTopBarAction? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    secondaryAction: StepwiseTopBarAction? = null,
 ) {
     CenterAlignedTopAppBar(
-        title = { Text(title) },
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                actionIconContentColor = MaterialTheme.colorScheme.primary,
+            ),
         modifier = modifier,
         navigationIcon = {
-            navigationAction?.let { nav ->
-                IconButton(onClick = nav.onClick) {
-                    Icon(imageVector = nav.icon, contentDescription = nav.contentDescription)
-                }
-            }
+            navigationAction?.let { StepwiseRoundAction(it) }
         },
         actions = {
-            // A single generic trailing action slot (DEV-030's own first caller: a Settings
-            // entry point from the Today screen) - not Settings-specific, so any future screen
-            // needing one trailing icon reuses this instead of assembling its own TopAppBar
-            // (this file's own "the one top bar every screen uses" rule).
-            action?.let { act ->
-                IconButton(onClick = act.onClick) {
-                    Icon(imageVector = act.icon, contentDescription = act.contentDescription)
-                }
-            }
+            listOfNotNull(action, secondaryAction).forEach { StepwiseRoundAction(it) }
         },
         scrollBehavior = scrollBehavior,
     )
