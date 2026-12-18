@@ -1187,6 +1187,14 @@ tap_label Save true
 # forward, since there is no earlier check of that and the save could have silently failed. The
 # Offline routine scenario above never checks this without a relaunch either - restart first, the
 # same way it does, so this diagnostic tests the same thing rather than a weaker, untested claim.
+# A prior run (e4322e7) still failed even with that relaunch - dump right here, before the
+# relaunch, so we can tell apart "Save never left the editor" (still shows its title field or an
+# error) from "Save navigated away but the composition reads back wrong".
+sleep 1
+adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
+adb pull /sdcard/stepwise-window.xml "$window.saved" > /dev/null
+echo 'Diagnostic: screen state right after tapping Save on Steps by day, before any relaunch' >&2
+cat "$window.saved" >&2
 launch_app
 wait_for_label 'Steps by day ▾' true > /dev/null
 capture_screen Steps-by-day-created
