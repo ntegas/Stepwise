@@ -1183,19 +1183,17 @@ tap_label 'Pick weekdays' true
 tap_label 'Tuesday step, Tue' true
 tap_label Save true
 launch_app
-# Both steps are weekday-only (Monday/Tuesday) and today is whatever weekday
-# `weekly_thursday` landed on, so Today itself correctly has no occurrence to show for this
-# routine yet - Today only lists a routine when it has a child scheduled that day
-# (`TodayWithRoutines`'s `rows.filter { it.children.isNotEmpty() }`), unlike Plan, which always
-# keeps today's row for every routine, even with zero scheduled children that day (confirmed by
-# dumping the screen right after Save in a prior run: the composition was already saved and Save
-# had already navigated back to Today, which is the expected, correct state, not a save failure).
-# Check Plan instead, which shows every routine's own day regardless of whether it has steps.
-tap_label Plan
-wait_for_label 'Steps by day ▾' true > /dev/null
-capture_screen Steps-by-day-created
-tap_label Today
-
+# No same-day check here, unlike the other creation flows above: both steps are weekday-only
+# (Monday/Tuesday) and today (`weekly_thursday`) is neither, so `CompositionPlacement.startsToday`
+# (data/repository/CompositionRepositoryImpl.kt) - which requires an actual occurrence today, not
+# just `startsOn == today` - correctly defers this revision's `effectiveOn` to tomorrow. Neither
+# Today nor Plan has any placeholder for a routine whose revision isn't effective yet (confirmed:
+# a prior run's dump, taken right after Save and before any relaunch, already showed the composition
+# had saved and navigated back correctly - just with nothing to show, on either screen, until its
+# first real occurrence). That is current, intentional behavior (`9f32a52`, an owner-escalated fix
+# for a different single-step case), not a bug this script should paper over - PROJECT_STATE.md
+# flags the multi-weekday-step edge case it leaves open, for an owner decision, separately from
+# this test. Go straight to the day each step is actually due.
 next_monday=$(date -u -d "$weekly_thursday +4 days" +%F)
 next_tuesday=$(date -u -d "$next_monday +1 day" +%F)
 set_fixture_date "$next_monday"
