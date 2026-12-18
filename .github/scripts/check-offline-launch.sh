@@ -1182,22 +1182,19 @@ wait_for_label 'Tuesday step' > /dev/null
 tap_label 'Pick weekdays' true
 tap_label 'Tuesday step, Tue' true
 tap_label Save true
-# Diagnostic for a new "Timed out waiting for: Steps by day" timeout observed on CI, a week
-# later on next_monday: confirm the routine actually exists right after creation, before jumping
-# forward, since there is no earlier check of that and the save could have silently failed. The
-# Offline routine scenario above never checks this without a relaunch either - restart first, the
-# same way it does, so this diagnostic tests the same thing rather than a weaker, untested claim.
-# A prior run (e4322e7) still failed even with that relaunch - dump right here, before the
-# relaunch, so we can tell apart "Save never left the editor" (still shows its title field or an
-# error) from "Save navigated away but the composition reads back wrong".
-sleep 1
-adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
-adb pull /sdcard/stepwise-window.xml "$window.saved" > /dev/null
-echo 'Diagnostic: screen state right after tapping Save on Steps by day, before any relaunch' >&2
-cat "$window.saved" >&2
 launch_app
+# Both steps are weekday-only (Monday/Tuesday) and today is whatever weekday
+# `weekly_thursday` landed on, so Today itself correctly has no occurrence to show for this
+# routine yet - Today only lists a routine when it has a child scheduled that day
+# (`TodayWithRoutines`'s `rows.filter { it.children.isNotEmpty() }`), unlike Plan, which always
+# keeps today's row for every routine, even with zero scheduled children that day (confirmed by
+# dumping the screen right after Save in a prior run: the composition was already saved and Save
+# had already navigated back to Today, which is the expected, correct state, not a save failure).
+# Check Plan instead, which shows every routine's own day regardless of whether it has steps.
+tap_label Plan
 wait_for_label 'Steps by day ▾' true > /dev/null
 capture_screen Steps-by-day-created
+tap_label Today
 
 next_monday=$(date -u -d "$weekly_thursday +4 days" +%F)
 next_tuesday=$(date -u -d "$next_monday +1 day" +%F)
