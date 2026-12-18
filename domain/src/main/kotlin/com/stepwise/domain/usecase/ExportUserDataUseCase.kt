@@ -14,6 +14,7 @@ import com.stepwise.core.model.Project
 import com.stepwise.core.model.RecurrenceOccurrence
 import com.stepwise.core.model.RecurrenceRule
 import com.stepwise.core.model.Reminder
+import com.stepwise.core.model.RoutineDayMove
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.Settings
@@ -72,6 +73,7 @@ data class UserDataExport(
     val reminders: List<Reminder>,
     val settings: Settings?,
     val compositions: List<Composition> = emptyList(),
+    val routineDayMoves: List<RoutineDayMove> = emptyList(),
 )
 
 private class ExportStepFailed(
@@ -135,6 +137,11 @@ class ExportUserDataUseCase(
             settings = settingsOrFail(userId),
             compositions =
                 when (val result = compositionRepository.getAll(userId)) {
+                    is AppResult.Success -> result.value
+                    is AppResult.Failure -> throw ExportStepFailed(result.error)
+                },
+            routineDayMoves =
+                when (val result = compositionRepository.routineDayMoves(userId)) {
                     is AppResult.Success -> result.value
                     is AppResult.Failure -> throw ExportStepFailed(result.error)
                 },

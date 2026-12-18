@@ -17,4 +17,8 @@ internal fun NavGraphBuilder.compositionHistoryNavGraph(navController: NavHostCo
         route = ROUTE_COMPOSITION_HISTORY,
         arguments = listOf(navArgument("compositionId") { type = NavType.StringType }),
     ) { CompositionHistoryRoute(onBack = { navController.popBackStack() }) }
+    composable(
+        route = "archiveRoutine/{compositionId}",
+        arguments = listOf(navArgument("compositionId") { type = NavType.StringType }),
+    ) { CompositionHistoryRoute(onBack = { navController.popBackStack() }, archived = true) }
 }

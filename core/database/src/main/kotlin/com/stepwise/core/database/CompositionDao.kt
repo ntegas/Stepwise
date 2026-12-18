@@ -9,12 +9,70 @@ import com.stepwise.core.model.CompositionKind
 import kotlinx.datetime.LocalDate
 
 @Dao
+@Suppress("TooManyFunctions") // All routes share this Room API for identities, revisions and dated moves.
 abstract class CompositionDao {
-    @Query("SELECT id FROM compositions WHERE userId = :userId AND kind = :kind ORDER BY id")
+    @Query("SELECT id FROM compositions WHERE userId = :userId AND kind = :kind AND archived = 0 ORDER BY id")
     abstract suspend fun idsForKind(
         userId: String,
         kind: String,
     ): List<String>
+
+    @Query("UPDATE compositions SET archived = :archived WHERE userId = :owner AND id = :id AND kind = 'ROUTINE'")
+    abstract suspend fun setRoutineArchived(
+        owner: String,
+        id: String,
+        archived: Boolean,
+    ): Int
+
+    @Query(
+        """
+        SELECT * FROM routine_day_moves
+        WHERE userId = :owner AND compositionId = :id AND (fromDate = :date OR toDate = :date)
+        """,
+    )
+    abstract suspend fun movesAtDate(
+        owner: String,
+        id: String,
+        date: LocalDate,
+    ): List<RoutineDayMoveEntity>
+
+    @Query("SELECT * FROM routine_day_moves WHERE userId = :owner")
+    abstract suspend fun movesFor(owner: String): List<RoutineDayMoveEntity>
+
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM routine_archive_periods
+        WHERE userId = :owner AND compositionId = :id AND archivedFrom <= :date
+            AND (resumedOn IS NULL OR :date < resumedOn))
+        """,
+    )
+    abstract suspend fun isArchivedOn(
+        owner: String,
+        id: String,
+        date: LocalDate,
+    ): Boolean
+
+    @Query("SELECT * FROM routine_archive_periods WHERE userId = :owner ORDER BY archivedFrom")
+    abstract suspend fun archivePeriods(owner: String): List<RoutineArchivePeriodEntity>
+
+    @Upsert
+    abstract suspend fun openArchivePeriod(period: RoutineArchivePeriodEntity)
+
+    @Query(
+        """
+        UPDATE routine_archive_periods
+        SET resumedOn = MAX(archivedFrom, :today)
+        WHERE userId = :owner AND compositionId = :id AND resumedOn IS NULL
+        """,
+    )
+    abstract suspend fun closeArchivePeriod(
+        owner: String,
+        id: String,
+        today: LocalDate,
+    )
+
+    @Insert
+    abstract suspend fun insertMoves(moves: List<RoutineDayMoveEntity>)
 
     @Insert
     abstract suspend fun insertComposition(composition: CompositionEntity)
@@ -50,6 +108,18 @@ abstract class CompositionDao {
         compositionId: String,
         effectiveOn: LocalDate,
     ): List<CompositionPlacementEntity>
+
+    @Query(
+        """
+        DELETE FROM composition_revisions
+        WHERE userId = :owner AND compositionId = :id AND effectiveOn = :effectiveOn
+        """,
+    )
+    abstract suspend fun removeFutureRevision(
+        owner: String,
+        id: String,
+        effectiveOn: LocalDate,
+    ): Int
 
     @Insert
     protected abstract suspend fun insertRevision(revision: CompositionRevisionEntity)

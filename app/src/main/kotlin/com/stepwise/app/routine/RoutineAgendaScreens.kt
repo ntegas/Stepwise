@@ -57,7 +57,7 @@ internal fun TodayWithRoutines(
     LaunchedEffect(date) { model.dates(setOf(date)) }
     val rows = state.days[date].orEmpty()
     val content: (@Composable () -> Unit)? =
-        if (rows.isEmpty() && !state.failed && !state.readFailed) {
+        if (rows.isEmpty() && !state.hasFeedback) {
             null
         } else {
             { RoutineRows(date, rows, state, model, links) }
@@ -97,7 +97,7 @@ internal fun PlanWithRoutines(
     val days = state.days.mapValues { (date, rows) -> rows.filter { date == today || it.children.isNotEmpty() } }
     val targets = days.mapValues { state.targets(it.value) }
     val visible = days.filterValues { it.isNotEmpty() }.keys
-    val errorDate = today.takeIf { state.failed || state.readFailed }
+    val feedbackDate = today.takeIf { state.hasFeedback }
     PlanRoute(
         onSearchClick = onSearchClick,
         openNextWeek = openNextWeek,
@@ -106,10 +106,13 @@ internal fun PlanWithRoutines(
         onLists = onLists,
         onVisibleDates = model::dates,
         routineTargets = targets,
-        routineDates = if (errorDate == null) visible else visible + errorDate,
+        routineDates = if (feedbackDate == null) visible else visible + feedbackDate,
         routineRows = { date -> RoutineRows(date, days[date].orEmpty(), state, model, links) },
     )
 }
+
+private val RoutineAgendaState.hasFeedback: Boolean
+    get() = failed || readFailed || shiftResult != null
 
 private fun RoutineAgendaState.targets(rows: List<RoutineDay>): Set<CompletionTarget> =
     rows.flatMap { row -> row.children.map { it.child.target } }.filter { it in titles }.toSet()
@@ -123,6 +126,9 @@ private fun RoutineRows(
     links: RoutineRowLinks,
 ) {
     if (state.failed || state.readFailed) Text(stringResource(R.string.routine_error))
+    state.shiftResult?.takeIf { (id, _) -> date == model.today() && rows.none { it.day.compositionId == id } }?.let {
+        RoutineShiftFeedback(it.second, model::dismissShiftResult)
+    }
     for (row in rows) {
         key(row.day.compositionId, date) {
             RoutineRow(date, row, state, model, links)

@@ -97,4 +97,5 @@ private fun ArchiveKind.label(): Int =
         ArchiveKind.HABIT -> R.string.goals_manage_habits
         ArchiveKind.PROJECT -> R.string.archive_projects
         ArchiveKind.AREA -> R.string.goals_life_areas
+        ArchiveKind.ROUTINE -> R.string.archive_routines
     }

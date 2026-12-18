@@ -16,7 +16,7 @@ import androidx.room.TypeConverters
  * this ever needs one.
  */
 @Database(
-    version = 14,
+    version = 15,
     entities = [
         VisionEntity::class,
         LifeAreaEntity::class,
@@ -40,6 +40,8 @@ import androidx.room.TypeConverters
         CompositionRevisionEntity::class,
         CompositionPlacementEntity::class,
         CompositionUndoEntity::class,
+        RoutineDayMoveEntity::class,
+        RoutineArchivePeriodEntity::class,
         SkillEntity::class,
         SkillSourceEntity::class,
     ],

@@ -915,7 +915,7 @@ adb shell input text 'Offline%sroutine'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Create a routine' true
 wait_for_label 'Offline routine' > /dev/null
-tap_label 'Add Offline routine activity'
+tap_label 'Add Offline routine activity' true
 tap_label 'Every other day' true
 tap_label Save true
 wait_for_label 'Offline test task' true > /dev/null

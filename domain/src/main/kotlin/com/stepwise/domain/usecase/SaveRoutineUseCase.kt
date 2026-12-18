@@ -24,6 +24,7 @@ data class SaveRoutineCommand(
     val title: String,
     val children: List<CompositionPlacement>,
     val timeZone: TimeZone,
+    val replaceFutureRevisionOn: kotlinx.datetime.LocalDate? = null,
 )
 
 data class SavedRoutine(
@@ -103,6 +104,7 @@ class SaveRoutineUseCase(
                 title,
                 children,
                 command.timeZone,
+                replaceFutureRevisionOn = command.replaceFutureRevisionOn,
             )
         return compositions
             .saveNextRevision(revision)

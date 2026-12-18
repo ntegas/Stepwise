@@ -188,6 +188,7 @@ class RoutineEditorViewModelTest {
             check(viewModel.state.value.cycleDayOffsets[step1.id] == 0)
             check(viewModel.state.value.cycleDayOffsets[step2.id] == 1)
             check(viewModel.state.value.canSave)
+            viewModel.title("Renamed split")
             viewModel.save()
 
             val saved = compositions.getAll(USER)
@@ -197,9 +198,8 @@ class RoutineEditorViewModelTest {
                     .single()
                     .revisions
                     .last()
-            val placements = revision.placements.associateBy { it.sourceId }
-            assertEquals(today.plusDays(1), placements.getValue(step1.id.value).startsOn)
-            assertEquals(today.plusDays(2), placements.getValue(step2.id.value).startsOn)
+            assertEquals("Renamed split", revision.title)
+            assertEquals(listOf(placement1, placement2), revision.placements)
         }
 
     @Test

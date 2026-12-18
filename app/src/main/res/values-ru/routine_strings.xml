@@ -65,4 +65,21 @@
     <string name="routine_time_for_step">%1$s · %2$s</string>
     <string name="routine_open_time">Время</string>
     <string name="routine_open_time_for_step">Время для шага «%1$s»</string>
+    <string name="routine_start_date">Дата начала (необязательно)</string>
+    <string name="routine_end_date">Дата окончания (необязательно)</string>
+    <string name="routine_date_confirm">Выбрать</string>
+    <string name="routine_cycle_dates_invalid">Проверьте даты начала и окончания рутины.</string>
+    <string name="routine_move_day">Перенести тренировку</string>
+    <string name="routine_replace_day">Заменить тренировку</string>
+    <string name="routine_archive">Удалить из расписания</string>
+    <string name="routine_archive_message">«%1$s» переместится в архив. Отметки и история сохранятся.</string>
+    <string name="routine_archive_confirm">В архив</string>
+    <string name="routine_archive_restore">Восстановить рутину</string>
+    <string name="routine_schedule_source">%1$s · %2$s</string>
+    <string name="routine_replacement_source_date">Дата тренировки, которую хотите выполнить</string>
+    <string name="routine_displaced_target_date">Новая дата этой тренировки</string>
+    <string name="routine_no_replacement">На эту дату нет тренировок без отметок.</string>
+    <string name="routine_schedule_conflict">Перенос не сохранён. Проверьте даты, отметки и предыдущие переносы.</string>
+    <string name="routine_shift_cycle_today">Сдвинуть цикл вместе с сегодняшней тренировкой</string>
+    <string name="routine_shift_cycle_today_message">Сегодняшняя тренировка перейдёт на завтра. Остальные дни сдвинутся вместе, прошлые отметки сохранятся.</string>
 </resources>

@@ -13,9 +13,11 @@ import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
+import com.stepwise.domain.usecase.ManageRoutineScheduleUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildCommand
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutineDayRelocation
 import com.stepwise.domain.usecase.RoutineShiftPreview
 import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
@@ -52,7 +54,7 @@ internal data class RoutineAgendaState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-@Suppress("LongParameterList") // Hilt supplies the canonical reads and commands used on both screens.
+@Suppress("LongParameterList", "TooManyFunctions") // Shared Today and Plan commands go through this state holder.
 internal class RoutineAgendaViewModel
     @Inject
     constructor(
@@ -64,6 +66,7 @@ internal class RoutineAgendaViewModel
         private val bulk: CompleteCompositionDayUseCase,
         private val undo: UndoCompositionCompletionUseCase,
         private val shift: ShiftRoutineScheduleUseCase,
+        private val schedule: ManageRoutineScheduleUseCase,
         private val executableTitles: ExecutableTitles,
     ) : ViewModel() {
         private val zone = TimeZone.currentSystemDefault()
@@ -148,15 +151,52 @@ internal class RoutineAgendaViewModel
             submit { owner -> undo.execute(owner, receipt).map { null } }
         }
 
+        fun archive(id: String) =
+            submit { owner ->
+                schedule.archive(owner, id, true, zone).map { null }
+            }
+
+        suspend fun replacementOptions(date: LocalDate): List<RoutineDay> {
+            val owner = state.value.owner ?: return emptyList()
+            val result = routines.execute(owner, date, zone) as? AppResult.Success
+            return result?.value.orEmpty().filter {
+                !it.day.scheduleAdjusted &&
+                    it.children.isNotEmpty() &&
+                    it.children.all { child -> child.status == null }
+            }
+        }
+
+        suspend fun move(relocations: List<RoutineDayRelocation>): Boolean {
+            val owner = state.value.owner
+            if (owner == null || state.value.busy) return false
+            mutable.update { it.copy(busy = true) }
+            return try {
+                schedule.move(owner, relocations, zone) is AppResult.Success
+            } finally {
+                mutable.update { if (it.owner == owner) it.copy(busy = false) else it }
+            }
+        }
+
         fun shiftRemaining(
             id: String,
             preview: RoutineShiftPreview,
+            includeToday: Boolean = false,
         ) {
             val owner = state.value.owner ?: return
             if (state.value.busy) return
             mutable.update { it.copy(busy = true, shiftResult = null) }
             viewModelScope.launch {
-                val result = shift.execute(owner, id, zone, preview)
+                val result =
+                    if (includeToday) {
+                        schedule.shiftFromToday(
+                            owner,
+                            id,
+                            zone,
+                            preview,
+                        )
+                    } else {
+                        shift.execute(owner, id, zone, preview)
+                    }
                 val success = result is AppResult.Success
                 mutable.update {
                     if (it.owner != owner) it else it.copy(busy = false, shiftResult = id to success)

@@ -1,5 +1,6 @@
 package com.stepwise.feature.goals
 
+import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.Project
@@ -8,6 +9,7 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeCompositionRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
@@ -67,6 +69,8 @@ class ArchiveViewModelTest {
                     GetHabitsUseCase(FakeHabitRepository()),
                     GetProjectsUseCase(projects),
                     GetLifeAreasUseCase(FakeLifeAreaRepository()),
+                    FakeCompositionRepository(),
+                    DomainEventBusImpl(),
                 ).state
             val walk = ArchiveEntry(ArchiveKind.ACTIVITY, "one", "Walk")
             val list = ArchiveEntry(ArchiveKind.PROJECT, "one", "List")

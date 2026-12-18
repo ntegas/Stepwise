@@ -339,6 +339,45 @@ val MIGRATION_13_14 =
         }
     }
 
+val MIGRATION_14_15 =
+    object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE compositions ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS routine_archive_periods (
+                    userId TEXT NOT NULL,
+                    compositionId TEXT NOT NULL,
+                    archivedFrom INTEGER NOT NULL,
+                    resumedOn INTEGER,
+                    PRIMARY KEY(userId, compositionId, archivedFrom),
+                    FOREIGN KEY(userId, compositionId) REFERENCES compositions(userId, id)
+                        ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS routine_day_moves (
+                    userId TEXT NOT NULL,
+                    compositionId TEXT NOT NULL,
+                    fromDate INTEGER NOT NULL,
+                    toDate INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    stepsJson TEXT NOT NULL,
+                    PRIMARY KEY(userId, compositionId, fromDate),
+                    FOREIGN KEY(userId, compositionId) REFERENCES compositions(userId, id)
+                        ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_routine_day_moves_userId_compositionId_toDate " +
+                    "ON routine_day_moves (userId, compositionId, toDate)",
+            )
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -361,4 +400,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_11_12,
         MIGRATION_12_13,
         MIGRATION_13_14,
+        MIGRATION_14_15,
     )

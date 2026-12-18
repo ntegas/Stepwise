@@ -6,6 +6,8 @@ import com.stepwise.core.model.Composition
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
+import com.stepwise.core.model.RoutineDayAdjustment
+import com.stepwise.core.model.RoutineDayMove
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
@@ -19,6 +21,8 @@ class FakeCompositionRepository(
     private val byOwner: MutableMap<UserId, MutableList<Composition>> =
         byOwner.mapValues { it.value.toMutableList() }.toMutableMap()
 
+    private val moves = mutableMapOf<UserId, MutableList<RoutineDayMove>>()
+
     override suspend fun getAll(userId: UserId): AppResult<List<Composition>> =
         AppResult.Success(byOwner[userId].orEmpty())
 
@@ -31,7 +35,59 @@ class FakeCompositionRepository(
     private fun idsFor(
         userId: UserId,
         kind: CompositionKind,
-    ): AppResult<List<String>> = AppResult.Success(byOwner[userId].orEmpty().filter { it.kind == kind }.map { it.id })
+    ): AppResult<List<String>> =
+        AppResult.Success(
+            byOwner[userId]
+                .orEmpty()
+                .filter {
+                    it.kind == kind && !it.archived
+                }.map { it.id },
+        )
+
+    override suspend fun setRoutineArchived(
+        userId: UserId,
+        routineId: String,
+        archived: Boolean,
+        today: LocalDate,
+    ): AppResult<Unit> {
+        val owned = byOwner[userId] ?: return AppResult.Failure(AppError.Auth("Routine unavailable"))
+        val index = owned.indexOfFirst { it.id == routineId && it.kind == CompositionKind.ROUTINE }
+        return if (index < 0) {
+            AppResult.Failure(AppError.Auth("Routine unavailable"))
+        } else {
+            owned[index] = owned[index].copy(archived = archived)
+            AppResult.Success(Unit)
+        }
+    }
+
+    override suspend fun routineDayAdjustment(
+        userId: UserId,
+        routineId: String,
+        date: LocalDate,
+    ): AppResult<RoutineDayAdjustment> {
+        val candidates = moves[userId].orEmpty().filter { it.routineId == routineId }
+        return AppResult.Success(
+            RoutineDayAdjustment(
+                outgoing = candidates.singleOrNull { it.from == date },
+                incoming =
+                    candidates.singleOrNull {
+                        it.to ==
+                            date
+                    },
+            ),
+        )
+    }
+
+    override suspend fun routineDayMoves(userId: UserId): AppResult<List<RoutineDayMove>> =
+        AppResult.Success(moves[userId].orEmpty().toList())
+
+    override suspend fun saveRoutineDayMoves(
+        userId: UserId,
+        moves: List<RoutineDayMove>,
+    ): AppResult<Unit> {
+        this.moves.getOrPut(userId) { mutableListOf() }.addAll(moves)
+        return AppResult.Success(Unit)
+    }
 
     override suspend fun getRevisionAtDate(
         userId: UserId,

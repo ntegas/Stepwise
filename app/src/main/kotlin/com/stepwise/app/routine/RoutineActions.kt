@@ -39,6 +39,10 @@ internal fun RoutineActions(
     val preview = row.shiftPreview.takeIf { canMark }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var shiftOpen by rememberSaveable { mutableStateOf(false) }
+    var scheduleAction by rememberSaveable { mutableStateOf<RoutineScheduleAction?>(null) }
+    val canManage = row.day.date >= model.today()
+    val unmarkedDay = !row.day.scheduleAdjusted && row.children.isNotEmpty() && row.children.all { it.status == null }
+    var includeToday by rememberSaveable { mutableStateOf(false) }
     val close = { menuOpen = false }
     Box {
         IconButton(onClick = { menuOpen = true }) {
@@ -58,19 +62,47 @@ internal fun RoutineActions(
             }
             RoutineActionItem(R.string.routine_edit, close) { links.edit(id) }
             RoutineActionItem(R.string.composition_history_title, close) { links.history(id) }
+            if (canManage && unmarkedDay) {
+                RoutineActionItem(R.string.routine_move_day, close, enabled = !state.busy) {
+                    scheduleAction = RoutineScheduleAction.MOVE
+                }
+                RoutineActionItem(R.string.routine_replace_day, close, enabled = !state.busy) {
+                    scheduleAction = RoutineScheduleAction.REPLACE
+                }
+            }
+            if (canManage) {
+                RoutineActionItem(R.string.routine_archive, close, enabled = !state.busy) {
+                    scheduleAction = RoutineScheduleAction.ARCHIVE
+                }
+            }
             if (preview != null) {
-                RoutineActionItem(R.string.routine_shift_remaining, close, enabled = !state.busy) {
+                RoutineShiftMenu(unmarkedDay, !state.busy, close) { fromToday ->
+                    includeToday = fromToday
                     shiftOpen = true
                 }
             }
         }
     }
+    scheduleAction?.let { action ->
+        RoutineScheduleDialog(row, model, action) { scheduleAction = null }
+    }
     if (shiftOpen && preview != null) {
-        RoutineShiftConfirmation(preview, onDismiss = { shiftOpen = false }) {
+        RoutineShiftConfirmation(preview, includeToday, onDismiss = { shiftOpen = false }) {
             shiftOpen = false
-            model.shiftRemaining(id, preview)
+            model.shiftRemaining(id, preview, includeToday)
         }
     }
+}
+
+@Composable
+private fun RoutineShiftMenu(
+    showToday: Boolean,
+    enabled: Boolean,
+    close: () -> Unit,
+    select: (Boolean) -> Unit,
+) {
+    RoutineActionItem(R.string.routine_shift_remaining, close, enabled) { select(false) }
+    if (showToday) RoutineActionItem(R.string.routine_shift_cycle_today, close, enabled) { select(true) }
 }
 
 @Composable
@@ -93,17 +125,22 @@ private fun RoutineActionItem(
 @Composable
 private fun RoutineShiftConfirmation(
     preview: RoutineShiftPreview,
+    includeToday: Boolean,
     onDismiss: () -> Unit,
     confirm: () -> Unit,
 ) {
     StepwiseDialog(
         title = stringResource(R.string.routine_shift_confirm_title),
         text =
-            stringResource(
-                R.string.routine_shift_preview,
-                preview.firstDate.toDisplayString(),
-                preview.shiftedDate.toDisplayString(),
-            ),
+            if (includeToday) {
+                stringResource(R.string.routine_shift_cycle_today_message)
+            } else {
+                stringResource(
+                    R.string.routine_shift_preview,
+                    preview.firstDate.toDisplayString(),
+                    preview.shiftedDate.toDisplayString(),
+                )
+            },
         confirmLabel = stringResource(R.string.routine_shift_confirm),
         onConfirm = confirm,
         onDismiss = onDismiss,

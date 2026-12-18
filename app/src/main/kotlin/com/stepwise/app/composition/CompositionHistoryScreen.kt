@@ -21,6 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,19 +36,25 @@ import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwiseSingleSelectChipRow
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.CompositionPeriodDay
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun CompositionHistoryRoute(
     onBack: () -> Unit,
     model: CompositionHistoryViewModel = hiltViewModel(),
+    archived: Boolean = false,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var restoring by remember { mutableStateOf(false) }
+    var restoreFailed by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             StepwiseTopBar(
@@ -66,7 +74,25 @@ internal fun CompositionHistoryRoute(
                 StepwiseLoadingState(modifier = modifier, label = stringResource(R.string.composition_history_loading))
             CompositionHistoryState.Unavailable ->
                 StepwiseErrorState(message = stringResource(R.string.composition_history_error), modifier = modifier)
-            is CompositionHistoryState.Content -> HistoryContent(current, model, modifier)
+            is CompositionHistoryState.Content ->
+                HistoryContent(current, model, modifier) {
+                    if (archived) {
+                        StepwiseTextButton(
+                            text = stringResource(R.string.routine_archive_restore),
+                            enabled = !restoring,
+                            onClick = {
+                                restoring = true
+                                scope.launch {
+                                    val success = model.restoreRoutine()
+                                    restoring = false
+                                    restoreFailed = !success
+                                    if (success) onBack()
+                                }
+                            },
+                        )
+                        if (restoreFailed) Text(stringResource(R.string.routine_error))
+                    }
+                }
         }
     }
 }
@@ -76,13 +102,17 @@ private fun HistoryContent(
     state: CompositionHistoryState.Content,
     model: CompositionHistoryViewModel,
     modifier: Modifier,
+    archiveAction: @Composable () -> Unit,
 ) {
     val days = state.history.days.filter { it.children.isNotEmpty() || it.onDemand.isNotEmpty() }
     LazyColumn(
         modifier = modifier.padding(horizontal = StepwiseSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
-        item { HistoryHeader(state, model) }
+        item {
+            archiveAction()
+            HistoryHeader(state, model)
+        }
         if (days.isEmpty()) item { Text(stringResource(R.string.composition_history_empty)) }
         items(days, key = { it.date.toString() }) { day -> HistoryDay(day, state) }
     }

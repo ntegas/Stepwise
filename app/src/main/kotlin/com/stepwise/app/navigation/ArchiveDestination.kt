@@ -15,5 +15,6 @@ internal fun archiveDestination(
         ArchiveKind.HABIT -> "habitDetail/$key"
         ArchiveKind.TASK -> taskEditRoute(id)
         ArchiveKind.AREA -> "lifeAreaEdit/$key"
+        ArchiveKind.ROUTINE -> "archiveRoutine/$key"
     }
 }

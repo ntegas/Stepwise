@@ -47,22 +47,46 @@ class ShiftRoutineScheduleUseCase(
         routineId: String,
         timeZone: TimeZone,
         preview: RoutineShiftPreview? = null,
+    ): AppResult<Unit> =
+        executeWithoutEvent(userId, routineId, timeZone, preview)
+            .onSuccess { events.publish(DomainEvent.DataChanged(entityKind = "Composition")) }
+
+    internal suspend fun executeWithoutEvent(
+        userId: UserId,
+        routineId: String,
+        timeZone: TimeZone,
+        preview: RoutineShiftPreview? = null,
     ): AppResult<Unit> {
         val cutover = clock.todayIn(timeZone).plusDays(1)
-        return transaction
-            .run {
-                compositions.getRevisionAtDate(userId, routineId, cutover).andThen { routine ->
-                    val revision = routine?.revision
-                    if (routine?.kind != CompositionKind.ROUTINE || revision == null) {
-                        AppResult.Failure(AppError.Validation("Routine is unavailable", "routineId"))
-                    } else if (preview != null && (preview.cutover != cutover || preview.revision != revision)) {
-                        AppResult.Failure(AppError.Validation("Routine schedule changed", "schedule"))
-                    } else {
-                        saveShift(userId, routineId, timeZone, cutover, revision)
-                    }
+        return transaction.run {
+            compositions.routineDayMoves(userId).andThen { moves ->
+                val blocked = moves.any { it.routineId == routineId && (it.from >= cutover || it.to >= cutover) }
+                if (blocked) {
+                    AppResult.Failure(AppError.Validation("Routine has a pending day move", "schedule"))
+                } else {
+                    shiftRevision(userId, routineId, timeZone, cutover, preview)
                 }
-            }.onSuccess { events.publish(DomainEvent.DataChanged(entityKind = "Composition")) }
+            }
+        }
     }
+
+    private suspend fun shiftRevision(
+        userId: UserId,
+        routineId: String,
+        timeZone: TimeZone,
+        cutover: LocalDate,
+        preview: RoutineShiftPreview?,
+    ): AppResult<Unit> =
+        compositions.getRevisionAtDate(userId, routineId, cutover).andThen { routine ->
+            val revision = routine?.revision
+            if (routine?.kind != CompositionKind.ROUTINE || revision == null) {
+                AppResult.Failure(AppError.Validation("Routine is unavailable", "routineId"))
+            } else if (preview != null && (preview.cutover != cutover || preview.revision != revision)) {
+                AppResult.Failure(AppError.Validation("Routine schedule changed", "schedule"))
+            } else {
+                saveShift(userId, routineId, timeZone, cutover, revision)
+            }
+        }
 
     private suspend fun saveShift(
         userId: UserId,

@@ -43,6 +43,8 @@ internal data class RoutineEditorState(
     val timeTracking: Map<ActivityId, RoutineStepTimeDraft> = emptyMap(),
     val initialSchedule: RoutineDraftSchedule = RoutineDraftSchedule(),
     val scheduleUnavailable: Boolean = false,
+    val dates: RoutineCycleDates = RoutineCycleDates(),
+    val futureRevision: LocalDate? = null,
     // FIX-03/04 variant C (owner's 2026-12-15 protocol): a day-sequence/cycle, e.g. a 3-day
     // workout split where each day of the cycle runs a different set of steps. No new schema -
     // a cycle day is the existing `RecurrencePattern.EveryNDays(cycleLength)` already every other
@@ -124,6 +126,7 @@ internal class RoutineEditorViewModel
                 .filter { it.isNotBlank() }
         private var nextDraftId = 0
         private var original = emptyMap<ActivityId, CompositionPlacement>()
+        private var originalCycleOffsets = emptyMap<ActivityId, Int>()
 
         init {
             viewModelScope.launch {
@@ -138,6 +141,7 @@ internal class RoutineEditorViewModel
                     }.collect { (owner, available) ->
                         if (mutable.value.owner != owner) {
                             original = emptyMap()
+                            originalCycleOffsets = emptyMap()
                             loadDraft(owner)
                         }
                         mutable.update { current ->
@@ -153,6 +157,7 @@ internal class RoutineEditorViewModel
                     owner = owner,
                     title = initialTitle,
                     initialSchedule = scheduleSeed,
+                    dates = RoutineCycleDates(startText = scheduleSeed.start?.toString().orEmpty()),
                     scheduleUnavailable = scheduleSeed.unavailable(clock.todayIn(TimeZone.currentSystemDefault())),
                 )
             val id = routineId
@@ -162,7 +167,9 @@ internal class RoutineEditorViewModel
             }
             val date = clock.todayIn(TimeZone.currentSystemDefault()).plusDays(1)
             val result = compositions.getRevisionAtDate(owner, id, date)
-            val revision = (result as? AppResult.Success)?.value?.revision
+            val active = (result as? AppResult.Success)?.value?.revision
+            val future = if (result is AppResult.Success && active == null) futureRevision(owner, id, date) else null
+            val revision = active ?: future
             val placements = revision?.placements.orEmpty()
             val editable = placements.all { it.sourceType == ExecutableKind.ACTIVITY }
             val unique = placements.distinctBy { it.sourceId }.size == placements.size
@@ -173,9 +180,12 @@ internal class RoutineEditorViewModel
             original = placements.associateBy { ActivityId(it.sourceId) }
             val patterns = original.mapNotNull { (id, placement) -> placement.pattern?.let { id to it } }.toMap()
             val (cycleLength, cycleDayOffsets) = reconstructCycle(original)
+            originalCycleOffsets = cycleDayOffsets
             mutable.value =
                 draft.copy(
                     title = revision.title,
+                    dates = RoutineCycleDates.from(placements),
+                    futureRevision = future?.effectiveOn,
                     ordered = original.keys.toList(),
                     schedules = patterns,
                     timeTracking =
@@ -185,6 +195,20 @@ internal class RoutineEditorViewModel
                     cycleLength = cycleLength,
                     cycleDayOffsets = cycleDayOffsets,
                 )
+        }
+
+        private suspend fun futureRevision(
+            owner: UserId,
+            id: String,
+            after: LocalDate,
+        ): com.stepwise.core.model.CompositionRevision? {
+            val result = compositions.getAll(owner) as? AppResult.Success ?: return null
+            return result.value
+                .firstOrNull { it.id == id }
+                ?.revisions
+                .orEmpty()
+                .filter { it.effectiveOn > after }
+                .minByOrNull { it.effectiveOn }
         }
 
         /**
@@ -368,6 +392,24 @@ internal class RoutineEditorViewModel
             }
         }
 
+        fun startDate(text: String) {
+            mutable.update {
+                it.copy(
+                    dates = it.dates.copy(startText = text, startEdited = true),
+                    scheduleUnavailable = false,
+                )
+            }
+        }
+
+        fun endDate(text: String) {
+            mutable.update {
+                it.copy(
+                    dates = it.dates.copy(endText = text, endEdited = true),
+                    scheduleUnavailable = false,
+                )
+            }
+        }
+
         fun save() {
             val draft = mutable.value
             val owner = draft.owner
@@ -378,18 +420,16 @@ internal class RoutineEditorViewModel
             // occurrences aren't silently rewritten. Creating today and never seeing it until
             // tomorrow was a confirmed bug (PROJECT_STATE.md), not the intended behavior.
             val today = clock.todayIn(zone)
-            if (draft.initialSchedule.unavailable(today)) {
+            val firstEditableDay = if (isNewRoutine) today else today.plusDays(1)
+            val firstDay = draft.dates.start?.takeIf { isNewRoutine || draft.dates.startEdited } ?: firstEditableDay
+            val children = draft.ordered.map { id -> placement(id, draft, firstDay) }
+            val invalidSeed = draft.initialSchedule.invalid && !draft.dates.startEdited
+            if (invalidSeed || draft.dates.invalid(firstEditableDay) || children.any { it.invalidEndDate() }) {
                 mutable.value = draft.copy(scheduleUnavailable = true)
                 return
             }
             if (owner == null || !draft.canSave) return
-            val firstDay = if (routineId == null) draft.initialSchedule.start ?: today else today.plusDays(1)
-            val children =
-                draft.ordered.map { id ->
-                    placement(id, draft.schedules[id], draft.cycleDayOffsets[id] ?: 0, firstDay)
-                        .withTimeTracking(draft.timeTracking[id] ?: RoutineStepTimeDraft())
-                }
-            val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone)
+            val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone, draft.futureRevision)
             mutable.value = draft.copy(saving = true, failed = false)
             viewModelScope.launch {
                 val result =
@@ -414,28 +454,61 @@ internal class RoutineEditorViewModel
 
         private fun placement(
             id: ActivityId,
-            selected: RecurrencePattern?,
-            cycleDayOffset: Int,
+            draft: RoutineEditorState,
             firstDay: LocalDate,
         ): CompositionPlacement {
             val previous = original[id]
-            val startsOn = firstDay.plusDays(cycleDayOffset)
-            val patternUnchanged = selected == null || selected == previous?.pattern
-            if (previous != null && patternUnchanged && previous.startsOn == startsOn) return previous
-            val pattern = selected ?: scheduleSeed.defaultPattern()
-            return if (previous == null) {
-                CompositionPlacement(
-                    id.value,
-                    ExecutableKind.ACTIVITY,
-                    id.value,
-                    null,
-                    pattern,
-                    startsOn,
-                    null,
-                    scheduleSeed.time,
-                )
-            } else {
-                previous.copy(ruleId = null, pattern = pattern, startsOn = startsOn)
-            }
+            val selected = draft.schedules[id]
+            val offset = draft.cycleDayOffsets[id]
+            val preserveAnchor = keepsAnchor(previous, draft, id)
+            val startsOn =
+                if (preserveAnchor) previous?.startsOn else placementStart(draft, firstDay, offset)
+            val pattern = if (preserveAnchor) previous?.pattern else selected ?: scheduleSeed.defaultPattern()
+            val endsOn = draft.dates.endFor(pattern, previous)
+            val ruleId = previous?.ruleId.takeIf { preserveAnchor && endsOn == previous?.endsOn }
+            return CompositionPlacement(
+                previous?.id ?: id.value,
+                ExecutableKind.ACTIVITY,
+                id.value,
+                ruleId,
+                pattern,
+                startsOn,
+                endsOn,
+                previous?.time ?: scheduleSeed.time,
+            ).withTimeTracking(draft.timeTracking[id] ?: RoutineStepTimeDraft())
         }
+
+        private fun placementStart(
+            draft: RoutineEditorState,
+            firstDay: LocalDate,
+            offset: Int?,
+        ): LocalDate {
+            val originalStart = draft.dates.start
+            val base =
+                when {
+                    originalStart == null || draft.dates.startEdited -> firstDay
+                    offset != null ->
+                        originalCycleOffsets
+                            .mapNotNull { (id, phase) -> original[id]?.startsOn?.plusDays(-phase) }
+                            .minOrNull() ?: originalStart
+                    else -> maxOf(firstDay, originalStart)
+                }
+            return base.plusDays(offset ?: 0)
+        }
+
+        private fun keepsAnchor(
+            previous: CompositionPlacement?,
+            draft: RoutineEditorState,
+            id: ActivityId,
+        ): Boolean =
+            previous != null &&
+                !draft.dates.startEdited &&
+                (draft.schedules[id] == null || draft.schedules[id] == previous.pattern) &&
+                draft.cycleDayOffsets[id] == originalCycleOffsets[id]
     }
+
+private fun CompositionPlacement.invalidEndDate(): Boolean {
+    val start = startsOn
+    val end = endsOn
+    return start != null && end != null && end < start
+}

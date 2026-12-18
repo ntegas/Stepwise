@@ -4,6 +4,7 @@ import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
+import com.stepwise.core.model.RoutineDayAdjustment
 import com.stepwise.core.model.SessionId
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.occurrenceDatesIn
@@ -17,6 +18,7 @@ data class CompositionDay(
     val date: LocalDate,
     val scheduledChildren: List<ScheduledChild>,
     val onDemandChildren: List<OnDemandChild>,
+    val scheduleAdjusted: Boolean = false,
 )
 
 data class ScheduledChild(
@@ -36,6 +38,56 @@ class GetCompositionDayUseCase(
     private val resolveOccurrences: ResolveOccurrencesUseCase,
 ) {
     suspend fun execute(
+        userId: UserId,
+        compositionId: String,
+        date: LocalDate,
+    ): AppResult<CompositionDay?> =
+        compositionRepository.routineDayAdjustment(userId, compositionId, date).andThen { adjustment ->
+            if (adjustment.archivedOnDate) {
+                AppResult.Success(null)
+            } else {
+                originalDay(userId, compositionId, date).map { day ->
+                    applyAdjustment(compositionId, date, day, adjustment)
+                }
+            }
+        }
+
+    private fun applyAdjustment(
+        compositionId: String,
+        date: LocalDate,
+        day: CompositionDay?,
+        adjustment: RoutineDayAdjustment,
+    ): CompositionDay? {
+        val outgoing = adjustment.outgoing
+        val movedSources =
+            outgoing
+                ?.steps
+                .orEmpty()
+                .map { it.sourceType to it.sourceId }
+                .toSet()
+        val remaining =
+            day?.scheduledChildren.orEmpty().filter {
+                (it.target.sourceType to it.target.sourceId) !in
+                    movedSources
+            }
+        val visible =
+            day?.copy(scheduledChildren = remaining, scheduleAdjusted = outgoing != null)?.takeIf {
+                outgoing == null || it.scheduledChildren.isNotEmpty() || it.onDemandChildren.isNotEmpty()
+            }
+        val incoming = adjustment.incoming ?: return visible
+        val shifted = incoming.steps.map { it.child(date, skipped = false) }
+        return CompositionDay(
+            compositionId,
+            CompositionKind.ROUTINE,
+            incoming.title,
+            date,
+            (shifted + remaining).distinctBy(ScheduledChild::target),
+            day?.onDemandChildren.orEmpty(),
+            scheduleAdjusted = true,
+        )
+    }
+
+    private suspend fun originalDay(
         userId: UserId,
         compositionId: String,
         date: LocalDate,

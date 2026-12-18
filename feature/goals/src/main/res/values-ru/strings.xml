@@ -142,4 +142,5 @@
     <string name="goal_weekly_explanation">Выполненные и частично выполненные занятия и привычки</string>
     <string name="goal_options_expanded">Развёрнуто</string>
     <string name="goal_options_collapsed">Свёрнуто</string>
+    <string name="archive_routines">Рутины</string>
 </resources>

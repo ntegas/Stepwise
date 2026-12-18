@@ -36,6 +36,7 @@ import com.stepwise.app.R
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseDatePickerField
 import com.stepwise.core.designsystem.component.StepwiseDialog
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -117,7 +118,8 @@ private fun RoutineEditorHeader(
         readOnly = state.owner == null || state.saving,
         label = stringResource(R.string.routine_title),
     )
-    val start = state.initialSchedule.start
+    RoutineDateFields(state.dates, viewModel)
+    val start = state.dates.start
     val hint =
         when {
             !viewModel.isNewRoutine -> stringResource(R.string.routine_next_day)
@@ -134,6 +136,19 @@ private fun RoutineEditorHeader(
 }
 
 @Composable
+private fun RoutineDateFields(
+    dates: RoutineCycleDates,
+    viewModel: RoutineEditorViewModel,
+) {
+    val confirm = stringResource(R.string.routine_date_confirm)
+    val cancel = stringResource(R.string.routine_shift_cancel)
+    val start = stringResource(R.string.routine_start_date)
+    val end = stringResource(R.string.routine_end_date)
+    StepwiseDatePickerField(dates.startText, viewModel::startDate, start, confirm, cancel, start)
+    StepwiseDatePickerField(dates.endText, viewModel::endDate, end, confirm, cancel, end)
+}
+
+@Composable
 private fun RoutineSaveBar(
     state: RoutineEditorState,
     save: () -> Unit,
@@ -141,7 +156,7 @@ private fun RoutineSaveBar(
     val gutter = StepwiseDesign.current.gutter
     Column(Modifier.navigationBarsPadding().padding(horizontal = gutter, vertical = StepwiseSpacing.small)) {
         if (state.scheduleUnavailable || state.failed) {
-            val error = if (state.scheduleUnavailable) R.string.routine_invalid_schedule else R.string.routine_error
+            val error = if (state.scheduleUnavailable) R.string.routine_cycle_dates_invalid else R.string.routine_error
             Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         }
         StepwiseButton(

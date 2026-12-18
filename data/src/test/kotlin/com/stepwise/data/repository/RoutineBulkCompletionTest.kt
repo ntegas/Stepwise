@@ -37,11 +37,13 @@ import com.stepwise.domain.usecase.EditSessionUseCase
 import com.stepwise.domain.usecase.GetCompositionDayUseCase
 import com.stepwise.domain.usecase.GetCompositionOutcomeUseCase
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
+import com.stepwise.domain.usecase.ManageRoutineScheduleUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildCommand
 import com.stepwise.domain.usecase.MarkRoutineChildUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.RoutineDay
+import com.stepwise.domain.usecase.RoutineDayRelocation
 import com.stepwise.domain.usecase.RoutinePlannedTime
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
@@ -100,6 +102,7 @@ class RoutineBulkCompletionTest {
             domainEventBus = events,
         )
     private val compositionDay = GetCompositionDayUseCase(compositions, ResolveOccurrencesUseCase(rules, occurrences))
+    private val shiftCommand = ShiftRoutineScheduleUseCase(compositions, transaction, clock, events)
     private val batch =
         CompleteCompositionDayUseCase(
             compositionDay,
@@ -434,6 +437,117 @@ class RoutineBulkCompletionTest {
             assertEquals(0, database.outboxDao().count())
             assertEquals(0, events.published)
         }
+
+    @Test
+    fun `replacing today moves both workouts without changing the later cycle`() =
+        runTest {
+            val displaced = LocalDate(2026, 12, 6)
+            val chosen = LocalDate(2026, 12, 7)
+            val later = LocalDate(2026, 12, 8)
+            seedRoutine(
+                listOf(
+                    dated("walking"),
+                    dated("reading").copy(startsOn = chosen),
+                    dated("jogging").copy(startsOn = later),
+                ),
+            )
+            val manager =
+                ManageRoutineScheduleUseCase(
+                    compositions,
+                    compositionDay,
+                    sessions,
+                    transaction,
+                    clock,
+                    events,
+                    shiftCommand,
+                )
+            val moves =
+                listOf(RoutineDayRelocation("routine", date, displaced), RoutineDayRelocation("routine", chosen, date))
+
+            assertTrue(manager.move(owner, moves, TimeZone.UTC) is AppResult.Success)
+            assertEquals(listOf("reading"), routineSourcesOn(date))
+            assertEquals(listOf("walking"), routineSourcesOn(displaced))
+            assertEquals(emptyList<String>(), routineSourcesOn(chosen))
+            assertEquals(listOf("jogging"), routineSourcesOn(later))
+            assertEquals(emptyList<com.stepwise.core.model.Session>(), sessions.observeAll(owner).first())
+        }
+
+    @Test
+    fun `shifting from today moves the current workout and keeps the remaining gaps`() =
+        runTest {
+            val tomorrow = LocalDate(2026, 12, 6)
+            val dayAfter = LocalDate(2026, 12, 7)
+            val later = LocalDate(2026, 12, 8)
+            val walking = dated("walking").copy(pattern = RecurrencePattern.EveryNDays(2))
+            val reading = dated("reading").copy(startsOn = tomorrow)
+            seedRoutine(listOf(walking, reading))
+            val agenda =
+                GetRoutineDaysUseCase(
+                    compositions,
+                    compositionDay,
+                    GetCompositionOutcomeUseCase(compositionDay, sessions, clock),
+                    clock,
+                )
+            val preview = checkNotNull(routineOn(agenda, date).shiftPreview)
+            val manager =
+                ManageRoutineScheduleUseCase(
+                    compositions,
+                    compositionDay,
+                    sessions,
+                    transaction,
+                    clock,
+                    events,
+                    shiftCommand,
+                )
+
+            assertTrue(manager.shiftFromToday(owner, "routine", TimeZone.UTC, preview) is AppResult.Success)
+            assertEquals(emptyList<String>(), routineSourcesOn(date))
+            assertEquals(listOf("walking"), routineSourcesOn(tomorrow))
+            assertEquals(listOf("reading"), routineSourcesOn(dayAfter))
+            assertEquals(listOf("walking"), routineSourcesOn(later))
+        }
+
+    @Test
+    fun `archiving preserves a marked routine day and restores agenda access`() =
+        runTest {
+            seedRoutine(listOf(dated("walking").copy(pattern = RecurrencePattern.Daily)))
+            record("walking", ExecutionStatus.PARTIAL)
+            val before = sessions.observeAll(owner).first()
+            val manager =
+                ManageRoutineScheduleUseCase(
+                    compositions,
+                    compositionDay,
+                    sessions,
+                    transaction,
+                    clock,
+                    events,
+                    shiftCommand,
+                )
+            val move = RoutineDayRelocation("routine", date, LocalDate(2026, 12, 6))
+
+            assertTrue(manager.move(owner, listOf(move), TimeZone.UTC) is AppResult.Failure)
+            assertEquals(listOf("walking"), routineSourcesOn(date))
+            assertTrue(manager.archive(owner, "routine", true, TimeZone.UTC) is AppResult.Success)
+            assertEquals(AppResult.Success(emptyList<String>()), compositions.getRoutineIds(owner))
+            assertEquals(listOf("walking"), routineSourcesOn(date))
+            assertEquals(before, sessions.observeAll(owner).first())
+            val archivedDate = LocalDate(2026, 12, 6)
+            assertEquals(emptyList<String>(), routineSourcesOn(archivedDate))
+            clock.advanceTo(Instant.parse("2026-12-07T12:00:00Z"))
+            assertTrue(manager.archive(owner, "routine", false, TimeZone.UTC) is AppResult.Success)
+            assertEquals(emptyList<String>(), routineSourcesOn(archivedDate))
+            assertEquals(listOf("walking"), routineSourcesOn(LocalDate(2026, 12, 7)))
+            assertEquals(AppResult.Success(listOf("routine")), compositions.getRoutineIds(owner))
+        }
+
+    private suspend fun routineSourcesOn(day: LocalDate): List<String> {
+        val result = compositionDay.execute(owner, "routine", day)
+        check(result is AppResult.Success)
+        return result.value
+            ?.scheduledChildren
+            .orEmpty()
+            .map { it.placement.sourceId }
+    }
 
     private fun dated(id: String): CompositionPlacement =
         CompositionPlacement("placement-$id", ExecutableKind.ACTIVITY, id, null, null, date, null, null)

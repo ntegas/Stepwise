@@ -3,9 +3,13 @@ package com.stepwise.feature.goals
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEvent
+import com.stepwise.core.common.DomainEventBus
+import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
 import com.stepwise.domain.usecase.GetHabitsUseCase
@@ -25,7 +29,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-enum class ArchiveKind { GOAL, TASK, ACTIVITY, HABIT, PROJECT, AREA }
+enum class ArchiveKind { GOAL, TASK, ACTIVITY, HABIT, PROJECT, AREA, ROUTINE }
 
 internal data class ArchiveEntry(
     val kind: ArchiveKind,
@@ -56,6 +60,8 @@ class ArchiveViewModel
         private val habits: GetHabitsUseCase,
         private val projects: GetProjectsUseCase,
         private val areas: GetLifeAreasUseCase,
+        private val compositions: CompositionRepository,
+        private val events: DomainEventBus,
     ) : ViewModel() {
         internal val state: StateFlow<ArchiveState> =
             auth
@@ -94,11 +100,29 @@ class ArchiveViewModel
                     val visible = it.archived && !it.sync.isDeleted
                     if (visible) ArchiveEntry(ArchiveKind.AREA, it.id.value, it.name) else null
                 },
+                archivedRoutines(owner),
             ) { groups ->
                 if (groups.any { it == null }) {
                     ArchiveState.Error
                 } else {
                     ArchiveState.Content(groups.filterNotNull().flatten())
+                }
+            }
+
+        private fun archivedRoutines(owner: UserId): Flow<List<ArchiveEntry>?> =
+            events.events.onStart { emit(DomainEvent.DataChanged("Composition")) }.map {
+                when (val result = compositions.getAll(owner)) {
+                    is AppResult.Failure -> null
+                    is AppResult.Success ->
+                        result.value
+                            .mapNotNull { routine ->
+                                val title = routine.revisions.maxByOrNull { it.effectiveOn }?.title
+                                if (routine.kind == CompositionKind.ROUTINE && routine.archived && title != null) {
+                                    ArchiveEntry(ArchiveKind.ROUTINE, routine.id, title)
+                                } else {
+                                    null
+                                }
+                            }.sortedBy(ArchiveEntry::title)
                 }
             }
     }

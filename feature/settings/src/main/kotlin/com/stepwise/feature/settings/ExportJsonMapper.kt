@@ -47,6 +47,7 @@ internal fun UserDataExport.toJson(): JsonObject =
         putArray("goalActivityLinks", goalActivityLinks) { it.toJson() }
         putArray("reminders", reminders) { it.toJson() }
         putArray("compositions", compositions) { it.toJson() }
+        putArray("routineDayMoves", routineDayMoves) { it.toJson() }
         put("settings", settings?.toJson() ?: JsonNull)
     }
 

@@ -7,6 +7,8 @@ data class Composition(
     val id: String,
     val kind: CompositionKind,
     val revisions: List<CompositionRevision>,
+    val archived: Boolean = false,
+    val archivePeriods: List<RoutineArchivePeriod> = emptyList(),
 )
 
 data class CompositionRevision(
@@ -39,4 +41,9 @@ data class CompositionPlacement(
     val time: LocalTime?,
     val timeTracking: RoutineTimeTracking = RoutineTimeTracking.NONE,
     val plannedMinutes: Int? = null,
+)
+
+data class RoutineArchivePeriod(
+    val from: LocalDate,
+    val resumedOn: LocalDate?,
 )

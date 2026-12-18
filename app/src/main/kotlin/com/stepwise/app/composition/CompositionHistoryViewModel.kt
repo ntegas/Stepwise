@@ -15,11 +15,13 @@ import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompositionPeriodHistory
 import com.stepwise.domain.usecase.GetCompositionPeriodHistoryUseCase
+import com.stepwise.domain.usecase.ManageRoutineScheduleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -44,13 +46,15 @@ internal sealed interface CompositionHistoryState {
 @HiltViewModel
 internal class CompositionHistoryViewModel
     @Inject
+    @Suppress("LongParameterList") // Reads history and restores archived routines through canonical commands.
     constructor(
         handle: SavedStateHandle,
-        auth: AuthRepository,
+        private val auth: AuthRepository,
         events: DomainEventBus,
         private val history: GetCompositionPeriodHistoryUseCase,
         private val clock: Clock,
         private val titles: ExecutableTitles,
+        private val schedule: ManageRoutineScheduleUseCase,
     ) : ViewModel() {
         private val zone = TimeZone.currentSystemDefault()
         private val id = handle.get<String>("compositionId")
@@ -82,6 +86,14 @@ internal class CompositionHistoryViewModel
         fun next() {
             val current = selection.value
             if (current.end < today()) selection.value = period(current.kind, current.end.plusDays(1))
+        }
+
+        suspend fun restoreRoutine(): Boolean {
+            val owner = auth.observeUserId().first()
+            val routine = id
+            return owner != null &&
+                routine != null &&
+                schedule.archive(owner, routine, false, zone) is AppResult.Success
         }
 
         private fun today(): LocalDate = clock.todayIn(zone)

@@ -65,4 +65,21 @@
     <string name="routine_time_for_step">%1$s · %2$s</string>
     <string name="routine_open_time">Time</string>
     <string name="routine_open_time_for_step">Time for %1$s</string>
+    <string name="routine_start_date">Start date (optional)</string>
+    <string name="routine_end_date">End date (optional)</string>
+    <string name="routine_date_confirm">Choose</string>
+    <string name="routine_cycle_dates_invalid">Check the start and end dates of the routine.</string>
+    <string name="routine_move_day">Move this workout</string>
+    <string name="routine_replace_day">Replace this workout</string>
+    <string name="routine_archive">Remove from schedule</string>
+    <string name="routine_archive_message">%1$s will move to Archive. Saved marks and history will be kept.</string>
+    <string name="routine_archive_confirm">Archive</string>
+    <string name="routine_archive_restore">Restore routine</string>
+    <string name="routine_schedule_source">%1$s · %2$s</string>
+    <string name="routine_replacement_source_date">Date of the workout you want to do</string>
+    <string name="routine_displaced_target_date">New date for this workout</string>
+    <string name="routine_no_replacement">No unmarked workouts on this date.</string>
+    <string name="routine_schedule_conflict">This move could not be saved. Check dates, existing marks, or previous moves.</string>
+    <string name="routine_shift_cycle_today">Shift cycle including today</string>
+    <string name="routine_shift_cycle_today_message">This workout moves to tomorrow. Remaining days move together. Past marks are kept.</string>
 </resources>

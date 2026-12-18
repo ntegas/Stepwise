@@ -8,6 +8,7 @@ import com.stepwise.core.common.plusDays
 import com.stepwise.core.database.CompositionEntity
 import com.stepwise.core.database.CompositionPlacementEntity
 import com.stepwise.core.database.CompositionRevisionEntity
+import com.stepwise.core.database.RoutineArchivePeriodEntity
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.database.SyncColumns
 import com.stepwise.core.model.Composition
@@ -17,6 +18,9 @@ import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrenceRuleId
+import com.stepwise.core.model.RoutineArchivePeriod
+import com.stepwise.core.model.RoutineDayAdjustment
+import com.stepwise.core.model.RoutineDayMove
 import com.stepwise.core.model.UserId
 import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.data.runCatchingDatabaseCall
@@ -24,6 +28,7 @@ import com.stepwise.domain.repository.CompositionRepository
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import kotlinx.datetime.LocalDate
 
+@Suppress("TooManyFunctions") // Implements the shared composition persistence contract.
 class CompositionRepositoryImpl(
     private val database: StepwiseDatabase,
     private val clock: Clock,
@@ -34,8 +39,13 @@ class CompositionRepositoryImpl(
                 val dao = database.compositionExportDao()
                 val placements = dao.placementsFor(userId.value).groupBy { it.compositionId to it.effectiveOn }
                 val revisions = dao.revisionsFor(userId.value).groupBy { it.compositionId }
+                val periods = database.compositionDao().archivePeriods(userId.value).groupBy { it.compositionId }
                 dao.compositionsFor(userId.value).map { composition ->
-                    composition.toDomain(revisions[composition.id].orEmpty(), placements)
+                    composition.toDomain(
+                        revisions[composition.id].orEmpty(),
+                        placements,
+                        periods[composition.id].orEmpty(),
+                    )
                 }
             }
         }
@@ -68,6 +78,56 @@ class CompositionRepositoryImpl(
             }
         }
 
+    override suspend fun setRoutineArchived(
+        userId: UserId,
+        routineId: String,
+        archived: Boolean,
+        today: LocalDate,
+    ): AppResult<Unit> =
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                val dao = database.compositionDao()
+                val owner = userId.value
+                val routine = dao.compositionFor(owner, routineId)?.takeIf { it.kind == CompositionKind.ROUTINE }
+                when {
+                    routine == null -> AppResult.Failure(AppError.Auth("Routine unavailable"))
+                    routine.archived == archived -> AppResult.Success(Unit)
+                    else -> {
+                        dao.setRoutineArchived(owner, routineId, archived)
+                        if (archived) {
+                            dao.openArchivePeriod(RoutineArchivePeriodEntity(owner, routineId, today.plusDays(1)))
+                        } else {
+                            dao.closeArchivePeriod(owner, routineId, today)
+                        }
+                        AppResult.Success(Unit)
+                    }
+                }
+            }
+        }.andThen { it }
+
+    override suspend fun routineDayAdjustment(
+        userId: UserId,
+        routineId: String,
+        date: LocalDate,
+    ): AppResult<RoutineDayAdjustment> =
+        runCatchingDatabaseCall {
+            val moves = database.compositionDao().movesAtDate(userId.value, routineId, date)
+            RoutineDayAdjustment(
+                outgoing = moves.singleOrNull { it.fromDate == date }?.toDomain(),
+                incoming = moves.singleOrNull { it.toDate == date }?.toDomain(),
+                archivedOnDate = database.compositionDao().isArchivedOn(userId.value, routineId, date),
+            )
+        }
+
+    override suspend fun routineDayMoves(userId: UserId): AppResult<List<RoutineDayMove>> =
+        runCatchingDatabaseCall { database.compositionDao().movesFor(userId.value).map { it.toDomain() } }
+
+    override suspend fun saveRoutineDayMoves(
+        userId: UserId,
+        moves: List<RoutineDayMove>,
+    ): AppResult<Unit> =
+        runCatchingDatabaseCall { database.compositionDao().insertMoves(moves.map { it.toEntity(userId) }) }
+
     override suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision> =
         runCatchingDatabaseCall {
             database.withTransaction {
@@ -84,9 +144,12 @@ class CompositionRepositoryImpl(
                         placements.any { it.startsToday(today) }
                 val effectiveOn = if (initialToday) today else today.plusDays(1)
                 val changedDate = command.expectedEffectiveOn?.let { it != effectiveOn } == true
+                val future = command.replaceFutureRevisionOn
                 when {
                     changedDate -> AppResult.Failure(AppError.Validation("Routine date changed", "effectiveOn"))
                     unavailable -> AppResult.Failure(AppError.Auth("Composition placement is unavailable"))
+                    !canReplaceFuture(dao, command, effectiveOn, future) ->
+                        AppResult.Failure(AppError.Validation("The future routine was changed", "effectiveOn"))
                     existing != null && existing.kind != command.kind ->
                         AppResult.Failure(AppError.Validation("Composition kind cannot change", "kind"))
                     else -> {
@@ -98,6 +161,7 @@ class CompositionRepositoryImpl(
                             dao.savePendingRevision(today, revision, rows, startingRoutine = identity)
                         } else {
                             if (existing == null) dao.insertComposition(identity)
+                            if (future != null) dao.removeFutureRevision(ownerId, compositionId, future)
                             dao.savePendingRevision(today, revision, rows)
                         }
                         AppResult.Success(CompositionRevision(revision.effectiveOn, title, placements))
@@ -105,6 +169,21 @@ class CompositionRepositoryImpl(
                 }
             }
         }.andThen { it }
+
+    private suspend fun canReplaceFuture(
+        dao: com.stepwise.core.database.CompositionDao,
+        command: SaveCompositionRevisionCommand,
+        effectiveOn: LocalDate,
+        future: LocalDate?,
+    ): Boolean {
+        if (future == null) return true
+        val owner = command.userId.value
+        val id = command.compositionId
+        return command.kind == CompositionKind.ROUTINE &&
+            future > effectiveOn &&
+            dao.revisionFor(owner, id, effectiveOn) == null &&
+            dao.revisionFor(owner, id, future)?.effectiveOn == future
+    }
 
     private suspend fun isOwnedPlacement(
         userId: UserId,
@@ -151,6 +230,7 @@ private fun liveOwner(
 private fun CompositionEntity.toDomain(
     revisions: List<CompositionRevisionEntity>,
     placements: Map<Pair<String, LocalDate>, List<CompositionPlacementEntity>>,
+    archivePeriods: List<RoutineArchivePeriodEntity>,
 ): Composition =
     Composition(
         id,
@@ -159,6 +239,8 @@ private fun CompositionEntity.toDomain(
             val entries = placements[id to revision.effectiveOn].orEmpty()
             revision.toDomain(entries)
         },
+        archived,
+        archivePeriods.map { RoutineArchivePeriod(it.archivedFrom, it.resumedOn) },
     )
 
 private fun CompositionRevisionEntity.toDomain(placements: List<CompositionPlacementEntity>): CompositionRevision =

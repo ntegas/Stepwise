@@ -65,7 +65,13 @@ class GetRoutineDaysUseCase(
         cutover: LocalDate,
         day: RoutineDay,
     ): AppResult<RoutineDay> =
-        compositions.getRevisionAtDate(userId, id, cutover).map { routine ->
-            day.copy(shiftPreview = routine?.revision?.shiftPreview(cutover))
+        compositions.routineDayMoves(userId).andThen { moves ->
+            if (moves.any { it.routineId == id && (it.from >= cutover || it.to >= cutover) }) {
+                AppResult.Success(day)
+            } else {
+                compositions.getRevisionAtDate(userId, id, cutover).map { routine ->
+                    day.copy(shiftPreview = routine?.revision?.shiftPreview(cutover))
+                }
+            }
         }
 }
