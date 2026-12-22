@@ -919,7 +919,7 @@ tap_label 'Create a routine' true
 wait_for_label 'Offline routine' > /dev/null
 assert_label_absent 'Add Offline routine activity'
 tap_label 'Find an existing exercise' true
-wait_for_label 'Search exercises' > /dev/null
+wait_for_label 'Search exercises' true > /dev/null
 assert_label_absent 'Add Offline routine activity'
 tap_label 'Search exercises' true
 adb shell input text 'Offline%sroutine%sactivity'
