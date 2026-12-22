@@ -60,6 +60,7 @@ internal fun RoutineEditorRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     var pendingStep by rememberSaveable { mutableStateOf(false) }
+    val exercisePicker = rememberExercisePickerFields()
     LaunchedEffect(state.saved) {
         if (state.saved) onSaved()
     }
@@ -100,11 +101,29 @@ internal fun RoutineEditorRoute(
                     state.newSteps[id] ?: activity?.title ?: stringResource(R.string.routine_activity_unavailable)
                 RoutineEditorChild(title, id, index > 0, state, viewModel)
             }
-            item {
-                RoutineEditorFooter(state, viewModel) { pendingStep = true }
-            }
+            item { RoutineEditorFooterItem(state, viewModel, exercisePicker) { pendingStep = true } }
         }
     }
+}
+
+@Composable
+private fun RoutineEditorFooterItem(
+    state: RoutineEditorState,
+    viewModel: RoutineEditorViewModel,
+    exercisePicker: ExercisePickerFields,
+    onAdded: () -> Unit,
+) {
+    RoutineEditorFooter(
+        state = state,
+        viewModel = viewModel,
+        exercisePickerOpen = exercisePicker.open.value,
+        onExercisePickerOpenChange = { exercisePicker.open.value = it },
+        exerciseQuery = exercisePicker.query.value,
+        onExerciseQueryChange = { exercisePicker.query.value = it },
+        exerciseVisibleCount = exercisePicker.visibleCount.intValue,
+        onExerciseVisibleCountChange = { exercisePicker.visibleCount.intValue = it },
+        onAdded = onAdded,
+    )
 }
 
 @Composable
@@ -169,9 +188,16 @@ private fun RoutineSaveBar(
 }
 
 @Composable
+@Suppress("LongParameterList") // The exercise picker's state is hoisted here - see its own KDoc.
 private fun RoutineEditorFooter(
     state: RoutineEditorState,
     viewModel: RoutineEditorViewModel,
+    exercisePickerOpen: Boolean,
+    onExercisePickerOpenChange: (Boolean) -> Unit,
+    exerciseQuery: String,
+    onExerciseQueryChange: (String) -> Unit,
+    exerciseVisibleCount: Int,
+    onExerciseVisibleCountChange: (Int) -> Unit,
     onAdded: () -> Unit,
 ) {
     var addingStep by rememberSaveable { mutableStateOf(false) }
@@ -181,7 +207,15 @@ private fun RoutineEditorFooter(
             onClick = { addingStep = true },
             enabled = state.owner != null && !state.saving,
         )
-        RoutineExercisePicker(state) { id ->
+        RoutineExercisePicker(
+            state = state,
+            open = exercisePickerOpen,
+            onOpenChange = onExercisePickerOpenChange,
+            query = exerciseQuery,
+            onQueryChange = onExerciseQueryChange,
+            visibleCount = exerciseVisibleCount,
+            onVisibleCountChange = onExerciseVisibleCountChange,
+        ) { id ->
             onAdded()
             viewModel.toggle(id)
         }
