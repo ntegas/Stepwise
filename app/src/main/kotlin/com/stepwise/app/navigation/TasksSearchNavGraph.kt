@@ -24,6 +24,7 @@ import kotlinx.datetime.LocalDate
 
 private const val QUICK_DRAFT = "quickActionDraft"
 private const val ARG_OCCURRENCE_DATE = "occurrenceDate"
+internal const val ROUTE_LIST_SEARCH = "listSearch"
 
 internal fun NavHostController.openActionDraft(phrase: String) {
     navigate(ROUTE_TASK_CREATE)
@@ -126,6 +127,24 @@ internal fun NavGraphBuilder.searchNavGraph(navController: NavHostController) {
     composable(ROUTE_SEARCH) {
         SearchRoute(
             onResultClick = { result -> navController.navigate(routeForSearchResult(result)) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(
+        ROUTE_LIST_SEARCH,
+        arguments = listOf(navArgument("listSearch") { defaultValue = true }),
+    ) {
+        SearchRoute(
+            listSearch = true,
+            onResultClick = { result ->
+                val route =
+                    if (result is SearchResult.ProjectResult) {
+                        actionListRoute(result.id)
+                    } else {
+                        routeForSearchResult(result)
+                    }
+                navController.navigate(route)
+            },
             onBack = { navController.popBackStack() },
         )
     }

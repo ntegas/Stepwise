@@ -1,5 +1,6 @@
 package com.stepwise.app.di
 
+import com.stepwise.app.LocalListOrganizationStore
 import com.stepwise.app.LocalProfileRepository
 import com.stepwise.app.calendar.CalendarAwareLocalDataEraser
 import com.stepwise.app.calendar.CalendarLinks
@@ -95,5 +96,6 @@ object RepositoryModule {
         database: StepwiseDatabase,
         dispatchers: DispatcherProvider,
         calendarLinks: CalendarLinks,
-    ): LocalDataEraser = CalendarAwareLocalDataEraser(LocalDataEraserImpl(database, dispatchers), calendarLinks)
+        lists: LocalListOrganizationStore,
+    ): LocalDataEraser = CalendarAwareLocalDataEraser(LocalDataEraserImpl(database, dispatchers), calendarLinks, lists)
 }

@@ -14,11 +14,7 @@ object StepwiseTabIcons {
     private const val RING = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18z"
     val today = outline("Today", RING + "M8 12.5l3 3 5-6")
     val goals = outline("Goals", RING + "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0 -8z")
-    val plan =
-        outline(
-            "Plan",
-            "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1V7a1 1 0 0 1 1 -1zM4 10h16M9 3v4M15 3v4",
-        )
+    val tasks = outline("Tasks", "M4 6h1M9 6h11M4 12h1M9 12h11M4 18h1M9 18h11")
     val progress = outline("Progress", "M5 20v-6M12 20V6M19 20V10")
     val add = outline("Add", "M12 5v14M5 12h14", 2.2f)
 

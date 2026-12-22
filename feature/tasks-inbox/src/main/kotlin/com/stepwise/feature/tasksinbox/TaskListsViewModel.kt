@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.IdGenerator
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.Project
@@ -53,6 +54,7 @@ internal sealed interface TaskListsState {
         val recurring: Set<TaskId>,
         val counts: Map<ProjectId, TaskListCounts>,
         val goalTitles: Map<GoalId, String>,
+        val organization: ListOrganization,
     ) : TaskListsState
 }
 
@@ -73,11 +75,15 @@ internal class TaskListsViewModel
         private val transaction: CompositionBatchTransaction,
         rules: RecurrenceRuleRepository,
         private val scheduleTasks: ScheduleListTasksUseCase,
+        private val organization: ListOrganizationStore,
+        private val ids: IdGenerator,
         handle: SavedStateHandle,
     ) : ViewModel() {
         private val projectId = handle.get<String>("listId")?.let(::ProjectId)
         private val mutableSave = MutableStateFlow(ListSaveState.IDLE)
         val saveStatus = mutableSave.asStateFlow()
+        var createdList: ProjectId? = null
+            private set
         val state =
             auth
                 .observeUserId()
@@ -102,8 +108,12 @@ internal class TaskListsViewModel
                                     emptyMap()
                                 }
                             }
-                        combine(projects.execute(owner), rows, recurring, titles) { lists, result, repeats, names ->
-                            content(owner, lists, result, repeats, names)
+                        val read =
+                            combine(projects.execute(owner), rows, recurring, titles) { lists, result, repeats, names ->
+                                content(owner, lists, result, repeats, names)
+                            }
+                        combine(read, organization.observe(owner)) { state, layout ->
+                            if (state is TaskListsState.Content) state.copy(organization = layout) else state
                         }.onStart { emit(TaskListsState.Loading) }
                             .catch { emit(TaskListsState.Unavailable) }
                     }
@@ -119,9 +129,7 @@ internal class TaskListsViewModel
                     when {
                         owner == null || owner != content.owner -> false
                         projectId == null ->
-                            createProject.execute(
-                                CreateProjectCommand(owner, title.trim()),
-                            ) is AppResult.Success
+                            createList(owner, title.trim())
                         else ->
                             createTask.inActiveProject(owner, projectId, title.trim(), transaction) is AppResult.Success
                     }
@@ -129,8 +137,61 @@ internal class TaskListsViewModel
             }
         }
 
+        private suspend fun createList(
+            owner: UserId,
+            title: String,
+        ): Boolean {
+            val result = createProject.execute(CreateProjectCommand(owner, title))
+            createdList = (result as? AppResult.Success)?.value?.id
+            return createdList != null
+        }
+
         fun clearSaveStatus() {
+            createdList = null
             if (mutableSave.value != ListSaveState.SAVING) mutableSave.value = ListSaveState.IDLE
+        }
+
+        fun saveGroup(
+            id: String?,
+            name: String,
+        ) {
+            if (name.isBlank()) return
+            val group = id ?: ids.newId()
+            organize {
+                val list = projectId?.value
+                val membership = if (id == null && list != null) it.membership + (list to group) else it.membership
+                it.copy(groups = it.groups + (group to name.trim()), membership = membership)
+            }
+        }
+
+        fun removeGroup(id: String) =
+            organize {
+                it.copy(groups = it.groups - id, membership = it.membership.filterValues { group -> group != id })
+            }
+
+        fun moveToGroup(group: String?) {
+            val list = projectId?.value ?: return
+            organize {
+                if (group == null) {
+                    it.copy(membership = it.membership - list)
+                } else if (group in it.groups) {
+                    it.copy(membership = it.membership + (list to group))
+                } else {
+                    it
+                }
+            }
+        }
+
+        fun togglePin() {
+            val list = projectId?.value ?: return
+            organize { it.copy(pinned = if (list in it.pinned) it.pinned - list else it.pinned + list) }
+        }
+
+        private fun organize(change: (ListOrganization) -> ListOrganization) {
+            val current = state.value as? TaskListsState.Content ?: return
+            viewModelScope.launch {
+                if (auth.observeUserId().first() == current.owner) organization.update(current.owner, change)
+            }
         }
 
         fun scheduleToday(selected: Set<TaskId>) {
@@ -174,6 +235,7 @@ internal class TaskListsViewModel
                     recurring,
                     taskResult.value.countsByList(recurring),
                     titles,
+                    ListOrganization(),
                 )
             }
         }

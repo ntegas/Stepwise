@@ -84,8 +84,12 @@ class FakeCompositionRepository(
     override suspend fun saveRoutineDayMoves(
         userId: UserId,
         moves: List<RoutineDayMove>,
+        restored: Set<RoutineDayMove>,
     ): AppResult<Unit> {
-        this.moves.getOrPut(userId) { mutableListOf() }.addAll(moves)
+        val saved = this.moves.getOrPut(userId) { mutableListOf() }
+        val origins = moves.map { it.routineId to it.from }.toSet()
+        saved.removeAll { (it.routineId to it.from) in origins }
+        saved.addAll(moves.filterNot { it in restored })
         return AppResult.Success(Unit)
     }
 

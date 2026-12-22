@@ -17,6 +17,7 @@
     <string name="search_type_activity">Активность</string>
     <string name="search_type_habit">Привычка</string>
     <string name="search_type_project">Проект</string>
+    <string name="search_type_list">Список</string>
     <string name="search_type_task">Действие</string>
     <string name="search_clear">Очистить поиск</string>
     <string name="search_results_title">Результаты</string>

@@ -195,7 +195,7 @@ fun StepwiseNavHost(
             .value
             ?.destination
             ?.route
-            ?.let { if (it == ROUTE_NEXT_WEEK) ROUTE_PLAN else it }
+            ?.let { if (it == ROUTE_NEXT_WEEK || it == ACTION_LISTS_DESTINATION) ROUTE_PLAN else it }
 
     var showQuickAdd by remember { mutableStateOf(false) }
 
@@ -256,10 +256,10 @@ private fun StepwiseTabBar(
                 ),
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_plan),
-                    icon = StepwiseTabIcons.plan,
+                    icon = StepwiseTabIcons.tasks,
                     iconContentDescription = stringResource(R.string.nav_tab_plan_content_description),
                     selected = currentRoute == ROUTE_PLAN,
-                    onClick = { navController.navigateToTab(ROUTE_PLAN) },
+                    onClick = { navController.navigateToTab(ROUTE_ACTION_LISTS, restore = false) },
                 ),
                 StepwiseNavigationItem(
                     label = stringResource(R.string.nav_tab_progress),
@@ -536,7 +536,10 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
 // and ViewModel - alive across a tab switch, the same way Compose Navigation's own bottom-nav
 // recipe works. Without them Progress's category/period selection reset to defaults every time a
 // user tapped away and back, the first tab where a per-tab UI selection made that loss visible.
-private fun NavController.navigateToTab(route: String) {
+private fun NavController.navigateToTab(
+    route: String,
+    restore: Boolean = route != ROUTE_TODAY,
+) {
     navigate(route) {
         popUpTo(ROUTE_TODAY) {
             inclusive = false
@@ -544,6 +547,6 @@ private fun NavController.navigateToTab(route: String) {
         }
         launchSingleTop = true
         // Today is the pop target, so restoring it can reopen the hub just popped above it.
-        restoreState = route != ROUTE_TODAY
+        restoreState = restore
     }
 }

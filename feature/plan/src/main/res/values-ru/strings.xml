@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="plan_title">План</string>
+    <string name="plan_title">Календарь</string>
     <string name="plan_open_search">Поиск</string>
     <string name="plan_loading">Загрузка плана…</string>
     <string name="plan_error">Не удалось загрузить план — попробуйте снова.</string>

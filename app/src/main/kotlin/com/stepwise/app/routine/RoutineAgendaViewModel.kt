@@ -159,11 +159,7 @@ internal class RoutineAgendaViewModel
         suspend fun replacementOptions(date: LocalDate): List<RoutineDay> {
             val owner = state.value.owner ?: return emptyList()
             val result = routines.execute(owner, date, zone) as? AppResult.Success
-            return result?.value.orEmpty().filter {
-                !it.day.scheduleAdjusted &&
-                    it.children.isNotEmpty() &&
-                    it.children.all { child -> child.status == null }
-            }
+            return result?.value.orEmpty().filter { it.canRelocate }
         }
 
         suspend fun move(relocations: List<RoutineDayRelocation>): Boolean {

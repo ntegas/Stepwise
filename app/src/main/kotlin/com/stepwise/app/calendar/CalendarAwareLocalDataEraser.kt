@@ -1,5 +1,6 @@
 package com.stepwise.app.calendar
 
+import com.stepwise.app.LocalListOrganizationStore
 import com.stepwise.core.common.AppResult
 import com.stepwise.domain.repository.LocalDataEraser
 import javax.inject.Inject
@@ -21,10 +22,14 @@ internal class CalendarAwareLocalDataEraser
     constructor(
         private val delegate: LocalDataEraser,
         private val calendarLinks: CalendarLinks,
+        private val lists: LocalListOrganizationStore,
     ) : LocalDataEraser {
         override suspend fun eraseAll(): AppResult<Unit> {
             val result = delegate.eraseAll()
-            if (result is AppResult.Success) calendarLinks.clearAll()
+            if (result is AppResult.Success) {
+                calendarLinks.clearAll()
+                lists.clearAll()
+            }
             return result
         }
     }

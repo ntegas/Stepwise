@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -36,23 +37,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
-import com.stepwise.core.designsystem.component.StepwiseDialog
-import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseGroupedList
 import com.stepwise.core.designsystem.component.StepwiseListRow
-import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseTextButton
-import com.stepwise.core.designsystem.component.StepwiseTextField
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TaskWithStatus
-import com.stepwise.domain.usecase.isComplete
 import com.stepwise.core.designsystem.R as DesignSystemR
 
 @Composable
@@ -62,21 +59,19 @@ fun TaskListsRoute(
     onList: (ProjectId) -> Unit,
     onTask: (TaskId) -> Unit,
     onToday: () -> Unit,
+    onSearch: () -> Unit,
+    sectionTitle: String? = null,
+    modeSelector: @Composable () -> Unit = {},
 ) {
     val model: TaskListsViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val save by model.saveStatus.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
-    val content = state as? TaskListsState.Content
-    val title = content?.selected?.title ?: stringResource(R.string.task_lists_title)
-    LaunchedEffect(save) {
-        if (save == ListSaveState.SAVED || save == ListSaveState.SCHEDULED) model.clearSaveStatus()
-        if (save == ListSaveState.SAVED) adding = false
-        if (save == ListSaveState.SCHEDULED) {
-            selecting = false
-            onToday()
-        }
+    var groupEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    TaskListsSaveEffect(save, model, { adding = false }, onList) {
+        selecting = false
+        onToday()
     }
     val backFromSelection = {
         if (save != ListSaveState.SAVING) {
@@ -86,28 +81,51 @@ fun TaskListsRoute(
     }
     BackHandler(enabled = selecting, onBack = backFromSelection)
     val back = if (selecting) backFromSelection else onBack
-    Scaffold(topBar = { TaskListsBar(title, back, content) { adding = true } }) { padding ->
-        val modifier = Modifier.padding(padding)
-        when (val current = state) {
-            TaskListsState.Loading -> StepwiseLoadingState(modifier = modifier)
-            TaskListsState.Unavailable ->
-                StepwiseErrorState(message = stringResource(R.string.task_lists_error), modifier = modifier)
-            is TaskListsState.Content ->
-                if (selecting) {
-                    ListTaskSelection(current, save, model::scheduleToday, modifier)
-                } else {
-                    TaskListsContent(
-                        current,
-                        onInbox,
-                        onList,
-                        onTask,
-                        { adding = true },
-                        { selecting = true },
-                        modifier,
-                    )
-                }
+    val content = state as? TaskListsState.Content
+    val title = content?.selected?.title ?: sectionTitle ?: stringResource(R.string.task_lists_title)
+    val organizationActions =
+        ListOrganizationActions(
+            editGroup = { groupEditor = it.orEmpty() },
+            removeGroup = model::removeGroup,
+            moveToGroup = model::moveToGroup,
+            togglePin = model::togglePin,
+        )
+    Scaffold(topBar = {
+        Column {
+            TaskListsBar(title, back.takeIf { sectionTitle == null }, content, onSearch) { adding = true }
+            modeSelector()
+        }
+    }) { padding ->
+        TaskListsBody(state, Modifier.padding(padding)) { current, modifier ->
+            if (selecting) {
+                ListTaskSelection(current, save, model::scheduleToday, modifier)
+            } else {
+                TaskListsContent(
+                    current,
+                    onInbox,
+                    onList,
+                    onTask,
+                    { adding = true },
+                    { selecting = true },
+                    modifier,
+                    organizationActions,
+                )
+            }
         }
     }
+    TaskListsDialogs(content, groupEditor, adding, save, model, { adding = false }, { groupEditor = null })
+}
+
+@Composable
+private fun TaskListsDialogs(
+    content: TaskListsState.Content?,
+    groupEditor: String?,
+    adding: Boolean,
+    save: ListSaveState,
+    model: TaskListsViewModel,
+    stopAdding: () -> Unit,
+    stopEditing: () -> Unit,
+) {
     if (adding && content != null) {
         val list = content.selected == null
         AddListItemDialog(
@@ -115,8 +133,23 @@ fun TaskListsRoute(
             save = save,
             onSave = model::save,
             onDismiss = {
-                adding = false
+                stopAdding()
                 model.clearSaveStatus()
+            },
+        )
+    }
+    groupEditor?.let { id ->
+        EditListGroup(
+            name =
+                content
+                    ?.organization
+                    ?.groups
+                    ?.get(id)
+                    .orEmpty(),
+            onDismiss = stopEditing,
+            onSave = { name ->
+                model.saveGroup(id.ifEmpty { null }, name)
+                stopEditing()
             },
         )
     }
@@ -126,28 +159,31 @@ fun TaskListsRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun TaskListsBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     content: TaskListsState.Content?,
+    onSearch: () -> Unit,
     create: () -> Unit,
 ) {
     val onNew = create.takeIf { content != null && content.selected == null }
     StepwisePageHeader(
         title = title,
-        subtitle = if (onNew == null) null else stringResource(R.string.lists_about),
         actions =
-            if (onNew ==
-                null
-            ) {
+            if (onNew == null) {
                 emptyList()
             } else {
-                listOf(StepwiseTopBarAction(Icons.Filled.Add, stringResource(R.string.task_lists_add), onNew))
+                listOf(
+                    StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.task_lists_search), onSearch),
+                    StepwiseTopBarAction(Icons.Filled.Add, stringResource(R.string.task_lists_add), onNew),
+                )
             },
         leading =
-            StepwiseTopBarAction(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                stringResource(R.string.inbox_back_content_description),
-                onBack,
-            ),
+            onBack?.let {
+                StepwiseTopBarAction(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    stringResource(R.string.inbox_back_content_description),
+                    it,
+                )
+            },
     )
 }
 
@@ -160,6 +196,7 @@ private fun TaskListsContent(
     onAdd: () -> Unit,
     onSelect: () -> Unit,
     modifier: Modifier,
+    organizationActions: ListOrganizationActions,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
         if (content.selected == null) {
@@ -177,9 +214,12 @@ private fun TaskListsContent(
                     )
                 }
             }
-            listGroups(content, onList)
+            listGroups(content, onList, organizationActions)
         } else {
-            item { StepwisePanel { TaskListSummary(content, content.selected) } }
+            item {
+                StepwisePanel { TaskListSummary(content, content.selected) }
+                ListOrganizationMenu(content, organizationActions)
+            }
             item { StepwiseTextButton(text = stringResource(R.string.task_list_add_task), onClick = onAdd) }
             if (content.tasks.any { it.canSchedule(content.recurring) }) {
                 item { StepwiseTextButton(text = stringResource(R.string.task_list_select), onClick = onSelect) }
@@ -203,22 +243,36 @@ private fun TaskListsContent(
 private fun LazyListScope.listGroups(
     content: TaskListsState.Content,
     onList: (ProjectId) -> Unit,
+    actions: ListOrganizationActions,
 ) {
-    val (finished, active) = content.lists.partition { content.counts[it.id]?.isComplete == true }
-    for ((label, lists) in listOf(R.string.lists_open to active, R.string.lists_completed to finished)) {
-        if (lists.isEmpty()) continue
-        item {
-            Text(
-                stringResource(label, lists.size),
-                modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val organization = content.organization
+    val (pinned, unpinned) = content.lists.partition { it.id.value in organization.pinned }
+    if (pinned.isNotEmpty()) item { ListSectionTitle(stringResource(R.string.task_lists_pinned)) }
+    listRows(pinned, content, onList)
+    organization.groups.entries.sortedBy { it.value }.forEach { (id, name) ->
+        item(key = "group/$id") {
+            val lists = unpinned.filter { organization.membership[it.id.value] == id }
+            ListGroup(name, lists, content, onList, { actions.editGroup(id) }, { actions.removeGroup(id) })
         }
-        itemsIndexed(lists, key = { _, list -> list.id.value }) { index, list ->
-            StepwisePanelRow(index == 0, index == lists.lastIndex) {
-                TaskListSummary(content, list, onClick = { onList(list.id) })
-            }
+    }
+    val other = unpinned.filter { organization.membership[it.id.value] !in organization.groups.keys }
+    if (other.isNotEmpty() && (pinned.isNotEmpty() || organization.groups.isNotEmpty())) {
+        item { ListSectionTitle(stringResource(R.string.task_lists_other)) }
+    }
+    listRows(other, content, onList)
+    item {
+        StepwiseTextButton(text = stringResource(R.string.task_lists_new_group), onClick = { actions.editGroup(null) })
+    }
+}
+
+private fun LazyListScope.listRows(
+    lists: List<Project>,
+    content: TaskListsState.Content,
+    onList: (ProjectId) -> Unit,
+) {
+    itemsIndexed(lists, key = { _, list -> list.id.value }) { index, list ->
+        StepwisePanelRow(index == 0, index == lists.lastIndex) {
+            TaskListSummary(content, list, onClick = { onList(list.id) })
         }
     }
 }
@@ -317,30 +371,4 @@ private fun ListedTaskRow(
             }
         }
     }
-}
-
-@Composable
-private fun AddListItemDialog(
-    list: Boolean,
-    save: ListSaveState,
-    onSave: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var title by rememberSaveable { mutableStateOf("") }
-    val saving = save == ListSaveState.SAVING
-    StepwiseDialog(
-        title = stringResource(if (list) R.string.task_lists_add else R.string.task_list_add_task),
-        onDismiss = { if (!saving) onDismiss() },
-        confirmLabel = stringResource(R.string.task_form_save),
-        onConfirm = { onSave(title) },
-        confirmEnabled = title.isNotBlank() && !saving,
-        dismissLabel = stringResource(R.string.inbox_cancel_action),
-        dismissEnabled = !saving,
-        content = {
-            Column {
-                StepwiseTextField(title, { title = it }, stringResource(R.string.task_list_name))
-                if (save == ListSaveState.FAILED) Text(stringResource(R.string.task_list_save_failed))
-            }
-        },
-    )
 }

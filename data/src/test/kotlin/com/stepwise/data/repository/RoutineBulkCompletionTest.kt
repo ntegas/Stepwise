@@ -508,6 +508,44 @@ class RoutineBulkCompletionTest {
         }
 
     @Test
+    fun `a workout can move repeatedly and return to its original date`() =
+        runTest {
+            seedRoutine(listOf(dated("walking")))
+            val manager =
+                ManageRoutineScheduleUseCase(
+                    compositions,
+                    compositionDay,
+                    sessions,
+                    transaction,
+                    clock,
+                    events,
+                    shiftCommand,
+                )
+            var source = date
+            for (day in 6..18) {
+                val destination = LocalDate(2026, 12, day)
+                val move = RoutineDayRelocation("routine", source, destination)
+                assertTrue(manager.move(owner, listOf(move), TimeZone.UTC) is AppResult.Success)
+                assertEquals(emptyList<String>(), routineSourcesOn(source))
+                assertEquals(listOf("walking"), routineSourcesOn(destination))
+                source = destination
+            }
+
+            val back = RoutineDayRelocation("routine", source, date)
+            assertTrue(manager.move(owner, listOf(back), TimeZone.UTC) is AppResult.Success)
+            val stored = compositions.routineDayMoves(owner)
+            check(stored is AppResult.Success)
+            assertTrue(stored.value.isEmpty())
+            assertEquals(emptyList<String>(), routineSourcesOn(source))
+            assertEquals(listOf("walking"), routineSourcesOn(date))
+
+            record("walking", ExecutionStatus.PARTIAL)
+            val marked = RoutineDayRelocation("routine", date, source)
+            assertTrue(manager.move(owner, listOf(marked), TimeZone.UTC) is AppResult.Failure)
+            assertEquals(stored, compositions.routineDayMoves(owner))
+        }
+
+    @Test
     fun `archiving preserves a marked routine day and restores agenda access`() =
         runTest {
             seedRoutine(listOf(dated("walking").copy(pattern = RecurrencePattern.Daily)))

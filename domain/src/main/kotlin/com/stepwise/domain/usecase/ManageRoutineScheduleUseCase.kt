@@ -97,10 +97,7 @@ class ManageRoutineScheduleUseCase(
                     if (moves.hasDuplicateSteps()) {
                         unavailable()
                     } else {
-                        compositions.saveRoutineDayMoves(
-                            userId,
-                            moves,
-                        )
+                        saveMoves(userId, moves, compositions, days)
                     }
                 }
             }
@@ -128,37 +125,39 @@ class ManageRoutineScheduleUseCase(
         request: RoutineDayRelocation,
         replacing: Boolean,
     ): AppResult<RoutineDayMove> =
-        compositions.routineDayMoves(userId).andThen { moves ->
-            val alreadyMoved =
-                moves.any {
-                    it.routineId == request.routineId &&
-                        (it.from in setOf(request.from, request.to) || it.to in setOf(request.from, request.to))
-                }
-            if (alreadyMoved) unavailable() else readMove(userId, request, replacing)
+        compositions.routineDayAdjustment(userId, request.routineId, request.from).andThen { adjustment ->
+            val incoming = adjustment.incoming
+            if (adjustment.outgoing != null && incoming == null) {
+                unavailable()
+            } else {
+                readMove(userId, request, replacing, incoming)
+            }
         }
 
     private suspend fun readMove(
         userId: UserId,
         request: RoutineDayRelocation,
         replacing: Boolean,
+        incoming: RoutineDayMove?,
     ): AppResult<RoutineDayMove> =
         days.execute(userId, request.routineId, request.from).andThen { day ->
             val steps = day?.scheduledChildren.orEmpty().map { it.placement }
             val unsupported =
                 steps.isEmpty() || steps.any { it.sourceType != ExecutableKind.ACTIVITY || it.ruleId != null }
-            if (day == null || unsupported) {
+            val arrivalOnly = incoming == null || day?.canMoveAgain == true
+            if (day == null || unsupported || !arrivalOnly) {
                 unavailable()
             } else {
                 checkDestination(userId, request, replacing).andThen {
                     val move =
                         RoutineDayMove(
                             request.routineId,
-                            request.from,
+                            incoming?.from ?: request.from,
                             request.to,
                             day.title,
                             steps.map { it.copy(pattern = null, startsOn = request.to, endsOn = null) },
                         )
-                    checkUnmarked(userId, move).map { move }
+                    checkUnmarked(userId, move, request.from).map { move }
                 }
             }
         }
@@ -175,10 +174,11 @@ class ManageRoutineScheduleUseCase(
     private suspend fun checkUnmarked(
         userId: UserId,
         move: RoutineDayMove,
+        visibleDate: LocalDate,
     ): AppResult<Unit> {
         val ids =
             move.steps.flatMap { step ->
-                listOf(move.from, move.to).map { SessionIdentity.deterministicId(step.sourceType, step.sourceId, it) }
+                setOf(visibleDate, move.to).map { SessionIdentity.deterministicId(step.sourceType, step.sourceId, it) }
             }
         for (id in ids) {
             val result =
@@ -204,4 +204,27 @@ private fun unavailable(): AppResult.Failure =
 private fun List<RoutineDayMove>.hasDuplicateSteps(): Boolean {
     val targets = flatMap { move -> move.steps.map { step -> move.to to step.sourceId } }
     return targets.toSet().size != targets.size
+}
+
+private suspend fun saveMoves(
+    owner: UserId,
+    moves: List<RoutineDayMove>,
+    compositions: CompositionRepository,
+    days: GetCompositionDayUseCase,
+): AppResult<Unit> {
+    val restored = mutableSetOf<RoutineDayMove>()
+    for (move in moves.filter { it.from == it.to }) {
+        when (val result = days.originalDay(owner, move.routineId, move.to)) {
+            is AppResult.Failure -> return result
+            is AppResult.Success -> {
+                val original = result.value
+                val steps =
+                    original?.scheduledChildren.orEmpty().map { child ->
+                        child.placement.copy(pattern = null, startsOn = move.to, endsOn = null)
+                    }
+                if (original?.title == move.title && steps == move.steps) restored += move
+            }
+        }
+    }
+    return compositions.saveRoutineDayMoves(owner, moves, restored)
 }

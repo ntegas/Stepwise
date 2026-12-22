@@ -176,22 +176,14 @@ private fun RoutineEditorFooter(
 ) {
     var addingStep by rememberSaveable { mutableStateOf(false) }
     Column {
-        val available = state.activities.filterNot { it.archived || it.id in state.ordered }
         StepwiseTextButton(
             text = stringResource(R.string.routine_new_step),
             onClick = { addingStep = true },
             enabled = state.owner != null && !state.saving,
         )
-        available.forEach { activity ->
-            TextButton(
-                enabled = !state.saving,
-                onClick = {
-                    onAdded()
-                    viewModel.toggle(activity.id)
-                },
-            ) {
-                Text(stringResource(R.string.routine_add_activity, activity.title))
-            }
+        RoutineExercisePicker(state) { id ->
+            onAdded()
+            viewModel.toggle(id)
         }
     }
     if (addingStep) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -78,7 +77,7 @@ fun PlanRoute(
     routineRows: @Composable (LocalDate) -> Unit = {},
     onInbox: (() -> Unit)? = null,
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
-    onLists: (() -> Unit)? = null,
+    modeSelector: @Composable () -> Unit = {},
     openNextWeek: Boolean = false,
     onSearchClick: (() -> Unit)? = null,
 ) {
@@ -105,7 +104,12 @@ fun PlanRoute(
     }
 
     Scaffold(
-        topBar = { PlanHeader(onLists, onInbox, onSearchClick) },
+        topBar = {
+            Column {
+                PlanHeader(onInbox, onSearchClick)
+                modeSelector()
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         PlanScreen(
@@ -441,20 +445,11 @@ private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
 
 @Composable
 private fun PlanHeader(
-    onLists: (() -> Unit)?,
     onInbox: (() -> Unit)?,
     onSearchClick: (() -> Unit)?,
 ) {
     StepwisePageHeader(
         title = stringResource(R.string.plan_title),
-        leading =
-            onLists?.let {
-                StepwiseTopBarAction(
-                    Icons.Filled.Menu,
-                    stringResource(R.string.plan_open_lists),
-                    it,
-                )
-            },
         actions =
             listOfNotNull(
                 onInbox?.let {

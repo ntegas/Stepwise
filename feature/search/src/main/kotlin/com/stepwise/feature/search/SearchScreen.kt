@@ -57,6 +57,7 @@ fun SearchRoute(
     onResultClick: (SearchResult) -> Unit,
     onBack: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel(),
+    listSearch: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold { padding ->
@@ -66,6 +67,7 @@ fun SearchRoute(
             onResultClick = onResultClick,
             modifier = Modifier.padding(padding),
             onBack = onBack,
+            listSearch = listSearch,
         )
     }
 }
@@ -77,6 +79,7 @@ fun SearchScreen(
     onResultClick: (SearchResult) -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    listSearch: Boolean = false,
 ) {
     Column(modifier.fillMaxSize().imePadding().padding(horizontal = StepwiseDesign.current.gutter)) {
         SearchField((state as? SearchUiState.Content)?.query.orEmpty(), onQueryChanged, onBack)
@@ -84,7 +87,7 @@ fun SearchScreen(
             is SearchUiState.Loading -> StepwiseLoadingState(label = stringResource(R.string.search_loading))
             is SearchUiState.SignedOut -> Unit
             is SearchUiState.Error -> StepwiseErrorState(message = stringResource(R.string.search_error_generic))
-            is SearchUiState.Content -> SearchContent(state, onResultClick)
+            is SearchUiState.Content -> SearchContent(state, onResultClick, listSearch)
         }
     }
 }
@@ -93,11 +96,12 @@ fun SearchScreen(
 private fun SearchContent(
     state: SearchUiState.Content,
     onResultClick: (SearchResult) -> Unit,
+    listSearch: Boolean,
 ) {
     var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
     val visible = state.results.filter { filter.resultLabel == null || it.typeLabelRes() == filter.resultLabel }
     LazyColumn(Modifier.fillMaxSize()) {
-        item { Filters(filter) { filter = it } }
+        if (!listSearch) item { Filters(filter) { filter = it } }
         if (state.query.isBlank() || visible.isEmpty()) {
             item {
                 val prompt =
@@ -273,7 +277,7 @@ private fun SearchResultRow(
 private fun SearchResult.subtitle(): String? =
     when (this) {
         is SearchResult.GoalResult -> deadline?.let { stringResource(R.string.search_due, it.toDisplayString()) }
-        is SearchResult.TaskResult -> date?.toDisplayString() ?: stringResource(R.string.search_no_date)
+        is SearchResult.TaskResult -> listTitle ?: date?.toDisplayString() ?: stringResource(R.string.search_no_date)
         else -> null
     }
 
@@ -295,6 +299,6 @@ private fun SearchResult.typeLabelRes(): Int =
         is SearchResult.GoalResult -> R.string.search_type_goal
         is SearchResult.ActivityResult -> R.string.search_type_activity
         is SearchResult.HabitResult -> R.string.search_type_habit
-        is SearchResult.ProjectResult -> R.string.search_type_project
+        is SearchResult.ProjectResult -> if (namedList) R.string.search_type_list else R.string.search_type_project
         is SearchResult.TaskResult -> R.string.search_type_task
     }

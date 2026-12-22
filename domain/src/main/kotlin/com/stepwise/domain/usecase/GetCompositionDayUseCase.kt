@@ -19,6 +19,7 @@ data class CompositionDay(
     val scheduledChildren: List<ScheduledChild>,
     val onDemandChildren: List<OnDemandChild>,
     val scheduleAdjusted: Boolean = false,
+    val canMoveAgain: Boolean = false,
 )
 
 data class ScheduledChild(
@@ -84,10 +85,11 @@ class GetCompositionDayUseCase(
             (shifted + remaining).distinctBy(ScheduledChild::target),
             day?.onDemandChildren.orEmpty(),
             scheduleAdjusted = true,
+            canMoveAgain = remaining.isEmpty(),
         )
     }
 
-    private suspend fun originalDay(
+    internal suspend fun originalDay(
         userId: UserId,
         compositionId: String,
         date: LocalDate,

@@ -40,11 +40,13 @@ sealed interface SearchResult {
     data class ProjectResult(
         val id: ProjectId,
         override val title: String,
+        val namedList: Boolean = false,
     ) : SearchResult
 
     data class TaskResult(
         val id: TaskId,
         override val title: String,
         val date: LocalDate? = null,
+        val listTitle: String? = null,
     ) : SearchResult
 }

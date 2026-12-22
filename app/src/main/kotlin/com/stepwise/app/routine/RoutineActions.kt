@@ -41,7 +41,7 @@ internal fun RoutineActions(
     var shiftOpen by rememberSaveable { mutableStateOf(false) }
     var scheduleAction by rememberSaveable { mutableStateOf<RoutineScheduleAction?>(null) }
     val canManage = row.day.date >= model.today()
-    val unmarkedDay = !row.day.scheduleAdjusted && row.children.isNotEmpty() && row.children.all { it.status == null }
+    val unmarkedDay = row.canRelocate
     var includeToday by rememberSaveable { mutableStateOf(false) }
     val close = { menuOpen = false }
     Box {
@@ -165,3 +165,9 @@ internal fun RoutineShiftFeedback(
 }
 
 private const val SHIFT_RESULT_VISIBLE_MS = 4000L
+
+internal val RoutineDay.canRelocate: Boolean
+    get() {
+        val movable = !day.scheduleAdjusted || day.canMoveAgain
+        return movable && children.isNotEmpty() && children.all { it.status == null }
+    }

@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="task_lists_title">Мои списки</string>
+    <string name="task_lists_search">Найти список или дело</string>
+    <string name="task_lists_pinned">Закреплённые</string>
+    <string name="task_lists_other">Остальные списки</string>
+    <string name="task_lists_new_group">Новая группа</string>
+    <string name="task_lists_group_name">Название группы</string>
+    <string name="task_lists_group_open">%1$s ▾</string>
+    <string name="task_lists_group_closed">%1$s ▸</string>
+    <string name="task_lists_group_empty">В этой группе пока нет списков</string>
+    <string name="task_lists_group_options">Параметры группы</string>
+    <string name="task_lists_group_remove">Убрать группу</string>
+    <string name="task_lists_group_rename">Переименовать группу</string>
+    <string name="task_lists_options">Параметры списка</string>
+    <string name="task_lists_pin">Закрепить список</string>
+    <string name="task_lists_unpin">Открепить список</string>
+    <string name="task_lists_move_to_group">Переместить в «%1$s»</string>
+    <string name="task_lists_no_group">Убрать из группы</string>
     <string name="task_lists_add">Новый список</string>
     <string name="task_list_add_task">Добавить дело</string>
     <string name="task_list_name">Название</string>

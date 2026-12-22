@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="task_lists_title">My lists</string>
+    <string name="task_lists_search">Find lists and tasks</string>
+    <string name="task_lists_pinned">Pinned</string>
+    <string name="task_lists_other">Other lists</string>
+    <string name="task_lists_new_group">New group</string>
+    <string name="task_lists_group_name">Group name</string>
+    <string name="task_lists_group_open">%1$s ▾</string>
+    <string name="task_lists_group_closed">%1$s ▸</string>
+    <string name="task_lists_group_empty">No lists in this group yet</string>
+    <string name="task_lists_group_options">Group options</string>
+    <string name="task_lists_group_remove">Remove group</string>
+    <string name="task_lists_group_rename">Rename group</string>
+    <string name="task_lists_options">List options</string>
+    <string name="task_lists_pin">Pin list</string>
+    <string name="task_lists_unpin">Unpin list</string>
+    <string name="task_lists_move_to_group">Move to %1$s</string>
+    <string name="task_lists_no_group">Remove from group</string>
     <string name="task_lists_add">New list</string>
     <string name="task_list_add_task">Add action</string>
     <string name="task_list_name">Name</string>

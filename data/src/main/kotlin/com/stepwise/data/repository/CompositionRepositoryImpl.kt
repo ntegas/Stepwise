@@ -125,8 +125,15 @@ class CompositionRepositoryImpl(
     override suspend fun saveRoutineDayMoves(
         userId: UserId,
         moves: List<RoutineDayMove>,
+        restored: Set<RoutineDayMove>,
     ): AppResult<Unit> =
-        runCatchingDatabaseCall { database.compositionDao().insertMoves(moves.map { it.toEntity(userId) }) }
+        runCatchingDatabaseCall {
+            database.withTransaction {
+                val dao = database.compositionDao()
+                moves.forEach { dao.removeMove(userId.value, it.routineId, it.from) }
+                dao.insertMoves(moves.filterNot { it in restored }.map { it.toEntity(userId) })
+            }
+        }
 
     override suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision> =
         runCatchingDatabaseCall {

@@ -82,4 +82,9 @@
     <string name="routine_schedule_conflict">This move could not be saved. Check dates, existing marks, or previous moves.</string>
     <string name="routine_shift_cycle_today">Shift cycle including today</string>
     <string name="routine_shift_cycle_today_message">This workout moves to tomorrow. Remaining days move together. Past marks are kept.</string>
+    <string name="routine_find_exercise">Find an existing exercise</string>
+    <string name="routine_hide_exercise_search">Close exercise search</string>
+    <string name="routine_exercise_search">Search exercises</string>
+    <string name="routine_no_exercise_matches">No matching exercises</string>
+    <string name="routine_show_more_exercises">Show more matches</string>
 </resources>

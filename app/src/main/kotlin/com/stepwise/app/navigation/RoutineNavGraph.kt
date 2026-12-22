@@ -90,7 +90,15 @@ private fun NavGraphBuilder.routinePlanDestinations(
                 links = links,
                 onInbox = { navController.navigate(ROUTE_INBOX) },
                 onOpenTask = { id, occurrenceDate -> navController.navigate(taskEditRoute(id, occurrenceDate)) },
-                onLists = { navController.navigate(ROUTE_ACTION_LISTS) },
+                modeSelector = {
+                    WorkModeSelector(calendar = true) {
+                        if (!navController.popBackStack(ACTION_LISTS_DESTINATION, inclusive = false)) {
+                            navController.navigate(ROUTE_ACTION_LISTS) {
+                                popUpTo(destination) { inclusive = true }
+                            }
+                        }
+                    }
+                },
             )
         }
     }

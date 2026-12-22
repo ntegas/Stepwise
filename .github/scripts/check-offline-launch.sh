@@ -380,7 +380,7 @@ verify_in_place_update() {
   launch_app
   wait_for_label 'Upgrade done' > /dev/null
   wait_for_label 'Progress: 1/1' > /dev/null
-  tap_label Plan
+  tap_label Tasks
   tap_label Inbox
   tap_label 'Upgrade checklist'
   wait_for_label 'Partially complete' > /dev/null
@@ -656,7 +656,7 @@ capture_screen WeeklyReview
 echo 'Stepwise opened the same week from Today and Progress and planned the following week across New Year'
 adb shell wm size 585x1266
 launch_app
-tap_label Plan
+tap_label Tasks
 tap_label Inbox
 tap_label 'New action title'
 adb shell input text 'Library%svisit'
@@ -667,7 +667,8 @@ capture_screen Inbox
 tap_label Schedule true
 wait_for_label 'Edit action' > /dev/null
 launch_app
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 tap_label Search
 tap_label 'Search by name'
 adb shell input text Library
@@ -711,7 +712,8 @@ wait_for_label '19:00' true > /dev/null
 tap_label Save true
 wait_for_label Today > /dev/null
 launch_app
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 tap_label Search
 tap_label 'Search by name'
 adb shell input text Boxin
@@ -915,6 +917,13 @@ adb shell input text 'Offline%sroutine'
 adb shell input keyevent KEYCODE_BACK
 tap_label 'Create a routine' true
 wait_for_label 'Offline routine' > /dev/null
+assert_label_absent 'Add Offline routine activity'
+tap_label 'Find an existing exercise' true
+wait_for_label 'Search exercises' > /dev/null
+assert_label_absent 'Add Offline routine activity'
+tap_label 'Search exercises' true
+adb shell input text 'Offline%sroutine%sactivity'
+adb shell input keyevent KEYCODE_BACK
 tap_label 'Add Offline routine activity' true
 tap_label 'Every other day' true
 tap_label Save true
@@ -947,7 +956,8 @@ wait_for_label 'Offline routine activity' true > /dev/null
 tap_label 'Offline routine activity · Done' true
 tap_label 'Offline routine activity · Partial' true
 
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 # The collapsed Plan group exposes only its persisted outcome.
 wait_for_label Partial true > /dev/null
 # Plan also still lists the routine's own creation-day occurrence (never marked, so it is not
@@ -1030,7 +1040,7 @@ wait_for_label 'Buy milk' > /dev/null
 wait_for_label 'Not done' > /dev/null
 
 launch_app
-tap_label Plan
+tap_label Tasks
 tap_label Inbox
 tap_label 'Buy milk'
 wait_for_label Milk > /dev/null
@@ -1052,7 +1062,8 @@ assert_label_absent 'Buy milk'
 launch_app
 wait_for_label 'Buy milk' true > /dev/null
 wait_for_label 'Partially complete' true > /dev/null
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 wait_for_label 'Buy milk' true > /dev/null
 wait_for_label 'Partially complete' true > /dev/null
 
@@ -1074,7 +1085,7 @@ tap_label 'Check Bread'
 wait_for_label 'Action completed' > /dev/null
 
 launch_app
-tap_label Plan
+tap_label Tasks
 tap_label Inbox
 wait_for_label Done > /dev/null
 tap_label 'Buy milk'
@@ -1109,7 +1120,8 @@ set_fixture_date "$weekly_thursday"
 launch_app
 wait_for_label 'Weekly gym' true > /dev/null
 wait_for_label 'Not done' true > /dev/null
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 wait_for_label Done true > /dev/null
 echo 'Stepwise changed weekly action days and preserved the original Monday completion'
 
@@ -1314,20 +1326,18 @@ echo 'Stepwise edited a programme with an archived activity and kept it out of n
 
 open_home_list() {
   launch_app
-  tap_label Plan
-  tap_label Lists
-  tap_label 'Home repairs' false any MyLists
+  tap_label Tasks
+  tap_label 'Home repairs'
 }
 
 launch_app
-tap_label Plan
-tap_label Lists
+tap_label Tasks
 tap_label 'New list'
 tap_label Name
 adb shell input text 'Home%srepairs'
 adb shell input keyevent KEYCODE_BACK
 tap_label Save
-tap_label 'Home repairs'
+wait_for_label 'Home repairs' > /dev/null
 tap_label 'Add action'
 tap_label Name
 adb shell input text 'Buy%sdoor%shandle'
@@ -1355,6 +1365,24 @@ open_home_list
 wait_for_label "$programme_day_label · Done" > /dev/null
 wait_for_label 'Completed: 1/1' > /dev/null
 echo 'Stepwise kept a listed task and shared its date and completion with Today across restarts'
+
+tap_label 'List options'
+tap_label 'New group'
+tap_label 'Group name'
+adb shell input text House
+adb shell input keyevent KEYCODE_BACK
+tap_label Save
+tap_label 'List options'
+tap_label 'Pin list'
+launch_app
+tap_label Tasks
+wait_for_label Pinned > /dev/null
+tap_label 'Find lists and tasks'
+tap_label 'Search by name'
+adb shell input text 'Buy%sdoor'
+wait_for_label 'Buy door handle' > /dev/null
+wait_for_label 'Home repairs' > /dev/null
+echo 'Stepwise retained a pinned list and found its action with the parent list shown'
 
 # The project library and My lists share project data and have different destinations.
 launch_app
@@ -1429,7 +1457,8 @@ adb shell input keyevent KEYCODE_BACK
 tap_label Save true
 wait_for_label "$other_plan_label · Not done" true > /dev/null
 launch_app
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 wait_for_label 'Next week' > /dev/null
 tap_label Month
 wait_for_label Week > /dev/null
@@ -1495,7 +1524,8 @@ tap_label Save true
 tap_label 'Show steps for Daily checklist' true
 tap_label 'Mark step Prepare' true
 assert_checkbox 'Mark step Prepare' true
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 tap_label Day up
 first_checklist_label=$(LC_ALL=C date -u -d "$daily_checklist_first" '+%-d %B %Y')
 wait_for_label "Today, $first_checklist_label" true > /dev/null
@@ -1571,7 +1601,8 @@ launch_app
 wait_for_label 'Сегодня' > /dev/null
 capture_screen Today-ru
 echo 'Stepwise opened the saved undated task in Inbox and retained the Russian interface after restart'
-tap_label 'План'
+tap_label 'Дела'
+tap_label 'Календарь'
 tap_label 'Месяц'
 ru_months=(январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь)
 month_index=$((10#${saved_fixture_day:5:2} - 1))
@@ -1583,7 +1614,8 @@ launch_app
 wait_for_label 'Сегодня' > /dev/null
 capture_screen Today-phone-ru
 wait_for_label 'Прогресс' > /dev/null
-tap_label 'План'
+tap_label 'Дела'
+tap_label 'Календарь'
 tap_label 'Месяц'
 wait_for_label "${ru_months[$month_index]} ${saved_fixture_day:0:4}" > /dev/null
 capture_screen Plan-phone-ru

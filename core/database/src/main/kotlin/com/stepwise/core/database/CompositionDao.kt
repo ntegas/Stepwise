@@ -71,6 +71,13 @@ abstract class CompositionDao {
         today: LocalDate,
     )
 
+    @Query("DELETE FROM routine_day_moves WHERE userId = :owner AND compositionId = :id AND fromDate = :from")
+    abstract suspend fun removeMove(
+        owner: String,
+        id: String,
+        from: LocalDate,
+    )
+
     @Insert
     abstract suspend fun insertMoves(moves: List<RoutineDayMoveEntity>)
 

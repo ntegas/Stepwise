@@ -1,5 +1,6 @@
 package com.stepwise.app.di
 
+import com.stepwise.app.LocalListOrganizationStore
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
@@ -20,6 +21,7 @@ import com.stepwise.domain.usecase.GetTaskInboxUseCase
 import com.stepwise.domain.usecase.GetTasksUseCase
 import com.stepwise.domain.usecase.ScheduleListTasksUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
+import com.stepwise.feature.tasksinbox.ListOrganizationStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,6 +38,9 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 object TaskUseCaseModule {
+    @Provides
+    internal fun provideListOrganization(store: LocalListOrganizationStore): ListOrganizationStore = store
+
     @Provides
     fun provideScheduleListTasksUseCase(
         projects: ProjectRepository,

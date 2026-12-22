@@ -137,11 +137,13 @@ Not yet resolved at FB-D01/D02's start, tracked per DESIGN_HANDOFF.md §7 and re
 
 ### Lists and daily planning — continuation after FB-W14
 
+The owner approved making Lists the landing mode of the Tasks tab («Дела»), with Calendar as its second mode. See [the implementation, visual acceptance and prompts](docs/design/ACTION_LISTS_PLAN.md) for grouping, pinning and finding lists and scheduling their actions.
+
 Implement the approved list walkthrough in the existing Android app. Keep the global menu at Action and Goal. A list contains independent actions, each with its own date and status. Steps belong to one action. Existing actions, sessions and checklist marks remain canonical.
 
 | Step | Scope | Acceptance |
 |---|---|---|
-| Lists | Plan → Lists → Inbox or a named list. Create a list and add an action by entering a name. Reuse Project membership and the existing action editor. | An undated action survives restart. Giving it a date exposes the same action in Today/Plan. Completing it from Today updates the list. |
+| Lists | Tasks opens Lists directly. Create, group, pin and find named lists. Add an action by entering a name. Reuse Project membership and the existing action editor. | An undated action survives restart. Giving it a date exposes the same action in Today and Calendar. Completing it from Today updates the list. |
 | Schedule selected actions | Select unfinished, undated actions in a list and choose Today. Apply the dates in one local transaction. | The selected actions appear in Today with their existing steps and marks. The other actions and existing dates stay in place. |
 | Month planning | Use a named list to collect monthly work. Add a Month view in Plan and open a day to see its scheduled actions. | Actions appear on their chosen days. Undated actions stay available in the named list. An action can be edited from either view. |
 | Daily routine | Set a daily repeat for an action with steps through the existing routine and occurrence pipeline. | Each day has independent step marks. Finishing the last step completes that day. Earlier marks survive restart and schedule changes. The existing weekday-specific routine remains available. |

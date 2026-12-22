@@ -82,4 +82,9 @@
     <string name="routine_schedule_conflict">Перенос не сохранён. Проверьте даты, отметки и предыдущие переносы.</string>
     <string name="routine_shift_cycle_today">Сдвинуть цикл вместе с сегодняшней тренировкой</string>
     <string name="routine_shift_cycle_today_message">Сегодняшняя тренировка перейдёт на завтра. Остальные дни сдвинутся вместе, прошлые отметки сохранятся.</string>
+    <string name="routine_find_exercise">Найти существующее упражнение</string>
+    <string name="routine_hide_exercise_search">Закрыть поиск упражнений</string>
+    <string name="routine_exercise_search">Поиск упражнений</string>
+    <string name="routine_no_exercise_matches">Упражнения не найдены</string>
+    <string name="routine_show_more_exercises">Показать ещё</string>
 </resources>

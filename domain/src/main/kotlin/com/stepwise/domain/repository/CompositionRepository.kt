@@ -43,6 +43,7 @@ interface CompositionRepository {
     suspend fun saveRoutineDayMoves(
         userId: UserId,
         moves: List<RoutineDayMove>,
+        restored: Set<RoutineDayMove> = emptySet(),
     ): AppResult<Unit>
 
     suspend fun saveNextRevision(command: SaveCompositionRevisionCommand): AppResult<CompositionRevision>
