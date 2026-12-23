@@ -247,6 +247,11 @@ wait_for_label() {
         true) scroll_visible_content ;;
         up) scroll_visible_content up ;;
       esac
+      # A screen that just relaunched (set_fixture_date + launch_app, e.g. the per-step-weekday
+      # routine checks) can still be mid-load - its own query hasn't resolved yet, so neither a
+      # retry nor a scroll finds anything new until it does. Give it a moment to catch up instead
+      # of burning the whole attempt budget on identical snapshots.
+      sleep 1
     fi
   done
   echo "Timed out waiting for: $label" >&2
