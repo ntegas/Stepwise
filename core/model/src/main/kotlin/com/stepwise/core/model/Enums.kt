@@ -101,3 +101,17 @@ enum class ReminderOwnerKind {
     TASK,
     HABIT,
 }
+
+/**
+ * The two kinds of thing a [SkillSource] can map a [Skill] to (`ADR-029`) — **CANONICAL**.
+ * Deliberately not a reuse of [ProgressSourceKind]: that enum answers "what feeds a Goal's
+ * progress" and happens to share the `ACTIVITY` case name here by coincidence, not relationship -
+ * a `GOAL`-kind source has no place in [ProgressSourceKind] at all. A `GOAL`-kind [SkillSource]
+ * expands, at read time, to that Goal's own linked Activities via [GoalActivityLink] - never
+ * [ExecutableKind.HABIT], the same Activity-only scope `ADR-025`'s lifetime-hours aggregation
+ * already uses, for the same reason (a Habit's metric isn't guaranteed to be `duration_minutes`).
+ */
+enum class SkillSourceKind {
+    ACTIVITY,
+    GOAL,
+}

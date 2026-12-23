@@ -4,14 +4,19 @@ import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
 import com.stepwise.domain.repository.ActivityRepository
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.GoalActivityLinkRepository
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.HabitRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.MetricRepository
+import com.stepwise.domain.repository.RecurrenceRuleRepository
 import com.stepwise.domain.repository.SessionRepository
+import com.stepwise.domain.repository.TaskRepository
+import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
 import com.stepwise.domain.usecase.CreateActivityUseCase
 import com.stepwise.domain.usecase.CreateHabitUseCase
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
 import com.stepwise.domain.usecase.DeleteSessionUseCase
 import com.stepwise.domain.usecase.EditActivityUseCase
 import com.stepwise.domain.usecase.EditHabitUseCase
@@ -108,4 +113,17 @@ object ActivityWriteUseCaseModule {
         clock: Clock,
         domainEventBus: DomainEventBus,
     ): DeleteSessionUseCase = DeleteSessionUseCase(sessionRepository, clock, domainEventBus)
+
+    // ERR-004 (`ERROR_REGISTER.md`): Today's quick-complete mark must always be correctable.
+    @Provides
+    @Suppress("LongParameterList") // Reuses the existing transaction and completion dependencies.
+    fun provideCycleAgendaMarkUseCase(
+        sessions: SessionRepository,
+        delete: DeleteSessionUseCase,
+        complete: CompleteOccurrenceUseCase,
+        transaction: CompositionBatchTransaction,
+        events: DomainEventBus,
+        tasks: TaskRepository,
+        rules: RecurrenceRuleRepository,
+    ): CycleAgendaMarkUseCase = CycleAgendaMarkUseCase(sessions, delete, complete, transaction, events, tasks, rules)
 }

@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":core:model"))
     implementation(project(":core:common"))
+    implementation(project(":core:calculation"))
     implementation(project(":core:designsystem"))
 
     implementation(platform(libs.compose.bom))

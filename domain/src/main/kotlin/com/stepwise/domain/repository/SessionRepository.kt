@@ -27,6 +27,11 @@ data class SessionHistoryFilter(
 interface SessionRepository {
     fun observeAll(userId: UserId): Flow<List<Session>>
 
+    fun observeInRange(
+        userId: UserId,
+        range: ClosedRange<LocalDate>,
+    ): Flow<List<Session>>
+
     fun observeForSource(
         sourceType: ExecutableKind,
         sourceId: String,

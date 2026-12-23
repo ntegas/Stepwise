@@ -36,6 +36,8 @@
     <string name="habit_form_title_edit">Edit Habit</string>
     <string name="habit_form_name_label">Habit name</string>
     <string name="habit_form_name_required">Habit name is required</string>
+    <string name="habit_tracking_simple">Simple</string>
+    <string name="habit_tracking_measurable">With a number</string>
     <string name="habit_form_target_label">Target per period</string>
     <string name="habit_form_target_invalid">Target must be a positive number</string>
     <string name="habit_form_metric_label">Metric</string>
@@ -55,8 +57,11 @@
     <string name="detail_session_history_header">Session history</string>
     <string name="detail_session_history_empty">No sessions logged yet.</string>
     <string name="detail_log_session_action">Log a session</string>
+    <string name="routine_enter_time_action">Enter time</string>
     <string name="session_edit_action">Edit</string>
     <string name="session_delete_action">Delete</string>
+    <string name="session_edit_content_description">Edit session on %1$s</string>
+    <string name="session_delete_content_description">Delete session on %1$s</string>
 
     <string name="detail_timer_header">Timer</string>
     <string name="timer_start">Start Timer</string>
@@ -65,6 +70,7 @@
     <string name="timer_stop">Stop</string>
     <string name="timer_save">Save</string>
     <string name="timer_cancel">Cancel</string>
+    <string name="timer_discard_confirm">Discard</string>
     <string name="timer_cancel_confirm_title">Discard this Timer?</string>
     <string name="timer_cancel_confirm_message">The elapsed time for this session will be discarded and not saved.</string>
     <string name="timer_save_warning_title">Save without recording time?</string>
@@ -82,6 +88,8 @@
     <string name="manual_entry_date_label">Date (YYYY-MM-DD)</string>
     <string name="manual_entry_date_picker_content_description">Pick a date</string>
     <string name="manual_entry_status_label">Status</string>
+    <string name="routine_duration_minutes">Minutes</string>
+    <string name="routine_duration_planned">Planned time · %1$d min</string>
     <string name="manual_entry_metric_invalid">Enter a valid number</string>
     <string name="manual_entry_error_generic">Couldn\'t log this session — please try again.</string>
     <string name="manual_entry_save">Save</string>
@@ -106,4 +114,19 @@
 
     <string name="delete_session_confirm_title">Delete this session?</string>
     <string name="delete_session_confirm_message">This can\'t be undone.</string>
+    <string name="activities_hint">Use the same activity across goals. Its history stays together.</string>
+    <string name="habits_hint">The dots show the last seven days, ending today. Open a habit to record a full or partial result.</string>
+    <string name="timer_minimize">Minimize timer</string>
+    <string name="timer_open">Open timer</string>
+    <string name="timer_running">Running</string>
+    <string name="timer_paused">Paused</string>
+    <string name="timer_review_hint">Save the session or resume the timer.</string>
+    <string name="timer_stop_hint">Stop freezes the clock. You can review the result before saving.</string>
+    <string name="library_sessions">Sessions</string>
+    <string name="library_week">This week</string>
+    <string name="library_month">This month</string>
+    <string name="library_all">All time</string>
+    <string name="library_total">All-time sessions · %1$d</string>
+    <string name="library_no_entry">No entry</string>
+    <string name="library_day">%1$s · %2$s</string>
 </resources>

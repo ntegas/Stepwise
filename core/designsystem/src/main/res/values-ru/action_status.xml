@@ -1,0 +1,5 @@
+<resources>
+    <string name="action_status_done">Выполнено</string>
+    <string name="action_status_partial">Частично</string>
+    <string name="action_status_not_done">Не выполнено</string>
+</resources>

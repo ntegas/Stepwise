@@ -67,7 +67,22 @@ data class TodayItem(
     val goalImpactScore: Int?,
     val recurrenceRuleId: RecurrenceRuleId?,
     val occurrenceDate: LocalDate?,
-)
+    val hasChecklist: Boolean = false,
+    val taskStatus: TaskStatus? = null,
+    // Snapshot for safe corrections. A moved task can display a result recorded on a different day.
+    val recordedDate: LocalDate? = null,
+    val recordedStatus: ExecutionStatus? = null,
+    val checklistSteps: List<TaskStep> = emptyList(),
+    val checklistUsesWeeklyRule: Boolean = false,
+) {
+    val markStatus: TaskStatus
+        get() =
+            taskStatus ?: when (recordedStatus) {
+                ExecutionStatus.PARTIAL -> TaskStatus.PARTIAL
+                ExecutionStatus.DONE -> TaskStatus.DONE
+                else -> TaskStatus.NOT_DONE
+            }
+}
 
 /**
  * The one unified read model `/ARCHITECTURE.md` §14 requires `:feature:today` and, later, the
@@ -91,4 +106,6 @@ data class TodayAgenda(
     val overdue: List<TodayItem>,
     val completedCount: Int,
     val totalCount: Int,
+    val inboxCount: Int = 0,
+    val focusGoalId: GoalId? = null,
 )

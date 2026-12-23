@@ -1,5 +1,6 @@
 package com.stepwise.feature.search
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
@@ -56,12 +57,14 @@ class SearchViewModel
         private val getHabitsUseCase: GetHabitsUseCase,
         private val getProjectsUseCase: GetProjectsUseCase,
         private val getTasksUseCase: GetTasksUseCase,
+        handle: SavedStateHandle = SavedStateHandle(),
     ) : ViewModel() {
         private val _state = MutableStateFlow<SearchUiState>(SearchUiState.Loading)
         val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
         private var allResults: List<SearchResult> = emptyList()
         private var query: String = ""
+        private val listSearch = handle.get<Boolean>("listSearch") == true
 
         init {
             viewModelScope.launch {
@@ -78,14 +81,18 @@ class SearchViewModel
         }
 
         private fun observeAllResults(userId: UserId) =
-            combine(
-                getGoalsUseCase.execute(userId),
-                getActivitiesUseCase.execute(userId),
-                getHabitsUseCase.execute(userId),
-                getProjectsUseCase.execute(userId),
-                getTasksUseCase.execute(userId),
-            ) { goals, activities, habits, projects, tasks ->
-                combineResults(goals, activities, habits, projects, tasks)
+            if (listSearch) {
+                combine(getProjectsUseCase.execute(userId), getTasksUseCase.execute(userId), ::listResults)
+            } else {
+                combine(
+                    getGoalsUseCase.execute(userId),
+                    getActivitiesUseCase.execute(userId),
+                    getHabitsUseCase.execute(userId),
+                    getProjectsUseCase.execute(userId),
+                    getTasksUseCase.execute(userId),
+                ) { goals, activities, habits, projects, tasks ->
+                    combineResults(goals, activities, habits, projects, tasks)
+                }
             }
 
         private fun combineResults(
@@ -101,12 +108,37 @@ class SearchViewModel
                     .firstOrNull()
             if (failure != null) return failure
             val results =
-                goals.toResultsOrEmpty { SearchResult.GoalResult(it.id, it.title) } +
+                goals.toResultsOrEmpty { SearchResult.GoalResult(it.id, it.title, it.deadline) } +
                     activities.toResultsOrEmpty { SearchResult.ActivityResult(it.id, it.title) } +
                     habits.toResultsOrEmpty { SearchResult.HabitResult(it.id, it.title) } +
                     projects.toResultsOrEmpty { SearchResult.ProjectResult(it.id, it.title) } +
-                    tasks.toResultsOrEmpty { SearchResult.TaskResult(it.id, it.title) }
+                    tasks.toResultsOrEmpty { SearchResult.TaskResult(it.id, it.title, it.date) }
             return AppResult.Success(results)
+        }
+
+        private fun listResults(
+            projects: AppResult<List<Project>>,
+            tasks: AppResult<List<Task>>,
+        ): AppResult<List<SearchResult>> {
+            val error = listOf(projects, tasks).filterIsInstance<AppResult.Failure>().firstOrNull()
+            if (error != null) return error
+            val lists =
+                (projects as? AppResult.Success)
+                    ?.value
+                    .orEmpty()
+                    .filterNot { it.archived || it.sync.isDeleted }
+                    .associate { it.id to it.title }
+            val actions =
+                (tasks as? AppResult.Success)
+                    ?.value
+                    .orEmpty()
+                    .filterNot { it.archived || it.sync.isDeleted }
+                    .mapNotNull { task ->
+                        lists[task.projectId]?.let { SearchResult.TaskResult(task.id, task.title, task.date, it) }
+                    }
+            return AppResult.Success(
+                lists.map { (id, title) -> SearchResult.ProjectResult(id, title, namedList = true) } + actions,
+            )
         }
 
         private fun <T> AppResult<List<T>>.toResultsOrEmpty(map: (T) -> SearchResult): List<SearchResult> =

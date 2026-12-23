@@ -142,3 +142,15 @@ sessions 1─* session_metric_values
 session_metric_values *─* goals   via goal_activity_links, joined live on read (fan-out per linked goal, no stored progress_events row — B8)
 skills *─* activities/goals   via skill_sources
 ```
+
+
+## Routine composition extension (§78; deployed schema, ADR-023–027)
+
+**Corrected 2026-12-15 (FIX-01–06 batch) — this section previously read "design gate, not deployed schema" and "no physical schema is approved by this note alone." That was accurate when first written but went stale without a corresponding update once the schema actually shipped; confirmed stale by direct inspection of `core/database/.../DatabaseMigrations.kt` (the `compositions`/`composition_revisions`/`composition_placements` tables, ADR-023's own migration) and ADR-023 through ADR-027, which record the real, reviewed, shipped design.**
+
+Routine's durable ordered membership, independent per-child schedule, and stable historical association to its occurrence is the `compositions`/`composition_revisions`/`composition_placements` table set (ADR-023): an effective-dated revision model (a membership/schedule edit takes effect the next local calendar day, never rewriting a past day's already-resolved facts) rather than a mutable live membership row. `CompositionPlacement` reuses existing Task/Activity/Habit source identities (`sourceType`/`sourceId`) and carries its own independent `RecurrencePattern`/`startsOn`/`endsOn` — a Routine's steps are not forced onto one shared schedule. No independent mutable routine completion, aggregate duration, or progress column exists; parent status is derived from eligible child execution facts (`CompleteOccurrenceUseCase`/`CompleteCompositionDayUseCase`), matching the original design intent. Reschedule/shift semantics and period attribution are ADR-024's; duration/timer reuse and lifetime practice hours are ADR-025's.
+
+
+## Programme extension (§79; deployed schema, ADR-023–027)
+
+**Same correction as §78** — Programme shares the same `compositions` table set (`CompositionKind.PROGRAMME`), not a separate design gate. Reusable ordered content, date/stage mapping, optional time/duration, on-demand execution and historical association are the same `CompositionRevision`/`CompositionPlacement` rows §78 describes, reusing existing activity/schedule/session/goal links. Occurrence identity is preserved across moves per ADR-024. Parent-only Partial and duration provenance are decided in ADR-025 (lifetime practice hours in secondary Progress, no gamification, per `PRODUCT_CANON.md` §79). Calendar-import mappings (owner/provider/calendar/event/occurrence) remain a separate, later concern from this execution-truth schema and are not implied by it.

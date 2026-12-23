@@ -1,16 +1,11 @@
 package com.stepwise.feature.plan
 
 import com.stepwise.core.model.PlanAgenda
+import com.stepwise.core.model.TaskId
 import com.stepwise.domain.usecase.CompletionTarget
 import kotlinx.datetime.LocalDate
 
 /**
- * `:feature:plan`'s own state (`/ROADMAP.md` DEV-017). First pass is Week-only — `Day` is
- * already `:feature:today`'s own screen, and `Month`/`Year` are read-mostly zoom levels this
- * task defers rather than building all four granularities at once; disclosed here, not silently
- * narrowed, the same "narrower than the roadmap line reads" pattern several prior DEV tasks
- * already named explicitly rather than assumed.
- *
  * [Content.today] lets [PlanScreen] highlight the current day without reading platform time
  * itself (`/DEVELOPMENT_PROTOCOL.md` rule 11's "no raw system time API outside Clock" — the
  * ViewModel is the one place that reads [com.stepwise.core.common.Clock], same as
@@ -33,12 +28,27 @@ sealed interface PlanUiState {
         val agenda: PlanAgenda,
         val today: LocalDate,
         val rescheduleTarget: PlanRescheduleTarget? = null,
-    ) : PlanUiState
+        val window: PlanWindow = PlanWindow(today),
+    ) : PlanUiState {
+        val displayedDays
+            get() =
+                when (window.period) {
+                    PlanPeriod.WEEK, PlanPeriod.DAY -> agenda.days
+                    PlanPeriod.MONTH -> agenda.days.filter { it.date == window.date }
+                    PlanPeriod.YEAR -> emptyList()
+                }
+    }
 }
 
 /** A one-off, non-persisted signal for `PlanScreen` to show (a Snackbar) and then forget. */
 sealed interface PlanEvent {
     data object RescheduleFailed : PlanEvent
+
+    /**
+     * FIX-10-15 #7 - a failed undo (`PlanItemAction`'s completed-item tap), distinct wording
+     * from [RescheduleFailed].
+     */
+    data object CompletionFailed : PlanEvent
 }
 
 /**
@@ -52,9 +62,23 @@ sealed interface PlanEvent {
  * (the rest of the series stays on its normal pattern) or a plain one-off Task's own date, so the
  * dialog can say which (DEV-017 review, user-flow reviewer, MEDIUM — the first draft's dialog
  * never distinguished the two, risking a user believing they just moved a whole recurring series).
+ * [isRecurring] doubles as the gate for offering [RescheduleScope.THIS_AND_FUTURE] (FIX-10-15 #4,
+ * owner-approved 2026-12-15: "extend ADR-024's mechanism" to plain recurring actions) — a recurring
+ * checklist item never reaches this state at all ([PlanViewModel.onRescheduleClicked] already
+ * refuses to open the dialog for one), so [isRecurring] true here always means [checklistTaskId]
+ * is null. A pattern [ShiftFutureOccurrencesUseCase][com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase]
+ * can't shift (Monthly/Custom) is rejected by that use case itself, not pre-filtered here.
  */
 data class PlanRescheduleTarget(
     val title: String,
     val completionTarget: CompletionTarget,
     val isRecurring: Boolean,
+    val checklistTaskId: TaskId? = null,
 )
+
+/**
+ * Which occurrences a Plan reschedule applies to — [ONLY_THIS] is the pre-existing single-occurrence
+ * move, [THIS_AND_FUTURE] is FIX-10-15 #4's extension of ADR-024's "shift remaining" to plain
+ * recurring actions, via [com.stepwise.domain.usecase.ShiftFutureOccurrencesUseCase].
+ */
+enum class RescheduleScope { ONLY_THIS, THIS_AND_FUTURE }

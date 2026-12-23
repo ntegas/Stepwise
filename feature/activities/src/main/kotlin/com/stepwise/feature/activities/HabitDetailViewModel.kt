@@ -65,7 +65,7 @@ class HabitDetailViewModel
     @Inject
     @Suppress("LongParameterList") // One repository/Use Case per thing this screen loads, acts on, or saves to.
     constructor(
-        savedStateHandle: SavedStateHandle,
+        private val savedStateHandle: SavedStateHandle,
         private val authRepository: AuthRepository,
         private val observeHabitUseCase: ObserveHabitUseCase,
         private val getGoalLinksForSourceUseCase: GetGoalLinksForSourceUseCase,
@@ -116,6 +116,9 @@ class HabitDetailViewModel
         private fun applyLoaded(loaded: HabitDetailLoaded?) {
             _state.value =
                 if (loaded == null) HabitDetailUiState.NotFound else habitDetailStateFrom(_state.value, loaded)
+            val content = _state.value as? HabitDetailUiState.Content ?: return
+            _state.value = content.copy(summary = content.sessions.practiceSummary(today()))
+            savedStateHandle.takeSessionToEdit(content.sessions, currentUserId)?.let(::onEditSessionClicked)
         }
 
         private fun today() = clock.todayIn(TimeZone.currentSystemDefault())
@@ -307,9 +310,14 @@ class HabitDetailViewModel
                                     value = metricValue.actualValue.toString(),
                                 )
                             }
-                        updateEditSession { it.copy(metricInputs = inputs, isLoading = false) }
+                        updateEditSession {
+                            if (it.sessionId == sessionId) it.copy(metricInputs = inputs, isLoading = false) else it
+                        }
                     }
-                    is AppResult.Failure -> updateEditSession { it.copy(isLoading = false, hasError = true) }
+                    is AppResult.Failure ->
+                        updateEditSession {
+                            if (it.sessionId == sessionId) it.copy(isLoading = false, hasError = true) else it
+                        }
                 }
             }
         }

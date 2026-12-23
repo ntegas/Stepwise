@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="programme_editor">Programme editor</string>
+    <string name="programme_back">Back</string>
+    <string name="programme_title">Programme name</string>
+    <string name="programme_next_day">Changes take effect tomorrow.</string>
+    <string name="programme_editor_no_activities">Create an activity in Goals → Activities first.</string>
+    <string name="programme_add_activity">Add %1$s</string>
+    <string name="programme_activity_unavailable">Unavailable activity</string>
+    <string name="programme_error">Could not update the programme.</string>
+    <string name="programme_load_error">Could not open this programme.</string>
+    <string name="programme_starts_on">Starts %1$s</string>
+    <string name="programme_save">Save</string>
+    <string name="programme_move_up">Move up</string>
+    <string name="programme_remove">Remove</string>
+    <string name="programme_on_demand">On-demand</string>
+    <string name="programme_scheduled">Scheduled</string>
+    <string name="programme_ungrouped_life_area">Ungrouped</string>
+    <string name="programme_list_title">Programmes</string>
+    <string name="programme_add">New programme</string>
+    <string name="programme_list_empty">No programmes yet. Tap + to create one.</string>
+    <string name="programme_list_error">Could not load your programmes.</string>
+    <string name="programme_choose_date">Choose date</string>
+    <string name="programme_cancel_date">Cancel</string>
+    <string name="programme_date_minimum">No earlier than %1$s</string>
+    <string name="programme_linked_schedule">Set by its own recurrence - edit the schedule to move it</string>
+</resources>

@@ -3,8 +3,12 @@ package com.stepwise.feature.activities
 import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.ActivityId
+import com.stepwise.core.model.Habit
+import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
+import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
@@ -16,6 +20,7 @@ import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.ObserveHabitUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -69,10 +74,11 @@ class HabitFormViewModelTest {
         )
 
     @Test
-    fun `creating a habit with a valid title, target, and metric succeeds`() =
+    fun `creating a Measurable habit with a valid title, target, and metric succeeds`() =
         runTest {
             val vm = viewModel()
             vm.onTitleChanged("3x/week boxing")
+            vm.onTrackingChoiceChanged(HabitTrackingChoice.MEASURABLE)
             vm.onTargetValueChanged("3")
             vm.onMetricSelected(COUNT_METRIC.id)
 
@@ -82,10 +88,11 @@ class HabitFormViewModelTest {
         }
 
     @Test
-    fun `creating a habit with no metric selected shows an inline error and does not save`() =
+    fun `creating a Measurable habit with no metric selected shows an inline error and does not save`() =
         runTest {
             val vm = viewModel()
             vm.onTitleChanged("3x/week boxing")
+            vm.onTrackingChoiceChanged(HabitTrackingChoice.MEASURABLE)
             vm.onTargetValueChanged("3")
 
             vm.save()
@@ -96,10 +103,11 @@ class HabitFormViewModelTest {
         }
 
     @Test
-    fun `creating a habit with a non-positive target shows an inline error`() =
+    fun `creating a Measurable habit with a non-positive target shows an inline error`() =
         runTest {
             val vm = viewModel()
             vm.onTitleChanged("3x/week boxing")
+            vm.onTrackingChoiceChanged(HabitTrackingChoice.MEASURABLE)
             vm.onTargetValueChanged("0")
             vm.onMetricSelected(COUNT_METRIC.id)
 
@@ -108,5 +116,71 @@ class HabitFormViewModelTest {
             val state = vm.state.value
             assertTrue(state.targetValueError)
             assertEquals(false, state.saved)
+        }
+
+    @Test
+    fun `creating a habit defaults to Simple and never asks for a metric or target`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTitleChanged("Floss teeth")
+
+            vm.save()
+
+            val state = vm.state.value
+            assertTrue(state.saved)
+            assertEquals(false, state.metricError)
+            assertEquals(false, state.targetValueError)
+            val saved = habitRepository.observeAll(OWNER).first().single { it.title == "Floss teeth" }
+            assertEquals(COUNT_METRIC.id, saved.metricId)
+            assertEquals(1.0, saved.targetValue)
+        }
+
+    @Test
+    fun `a Simple habit still fails without a title`() =
+        runTest {
+            val vm = viewModel()
+
+            vm.save()
+
+            val state = vm.state.value
+            assertTrue(state.titleError)
+            assertEquals(false, state.saved)
+        }
+
+    @Test
+    fun `editing an existing habit always shows its real metric and target, regardless of tracking choice`() =
+        runTest {
+            val existing =
+                Habit(
+                    id = HabitId("habit-1"),
+                    userId = OWNER,
+                    activityId = null as ActivityId?,
+                    title = "3x/week boxing",
+                    targetValue = 3.0,
+                    metricId = COUNT_METRIC.id,
+                    reminderId = null,
+                    archived = false,
+                    sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+                )
+            habitRepository.seed(existing)
+            val vm =
+                HabitFormViewModel(
+                    SavedStateHandle(mapOf("habitId" to existing.id.value)),
+                    authRepository,
+                    getMetricsUseCase,
+                    getActivitiesUseCase,
+                    observeHabitUseCase,
+                    createHabitUseCase,
+                    editHabitUseCase,
+                )
+
+            vm.onTargetValueChanged("5")
+            vm.save()
+
+            val state = vm.state.value
+            assertTrue(state.saved)
+            val saved = habitRepository.observeAll(OWNER).first().single { it.id == existing.id }
+            assertEquals(5.0, saved.targetValue)
+            assertEquals(COUNT_METRIC.id, saved.metricId)
         }
 }

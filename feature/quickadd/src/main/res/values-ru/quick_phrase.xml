@@ -1,0 +1,7 @@
+<resources>
+    <string name="quick_phrase">Например, Бокс завтра в 19:00</string>
+    <string name="quick_continue">Проверить действие</string>
+    <string name="quick_manual">Или выберите вручную</string>
+    <string name="quick_close">Закрыть</string>
+    <string name="quick_hint">Действия без даты попадут во Входящие</string>
+</resources>

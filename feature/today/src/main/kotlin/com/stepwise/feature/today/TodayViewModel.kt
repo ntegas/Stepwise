@@ -3,14 +3,20 @@ package com.stepwise.feature.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
-import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.common.Clock
+import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.TodayAgenda
 import com.stepwise.core.model.TodayItem
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
-import com.stepwise.domain.usecase.CompleteOccurrenceCommand
 import com.stepwise.domain.usecase.CompleteOccurrenceUseCase
+import com.stepwise.domain.usecase.CycleAgendaMarkUseCase
+import com.stepwise.domain.usecase.EditTaskUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
+import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
+import com.stepwise.domain.usecase.canCheckInline
+import com.stepwise.domain.usecase.rescheduleAgendaItem
+import com.stepwise.domain.usecase.stableKey
 import com.stepwise.domain.usecase.toCompletionTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -40,7 +47,7 @@ import javax.inject.Inject
  * ever surface; no Goal-level progress number exists anywhere yet, since DEV-019's Calculation
  * Engine hasn't been built. Disclosed, not silently narrowed — tracked in `PROJECT_STATE.md`.
  *
- * **[onQuickDone] guards against a double-tap firing two concurrent completions** for the same
+ * **[onCycleMark] guards against a double-tap firing two concurrent completions** for the same
  * item (DEV-015 review, adversarial reviewer, MEDIUM) — [pendingItemKeys] tracks which items
  * already have a completion in flight and ignores a repeat tap until it resolves, closing the
  * realistic UI-driven race even though `item.isCompleted` alone doesn't update until the agenda's
@@ -61,10 +68,15 @@ import javax.inject.Inject
 @HiltViewModel
 class TodayViewModel
     @Inject
+    @Suppress("LongParameterList") // The agenda and the three write paths use distinct domain contracts.
     constructor(
         private val authRepository: AuthRepository,
         private val getTodayAgendaUseCase: GetTodayAgendaUseCase,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
+        private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
+        private val setTaskStepCheckedUseCase: SetTaskStepCheckedUseCase,
+        private val editTaskUseCase: EditTaskUseCase,
+        private val clock: Clock,
     ) : ViewModel() {
         private val _state = MutableStateFlow<TodayUiState>(TodayUiState.Loading)
         val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -76,11 +88,15 @@ class TodayViewModel
         private val _pendingItemKeys = MutableStateFlow<Set<String>>(emptySet())
         val pendingItemKeys: StateFlow<Set<String>> = _pendingItemKeys.asStateFlow()
 
+        private val _rescheduleItem = MutableStateFlow<TodayItem?>(null)
+        val rescheduleItem: StateFlow<TodayItem?> = _rescheduleItem.asStateFlow()
+
         init {
             viewModelScope.launch {
                 authRepository
                     .observeUserId()
                     .flatMapLatest { userId ->
+                        if (currentUserId != userId) onRescheduleDismissed()
                         currentUserId = userId
                         if (userId == null) {
                             flowOf<AppResult<TodayAgenda>?>(null)
@@ -98,24 +114,78 @@ class TodayViewModel
                 is AppResult.Failure -> TodayUiState.Error(error.message)
             }
 
-        /** "Quick Done" (`/PRODUCT_CANON.md` §9) — defaults to [ExecutionStatus.DONE], no metric entry. */
-        fun onQuickDone(item: TodayItem) {
+        fun onChecklistMark(
+            item: TodayItem,
+            stepId: String,
+            checked: Boolean,
+        ) {
+            if (!item.canCheckInline(today())) return
+            submit(item, TodayEvent.CompletionFailed) { userId ->
+                setTaskStepCheckedUseCase.execute(
+                    userId,
+                    TaskId(item.sourceId),
+                    stepId,
+                    checked,
+                    TimeZone.currentSystemDefault(),
+                    item.occurrenceDate,
+                )
+            }
+        }
+
+        fun onCycleMark(item: TodayItem) {
+            submit(item, TodayEvent.CompletionFailed) { userId ->
+                cycleAgendaMarkUseCase.execute(userId, item)
+            }
+        }
+
+        internal fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
+
+        fun onRescheduleClicked(item: TodayItem) {
+            _rescheduleItem.value = overdueItem(item)
+        }
+
+        fun onRescheduleDismissed() {
+            _rescheduleItem.value = null
+        }
+
+        fun onRescheduleDateSelected(date: LocalDate) {
+            val selected = _rescheduleItem.value ?: return
+            onRescheduleDismissed()
+            val item = overdueItem(selected)
+            if (item == null) {
+                _events.tryEmit(TodayEvent.RescheduleFailed)
+                return
+            }
+            submit(item, TodayEvent.RescheduleFailed) { userId ->
+                completeOccurrenceUseCase.rescheduleAgendaItem(
+                    editTaskUseCase,
+                    userId,
+                    item.toCompletionTarget(),
+                    if (item.hasChecklist) TaskId(item.sourceId) else null,
+                    date,
+                )
+            }
+        }
+
+        private fun overdueItem(item: TodayItem): TodayItem? =
+            (_state.value as? TodayUiState.Content)
+                ?.agenda
+                ?.overdue
+                ?.firstOrNull { it.stableKey() == item.stableKey() && it.recurrenceRuleId == null }
+
+        private fun submit(
+            item: TodayItem,
+            failure: TodayEvent,
+            run: suspend (UserId) -> AppResult<*>,
+        ) {
             val userId = currentUserId ?: return
             val key = item.stableKey()
             if (key in _pendingItemKeys.value) return
             _pendingItemKeys.value = _pendingItemKeys.value + key
             viewModelScope.launch {
                 try {
-                    val result =
-                        completeOccurrenceUseCase.execute(
-                            CompleteOccurrenceCommand(
-                                userId = userId,
-                                target = item.toCompletionTarget(),
-                                status = ExecutionStatus.DONE,
-                            ),
-                        )
-                    if (result is AppResult.Failure) {
-                        _events.emit(TodayEvent.CompletionFailed)
+                    if (run(userId) is AppResult.Failure) {
+                        _events.emit(failure)
                     }
                 } finally {
                     _pendingItemKeys.value = _pendingItemKeys.value - key
@@ -127,4 +197,6 @@ class TodayViewModel
 /** A one-off, non-persisted signal for `TodayScreen` to show (a Snackbar) and then forget. */
 sealed interface TodayEvent {
     data object CompletionFailed : TodayEvent
+
+    data object RescheduleFailed : TodayEvent
 }

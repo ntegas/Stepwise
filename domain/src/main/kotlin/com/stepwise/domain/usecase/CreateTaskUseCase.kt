@@ -1,11 +1,15 @@
 package com.stepwise.domain.usecase
 
+import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.IdGenerator
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.UserId
+import com.stepwise.domain.repository.CompositionBatchTransaction
 import com.stepwise.domain.repository.GoalRepository
 import com.stepwise.domain.repository.LifeAreaRepository
 import com.stepwise.domain.repository.ProjectRepository
@@ -30,13 +34,33 @@ class CreateTaskUseCase(
     private val idGenerator: IdGenerator,
     private val clock: Clock,
 ) {
-    suspend fun execute(command: CreateTaskCommand): AppResult<Task> =
-        TaskValidation.validatePlannedResult(command.plannedResult).andThen {
-            verifyAttachments(command).andThen {
-                val task = buildTask(command)
-                taskRepository.upsert(task).map { task }
+    suspend fun inActiveProject(
+        userId: UserId,
+        projectId: ProjectId,
+        title: String,
+        transaction: CompositionBatchTransaction,
+    ): AppResult<Task> =
+        transaction.run {
+            ProjectAccess.verifyOwnedProject(projectRepository, userId, projectId).andThen { project ->
+                if (project.archived) {
+                    AppResult.Failure(AppError.Validation("This list has been archived", field = "projectId"))
+                } else {
+                    execute(CreateTaskCommand(userId, title, projectId = projectId))
+                }
             }
         }
+
+    suspend fun execute(command: CreateTaskCommand): AppResult<Task> =
+        TaskValidation
+            .validatePlannedResult(command.plannedResult)
+            .andThen {
+                TaskValidation.validateSteps(command.steps)
+            }.andThen {
+                verifyAttachments(command).andThen {
+                    val task = buildTask(command)
+                    taskRepository.upsert(task).map { task }
+                }
+            }
 
     private suspend fun verifyAttachments(command: CreateTaskCommand): AppResult<Unit> =
         CrossEntityOwnership.verifyGoal(goalRepository, command.userId, command.goalId).andThen {
@@ -65,5 +89,6 @@ class CreateTaskUseCase(
             archived = false,
             createdAt = clock.now(),
             sync = SyncMetadata(updatedAt = clock.now(), version = 1, deletedAt = null),
+            steps = command.steps.map { it.copy(checked = false) },
         )
 }

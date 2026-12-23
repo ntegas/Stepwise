@@ -3,12 +3,15 @@
 package com.stepwise.feature.vision
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -20,15 +23,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseIconBadge
+import com.stepwise.core.designsystem.component.StepwiseLargeTitleHeader
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.icon.stepwiseIconForKey
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeArea
 import com.stepwise.core.model.LifeAreaId
@@ -43,9 +50,9 @@ fun LifeAreaListRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            StepwiseTopBar(
+            StepwiseLargeTitleHeader(
                 title = stringResource(R.string.life_area_list_title),
-                navigationAction =
+                leadingAction =
                     StepwiseTopBarAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.life_area_form_back_content_description),
@@ -122,13 +129,22 @@ private fun LazyListScope.lifeAreaSection(
     onLifeAreaClick: (LifeAreaId) -> Unit,
 ) {
     if (lifeAreas.isEmpty()) return
-    item { Text(text = header, style = MaterialTheme.typography.titleMedium) }
-    items(lifeAreas, key = { it.id.value }) { lifeArea -> LifeAreaRow(lifeArea = lifeArea, onClick = onLifeAreaClick) }
+    item {
+        Text(
+            text = header,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.small),
+        )
+    }
+    itemsIndexed(lifeAreas, key = { _, area -> area.id.value }) { index, lifeArea ->
+        LifeAreaRow(lifeArea = lifeArea, colorIndex = index, onClick = onLifeAreaClick)
+    }
 }
 
 @Composable
 private fun LifeAreaRow(
     lifeArea: LifeArea,
+    colorIndex: Int,
     onClick: (LifeAreaId) -> Unit,
 ) {
     StepwiseCard(
@@ -138,9 +154,21 @@ private fun LifeAreaRow(
                 .padding(bottom = StepwiseSpacing.small)
                 .clickable { onClick(lifeArea.id) },
     ) {
-        Text(text = lifeArea.name, style = MaterialTheme.typography.titleMedium)
-        lifeArea.category?.takeIf { it.isNotBlank() }?.let { category ->
-            Text(text = category, style = MaterialTheme.typography.bodySmall)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+        ) {
+            StepwiseIconBadge(
+                icon = stepwiseIconForKey(lifeArea.icon),
+                backgroundColor = StepwiseLifeAreaColors[colorIndex % StepwiseLifeAreaColors.size],
+                hasValue = !lifeArea.icon.isNullOrBlank(),
+            )
+            Column {
+                Text(text = lifeArea.name, style = MaterialTheme.typography.titleMedium)
+                lifeArea.category?.takeIf { it.isNotBlank() }?.let { category ->
+                    Text(text = category, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
     }
 }

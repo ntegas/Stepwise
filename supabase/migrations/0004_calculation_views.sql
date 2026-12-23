@@ -38,8 +38,10 @@
 -- disclosed gap CALCULATION_ENGINE.md's own "Kotlin ↔ SQL parity" section already names
 -- (no automated parity suite exists yet either).
 --
--- **GoalProgressMode.MANUAL is absent entirely** - CALCULATION_ENGINE.md's own "MANUAL mode"
--- section: no field exists anywhere in `goals` to read a stored value from yet.
+-- **GoalProgressMode.MANUAL** (fact-only goals, FIX-08, resolved 2026-12-15) reads the Goal's
+-- own existing `status` column - 100.0 once `status = 'completed'`, 0.0 otherwise, matching
+-- Kotlin's `manualProgress()` (CALCULATION_ENGINE.md's "MANUAL mode" section) exactly. No new
+-- column - `status` already existed on every Goal row above.
 
 -- ---------------------------------------------------------------------------
 -- execution_rate - one row per Session, CALCULATION_ENGINE.md's binding Execution Rate formula.
@@ -135,6 +137,7 @@ select
       from tasks t
       where t.goal_id = g.id and t.archived = false and t.deleted_at is null
     )
+    when 'manual' then (case when g.status = 'completed' then 100.0 else 0.0 end)
     else null
   end as current_value,
   g.target_value

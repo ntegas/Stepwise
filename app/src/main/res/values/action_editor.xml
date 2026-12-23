@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_plain">Return to a basic action</string>
+    <string name="action_measure_time">Track time with a timer</string>
+    <string name="action_track_habit">Track consistency</string>
+    <string name="action_independent_list">Group independent actions in a list</string>
+    <string name="action_needs_name">Enter a name</string>
+</resources>

@@ -2,24 +2,24 @@
 
 package com.stepwise.feature.plan
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -29,7 +29,11 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,47 +41,94 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
-import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwiseChecklistMark
+import com.stepwise.core.designsystem.component.StepwiseChecklistToggle
+import com.stepwise.core.designsystem.component.StepwiseDivider
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
-import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
-import com.stepwise.core.model.PlanAgenda
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.PlanDay
+import com.stepwise.core.model.TaskStatus
 import com.stepwise.core.model.TodayItem
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.canCheckInline
+import com.stepwise.domain.usecase.stableKey
+import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.Instant
 import java.time.ZoneOffset
+import com.stepwise.core.designsystem.R as DesignSystemR
 
 @Composable
-fun PlanRoute(viewModel: PlanViewModel = hiltViewModel()) {
+fun PlanRoute(
+    viewModel: PlanViewModel = hiltViewModel(),
+    onVisibleDates: (Set<LocalDate>) -> Unit = {},
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
+    routineDates: Set<LocalDate> = emptySet(),
+    routineRows: @Composable (LocalDate) -> Unit = {},
+    onInbox: (() -> Unit)? = null,
+    onOpenTask: ((String, LocalDate?) -> Unit)? = null,
+    modeSelector: @Composable () -> Unit = {},
+    openNextWeek: Boolean = false,
+    onSearchClick: (() -> Unit)? = null,
+) {
+    LaunchedEffect(viewModel, openNextWeek) {
+        if (openNextWeek) viewModel.onNextWeek(onlyIfFresh = true)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
+    val completionFailedMessage = stringResource(R.string.plan_completion_failed)
+    val visible = (state as? PlanUiState.Content)?.displayedDays
+    LaunchedEffect(visible?.map { it.date }) {
+        onVisibleDates(visible?.mapTo(mutableSetOf()) { it.date }.orEmpty())
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is PlanEvent.RescheduleFailed -> snackbarHostState.showSnackbar(rescheduleFailedMessage)
+                is PlanEvent.CompletionFailed -> snackbarHostState.showSnackbar(completionFailedMessage)
             }
         }
     }
 
     Scaffold(
-        topBar = { StepwiseTopBar(title = stringResource(R.string.plan_title)) },
+        topBar = {
+            Column {
+                PlanHeader(onInbox, onSearchClick)
+                modeSelector()
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         PlanScreen(
             state = state,
+            pendingItemKeys = pendingItemKeys,
             modifier = Modifier.padding(padding),
             onPreviousWeek = viewModel::onPreviousWeek,
-            onNextWeek = viewModel::onNextWeek,
+            onWindow = viewModel::selectWindow,
+            onNextWeek = { viewModel.onNextWeek() },
             onJumpToToday = viewModel::onJumpToToday,
+            onCycleMark = viewModel::onCycleMark,
+            onChecklistMark = viewModel::onChecklistMark,
             onRescheduleClicked = viewModel::onRescheduleClicked,
             onRescheduleDialogDismissed = viewModel::onRescheduleDialogDismissed,
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
+            routineTargets = routineTargets,
+            routineDates = routineDates,
+            routineRows = routineRows,
+            onOpenTask = onOpenTask,
         )
     }
 }
@@ -88,10 +139,18 @@ fun PlanScreen(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
-    onRescheduleDateSelected: (LocalDate) -> Unit,
+    onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
+    pendingItemKeys: Set<String> = emptySet(),
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
+    routineDates: Set<LocalDate> = emptySet(),
+    routineRows: @Composable (LocalDate) -> Unit = {},
+    onOpenTask: ((String, LocalDate?) -> Unit)? = null,
+    onWindow: (PlanWindow) -> Unit = {},
 ) {
     when (state) {
         is PlanUiState.Loading -> {
@@ -104,11 +163,19 @@ fun PlanScreen(
                 state = state,
                 modifier = modifier,
                 onPreviousWeek = onPreviousWeek,
+                onWindow = onWindow,
                 onNextWeek = onNextWeek,
                 onJumpToToday = onJumpToToday,
+                pendingItemKeys = pendingItemKeys,
+                onCycleMark = onCycleMark,
+                onChecklistMark = onChecklistMark,
                 onRescheduleClicked = onRescheduleClicked,
                 onRescheduleDialogDismissed = onRescheduleDialogDismissed,
                 onRescheduleDateSelected = onRescheduleDateSelected,
+                routineTargets = routineTargets,
+                routineDates = routineDates,
+                routineRows = routineRows,
+                onOpenTask = onOpenTask,
             )
         }
     }
@@ -120,21 +187,41 @@ private fun PlanContent(
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToToday: () -> Unit,
+    onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
     onRescheduleDialogDismissed: () -> Unit,
-    onRescheduleDateSelected: (LocalDate) -> Unit,
+    onRescheduleDateSelected: (LocalDate, RescheduleScope) -> Unit,
     modifier: Modifier = Modifier,
+    pendingItemKeys: Set<String>,
+    routineTargets: Map<LocalDate, Set<CompletionTarget>>,
+    routineDates: Set<LocalDate>,
+    routineRows: @Composable (LocalDate) -> Unit,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
+    onWindow: (PlanWindow) -> Unit,
 ) {
+    val window = state.window
     Column(modifier = modifier.fillMaxSize()) {
-        WeekHeader(
-            agenda = state.agenda,
-            onPreviousWeek = onPreviousWeek,
-            onNextWeek = onNextWeek,
-            onJumpToToday = onJumpToToday,
-        )
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = StepwiseSpacing.medium)) {
-            items(state.agenda.days, key = { it.date.toString() }) { day ->
-                PlanDayRow(day = day, today = state.today, onRescheduleClicked = onRescheduleClicked)
+        val days = state.displayedDays
+        PlanPeriodHeader(window, onWindow, onPreviousWeek, onNextWeek, onJumpToToday.takeIf { days.isEmpty() })
+        key(window.period, state.agenda.range.start) {
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
+                item(key = "calendar") { CalendarOverview(state, onWindow) }
+                items(days, key = { it.date.toString() }) { day ->
+                    PlanDayRow(
+                        day = day,
+                        jumpToToday = onJumpToToday.takeIf { day.date == days.first().date },
+                        today = state.today,
+                        pendingItemKeys = pendingItemKeys,
+                        onCycleMark = onCycleMark,
+                        onChecklistMark = onChecklistMark,
+                        onRescheduleClicked = onRescheduleClicked,
+                        routineTargets = routineTargets[day.date].orEmpty(),
+                        hasRoutines = day.date in routineDates,
+                        routineRows = routineRows,
+                        onOpenTask = onOpenTask,
+                    )
+                }
             }
         }
     }
@@ -143,6 +230,7 @@ private fun PlanContent(
         RescheduleDialog(
             title = target.title,
             isRecurring = target.isRecurring,
+            allowsFutureScope = target.isRecurring,
             onDismiss = onRescheduleDialogDismissed,
             onDateSelected = onRescheduleDateSelected,
         )
@@ -150,91 +238,46 @@ private fun PlanContent(
 }
 
 @Composable
-private fun WeekHeader(
-    agenda: PlanAgenda,
-    onPreviousWeek: () -> Unit,
-    onNextWeek: () -> Unit,
-    onJumpToToday: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onPreviousWeek) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.plan_previous_week_content_description),
-            )
-        }
-        Text(
-            text = "${agenda.range.start.toDisplayString()} – ${agenda.range.endInclusive.toDisplayString()}",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        StepwiseTextButton(text = stringResource(R.string.plan_jump_to_today), onClick = onJumpToToday)
-        IconButton(onClick = onNextWeek) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.plan_next_week_content_description),
-            )
-        }
-    }
-}
-
-@Composable
 private fun PlanDayRow(
     day: PlanDay,
+    jumpToToday: (() -> Unit)?,
     today: LocalDate,
+    pendingItemKeys: Set<String>,
+    onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     onRescheduleClicked: (TodayItem) -> Unit,
+    routineTargets: Set<CompletionTarget>,
+    hasRoutines: Boolean,
+    routineRows: @Composable (LocalDate) -> Unit,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
 ) {
     val isToday = day.date == today
     val dayLabel = day.date.toDisplayString()
-    Text(
-        text = if (isToday) stringResource(R.string.plan_day_today, dayLabel) else dayLabel,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    PlanDayHeading(
+        label = if (isToday) stringResource(R.string.plan_day_today, dayLabel) else dayLabel,
+        jumpToToday = jumpToToday,
     )
-    if (day.items.isEmpty()) {
+    if (hasRoutines) routineRows(day.date)
+    val standalone = day.items.filterNot { it.toCompletionTarget() in routineTargets }
+    if (standalone.isEmpty() && !hasRoutines) {
         Text(
             text = stringResource(R.string.plan_day_empty),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = StepwiseSpacing.small),
         )
-    } else {
-        day.items.forEach { item -> PlanItemRow(item = item, onRescheduleClicked = onRescheduleClicked) }
-    }
-}
-
-@Composable
-private fun PlanItemRow(
-    item: TodayItem,
-    onRescheduleClicked: (TodayItem) -> Unit,
-) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = item.time?.let { "${it.formatted()} — ${item.title}" } ?: item.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (item.isCompleted) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = stringResource(R.string.plan_item_completed),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                IconButton(onClick = { onRescheduleClicked(item) }) {
-                    Icon(
-                        imageVector = Icons.Filled.DateRange,
-                        contentDescription = stringResource(R.string.plan_reschedule_content_description),
+    } else if (standalone.isNotEmpty()) {
+        StepwisePanel(Modifier.fillMaxWidth()) {
+            standalone.forEachIndexed { index, item ->
+                if (index > 0) StepwiseDivider()
+                key(item.stableKey()) {
+                    PlanItemRow(
+                        item,
+                        today,
+                        item.stableKey() in pendingItemKeys,
+                        onCycleMark,
+                        onChecklistMark,
+                        onRescheduleClicked,
+                        onOpenTask,
                     )
                 }
             }
@@ -243,13 +286,101 @@ private fun PlanItemRow(
 }
 
 @Composable
+private fun PlanItemRow(
+    item: TodayItem,
+    today: LocalDate,
+    isPending: Boolean,
+    onCycleMark: (TodayItem) -> Unit,
+    onChecklistMark: (TodayItem, String, Boolean) -> Unit,
+    onRescheduleClicked: (TodayItem) -> Unit,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
+) {
+    var expanded by rememberSaveable(item.stableKey()) { mutableStateOf(false) }
+    Column {
+        PlanItemHeading(item, isPending, onCycleMark, onRescheduleClicked, onOpenTask, expanded) {
+            expanded = !expanded
+        }
+        if (expanded) {
+            val enabled = !isPending && item.canCheckInline(today)
+            for (step in item.checklistSteps) {
+                key(step.id) {
+                    StepwiseChecklistMark(step.title, step.checked, enabled) { onChecklistMark(item, step.id, it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanItemHeading(
+    item: TodayItem,
+    isPending: Boolean,
+    onCycleMark: (TodayItem) -> Unit,
+    onRescheduleClicked: (TodayItem) -> Unit,
+    onOpenTask: ((String, LocalDate?) -> Unit)?,
+    expanded: Boolean,
+    onExpand: () -> Unit,
+) {
+    val open = onOpenTask?.takeIf { item.sourceType == ExecutableKind.TASK }
+    val titleClick = if (open == null) Modifier else Modifier.clickable { open(item.sourceId, item.occurrenceDate) }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                .padding(horizontal = StepwiseDesign.current.rowPadding, vertical = StepwiseSpacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item.time?.let {
+            Text(
+                it.formatted(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = StepwiseSpacing.small),
+            )
+        }
+        if (item.hasChecklist) {
+            StepwiseChecklistToggle(item.title, expanded, onExpand)
+        } else {
+            PlanMark(item, isPending, onCycleMark)
+        }
+        Column(modifier = Modifier.weight(1f).then(titleClick)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val statusLabel =
+                when (item.markStatus) {
+                    TaskStatus.DONE -> DesignSystemR.string.action_status_done
+                    TaskStatus.PARTIAL -> DesignSystemR.string.action_status_partial
+                    TaskStatus.NOT_DONE -> DesignSystemR.string.action_status_not_done
+                }
+            if (item.taskStatus != null || item.isCompleted) {
+                Text(
+                    text = stringResource(statusLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        PlanItemAction(item, isPending, onRescheduleClicked)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun RescheduleDialog(
     title: String,
     isRecurring: Boolean,
+    allowsFutureScope: Boolean,
     onDismiss: () -> Unit,
-    onDateSelected: (LocalDate) -> Unit,
+    onDateSelected: (LocalDate, RescheduleScope) -> Unit,
 ) {
     val datePickerState = rememberDatePickerState()
+    var scope by remember { mutableStateOf(RescheduleScope.ONLY_THIS) }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -258,8 +389,8 @@ private fun RescheduleDialog(
                 enabled = datePickerState.selectedDateMillis != null,
                 onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val localDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                        onDateSelected(LocalDate(localDate.year, localDate.monthValue, localDate.dayOfMonth))
+                        val localDate = millis.toPickerDate()
+                        onDateSelected(localDate, scope)
                     }
                 },
             )
@@ -268,7 +399,8 @@ private fun RescheduleDialog(
             StepwiseTextButton(text = stringResource(R.string.plan_reschedule_cancel), onClick = onDismiss)
         },
     ) {
-        val hintRes = rescheduleHintRes(isRecurring)
+        val hintRes =
+            if (isRecurring) R.string.plan_reschedule_hint_recurring else R.string.plan_reschedule_hint_one_off
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
@@ -280,11 +412,60 @@ private fun RescheduleDialog(
             modifier =
                 Modifier.padding(horizontal = StepwiseSpacing.medium).padding(bottom = StepwiseSpacing.small),
         )
+        if (allowsFutureScope) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall),
+                modifier =
+                    Modifier.padding(horizontal = StepwiseSpacing.medium).padding(bottom = StepwiseSpacing.small),
+            ) {
+                StepwiseFilterChip(
+                    label = stringResource(R.string.plan_reschedule_scope_only_this),
+                    selected = scope == RescheduleScope.ONLY_THIS,
+                    onSelectedChange = { scope = RescheduleScope.ONLY_THIS },
+                )
+                StepwiseFilterChip(
+                    label = stringResource(R.string.plan_reschedule_scope_this_and_future),
+                    selected = scope == RescheduleScope.THIS_AND_FUTURE,
+                    onSelectedChange = { scope = RescheduleScope.THIS_AND_FUTURE },
+                )
+            }
+        }
         DatePicker(state = datePickerState)
     }
 }
 
+private fun Long.toPickerDate(): LocalDate =
+    Instant
+        .ofEpochMilli(this)
+        .atZone(ZoneOffset.UTC)
+        .toLocalDate()
+        .toKotlinLocalDate()
+
 private fun LocalTime.formatted(): String = "%02d:%02d".format(hour, minute)
 
-private fun rescheduleHintRes(isRecurring: Boolean) =
-    if (isRecurring) R.string.plan_reschedule_hint_recurring else R.string.plan_reschedule_hint_one_off
+@Composable
+private fun PlanHeader(
+    onInbox: (() -> Unit)?,
+    onSearchClick: (() -> Unit)?,
+) {
+    StepwisePageHeader(
+        title = stringResource(R.string.plan_title),
+        actions =
+            listOfNotNull(
+                onInbox?.let {
+                    StepwiseTopBarAction(
+                        Icons.AutoMirrored.Filled.List,
+                        stringResource(R.string.plan_open_inbox),
+                        it,
+                    )
+                },
+                onSearchClick?.let {
+                    StepwiseTopBarAction(
+                        Icons.Filled.Search,
+                        stringResource(R.string.plan_open_search),
+                        it,
+                    )
+                },
+            ),
+    )
+}

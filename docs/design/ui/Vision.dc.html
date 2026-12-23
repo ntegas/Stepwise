@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Моё видение</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc" style="padding-bottom:110px">
+  <div class="row" style="padding-top:16px;justify-content:space-between"><a href="LifePlan.dc.html" style="font-size:17px;color:#0B63E5;min-height:44px;display:flex;align-items:center">Отмена</a><div style="font-weight:600;font-size:17px">Моё видение</div><a href="LifePlan.dc.html" style="font-size:17px;font-weight:700;color:#0B63E5;min-height:44px;display:flex;align-items:center">Готово</a></div>
+  <div class="cap" style="font-size:15px;margin:20px 4px 0;line-height:1.4">Необязательно. Начните пользоваться приложением и без этого — вернётесь, когда захотите.</div>
+  <div class="sh">Какой жизни я хочу</div>
+  <div class="card" style="padding:12px 16px"><textarea aria-label="Общее видение" style="width:100%;height:150px;border:0;outline:0;resize:none;background:none;font-size:19px;line-height:1.45">Сильное и здоровое тело. Финансовая независимость. Свой успешный продукт. Сильные отношения. Свобода путешествовать.</textarea></div>
+  <div class="sh">По сферам</div>
+  <div class="card" style="overflow:hidden"><div style="padding:12px 16px"><div class="row" style="gap:8px"><span style="width:10px;height:10px;border-radius:5px;background:#197A32"></span><span class="cap" style="font-weight:600">ЗДОРОВЬЕ</span></div><div style="font-size:17px;line-height:1.4;margin-top:4px">Иметь сильное и здоровое тело</div></div><div style="border-top:1px solid #EBEBF0;padding:12px 16px"><div class="row" style="gap:8px"><span style="width:10px;height:10px;border-radius:5px;background:#B25000"></span><span class="cap" style="font-weight:600">ФИНАНСЫ</span></div><div style="font-size:17px;line-height:1.4;margin-top:4px">Капитал €100 000 и доп. доход €2 000 в месяц</div></div><div style="border-top:1px solid #EBEBF0;padding:12px 16px"><div class="row" style="gap:8px"><span style="width:10px;height:10px;border-radius:5px;background:#0B63E5"></span><span class="cap" style="font-weight:600">КАРЬЕРА</span></div><div style="font-size:17px;line-height:1.4;margin-top:4px">Создать успешный собственный продукт</div></div><div style="border-top:1px solid #EBEBF0;padding:12px 16px"><div class="row" style="gap:8px"><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span class="cap" style="font-weight:600">РАЗВИТИЕ</span></div><div style="font-size:17px;line-height:1.4;margin-top:4px">Постоянно учиться — английский, книги</div></div></div>
+  <div class="cap" style="margin:10px 4px;line-height:1.4">К видению можно привязать цели: так видно, зачем вы делаете сегодняшние шаги.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

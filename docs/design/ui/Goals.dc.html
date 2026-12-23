@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Цели</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc">
+  <div class="row" style="justify-content:flex-end;padding-top:16px;gap:10px"><a href="Search.dc.html" aria-label="Поиск" class="ib"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM16 16l4.5 4.5"/></svg></a><a href="GoalForm.dc.html" aria-label="Новая цель" class="ib" style="color:#0B63E5"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+  <h1 class="lt" style="margin-top:6px">Цели</h1>
+  <div class="seg" style="margin-top:16px"><a href="Goals.dc.html" style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)">Цели</a><a href="LifePlan.dc.html" style="color:#3A3A40">Сферы жизни</a></div>
+  <div class="row" style="gap:12px;margin-top:12px"><a href="Activities.dc.html" class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px;min-height:44px"><span style="color:#007F8A"><svg class="ic" style="width:26px;height:26px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-9 4 6 3-4 4 7z"/></svg></span><span style="font-size:14px;font-weight:600">Дела</span></a><a href="Habits.dc.html" class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px;min-height:44px"><span style="color:#8944AB"><svg class="ic" style="width:26px;height:26px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0113-6l2 2M20 12a8 8 0 01-13 6l-2-2M19 4v4h-4M5 20v-4h4"/></svg></span><span style="font-size:14px;font-weight:600">Привычки</span></a><a href="Projects.dc.html" class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px;min-height:44px"><span style="color:#D30F45"><svg class="ic" style="width:26px;height:26px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/></svg></span><span style="font-size:14px;font-weight:600">Проекты</span></a></div>
+  <div class="sh">Активные · 6</div>
+  <a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:0px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#197A32">ЗДОРОВЬЕ</span><span class="pill" style="background:#197A32;color:#fff;font-size:12px;padding:2px 9px">Впереди</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">100 часов бокса</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">73 / 100 ч</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:73%;background:#197A32"></i></div>
+ <div class="cap" style="margin-top:8px">Впереди графика на 14 дней · до 31 дек</div></a><a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:10px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#0B63E5">КАРЬЕРА</span><span class="pill" style="background:#0B63E5;color:#fff;font-size:12px;padding:2px 9px">По плану</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Запуск Stepwise</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">68%</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:68%;background:#0B63E5"></i></div>
+ <div class="cap" style="margin-top:8px">Этапы 2 из 6 · до 1 марта</div></a><a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:10px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#B25000">ФИНАНСЫ</span><span class="pill" style="background:#B3261E;color:#fff;font-size:12px;padding:2px 9px">Отстаю</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Накопить €30 000</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">€8 400</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:28%;background:#B25000"></i></div>
+ <div class="cap" style="margin-top:8px">Нужно €1 080 в месяц · сейчас €920</div></a><a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:10px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#197A32">ЗДОРОВЬЕ</span><span class="pill" style="background:#0B63E5;color:#fff;font-size:12px;padding:2px 9px">По плану</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Вес 92 → 85 кг</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">88,4 кг</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:48%;background:#197A32"></i></div>
+ <div class="cap" style="margin-top:8px">Целевое значение · осталось 3,4 кг</div></a><a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:10px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#8944AB">РАЗВИТИЕ</span><span class="pill" style="background:#0B63E5;color:#fff;font-size:12px;padding:2px 9px">По плану</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Прочитать 20 книг</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">7 / 20</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:35%;background:#8944AB"></i></div>
+ <div class="cap" style="margin-top:8px">Нужно 1,6 книги в месяц</div></a><a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:10px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#197A32">ЗДОРОВЬЕ</span><span class="pill" style="background:#0B63E5;color:#fff;font-size:12px;padding:2px 9px">По плану</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Пробежать 500 км</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">183 / 500 км</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:37%;background:#197A32"></i></div>
+ <div class="cap" style="margin-top:8px">Осталось 317 км</div></a>
+  <div class="sh">На паузе · 1</div>
+  <a href="GoalDetail.dc.html" class="card" style="display:block;padding:14px 16px;margin-top:0px">
+ <div class="row" style="justify-content:space-between"><span class="cap" style="font-weight:600;color:#8944AB">РАЗВИТИЕ</span><span class="pill" style="background:#6A6A70;color:#fff;font-size:12px;padding:2px 9px">Пауза</span></div>
+ <div class="row" style="justify-content:space-between;margin-top:4px;align-items:baseline"><div style="font-size:19px;font-weight:700;letter-spacing:-.2px">Играть на гитаре 50 ч</div><div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">12 / 50 ч</div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:24%;background:#8E8E93"></i></div>
+ <div class="cap" style="margin-top:8px">Временно приостановлено</div></a>
+  <a href="Goals.dc.html" class="row" style="justify-content:center;min-height:48px;margin-top:10px;color:#0B63E5;font-weight:600;font-size:15px">Завершённые и архив</a>
+</div>
+<dc-import name="TabBar" active="goals" hint-size="390px,112px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

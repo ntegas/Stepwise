@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="progress_title">Прогресс</string>
+    <string name="progress_open_search">Поиск</string>
     <string name="progress_loading">Загрузка прогресса…</string>
     <string name="progress_error_generic">Не удалось загрузить прогресс — попробуйте снова.</string>
     <string name="progress_empty">Пока нет данных за этот период.</string>
@@ -18,9 +19,19 @@
     <string name="progress_goal_percent">Выполнено %1$d%%</string>
     <string name="progress_goal_no_data">Пока нет данных о прогрессе</string>
     <string name="progress_execution_rate">Выполнение: %1$d%%</string>
+    <string name="progress_execution_heading">Выполнение</string>
+    <string name="progress_execution_percent">%1$d%%</string>
+    <string name="progress_execution_change">%1$+d п. п. к прошлому периоду</string>
+    <string name="progress_execution_unrated">Нет данных для расчёта</string>
+    <string name="progress_status_count">%1$s · %2$d</string>
     <string name="progress_execution_trend">%1$+d%% к прошлому периоду</string>
     <string name="progress_no_sessions">Нет сессий за этот период</string>
     <string name="progress_attention">%1$s за этот период</string>
+
+    <string name="progress_lifetime_hours_title">Часы практики за всё время</string>
+    <string name="progress_lifetime_hours_expand">%1$s ▾</string>
+    <string name="progress_lifetime_hours_collapse">%1$s ▴</string>
+    <string name="progress_lifetime_hours_empty">Пока нет сессий с замером времени.</string>
 
     <string name="history_title">История</string>
     <string name="history_title_for_source">%1$s — история</string>
@@ -36,4 +47,24 @@
     <string name="execution_status_rescheduled">Перенесено</string>
     <string name="execution_status_in_progress">В процессе</string>
     <string name="execution_status_cancelled">Отменено</string>
+    <string name="week_review">Итоги недели</string>
+    <string name="week_retry">Повторить</string>
+    <string name="week_range">%1$s – %2$s</string>
+    <string name="week_title">Ваша неделя</string>
+    <string name="week_empty">На этой неделе пока нет отметок.</string>
+    <string name="week_plan">Спланировать следующую неделю</string>
+    <string name="week_scheduled">Дел по плану</string>
+    <string name="week_planned_time">Плановое время задач</string>
+    <string name="week_recorded_time">Записано времени</string>
+    <string name="week_goals">Активные цели с выполненными или частично выполненными делами</string>
+    <string name="week_fraction">%1$d из %2$d</string>
+    <string name="week_area">Больше всего времени</string>
+    <string name="week_advice">Совет по темпу</string>
+    <string name="week_pace">Нужно за неделю · %1$s %3$s. Сейчас · %2$s %3$s. Можно добавить дело для напоминания. Чтобы обновить прогресс, запишите результат в связанном занятии.</string>
+    <string name="week_add">Добавить дело к цели</string>
+    <string name="week_edit">Изменить цель</string>
+    <string name="week_ignore">Пока не нужно</string>
+    <string name="history_edit_session">Изменить запись</string>
+    <string name="personal_history">Моя история</string>
+    <string name="personal_recorded">Записанное время по занятиям и годам</string>
 </resources>

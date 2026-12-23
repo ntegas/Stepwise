@@ -9,6 +9,8 @@ import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.Task
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -58,6 +60,22 @@ internal fun Task.toJson(): JsonObject =
         put("goalImpactScore", goalImpactScore)
         put("archived", archived)
         put("createdAt", createdAt.toString())
+        putArray("steps", steps) { step ->
+            buildJsonObject {
+                put("id", step.id)
+                put("title", step.title)
+                put("checked", step.checked)
+            }
+        }
+        put("checklistCompletedOn", checklistCompletedOn?.toString())
+        put(
+            "stepChecksByDate",
+            buildJsonObject {
+                stepChecksByDate.forEach { (date, ids) ->
+                    put(date.toString(), buildJsonArray { ids.forEach { add(it) } })
+                }
+            },
+        )
         putSync(sync)
     }
 

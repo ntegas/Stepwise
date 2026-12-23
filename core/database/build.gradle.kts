@@ -98,7 +98,13 @@ dependencies {
 // and the identical IllegalAccessException persisted until both were added.
 // This full list matches Robolectric's own documented JDK 17+ configuration,
 // not something specific to this project.
+val roomV8Fixture = layout.projectDirectory.file("schemas/com.stepwise.core.database.StepwiseDatabase/8.json")
+val roomV13Fixture = layout.projectDirectory.file("schemas/com.stepwise.core.database.StepwiseDatabase/13.json")
 tasks.withType<Test>().configureEach {
+    inputs.file(roomV8Fixture).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(roomV13Fixture).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("stepwise.roomV8Fixture", roomV8Fixture.asFile.absolutePath)
+    systemProperty("stepwise.roomV13Fixture", roomV13Fixture.asFile.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
