@@ -1444,6 +1444,10 @@ adb shell input keyevent KEYCODE_BACK
 tap_label Save
 tap_label 'List options'
 tap_label 'Pin list'
+# TaskListsContent only renders the "Pinned" group title when no list is open
+# (content.selected == null, TaskListsScreen.kt) - the open "Home repairs" list itself never
+# shows it, however long this waits. Back out to the Lists overview first.
+tap_label Back
 # togglePin() persists on a launched coroutine, not on the click itself - wait for the Pinned
 # section to actually appear (proof the write already happened) before force-stopping the app
 # to verify it survives restart, or the kill can race the write and drop it.
