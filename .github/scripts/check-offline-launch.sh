@@ -71,6 +71,30 @@ if sys.argv[3] == "last":
     left, top, right, bottom = match
     print((left + right) // 2, (top + bottom) // 2)
     sys.exit(0)
+if sys.argv[3] == "marked":
+    # A routine's own recurrence can also project a later, still-untouched occurrence into the
+    # same visible Plan week as the one just marked - "last" alone can no longer tell the two
+    # apart, since both carry the exact same title and the later one is now the untouched one.
+    # Only the day actually marked carries an explicit Done/Partial outcome pill alongside its
+    # title row; an untouched day's pill (or one with no children at all) reads "Not done".
+    parents = {child: parent for parent in root.iter() for child in parent}
+    match = None
+    for node in nodes:
+        if node.get("package") != "com.stepwise.app.local":
+            continue
+        if sys.argv[2] not in (node.get("text"), node.get("content-desc")):
+            continue
+        container = parents.get(parents.get(node))
+        if container is None or not any(c.get("text") in ("Done", "Partial") for c in container):
+            continue
+        left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        if right > left and bottom > top:
+            match = (left, top, right, bottom)
+    if match is None:
+        sys.exit(1)
+    left, top, right, bottom = match
+    print((left + right) // 2, (top + bottom) // 2)
+    sys.exit(0)
 for node in nodes:
     if node.get("package") != "com.stepwise.app.local":
         continue
@@ -115,6 +139,34 @@ XML
   # relies on that - and "last" must pick the later one in document order.
   [[ "$(label_point "$fixture" 'Offline routine ▾')" == '137 135' ]]
   [[ "$(label_point "$fixture" 'Offline routine ▾' last)" == '137 635' ]]
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" bounds="[0,0][600,980]">
+  <node bounds="[24,100][576,300]">
+    <node clickable="true" bounds="[48,110][376,182]">
+      <node package="com.stepwise.app.local" text="Offline routine &#9662;" bounds="[48,128][226,162]"/>
+    </node>
+    <node package="com.stepwise.app.local" text="Not done" bounds="[378,120][456,143]"/>
+  </node>
+  <node bounds="[24,400][576,600]">
+    <node clickable="true" bounds="[48,410][376,482]">
+      <node package="com.stepwise.app.local" text="Offline routine &#9662;" bounds="[48,428][226,462]"/>
+    </node>
+    <node package="com.stepwise.app.local" text="Partial" bounds="[378,420][456,443]"/>
+  </node>
+  <node bounds="[24,700][576,900]">
+    <node clickable="true" bounds="[48,710][376,782]">
+      <node package="com.stepwise.app.local" text="Offline routine &#9662;" bounds="[48,728][226,762]"/>
+    </node>
+    <node package="com.stepwise.app.local" text="Not done" bounds="[378,720][456,743]"/>
+  </node>
+</node></hierarchy>
+XML
+  # A routine's recurrence can also project a later, still-untouched occurrence into the same
+  # visible week as a past unmarked one and the one just marked (three occurrences, same title).
+  # "last" would now pick the untouched future one; "marked" must pick the one with an explicit
+  # Done/Partial pill instead, wherever it sits in document order.
+  [[ "$(label_point "$fixture" 'Offline routine ▾' last)" == '137 745' ]]
+  [[ "$(label_point "$fixture" 'Offline routine ▾' marked)" == '137 445' ]]
 }
 
 check_agenda_lookup
@@ -962,9 +1014,11 @@ tap_label Calendar
 wait_for_label Partial true > /dev/null
 # Plan also still lists the routine's own creation-day occurrence (never marked, so it is not
 # today and carries no mark control) alongside the one being acted on here - both show the exact
-# same title. Target the latest in document order, since Plan lists days chronologically and the
-# occurrence being acted on is always the later one.
-tap_label 'Offline routine ▾' true last
+# same title, and depending on how the fixture dates land in the displayed week, the next due day
+# after this one (also untouched) can show up too. "last" in document order is no longer reliable
+# with three same-titled occurrences possibly in view - match by the explicit Done/Partial pill
+# this occurrence's own mark already set instead, scrolling up since it is never the latest.
+tap_label 'Offline routine ▾' up marked
 wait_for_label 'Offline routine activity' true > /dev/null
 tap_label 'Offline routine activity · Not done' true
 tap_label 'Offline routine activity · Done' true
