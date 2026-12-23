@@ -1374,6 +1374,10 @@ adb shell input keyevent KEYCODE_BACK
 tap_label Save
 tap_label 'List options'
 tap_label 'Pin list'
+# togglePin() persists on a launched coroutine, not on the click itself - wait for the Pinned
+# section to actually appear (proof the write already happened) before force-stopping the app
+# to verify it survives restart, or the kill can race the write and drop it.
+wait_for_label Pinned > /dev/null
 launch_app
 tap_label Tasks
 wait_for_label Pinned > /dev/null
