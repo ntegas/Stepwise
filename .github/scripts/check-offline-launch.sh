@@ -1256,7 +1256,8 @@ launch_app
 # alone - dump what Plan shows for this composition right after creation, before jumping
 # forward, so a future run's log can tell "never saved/visible at all" apart from "visible on
 # creation day but something later breaks its later-weekday visibility."
-tap_label Plan
+tap_label Tasks
+tap_label Calendar
 sleep 1
 adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
 adb pull /sdcard/stepwise-window.xml "$window.steps-by-day-created" > /dev/null
