@@ -247,16 +247,16 @@ wait_for_label() {
         true) scroll_visible_content ;;
         up) scroll_visible_content up ;;
       esac
-      # A screen that just relaunched (set_fixture_date + launch_app, e.g. the per-step-weekday
-      # routine checks) can still be mid-load - its own query hasn't resolved yet, so neither a
-      # retry nor a scroll finds anything new until it does. Give it a moment to catch up instead
-      # of burning the whole attempt budget on identical snapshots.
+      # A settle delay between identical failed snapshots - cheap, and harmless even where it
+      # isn't the actual cause (see the correction below for this wait specifically).
       sleep 1
     fi
   done
   echo "Timed out waiting for: $label" >&2
   cat "$window" >&2 || true
-  timeout 10 adb logcat -d -b crash >&2 || true
+  # Crash buffer alone doesn't show a silently caught exception (e.g. a repository Flow's own
+  # .catch) - the main buffer can, without this needing a second blind guess at the next recurrence.
+  timeout 10 adb logcat -d -b crash -b main >&2 || true
   return 1
 }
 
