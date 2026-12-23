@@ -56,11 +56,16 @@ internal fun TodayWithRoutines(
     val date = model.today()
     LaunchedEffect(date) { model.dates(setOf(date)) }
     val rows = state.days[date].orEmpty()
+    var expandedRows by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val content: (@Composable () -> Unit)? =
         if (rows.isEmpty() && !state.hasFeedback) {
             null
         } else {
-            { RoutineRows(date, rows, state, model, links) }
+            {
+                RoutineRows(date, rows, state, model, links, expandedRows) { key ->
+                    expandedRows = expandedRows.toggled(key)
+                }
+            }
         }
     val scheduledRoutines = rows.filter { it.children.isNotEmpty() }
     TodayRoute(
@@ -98,6 +103,7 @@ internal fun PlanWithRoutines(
     val targets = days.mapValues { state.targets(it.value) }
     val visible = days.filterValues { it.isNotEmpty() }.keys
     val feedbackDate = today.takeIf { state.hasFeedback }
+    var expandedRows by rememberSaveable { mutableStateOf(emptySet<String>()) }
     PlanRoute(
         onSearchClick = onSearchClick,
         openNextWeek = openNextWeek,
@@ -107,9 +113,15 @@ internal fun PlanWithRoutines(
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (feedbackDate == null) visible else visible + feedbackDate,
-        routineRows = { date -> RoutineRows(date, days[date].orEmpty(), state, model, links) },
+        routineRows = { date ->
+            RoutineRows(date, days[date].orEmpty(), state, model, links, expandedRows) { key ->
+                expandedRows = expandedRows.toggled(key)
+            }
+        },
     )
 }
+
+private fun Set<String>.toggled(key: String): Set<String> = if (key in this) this - key else this + key
 
 private val RoutineAgendaState.hasFeedback: Boolean
     get() = failed || readFailed || shiftResult != null
@@ -124,6 +136,8 @@ private fun RoutineRows(
     state: RoutineAgendaState,
     model: RoutineAgendaViewModel,
     links: RoutineRowLinks,
+    expandedRows: Set<String>,
+    onToggleRow: (String) -> Unit,
 ) {
     if (state.failed || state.readFailed) Text(stringResource(R.string.routine_error))
     state.shiftResult?.takeIf { (id, _) -> date == model.today() && rows.none { it.day.compositionId == id } }?.let {
@@ -131,11 +145,17 @@ private fun RoutineRows(
     }
     for (row in rows) {
         key(row.day.compositionId, date) {
-            RoutineRow(date, row, state, model, links)
+            RoutineRow(date, row, state, model, links, expandedRows, onToggleRow)
         }
     }
 }
 
+// expandedRows/onToggleRow are hoisted to the caller (TodayWithRoutines/PlanWithRoutines), not kept
+// in a local rememberSaveable here - this row is composed from inside a LazyColumn item (the day
+// item in PlanScreen.kt's items(days) {...}, or the single item wrapping TodayWithRoutines' content
+// in TodayScreen.kt), and toggling state that also changes that item's own emitted content did not
+// survive the item's own recomposition once toggled - the same class of bug fixed for
+// RoutineExercisePicker (see its own KDoc).
 @Composable
 private fun RoutineRow(
     date: LocalDate,
@@ -143,16 +163,19 @@ private fun RoutineRow(
     state: RoutineAgendaState,
     model: RoutineAgendaViewModel,
     links: RoutineRowLinks,
+    expandedRows: Set<String>,
+    onToggleRow: (String) -> Unit,
 ) {
     val id = row.day.compositionId
-    var expanded by rememberSaveable(id, date) { mutableStateOf(false) }
+    val rowKey = "$id|$date"
+    val expanded = rowKey in expandedRows
     val canMark = date == model.today()
     StepwisePanel(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
         RoutineHeader(
             row = row,
             expanded = expanded,
             actions = { RoutineActions(row, canMark, state, model, links) },
-        ) { expanded = !expanded }
+        ) { onToggleRow(rowKey) }
         if (expanded) {
             for ((scheduled, status) in row.children) {
                 val title = state.titles[scheduled.target] ?: continue
