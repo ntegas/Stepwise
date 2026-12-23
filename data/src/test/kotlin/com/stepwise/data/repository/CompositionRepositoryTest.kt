@@ -7,6 +7,7 @@ import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.DomainEventBusImpl
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.common.plusDays
 import com.stepwise.core.database.ActivityEntity
 import com.stepwise.core.database.RecurrenceRuleEntity
 import com.stepwise.core.database.StepwiseDatabase
@@ -20,12 +21,14 @@ import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.UserId
+import com.stepwise.core.model.occurrenceDatesIn
 import com.stepwise.domain.repository.SaveCompositionRevisionCommand
 import com.stepwise.domain.usecase.CreateActivityUseCase
 import com.stepwise.domain.usecase.SaveRoutineCommand
 import com.stepwise.domain.usecase.SaveRoutineUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -281,6 +284,68 @@ class CompositionRepositoryTest {
             check(saved is AppResult.Success)
             assertEquals(tomorrow, saved.value.effectiveOn)
             assertEquals(AppResult.Success(null), repository.getRevisionAtDate(owner, "weekend", today))
+            val muchLater = today.plusDays(15)
+            val later = repository.getRevisionAtDate(owner, "weekend", muchLater)
+            check(later is AppResult.Success)
+            assertTrue("expected a revision 15 days later, got null", later.value != null)
+        }
+
+    @Test
+    fun `two weekday-only placements both resolve on their own later weekday`() =
+        runTest {
+            seedActivity("mondayStep", owner)
+            seedActivity("tuesdayStep", owner)
+            // Matches the fixed clock (`now`) resolved in Europe/Athens - a Saturday, like
+            // neither step's own weekday, the same shape as the real "Steps by day" scenario's
+            // Thursday creation day.
+            val creationDay = LocalDate(2026, 12, 5)
+            check(creationDay.dayOfWeek == DayOfWeek.SATURDAY)
+            val mondayChild =
+                onDemand("mondayStep").copy(
+                    pattern = RecurrencePattern.Weekly(setOf(DayOfWeek.MONDAY)),
+                    startsOn = creationDay,
+                )
+            val tuesdayChild =
+                onDemand("tuesdayStep").copy(
+                    pattern = RecurrencePattern.Weekly(setOf(DayOfWeek.TUESDAY)),
+                    startsOn = creationDay,
+                )
+            val command =
+                SaveCompositionRevisionCommand(
+                    owner,
+                    "steps",
+                    CompositionKind.ROUTINE,
+                    "Steps by day",
+                    listOf(mondayChild, tuesdayChild),
+                    TimeZone.of("Europe/Athens"),
+                )
+            val saved = repository.saveNextRevision(command)
+            check(saved is AppResult.Success)
+            assertEquals(creationDay.plusDays(1), saved.value.effectiveOn)
+            val nextMonday = creationDay.plusDays(2)
+            val nextTuesday = nextMonday.plusDays(1)
+            val atMonday = repository.getRevisionAtDate(owner, "steps", nextMonday)
+            check(atMonday is AppResult.Success)
+            val revisionAtMonday = atMonday.value
+            assertTrue("expected a revision for next Monday, got null", revisionAtMonday != null)
+            val placements = revisionAtMonday!!.revision.placements
+            assertEquals(2, placements.size)
+            val mondayOccurs =
+                placements.any {
+                    it.sourceId == "mondayStep" &&
+                        it.pattern
+                            ?.occurrenceDatesIn(it.startsOn!!, it.endsOn, nextMonday..nextMonday)
+                            ?.isNotEmpty() == true
+                }
+            val tuesdayOccurs =
+                placements.any {
+                    it.sourceId == "tuesdayStep" &&
+                        it.pattern
+                            ?.occurrenceDatesIn(it.startsOn!!, it.endsOn, nextTuesday..nextTuesday)
+                            ?.isNotEmpty() == true
+                }
+            assertTrue("expected mondayStep to occur on $nextMonday, placements=$placements", mondayOccurs)
+            assertTrue("expected tuesdayStep to occur on $nextTuesday, placements=$placements", tuesdayOccurs)
         }
 
     private suspend fun seedActivity(

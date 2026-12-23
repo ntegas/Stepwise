@@ -1249,6 +1249,21 @@ tap_label 'Pick weekdays' true
 tap_label 'Tuesday step, Tue' true
 tap_label Save true
 launch_app
+# Diagnostic for a reproducible (2/2) "Timed out waiting for: Steps by day" failure on
+# next_monday below, which domain/data-layer unit tests (added in
+# CompositionRepositoryTest's "two weekday-only placements both resolve on their own later
+# weekday") show should not happen from CompositionRepositoryImpl/GetCompositionDayUseCase
+# alone - dump what Plan shows for this composition right after creation, before jumping
+# forward, so a future run's log can tell "never saved/visible at all" apart from "visible on
+# creation day but something later breaks its later-weekday visibility."
+tap_label Plan
+sleep 1
+adb shell uiautomator dump /sdcard/stepwise-window.xml > /dev/null
+adb pull /sdcard/stepwise-window.xml "$window.steps-by-day-created" > /dev/null
+echo 'Diagnostic: Plan right after creating Steps by day, before jumping to next_monday' >&2
+cat "$window.steps-by-day-created" >&2
+tap_label Today
+launch_app
 # No same-day check here, unlike the other creation flows above: both steps are weekday-only
 # (Monday/Tuesday) and today (`weekly_thursday`) is neither, so `CompositionPlacement.startsToday`
 # (data/repository/CompositionRepositoryImpl.kt) - which requires an actual occurrence today, not
