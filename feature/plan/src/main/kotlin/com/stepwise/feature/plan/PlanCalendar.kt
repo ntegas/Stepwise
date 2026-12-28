@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.PlanDay
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.toCompletionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import java.time.DayOfWeek
@@ -45,6 +49,8 @@ internal fun PlanMonthGrid(
     days: List<PlanDay>,
     selected: LocalDate,
     today: LocalDate,
+    routineMarks: Map<LocalDate, RoutineDayMark> = emptyMap(),
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     onSelect: (LocalDate) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -77,7 +83,9 @@ internal fun PlanMonthGrid(
                 )
             }
         }
-        weeks.forEach { week -> CalendarRow(week, selected, today, onSelect, showWeekday = false) }
+        weeks.forEach { week ->
+            CalendarRow(week, selected, today, routineMarks, routineTargets, onSelect, showWeekday = false)
+        }
     }
 }
 
@@ -86,9 +94,20 @@ internal fun PlanWeekStrip(
     days: List<PlanDay>,
     selected: LocalDate,
     today: LocalDate,
+    routineMarks: Map<LocalDate, RoutineDayMark> = emptyMap(),
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     onSelect: (LocalDate) -> Unit,
 ) {
-    CalendarRow(days, selected, today, onSelect, showWeekday = true, modifier = Modifier.selectableGroup())
+    CalendarRow(
+        days,
+        selected,
+        today,
+        routineMarks,
+        routineTargets,
+        onSelect,
+        showWeekday = true,
+        modifier = Modifier.selectableGroup(),
+    )
 }
 
 @Composable
@@ -96,6 +115,8 @@ private fun CalendarRow(
     days: List<PlanDay?>,
     selected: LocalDate,
     today: LocalDate,
+    routineMarks: Map<LocalDate, RoutineDayMark>,
+    routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     onSelect: (LocalDate) -> Unit,
     showWeekday: Boolean,
     modifier: Modifier = Modifier,
@@ -107,7 +128,16 @@ private fun CalendarRow(
             if (day == null) {
                 Spacer(modifier = Modifier.weight(1f))
             } else {
-                CalendarDay(day, day.date == selected, day.date == today, showWeekday, onSelect, Modifier.weight(1f))
+                CalendarDay(
+                    day = day,
+                    selected = day.date == selected,
+                    today = day.date == today,
+                    showWeekday = showWeekday,
+                    routineMark = routineMarks[day.date],
+                    routineTargets = routineTargets[day.date].orEmpty(),
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -119,27 +149,19 @@ private fun CalendarDay(
     selected: Boolean,
     today: Boolean,
     showWeekday: Boolean,
+    routineMark: RoutineDayMark?,
+    routineTargets: Set<CompletionTarget>,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { calendarDateFormatter(locale) }
     val date = day.date.toJavaLocalDate()
+    val routineMarkLabel = routineMark?.let { stringResource(it.descriptionRes(), it.count) }
+    val description = calendarDayDescription(formatter.format(date), routineMarkLabel)
     val colors = MaterialTheme.colorScheme
     val emphasized = selected || today
-    val background =
-        when {
-            selected -> colors.primary
-            today -> colors.primaryContainer
-            showWeekday -> colors.surface
-            else -> Color.Transparent
-        }
-    val foreground =
-        when {
-            selected -> colors.onPrimary
-            today -> colors.onPrimaryContainer
-            else -> colors.onSurface
-        }
+    val (background, foreground) = calendarDayColors(colors, selected, today, showWeekday)
     Column(
         modifier =
             modifier
@@ -147,7 +169,7 @@ private fun CalendarDay(
                 .clip(MaterialTheme.shapes.medium)
                 .background(background)
                 .selectable(selected = selected, role = Role.Button) { onSelect(day.date) }
-                .semantics { contentDescription = formatter.format(date) }
+                .semantics { contentDescription = description }
                 .padding(vertical = StepwiseSpacing.extraSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall, Alignment.CenterVertically),
@@ -167,8 +189,35 @@ private fun CalendarDay(
             modifier = Modifier.clearAndSetSemantics { },
         )
         val dots = if (showWeekday) colors.onSurfaceVariant else StepwiseStatusColors.success
-        DensityDots(day.items.size, if (emphasized) foreground else dots)
+        // day.items.size double-counted a routine's own steps on top of its routine mark below -
+        // routineTargets is the same per-date dedup PlanDayRow already applies to the list under
+        // the grid (PlanScreen.kt's `standalone = day.items.filterNot { ... in routineTargets }`).
+        val standaloneCount = day.items.count { it.toCompletionTarget() !in routineTargets }
+        DensityDots(standaloneCount, if (emphasized) foreground else dots)
+        if (routineMark != null) RoutineMarkDot(routineMark, if (emphasized) foreground else null)
     }
+}
+
+private fun calendarDayColors(
+    colors: ColorScheme,
+    selected: Boolean,
+    today: Boolean,
+    showWeekday: Boolean,
+): Pair<Color, Color> {
+    val background =
+        when {
+            selected -> colors.primary
+            today -> colors.primaryContainer
+            showWeekday -> colors.surface
+            else -> Color.Transparent
+        }
+    val foreground =
+        when {
+            selected -> colors.onPrimary
+            today -> colors.onPrimaryContainer
+            else -> colors.onSurface
+        }
+    return background to foreground
 }
 
 private fun calendarDateFormatter(locale: Locale): DateTimeFormatter =

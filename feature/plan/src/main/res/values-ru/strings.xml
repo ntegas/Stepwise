@@ -33,4 +33,9 @@
     <string name="plan_next_year">Следующий год</string>
     <string name="plan_year_summary">Запланировано действий · %1$s</string>
     <string name="plan_mark_done">Отметить выполненным</string>
+    <string name="plan_routine_mark_done">Рутины (%1$d): выполнено</string>
+    <string name="plan_routine_mark_partial">Рутины (%1$d): частично</string>
+    <string name="plan_routine_mark_pending">Рутины (%1$d): запланировано</string>
+    <string name="plan_routine_mark_missed">Рутины (%1$d): пропущено</string>
+    <string name="plan_routine_mark_mixed">Рутины (%1$d): разные результаты</string>
 </resources>

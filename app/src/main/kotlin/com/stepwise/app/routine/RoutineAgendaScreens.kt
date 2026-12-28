@@ -35,6 +35,7 @@ import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.CompositionOutcome
 import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.feature.plan.PlanRoute
+import com.stepwise.feature.plan.RoutineDayMark
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.today.TodayRoutineProgress
 import kotlinx.datetime.LocalDate
@@ -113,6 +114,7 @@ internal fun PlanWithRoutines(
         onVisibleDates = model::dates,
         routineTargets = targets,
         routineDates = if (feedbackDate == null) visible else visible + feedbackDate,
+        routineMarks = state.marks(),
         routineRows = { date ->
             RoutineRows(date, days[date].orEmpty(), state, model, links, expandedRows) { key ->
                 expandedRows = expandedRows.toggled(key)
@@ -128,6 +130,18 @@ private val RoutineAgendaState.hasFeedback: Boolean
 
 private fun RoutineAgendaState.targets(rows: List<RoutineDay>): Set<CompletionTarget> =
     rows.flatMap { row -> row.children.map { it.child.target } }.filter { it in titles }.toSet()
+
+// Calendar marks never include a rest day's entry (owner decision: "a rest day shows no routine
+// icon"), even for today - unlike `days` above, which keeps today's empty-children row so the
+// list under the grid can still render its rest message.
+internal fun RoutineAgendaState.marks(): Map<LocalDate, RoutineDayMark> =
+    days
+        .mapNotNull { (date, rows) ->
+            val scheduled = rows.filter { it.children.isNotEmpty() }
+            if (scheduled.isEmpty()) return@mapNotNull null
+            val outcomes = scheduled.map { it.outcome }.distinct()
+            date to RoutineDayMark(scheduled.size, outcomes.singleOrNull())
+        }.toMap()
 
 @Composable
 private fun RoutineRows(

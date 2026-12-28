@@ -33,4 +33,9 @@
     <string name="plan_next_year">Next year</string>
     <string name="plan_year_summary">Planned actions · %1$s</string>
     <string name="plan_mark_done">Mark done</string>
+    <string name="plan_routine_mark_done">Routines (%1$d): done</string>
+    <string name="plan_routine_mark_partial">Routines (%1$d): partial</string>
+    <string name="plan_routine_mark_pending">Routines (%1$d): planned</string>
+    <string name="plan_routine_mark_missed">Routines (%1$d): missed</string>
+    <string name="plan_routine_mark_mixed">Routines (%1$d): mixed results</string>
 </resources>

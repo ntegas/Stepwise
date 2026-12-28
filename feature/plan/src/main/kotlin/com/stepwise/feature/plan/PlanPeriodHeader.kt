@@ -27,6 +27,8 @@ import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.domain.usecase.CompletionTarget
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
 
@@ -95,6 +97,8 @@ private fun PlanPeriod.navigationLabels(): Pair<Int, Int> =
 internal fun CalendarOverview(
     state: PlanUiState.Content,
     onWindow: (PlanWindow) -> Unit,
+    routineMarks: Map<LocalDate, RoutineDayMark> = emptyMap(),
+    routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
 ) {
     val window = state.window
     val days = state.agenda.days
@@ -106,8 +110,21 @@ internal fun CalendarOverview(
                     days,
                     window.date,
                     state.today,
+                    routineMarks,
+                    routineTargets,
                 ) { onWindow(PlanWindow(it, PlanPeriod.DAY)) }
-            PlanPeriod.MONTH -> PlanMonthGrid(days, window.date, state.today) { onWindow(window.copy(date = it)) }
+            PlanPeriod.MONTH ->
+                PlanMonthGrid(
+                    days,
+                    window.date,
+                    state.today,
+                    routineMarks,
+                    routineTargets,
+                ) { onWindow(window.copy(date = it)) }
+            // Markers stay WEEK/MONTH-only (owner decision) - PlanWindow.range for YEAR is
+            // startOfYear()..endOfYear() (~365 dates), so a year view would multiply the same
+            // per-date routine load this task measured on a month by ~12x for no visible payoff
+            // (PlanYear below renders no per-day routine UI at all).
             PlanPeriod.YEAR -> PlanYear(days, state.today) { onWindow(PlanWindow(it, PlanPeriod.MONTH)) }
         }
     }

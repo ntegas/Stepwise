@@ -23,6 +23,9 @@ import com.stepwise.domain.usecase.ShiftRoutineScheduleUseCase
 import com.stepwise.domain.usecase.UndoCompositionCompletionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,9 +34,17 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
+
+// Measured on RoutineCalendarLoadBenchmarkTest (data module): a month view with 5 routines x 3
+// steps took ~550ms loaded one date at a time, ~300ms bounded at this width - real devices with
+// more routines would be worse, not better, so refresh() below loads dates concurrently instead
+// of the former `for (date in dates)` loop.
+private const val MAX_CONCURRENT_DATE_LOADS = 4
 
 internal data class RoutineAgendaState(
     val owner: UserId? = null,
@@ -93,20 +104,33 @@ internal class RoutineAgendaViewModel
         ) {
             if (owner == null || mutable.value.owner != owner) mutable.value = RoutineAgendaState(owner = owner)
             if (owner == null) return
+            val results = loadDates(owner, dates)
             val days = mutableMapOf<LocalDate, List<RoutineDay>>()
-            val titles = mutableMapOf<CompletionTarget, String>()
             var failed = false
-            for (date in dates) {
-                when (val result = routines.execute(owner, date, zone)) {
+            for ((date, result) in results) {
+                when (result) {
                     is AppResult.Failure -> failed = true
-                    is AppResult.Success -> {
-                        days[date] = result.value
-                        titles.putAll(readTitles(owner, result.value))
-                    }
+                    is AppResult.Success -> days[date] = result.value
                 }
             }
+            // One title lookup per target across the whole range, not one per date - the same
+            // routine children recur on most dates, so the former per-date readTitles() call
+            // re-read the same titles once per date instead of once per range.
+            val titles = readTitles(owner, days.values.flatten())
             mutable.update { it.copy(days = days, titles = titles, readFailed = failed) }
         }
+
+        private suspend fun loadDates(
+            owner: UserId,
+            dates: Set<LocalDate>,
+        ): List<Pair<LocalDate, AppResult<List<RoutineDay>>>> =
+            coroutineScope {
+                val semaphore = Semaphore(MAX_CONCURRENT_DATE_LOADS)
+                dates
+                    .map { date ->
+                        async { date to semaphore.withPermit { routines.execute(owner, date, zone) } }
+                    }.awaitAll()
+            }
 
         private suspend fun readTitles(
             owner: UserId,

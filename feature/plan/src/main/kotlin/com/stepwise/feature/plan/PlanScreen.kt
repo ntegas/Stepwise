@@ -74,6 +74,7 @@ fun PlanRoute(
     onVisibleDates: (Set<LocalDate>) -> Unit = {},
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
+    routineMarks: Map<LocalDate, RoutineDayMark> = emptyMap(),
     routineRows: @Composable (LocalDate) -> Unit = {},
     onInbox: (() -> Unit)? = null,
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
@@ -89,10 +90,20 @@ fun PlanRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val rescheduleFailedMessage = stringResource(R.string.plan_action_error)
     val completionFailedMessage = stringResource(R.string.plan_completion_failed)
-    val visible = (state as? PlanUiState.Content)?.displayedDays
-    LaunchedEffect(visible?.map { it.date }) {
-        onVisibleDates(visible?.mapTo(mutableSetOf()) { it.date }.orEmpty())
-    }
+    val content = state as? PlanUiState.Content
+    val visible = content?.displayedDays?.mapTo(mutableSetOf()) { it.date }.orEmpty()
+    // Routine calendar markers need every date the grid actually draws, not just the list's
+    // displayedDays (which for MONTH is the single selected day) - restricted to WEEK/MONTH,
+    // matching CalendarOverview's own per-period marker scope just below.
+    val calendarGrid =
+        content
+            ?.takeIf { it.window.period == PlanPeriod.WEEK || it.window.period == PlanPeriod.MONTH }
+            ?.agenda
+            ?.days
+            ?.mapTo(mutableSetOf()) { it.date }
+            .orEmpty()
+    val neededDates = visible + calendarGrid
+    LaunchedEffect(neededDates) { onVisibleDates(neededDates) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -127,6 +138,7 @@ fun PlanRoute(
             onRescheduleDateSelected = viewModel::onRescheduleDateSelected,
             routineTargets = routineTargets,
             routineDates = routineDates,
+            routineMarks = routineMarks,
             routineRows = routineRows,
             onOpenTask = onOpenTask,
         )
@@ -148,6 +160,7 @@ fun PlanScreen(
     pendingItemKeys: Set<String> = emptySet(),
     routineTargets: Map<LocalDate, Set<CompletionTarget>> = emptyMap(),
     routineDates: Set<LocalDate> = emptySet(),
+    routineMarks: Map<LocalDate, RoutineDayMark> = emptyMap(),
     routineRows: @Composable (LocalDate) -> Unit = {},
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     onWindow: (PlanWindow) -> Unit = {},
@@ -174,6 +187,7 @@ fun PlanScreen(
                 onRescheduleDateSelected = onRescheduleDateSelected,
                 routineTargets = routineTargets,
                 routineDates = routineDates,
+                routineMarks = routineMarks,
                 routineRows = routineRows,
                 onOpenTask = onOpenTask,
             )
@@ -196,6 +210,7 @@ private fun PlanContent(
     pendingItemKeys: Set<String>,
     routineTargets: Map<LocalDate, Set<CompletionTarget>>,
     routineDates: Set<LocalDate>,
+    routineMarks: Map<LocalDate, RoutineDayMark>,
     routineRows: @Composable (LocalDate) -> Unit,
     onOpenTask: ((String, LocalDate?) -> Unit)?,
     onWindow: (PlanWindow) -> Unit,
@@ -206,7 +221,7 @@ private fun PlanContent(
         PlanPeriodHeader(window, onWindow, onPreviousWeek, onNextWeek, onJumpToToday.takeIf { days.isEmpty() })
         key(window.period, state.agenda.range.start) {
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = StepwiseSpacing.medium)) {
-                item(key = "calendar") { CalendarOverview(state, onWindow) }
+                item(key = "calendar") { CalendarOverview(state, onWindow, routineMarks, routineTargets) }
                 items(days, key = { it.date.toString() }) { day ->
                     PlanDayRow(
                         day = day,
