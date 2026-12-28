@@ -18,6 +18,8 @@
     <string name="task_lists_move_to_group">Move to %1$s</string>
     <string name="task_lists_no_group">Remove from group</string>
     <string name="task_lists_add">New list</string>
+    <string name="task_list_copy">Copy list</string>
+    <string name="task_list_copied">List copied</string>
     <string name="task_list_add_task">Add action</string>
     <string name="task_list_name">Name</string>
     <string name="task_list_empty">No actions in this list yet</string>

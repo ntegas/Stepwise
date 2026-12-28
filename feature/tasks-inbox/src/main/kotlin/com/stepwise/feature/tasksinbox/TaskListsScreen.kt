@@ -16,8 +16,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -90,9 +93,12 @@ fun TaskListsRoute(
             moveToGroup = model::moveToGroup,
             togglePin = model::togglePin,
         )
+    val onCopyList = content?.selected?.let { selected -> copyListAction(selected.title, content.tasks) }
     Scaffold(topBar = {
         Column {
-            TaskListsBar(title, back.takeIf { sectionTitle == null }, content, onSearch) { adding = true }
+            TaskListsBar(title, back.takeIf { sectionTitle == null }, content, onSearch, onCopyList) {
+                adding = true
+            }
             modeSelector()
         }
     }) { padding ->
@@ -162,19 +168,27 @@ private fun TaskListsBar(
     onBack: (() -> Unit)?,
     content: TaskListsState.Content?,
     onSearch: () -> Unit,
+    onCopyList: (() -> Unit)?,
     create: () -> Unit,
 ) {
     val onNew = create.takeIf { content != null && content.selected == null }
+    var copyMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val copyLabel = stringResource(R.string.task_list_copy)
     StepwisePageHeader(
         title = title,
         actions =
-            if (onNew == null) {
-                emptyList()
-            } else {
+            if (onNew != null) {
                 listOf(
                     StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.task_lists_search), onSearch),
                     StepwiseTopBarAction(Icons.Filled.Add, stringResource(R.string.task_lists_add), onNew),
                 )
+            } else if (onCopyList != null) {
+                // A long-press on the title does the same thing (see onTitleLongClick below), but
+                // that gesture has no visible cue anywhere else in the app yet - this icon is the
+                // one entry point a user can actually discover without being told it exists.
+                listOf(StepwiseTopBarAction(Icons.Filled.MoreVert, copyLabel, { copyMenuExpanded = true }))
+            } else {
+                emptyList()
             },
         leading =
             onBack?.let {
@@ -184,6 +198,21 @@ private fun TaskListsBar(
                     it,
                 )
             },
+        onTitleLongClick = onCopyList?.let { { copyMenuExpanded = true } },
+        onTitleLongClickLabel = onCopyList?.let { copyLabel },
+        titleOverlay = {
+            if (onCopyList != null) {
+                DropdownMenu(copyMenuExpanded, onDismissRequest = { copyMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(copyLabel) },
+                        onClick = {
+                            copyMenuExpanded = false
+                            onCopyList()
+                        },
+                    )
+                }
+            }
+        },
     )
 }
 

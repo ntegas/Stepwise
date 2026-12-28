@@ -18,6 +18,8 @@
     <string name="task_lists_move_to_group">Переместить в «%1$s»</string>
     <string name="task_lists_no_group">Убрать из группы</string>
     <string name="task_lists_add">Новый список</string>
+    <string name="task_list_copy">Скопировать список</string>
+    <string name="task_list_copied">Список скопирован</string>
     <string name="task_list_add_task">Добавить дело</string>
     <string name="task_list_name">Название</string>
     <string name="task_list_empty">В этом списке пока нет дел</string>
