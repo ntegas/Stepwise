@@ -2,7 +2,9 @@
 
 package com.stepwise.feature.activities
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -19,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseEmptyState
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseListRow
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
@@ -30,6 +33,8 @@ import com.stepwise.core.model.ActivityId
 fun ActivitiesRoute(
     onActivityClick: (ActivityId) -> Unit,
     onAddActivityClick: () -> Unit,
+    onArchiveClick: () -> Unit,
+    onSearchClick: () -> Unit,
     onBack: () -> Unit,
     viewModel: ActivitiesListViewModel = hiltViewModel(),
 ) {
@@ -41,12 +46,15 @@ fun ActivitiesRoute(
                 addLabel = stringResource(R.string.activities_add_content_description),
                 onAdd = if (state is ActivitiesListUiState.SignedOut) null else onAddActivityClick,
                 onBack = onBack,
+                searchLabel = stringResource(R.string.activities_search_content_description),
+                onSearch = if (state is ActivitiesListUiState.SignedOut) null else onSearchClick,
             )
         },
     ) { padding ->
         ActivitiesListScreen(
             state = state,
             onActivityClick = onActivityClick,
+            onArchiveClick = onArchiveClick,
             modifier = Modifier.padding(padding),
         )
     }
@@ -56,6 +64,7 @@ fun ActivitiesRoute(
 fun ActivitiesListScreen(
     state: ActivitiesListUiState,
     onActivityClick: (ActivityId) -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -67,15 +76,25 @@ fun ActivitiesListScreen(
             StepwiseErrorState(modifier = modifier, message = stringResource(R.string.activities_error_generic))
         }
         is ActivitiesListUiState.Content -> {
-            ActivitiesListContent(modifier = modifier, state = state, onActivityClick = onActivityClick)
+            ActivitiesListContent(
+                modifier = modifier,
+                state = state,
+                onActivityClick = onActivityClick,
+                onArchiveClick = onArchiveClick,
+            )
         }
     }
 }
 
+// Owner decision (ERR-006's library critique): this list shows active activities only - archived
+// ones are reached through the archive button below, not shown inline here. A date with nothing
+// archived yet still gets the button (it just opens an empty archive); only a truly empty
+// library (nothing active AND nothing archived) skips straight to the create-your-first prompt.
 @Composable
 private fun ActivitiesListContent(
     state: ActivitiesListUiState.Content,
     onActivityClick: (ActivityId) -> Unit,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.active.isEmpty() && state.archived.isEmpty()) {
@@ -83,7 +102,7 @@ private fun ActivitiesListContent(
         return
     }
     val activeHeader = stringResource(R.string.activities_section_active)
-    val archivedHeader = stringResource(R.string.activities_section_archived)
+    val openArchiveLabel = stringResource(R.string.activities_open_archive)
     LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
         item {
             Text(
@@ -93,7 +112,15 @@ private fun ActivitiesListContent(
             )
         }
         activitySection(state.active, activeHeader, state.summaries, onActivityClick)
-        activitySection(state.archived, archivedHeader, state.summaries, onActivityClick)
+        item {
+            // Always its own standalone panel (first=true, last=true), not a continuation of
+            // activitySection's group above - that group's last row keeps its own rounded corner
+            // regardless of what follows, so sharing a corner here would leave a mismatched seam.
+            Spacer(Modifier.height(StepwiseSpacing.large))
+            StepwisePanelRow(first = true, last = true) {
+                StepwiseListRow(label = openArchiveLabel, onClick = onArchiveClick, isLast = true)
+            }
+        }
     }
 }
 

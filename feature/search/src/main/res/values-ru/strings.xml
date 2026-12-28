@@ -6,6 +6,7 @@
     <string name="search_loading">Загрузка…</string>
     <string name="search_error_generic">Не удалось выполнить поиск — попробуйте снова.</string>
     <string name="search_empty_prompt">Ищите среди целей, активностей, привычек, проектов и действий.</string>
+    <string name="search_empty_prompt_activities_only">Ищите среди ваших активностей.</string>
     <string name="search_empty_no_results">Ничего не найдено.</string>
     <string name="search_type_goal">Цель</string>
     <string name="search_filter_all">Все</string>

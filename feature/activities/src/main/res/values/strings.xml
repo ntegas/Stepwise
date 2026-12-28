@@ -4,9 +4,10 @@
     <string name="activities_loading">Loading activities…</string>
     <string name="activities_empty">No activities yet — tap + to create your first one.</string>
     <string name="activities_section_active">Active</string>
-    <string name="activities_section_archived">Archived</string>
     <string name="activities_add_content_description">New activity</string>
     <string name="activities_error_generic">Couldn\'t load your activities — please try again.</string>
+    <string name="activities_open_archive">Open archive</string>
+    <string name="activities_search_content_description">Search activities</string>
 
     <string name="activity_form_title_create">New Activity</string>
     <string name="activity_form_title_edit">Edit Activity</string>

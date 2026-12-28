@@ -289,7 +289,12 @@ private fun GoalsLibrary(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
-        LibraryTile(R.string.goals_manage_activities, Icons.Filled.Star, onActivitiesClick, Modifier.weight(1f))
+        LibraryTile(
+            R.string.goals_manage_activities_library,
+            Icons.Filled.Star,
+            onActivitiesClick,
+            Modifier.weight(1f),
+        )
         LibraryTile(R.string.goals_manage_habits, Icons.Filled.CheckCircle, onHabitsClick, Modifier.weight(1f))
         LibraryTile(
             R.string.goals_manage_projects,
@@ -322,7 +327,7 @@ private fun LibraryTile(
         ) {
             val tint =
                 when (label) {
-                    R.string.goals_manage_activities -> MaterialTheme.colorScheme.secondary
+                    R.string.goals_manage_activities_library -> MaterialTheme.colorScheme.secondary
                     R.string.goals_manage_habits -> StepwiseLifeAreaColors[HABITS_COLOR]
                     else -> StepwiseLifeAreaColors[PROJECTS_COLOR]
                 }

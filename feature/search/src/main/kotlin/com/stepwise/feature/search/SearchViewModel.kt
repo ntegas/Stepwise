@@ -18,12 +18,14 @@ import com.stepwise.domain.usecase.GetProjectsUseCase
 import com.stepwise.domain.usecase.GetTasksUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -66,6 +68,12 @@ class SearchViewModel
         private var query: String = ""
         private val listSearch = handle.get<Boolean>("listSearch") == true
 
+        // The Activities library's own search entry (ERR-006's library critique): active
+        // activities only, not the goal/habit/project/task fan-out `combineResults` does for
+        // ordinary Search - archived activities are reached through the library's archive button
+        // instead, not through this search.
+        private val activitiesOnly = handle.get<Boolean>("activitiesOnly") == true
+
         init {
             viewModelScope.launch {
                 authRepository
@@ -81,17 +89,31 @@ class SearchViewModel
         }
 
         private fun observeAllResults(userId: UserId) =
-            if (listSearch) {
-                combine(getProjectsUseCase.execute(userId), getTasksUseCase.execute(userId), ::listResults)
-            } else {
-                combine(
-                    getGoalsUseCase.execute(userId),
-                    getActivitiesUseCase.execute(userId),
-                    getHabitsUseCase.execute(userId),
-                    getProjectsUseCase.execute(userId),
-                    getTasksUseCase.execute(userId),
-                ) { goals, activities, habits, projects, tasks ->
-                    combineResults(goals, activities, habits, projects, tasks)
+            when {
+                listSearch -> {
+                    combine(getProjectsUseCase.execute(userId), getTasksUseCase.execute(userId), ::listResults)
+                }
+                activitiesOnly -> activeActivityResults(getActivitiesUseCase.execute(userId))
+                else ->
+                    combine(
+                        getGoalsUseCase.execute(userId),
+                        getActivitiesUseCase.execute(userId),
+                        getHabitsUseCase.execute(userId),
+                        getProjectsUseCase.execute(userId),
+                        getTasksUseCase.execute(userId),
+                    ) { goals, activities, habits, projects, tasks ->
+                        combineResults(goals, activities, habits, projects, tasks)
+                    }
+            }
+
+        private fun activeActivityResults(activities: Flow<AppResult<List<Activity>>>) =
+            activities.map { result ->
+                when (result) {
+                    is AppResult.Failure -> result
+                    is AppResult.Success -> {
+                        val active = result.value.filterNot { it.archived }
+                        AppResult.Success(active.map { SearchResult.ActivityResult(it.id, it.title) })
+                    }
                 }
             }
 

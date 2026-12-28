@@ -4,9 +4,10 @@
     <string name="activities_loading">Загрузка активностей…</string>
     <string name="activities_empty">Пока нет активностей — нажмите +, чтобы создать первую.</string>
     <string name="activities_section_active">Активные</string>
-    <string name="activities_section_archived">Архивные</string>
     <string name="activities_add_content_description">Новая активность</string>
     <string name="activities_error_generic">Не удалось загрузить активности — попробуйте снова.</string>
+    <string name="activities_open_archive">Открыть архив</string>
+    <string name="activities_search_content_description">Поиск активностей</string>
 
     <string name="activity_form_title_create">Новая активность</string>
     <string name="activity_form_title_edit">Редактировать активность</string>

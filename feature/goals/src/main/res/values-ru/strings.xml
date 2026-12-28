@@ -5,6 +5,7 @@
     <string name="archive_projects">Списки и проекты</string>
     <string name="archive_error">Не удалось загрузить архив. Откройте его ещё раз.</string>
     <string name="archive_empty">Здесь появятся записи, которые вы отправите в архив.</string>
+    <string name="archive_kind_empty">Здесь пока нет архивных записей.</string>
     <string name="goals_area_intro">Выберите сферу, чтобы увидеть её цели и действия.</string>
     <string name="goals_area_first">Выберите готовую сферу жизни или назовите свою.</string>
     <string name="goals_title">Цели</string>
@@ -20,6 +21,7 @@
     <string name="goals_error_generic">Не удалось загрузить цели — попробуйте снова.</string>
     <string name="goals_library">Библиотека</string>
     <string name="goals_manage_activities">Дела</string>
+    <string name="goals_manage_activities_library">Библиотека действий</string>
     <string name="goals_manage_habits">Привычки</string>
     <string name="goals_manage_life_plan">Жизненный план</string>
     <string name="goals_manage_projects">Проекты</string>

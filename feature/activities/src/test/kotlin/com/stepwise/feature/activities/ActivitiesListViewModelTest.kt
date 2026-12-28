@@ -77,6 +77,22 @@ class ActivitiesListViewModelTest {
         }
 
     @Test
+    fun `restoring an archived activity moves it back to active reactively`() =
+        runTest {
+            activityRepository.seed(activity("a1", "Old one", archived = true))
+            val vm = viewModel()
+            check(vm.state.value is ActivitiesListUiState.Content)
+            check((vm.state.value as ActivitiesListUiState.Content).active.isEmpty())
+
+            activityRepository.seed(activity("a1", "Old one", archived = false))
+
+            val state = vm.state.value
+            check(state is ActivitiesListUiState.Content)
+            assertEquals(listOf("Old one"), state.active.map { it.title })
+            assertEquals(0, state.archived.size)
+        }
+
+    @Test
     fun `a signed-out user sees SignedOut, not Content or an error`() =
         runTest {
             authRepository.setUserId(null)

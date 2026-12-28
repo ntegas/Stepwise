@@ -25,6 +25,7 @@ import kotlinx.datetime.LocalDate
 private const val QUICK_DRAFT = "quickActionDraft"
 private const val ARG_OCCURRENCE_DATE = "occurrenceDate"
 internal const val ROUTE_LIST_SEARCH = "listSearch"
+internal const val ROUTE_SEARCH_ACTIVITIES = "searchActivities"
 
 internal fun NavHostController.openActionDraft(phrase: String) {
     navigate(ROUTE_TASK_CREATE)
@@ -145,6 +146,18 @@ internal fun NavGraphBuilder.searchNavGraph(navController: NavHostController) {
                     }
                 navController.navigate(route)
             },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    // ERR-006's library critique: the Activities library's own search button must search active
+    // activities only, not the leaking-archived-items default Search gives every other caller.
+    composable(
+        ROUTE_SEARCH_ACTIVITIES,
+        arguments = listOf(navArgument("activitiesOnly") { defaultValue = true }),
+    ) {
+        SearchRoute(
+            activitiesOnly = true,
+            onResultClick = { result -> navController.navigate(routeForSearchResult(result)) },
             onBack = { navController.popBackStack() },
         )
     }

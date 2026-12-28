@@ -5,6 +5,7 @@
     <string name="archive_projects">Lists and projects</string>
     <string name="archive_error">Could not load the archive. Reopen it to try again.</string>
     <string name="archive_empty">Nothing archived yet. Items you archive will appear here.</string>
+    <string name="archive_kind_empty">Nothing archived here yet.</string>
     <string name="goals_area_intro">Choose an area to see its goals and actions.</string>
     <string name="goals_area_first">Start with a suggested area or name your own.</string>
     <string name="goals_title">Goals</string>
@@ -20,6 +21,9 @@
     <string name="goals_error_generic">Couldn\'t load your goals — please try again.</string>
     <string name="goals_library">Library</string>
     <string name="goals_manage_activities">Activities</string>
+    <!-- Separate from goals_manage_activities (also reused as the archive's group header for the
+         same kind) so renaming this hub tile never silently renames that header too. -->
+    <string name="goals_manage_activities_library">Activity Library</string>
     <string name="goals_manage_habits">Habits</string>
     <string name="goals_manage_life_plan">Life Plan</string>
     <string name="goals_manage_projects">Projects</string>

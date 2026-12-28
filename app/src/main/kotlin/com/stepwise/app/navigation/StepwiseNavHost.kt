@@ -124,6 +124,12 @@ internal const val ROUTE_TASK_EDIT = "taskEdit/{$ARG_TASK_ID}"
 // DEV-030: reached from the Today tab's own Settings icon (ADR-021) - not a tab itself, same
 // reasoning as every other drill-down destination above.
 private const val ROUTE_ARCHIVE = "archive"
+
+// ERR-006's library critique: a separate route (not a ROUTE_ARCHIVE nav arg, which would need a
+// defaultValue shared by both callers) so the Activities library's "Open archive" button can ask
+// ArchiveRoute to call out an empty Activities group explicitly, while Settings' own entry point
+// keeps behaving exactly as before.
+internal const val ROUTE_ARCHIVE_ACTIVITIES = "archive/activity"
 internal const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PHONE_CALENDAR = "phoneCalendar"
 private const val ROUTE_PERSONAL_HISTORY = "personalHistory"
@@ -482,8 +488,11 @@ private fun NavGraphBuilder.activitiesNavGraph(navController: NavHostController)
             onBack = { navController.popBackStack() },
             onActivityClick = { activityId -> navController.navigate("activityDetail/${activityId.value}") },
             onAddActivityClick = { navController.navigate(actionRoute(ActionOption.TIMER)) },
+            onArchiveClick = { navController.navigate(ROUTE_ARCHIVE_ACTIVITIES) },
+            onSearchClick = { navController.navigate(ROUTE_SEARCH_ACTIVITIES) },
         )
     }
+    activitiesArchiveDestination(navController)
     composable(
         route = ROUTE_ACTIVITY_EDIT,
         arguments = listOf(navArgument(ARG_ACTIVITY_ID) { type = NavType.StringType }),

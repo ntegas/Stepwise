@@ -28,6 +28,7 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 fun ArchiveRoute(
     onBack: () -> Unit,
     onOpen: (ArchiveKind, String) -> Unit,
+    focusKind: ArchiveKind? = null,
     viewModel: ArchiveViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,7 +53,7 @@ fun ArchiveRoute(
                 if (current.rows.isEmpty()) {
                     StepwiseEmptyState(stringResource(R.string.archive_empty), modifier)
                 } else {
-                    ArchiveList(current.rows, onOpen, modifier)
+                    ArchiveList(current.rows, onOpen, focusKind, modifier)
                 }
             }
         }
@@ -63,12 +64,30 @@ fun ArchiveRoute(
 private fun ArchiveList(
     rows: List<ArchiveEntry>,
     onOpen: (ArchiveKind, String) -> Unit,
+    focusKind: ArchiveKind?,
     modifier: Modifier,
 ) {
     LazyColumn(
         modifier = modifier.padding(horizontal = StepwiseDesign.current.gutter),
         contentPadding = PaddingValues(bottom = StepwiseSpacing.large),
     ) {
+        // When this screen was opened scoped to one kind (e.g. from the Activities library's
+        // "Open archive" button) and that kind has nothing archived, say so explicitly - without
+        // this, a non-empty overall archive dominated by other kinds would otherwise render with
+        // no sign of the kind the user actually came here for, reading as broken rather than empty.
+        if (focusKind != null && rows.none { it.kind == focusKind }) {
+            item {
+                StepwiseSectionLabel(
+                    stringResource(focusKind.label()),
+                    Modifier.padding(vertical = StepwiseSpacing.small),
+                )
+            }
+            item {
+                StepwisePanelRow(first = true, last = true) {
+                    StepwiseListRow(label = stringResource(R.string.archive_kind_empty), onClick = null, isLast = true)
+                }
+            }
+        }
         rows.groupBy(ArchiveEntry::kind).forEach { (kind, entries) ->
             item {
                 StepwiseSectionLabel(

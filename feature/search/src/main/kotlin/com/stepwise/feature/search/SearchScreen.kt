@@ -58,8 +58,11 @@ fun SearchRoute(
     onBack: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel(),
     listSearch: Boolean = false,
+    activitiesOnly: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val emptyPromptRes =
+        if (activitiesOnly) R.string.search_empty_prompt_activities_only else R.string.search_empty_prompt
     Scaffold { padding ->
         SearchScreen(
             state = state,
@@ -67,7 +70,8 @@ fun SearchRoute(
             onResultClick = onResultClick,
             modifier = Modifier.padding(padding),
             onBack = onBack,
-            listSearch = listSearch,
+            showFilters = !listSearch && !activitiesOnly,
+            emptyPromptRes = emptyPromptRes,
         )
     }
 }
@@ -79,7 +83,8 @@ fun SearchScreen(
     onResultClick: (SearchResult) -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    listSearch: Boolean = false,
+    showFilters: Boolean = true,
+    emptyPromptRes: Int = R.string.search_empty_prompt,
 ) {
     Column(modifier.fillMaxSize().imePadding().padding(horizontal = StepwiseDesign.current.gutter)) {
         SearchField((state as? SearchUiState.Content)?.query.orEmpty(), onQueryChanged, onBack)
@@ -87,7 +92,7 @@ fun SearchScreen(
             is SearchUiState.Loading -> StepwiseLoadingState(label = stringResource(R.string.search_loading))
             is SearchUiState.SignedOut -> Unit
             is SearchUiState.Error -> StepwiseErrorState(message = stringResource(R.string.search_error_generic))
-            is SearchUiState.Content -> SearchContent(state, onResultClick, listSearch)
+            is SearchUiState.Content -> SearchContent(state, onResultClick, showFilters, emptyPromptRes)
         }
     }
 }
@@ -96,16 +101,16 @@ fun SearchScreen(
 private fun SearchContent(
     state: SearchUiState.Content,
     onResultClick: (SearchResult) -> Unit,
-    listSearch: Boolean,
+    showFilters: Boolean,
+    emptyPromptRes: Int,
 ) {
     var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
     val visible = state.results.filter { filter.resultLabel == null || it.typeLabelRes() == filter.resultLabel }
     LazyColumn(Modifier.fillMaxSize()) {
-        if (!listSearch) item { Filters(filter) { filter = it } }
+        if (showFilters) item { Filters(filter) { filter = it } }
         if (state.query.isBlank() || visible.isEmpty()) {
             item {
-                val prompt =
-                    if (state.query.isBlank()) R.string.search_empty_prompt else R.string.search_empty_no_results
+                val prompt = if (state.query.isBlank()) emptyPromptRes else R.string.search_empty_no_results
                 StepwiseEmptyState(
                     modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.extraLarge),
                     message = stringResource(prompt),

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,10 +51,18 @@ internal fun LibraryBar(
     addLabel: String,
     onAdd: (() -> Unit)?,
     onBack: () -> Unit,
+    searchLabel: String? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
+    val searchAction =
+        if (searchLabel != null && onSearch != null) {
+            StepwiseTopBarAction(Icons.Filled.Search, searchLabel, onSearch)
+        } else {
+            null
+        }
     StepwisePageHeader(
         title = title,
-        actions = listOfNotNull(onAdd?.let { StepwiseTopBarAction(Icons.Filled.Add, addLabel, it) }),
+        actions = listOfNotNull(searchAction, onAdd?.let { StepwiseTopBarAction(Icons.Filled.Add, addLabel, it) }),
         leading =
             StepwiseTopBarAction(
                 Icons.AutoMirrored.Filled.ArrowBack,
