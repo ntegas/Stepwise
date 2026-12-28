@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,6 +90,7 @@ fun TodayRoute(
     val state = rawState.withRoutineProgress(routineTargets, routineProgress)
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val rescheduleItem by viewModel.rescheduleItem.collectAsStateWithLifecycle()
+    val isEditingOrder by viewModel.isEditingOrder.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val completionFailedMessage = stringResource(R.string.today_completion_failed)
     val rescheduleFailedMessage = stringResource(R.string.today_reschedule_failed)
@@ -123,6 +126,10 @@ fun TodayRoute(
             onOpenHabit = onOpenHabit,
             onWeeklyReview = onWeeklyReview,
             onReschedule = viewModel::onRescheduleClicked,
+            isEditingOrder = isEditingOrder,
+            onToggleEditOrder = viewModel::onToggleEditOrder,
+            onMoveItemUp = viewModel::onMoveItemUp,
+            onMoveItemDown = viewModel::onMoveItemDown,
         )
     }
     rescheduleItem?.let {
@@ -147,6 +154,10 @@ fun TodayScreen(
     onOpenGoal: ((String) -> Unit)? = null,
     onWeeklyReview: (() -> Unit)? = null,
     onReschedule: ((TodayItem) -> Unit)? = null,
+    isEditingOrder: Boolean = false,
+    onToggleEditOrder: () -> Unit = {},
+    onMoveItemUp: (TodayItem, List<TodayItem>) -> Unit = { _, _ -> },
+    onMoveItemDown: (TodayItem, List<TodayItem>) -> Unit = { _, _ -> },
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -171,6 +182,10 @@ fun TodayScreen(
                 onOpenHabit = onOpenHabit,
                 onWeeklyReview = onWeeklyReview,
                 onReschedule = onReschedule,
+                isEditingOrder = isEditingOrder,
+                onToggleEditOrder = onToggleEditOrder,
+                onMoveItemUp = onMoveItemUp,
+                onMoveItemDown = onMoveItemDown,
             )
         }
     }
@@ -192,6 +207,10 @@ private fun TodayAgendaContent(
     onOpenGoal: ((String) -> Unit)?,
     onWeeklyReview: (() -> Unit)?,
     onReschedule: ((TodayItem) -> Unit)?,
+    isEditingOrder: Boolean,
+    onToggleEditOrder: () -> Unit,
+    onMoveItemUp: (TodayItem, List<TodayItem>) -> Unit,
+    onMoveItemDown: (TodayItem, List<TodayItem>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Chips and empty content share a scroll container even when the remaining viewport
@@ -229,9 +248,22 @@ private fun TodayAgendaContent(
             agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
         }
         val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
-        if (standalone.isNotEmpty() || routineRows != null) item { AgendaLabel(R.string.agenda_today) }
+        if (standalone.isNotEmpty() || routineRows != null) {
+            item {
+                AgendaTodayLabel(
+                    canReorder = standalone.size > 1,
+                    isEditingOrder = isEditingOrder,
+                    onToggleEditOrder = onToggleEditOrder,
+                )
+            }
+        }
         routineRows?.let { rows -> item { rows() } }
-        agendaItems(standalone, pendingItemKeys, actions, null)
+        val reorder =
+            ReorderActions(
+                onMoveUp = { onMoveItemUp(it, standalone) },
+                onMoveDown = { onMoveItemDown(it, standalone) },
+            ).takeIf { isEditingOrder && standalone.size > 1 }
+        agendaItems(standalone, pendingItemKeys, actions, null, reorder)
     }
 }
 
@@ -244,15 +276,30 @@ private class AgendaActions(
     val habit: ((String) -> Unit)?,
 )
 
+/** The two manual-order actions a row in "Edit order" mode exposes (ERR-007, `ERROR_REGISTER.md`). */
+private class ReorderActions(
+    val onMoveUp: (TodayItem) -> Unit,
+    val onMoveDown: (TodayItem) -> Unit,
+)
+
+/** [ReorderActions] plus whether this particular row sits at either end of the visible list. */
+private class RowReorder(
+    val actions: ReorderActions,
+    val canMoveUp: Boolean,
+    val canMoveDown: Boolean,
+)
+
 private fun LazyListScope.agendaItems(
     rows: List<TodayItem>,
     pending: Set<String>,
     actions: AgendaActions,
     move: ((TodayItem) -> Unit)?,
+    reorder: ReorderActions? = null,
 ) {
     itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
+        val rowReorder = reorder?.let { RowReorder(it, canMoveUp = index > 0, canMoveDown = index < rows.lastIndex) }
         StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
-            TodayItemRow(row, row.stableKey() in pending, actions, move)
+            TodayItemRow(row, row.stableKey() in pending, actions, move, rowReorder)
         }
     }
 }
@@ -263,6 +310,7 @@ private fun TodayItemRow(
     isPending: Boolean,
     actions: AgendaActions,
     onReschedule: ((TodayItem) -> Unit)? = null,
+    reorder: RowReorder? = null,
 ) {
     // Every ExecutableKind gets a tap target now - previously only TASK did, which left
     // Activities/Habits with zero way to reach their own detail screen from Today (confirmed
@@ -311,10 +359,26 @@ private fun TodayItemRow(
                     )
                 }
             }
+            reorder?.let { ReorderButtons(item, it) }
         }
         if (expanded) TodayChecklist(item, isPending, actions)
         if (onReschedule != null) {
             OverdueActions(item, isPending, open, actions.done, onReschedule)
+        }
+    }
+}
+
+@Composable
+private fun ReorderButtons(
+    item: TodayItem,
+    reorder: RowReorder,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+        IconButton(onClick = { reorder.actions.onMoveUp(item) }, enabled = reorder.canMoveUp) {
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.today_reorder_move_up))
+        }
+        IconButton(onClick = { reorder.actions.onMoveDown(item) }, enabled = reorder.canMoveDown) {
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.today_reorder_move_down))
         }
     }
 }

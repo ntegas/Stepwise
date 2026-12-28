@@ -22,4 +22,8 @@
     <string name="today_completion_failed">Не удалось изменить отметку. Откройте дело и проверьте подробности.</string>
     <string name="today_overdue_done">Сделал</string>
     <string name="today_open_action">Открыть дело</string>
+    <string name="today_reorder_start">Изменить порядок</string>
+    <string name="today_reorder_done">Готово</string>
+    <string name="today_reorder_move_up">Переместить выше</string>
+    <string name="today_reorder_move_down">Переместить ниже</string>
 </resources>

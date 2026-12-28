@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.TodayAgenda
@@ -67,6 +68,36 @@ internal fun AgendaLabel(label: Int) {
         stringResource(label),
         Modifier.padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
     )
+}
+
+/**
+ * [AgendaLabel]'s own header, plus a trailing "Edit order"/"Done" toggle (ERR-007,
+ * `ERROR_REGISTER.md`) - kept as its own composable rather than a parameter on [AgendaLabel]
+ * itself, since the Overdue header ([AgendaLabel] call site in `TodayScreen.kt`) never gets this
+ * toggle: manual reorder is scoped to today's own standalone items only (this task's own scope,
+ * per the owner's instruction), and Overdue already has its own Reschedule/"Сделал" actions
+ * (`/PRODUCT_CANON.md` §18) rather than needing a second way to change its order.
+ */
+@Composable
+internal fun AgendaTodayLabel(
+    canReorder: Boolean,
+    isEditingOrder: Boolean,
+    onToggleEditOrder: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepwiseSectionLabel(stringResource(R.string.agenda_today))
+        if (canReorder) {
+            val label = if (isEditingOrder) R.string.today_reorder_done else R.string.today_reorder_start
+            StepwiseTextButton(text = stringResource(label), onClick = onToggleEditOrder)
+        }
+    }
 }
 
 @Composable

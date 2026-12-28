@@ -22,4 +22,8 @@
     <string name="today_completion_failed">Cannot change this mark. Open the action to review its details.</string>
     <string name="today_overdue_done">Mark done</string>
     <string name="today_open_action">Open action</string>
+    <string name="today_reorder_start">Edit order</string>
+    <string name="today_reorder_done">Done</string>
+    <string name="today_reorder_move_up">Move up</string>
+    <string name="today_reorder_move_down">Move down</string>
 </resources>

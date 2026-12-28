@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -68,10 +69,12 @@ import javax.inject.Inject
 @HiltViewModel
 class TodayViewModel
     @Inject
-    @Suppress("LongParameterList") // The agenda and the three write paths use distinct domain contracts.
+    // The agenda, its manual order override, and the three write paths use distinct contracts.
+    @Suppress("LongParameterList")
     constructor(
         private val authRepository: AuthRepository,
         private val getTodayAgendaUseCase: GetTodayAgendaUseCase,
+        private val todayOrderStore: TodayOrderStore,
         private val completeOccurrenceUseCase: CompleteOccurrenceUseCase,
         private val cycleAgendaMarkUseCase: CycleAgendaMarkUseCase,
         private val setTaskStepCheckedUseCase: SetTaskStepCheckedUseCase,
@@ -91,28 +94,50 @@ class TodayViewModel
         private val _rescheduleItem = MutableStateFlow<TodayItem?>(null)
         val rescheduleItem: StateFlow<TodayItem?> = _rescheduleItem.asStateFlow()
 
+        private val _isEditingOrder = MutableStateFlow(false)
+        val isEditingOrder: StateFlow<Boolean> = _isEditingOrder.asStateFlow()
+
         init {
             viewModelScope.launch {
                 authRepository
                     .observeUserId()
                     .flatMapLatest { userId ->
-                        if (currentUserId != userId) onRescheduleDismissed()
+                        if (currentUserId != userId) {
+                            onRescheduleDismissed()
+                            _isEditingOrder.value = false
+                        }
                         currentUserId = userId
                         if (userId == null) {
                             flowOf<AppResult<TodayAgenda>?>(null)
                         } else {
-                            getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault())
+                            combine(
+                                getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault()),
+                                todayOrderStore.observe(userId),
+                            ) { result, order -> result.withManualOrder(order, today()) }
                         }
                     }.collect { result -> _state.value = result.toUiState() }
             }
         }
 
-        private fun AppResult<TodayAgenda>?.toUiState(): TodayUiState =
-            when (this) {
-                null -> TodayUiState.SignedOut
-                is AppResult.Success -> TodayUiState.Content(value)
-                is AppResult.Failure -> TodayUiState.Error(error.message)
-            }
+        /** Toggles the "Edit order" affordance `TodayScreen` renders for the standalone item list. */
+        fun onToggleEditOrder() {
+            _isEditingOrder.value = !_isEditingOrder.value
+        }
+
+        /** See [moveItem] for why [visibleItems] must be the on-screen list, not [TodayAgenda.items]. */
+        fun onMoveItemUp(
+            item: TodayItem,
+            visibleItems: List<TodayItem>,
+        ) {
+            currentUserId?.let { moveItem(item, visibleItems, MOVE_UP, ReorderContext(it, today(), todayOrderStore)) }
+        }
+
+        fun onMoveItemDown(
+            item: TodayItem,
+            visibleItems: List<TodayItem>,
+        ) {
+            currentUserId?.let { moveItem(item, visibleItems, MOVE_DOWN, ReorderContext(it, today(), todayOrderStore)) }
+        }
 
         fun onChecklistMark(
             item: TodayItem,
@@ -141,7 +166,7 @@ class TodayViewModel
         internal fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
 
         fun onRescheduleClicked(item: TodayItem) {
-            _rescheduleItem.value = overdueItem(item)
+            _rescheduleItem.value = overdueItem(_state.value, item)
         }
 
         fun onRescheduleDismissed() {
@@ -151,7 +176,7 @@ class TodayViewModel
         fun onRescheduleDateSelected(date: LocalDate) {
             val selected = _rescheduleItem.value ?: return
             onRescheduleDismissed()
-            val item = overdueItem(selected)
+            val item = overdueItem(_state.value, selected)
             if (item == null) {
                 _events.tryEmit(TodayEvent.RescheduleFailed)
                 return
@@ -166,12 +191,6 @@ class TodayViewModel
                 )
             }
         }
-
-        private fun overdueItem(item: TodayItem): TodayItem? =
-            (_state.value as? TodayUiState.Content)
-                ?.agenda
-                ?.overdue
-                ?.firstOrNull { it.stableKey() == item.stableKey() && it.recurrenceRuleId == null }
 
         private fun submit(
             item: TodayItem,
@@ -193,6 +212,87 @@ class TodayViewModel
             }
         }
     }
+
+/**
+ * Applies a manual [TodayOrder] to [TodayAgenda.items]' own display order — [TodayAgenda.focus]
+ * is deliberately left untouched (still the highest-[TodayItem.goalImpactScore] item,
+ * `GetTodayAgendaUseCase`'s own automatic ranking), and so are [TodayAgenda.completedCount]/
+ * [TodayAgenda.totalCount]/[TodayAgenda.inboxCount] (all order-independent already) - a manual
+ * reorder changes how the list reads, not which item is "Focus" or any of today's own counts
+ * (ERR-007, `ERROR_REGISTER.md`, a disclosed product choice, not an oversight).
+ *
+ * [order] is ignored outright when its own [TodayOrder.date] isn't [today] - a stale order saved
+ * on a previous day must never silently reorder a different day's different item set. Any
+ * current item whose key isn't in [TodayOrder.itemKeys] (new since the order was last saved, or
+ * never part of the standalone list the order was built from - `TodayScreen`'s own
+ * `routineTargets` filter excludes some [TodayAgenda.items] rows from that list) is appended at
+ * the end in its existing (automatic-ranking) relative order, rather than dropped.
+ */
+private fun TodayAgenda.reordered(
+    order: TodayOrder?,
+    today: LocalDate,
+): TodayAgenda {
+    if (order == null || order.date != today || order.itemKeys.isEmpty()) return this
+    val byKey = items.associateBy { it.stableKey() }
+    val reorderedItems = order.itemKeys.mapNotNull { byKey[it] } + items.filterNot { it.stableKey() in order.itemKeys }
+    return copy(items = reorderedItems)
+}
+
+private fun AppResult<TodayAgenda>.withManualOrder(
+    order: TodayOrder?,
+    today: LocalDate,
+): AppResult<TodayAgenda> =
+    when (this) {
+        is AppResult.Failure -> this
+        is AppResult.Success -> AppResult.Success(value.reordered(order, today))
+    }
+
+private fun AppResult<TodayAgenda>?.toUiState(): TodayUiState =
+    when (this) {
+        null -> TodayUiState.SignedOut
+        is AppResult.Success -> TodayUiState.Content(value)
+        is AppResult.Failure -> TodayUiState.Error(error.message)
+    }
+
+private fun overdueItem(
+    state: TodayUiState,
+    item: TodayItem,
+): TodayItem? =
+    (state as? TodayUiState.Content)
+        ?.agenda
+        ?.overdue
+        ?.firstOrNull { it.stableKey() == item.stableKey() && it.recurrenceRuleId == null }
+
+/** Everything [moveItem] needs about the signed-in user besides the move itself. */
+private class ReorderContext(
+    val userId: UserId,
+    val today: LocalDate,
+    val store: TodayOrderStore,
+)
+
+/**
+ * [visibleItems] is the exact currently-rendered standalone list (never the full
+ * [TodayAgenda.items]) - the only list whose on-screen neighbor an Up/Down tap can mean, since
+ * `TodayScreen`'s own `routineTargets` filter excludes some [TodayAgenda.items] rows from view
+ * without [TodayViewModel] knowing which.
+ */
+private fun moveItem(
+    item: TodayItem,
+    visibleItems: List<TodayItem>,
+    delta: Int,
+    context: ReorderContext,
+) {
+    val keys = visibleItems.map { it.stableKey() }
+    val index = keys.indexOf(item.stableKey())
+    val target = index + delta
+    if (index < 0 || target !in keys.indices) return
+    val reorderedKeys = keys.toMutableList()
+    reorderedKeys[index] = reorderedKeys[target].also { reorderedKeys[target] = reorderedKeys[index] }
+    context.store.update(context.userId, TodayOrder(context.today, reorderedKeys))
+}
+
+private const val MOVE_UP = -1
+private const val MOVE_DOWN = 1
 
 /** A one-off, non-persisted signal for `TodayScreen` to show (a Snackbar) and then forget. */
 sealed interface TodayEvent {

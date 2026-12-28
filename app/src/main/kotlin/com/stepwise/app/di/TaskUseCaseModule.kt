@@ -1,6 +1,7 @@
 package com.stepwise.app.di
 
 import com.stepwise.app.LocalListOrganizationStore
+import com.stepwise.app.LocalTodayOrderStore
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEventBus
 import com.stepwise.core.common.IdGenerator
@@ -22,6 +23,7 @@ import com.stepwise.domain.usecase.GetTasksUseCase
 import com.stepwise.domain.usecase.ScheduleListTasksUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
 import com.stepwise.feature.tasksinbox.ListOrganizationStore
+import com.stepwise.feature.today.TodayOrderStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,16 +32,25 @@ import dagger.hilt.components.SingletonComponent
 /**
  * DEV-025's Task Use Cases — read side ([GetTasksUseCase]/[GetTaskInboxUseCase]/
  * [GetTaskByIdUseCase], new this task) and write side ([CreateTaskUseCase]/[EditTaskUseCase],
- * DEV-013; [DeleteTaskUseCase], new this task). Kept as one module rather than split into
- * Read/Write the way [GoalReadUseCaseModule]/[ActivityReadUseCaseModule] were — seven providers
- * is well under the detekt `TooManyFunctions` threshold those two modules actually crossed before
- * splitting.
+ * DEV-013; [DeleteTaskUseCase], new this task), plus two device-local store bindings
+ * ([ListOrganizationStore], [TodayOrderStore]) that share this module's "not a synced domain
+ * repository" theme. Kept as one module rather than split into Read/Write the way
+ * [GoalReadUseCaseModule]/[ActivityReadUseCaseModule] were — ten providers is still under the
+ * detekt `TooManyFunctions` threshold those two modules actually crossed before splitting.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 object TaskUseCaseModule {
     @Provides
     internal fun provideListOrganization(store: LocalListOrganizationStore): ListOrganizationStore = store
+
+    // ERR-007 (`ERROR_REGISTER.md`) - kept here rather than in RepositoryModule (which already
+    // provides every other :domain repository `:feature:today` needs): the same device-local,
+    // SharedPreferences-backed store shape as provideListOrganization just above, and adding it
+    // to RepositoryModule instead would have pushed that object past detekt's own TooManyFunctions
+    // threshold (that module's own doc comment already documents the same split once before).
+    @Provides
+    internal fun provideTodayOrderStore(store: LocalTodayOrderStore): TodayOrderStore = store
 
     @Provides
     fun provideScheduleListTasksUseCase(

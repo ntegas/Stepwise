@@ -1,6 +1,7 @@
 package com.stepwise.app.calendar
 
 import com.stepwise.app.LocalListOrganizationStore
+import com.stepwise.app.LocalTodayOrderStore
 import com.stepwise.core.common.AppResult
 import com.stepwise.domain.repository.LocalDataEraser
 import javax.inject.Inject
@@ -16,6 +17,11 @@ import javax.inject.Inject
  * found by this project's own security review of the FB-W13 calendar batch. `:data` cannot see
  * `CalendarLinks` (an `:app`-only class per the module dependency graph), so this decorator is
  * bound in place of `LocalDataEraserImpl` directly in `:app`'s own DI module instead.
+ *
+ * [todayOrder] (ERR-007, `ERROR_REGISTER.md`) joins the same cleanup for the same reason —
+ * another `:app`-only `SharedPreferences` store the FB-W13 review's own gap-closing rule applies
+ * to just as much as [lists]: a manual Today row order is `USER_PRIVATE` enough to leave behind
+ * otherwise.
  */
 internal class CalendarAwareLocalDataEraser
     @Inject
@@ -23,13 +29,29 @@ internal class CalendarAwareLocalDataEraser
         private val delegate: LocalDataEraser,
         private val calendarLinks: CalendarLinks,
         private val lists: LocalListOrganizationStore,
+        private val todayOrder: LocalTodayOrderStore,
     ) : LocalDataEraser {
         override suspend fun eraseAll(): AppResult<Unit> {
-            val result = delegate.eraseAll()
-            if (result is AppResult.Success) {
-                calendarLinks.clearAll()
-                lists.clearAll()
-            }
-            return result
+            val clearers = listOf(calendarLinks::clearAll, lists::clearAll, todayOrder::clearAll)
+            return eraseAndClearLocalStores(delegate::eraseAll, clearers)
         }
     }
+
+/**
+ * [clearers] run only when [eraseDelegate] reports [AppResult.Success] - never on [AppResult.Failure],
+ * so a failed Room wipe never leaves the local-only stores cleared while the canonical data
+ * survives (and vice versa). Extracted as a plain function, independent of Android `Context`, so
+ * this exact gating can be unit-tested with simple counting lambdas instead of requiring
+ * Robolectric/real `SharedPreferences` for [CalendarLinks]/[LocalListOrganizationStore]/
+ * [LocalTodayOrderStore] (ERR-007, `ERROR_REGISTER.md` - this class had zero test coverage before).
+ */
+internal suspend fun eraseAndClearLocalStores(
+    eraseDelegate: suspend () -> AppResult<Unit>,
+    clearers: List<() -> Unit>,
+): AppResult<Unit> {
+    val result = eraseDelegate()
+    if (result is AppResult.Success) {
+        clearers.forEach { it() }
+    }
+    return result
+}

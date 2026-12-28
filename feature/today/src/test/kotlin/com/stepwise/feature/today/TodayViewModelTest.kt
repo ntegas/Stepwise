@@ -37,7 +37,10 @@ import com.stepwise.domain.usecase.GetTodayAgendaUseCase
 import com.stepwise.domain.usecase.MetricResolver
 import com.stepwise.domain.usecase.ResolveOccurrencesUseCase
 import com.stepwise.domain.usecase.SetTaskStepCheckedUseCase
+import com.stepwise.domain.usecase.stableKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -89,6 +92,20 @@ private fun task(): Task =
         sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
     )
 
+/** In-memory [TodayOrderStore] - one [TodayOrder] per owner, the same contract the real `:app`-level store keeps. */
+private class FakeTodayOrderStore : TodayOrderStore {
+    private val orders = mutableMapOf<UserId, MutableStateFlow<TodayOrder?>>()
+
+    override fun observe(owner: UserId): Flow<TodayOrder?> = orders.getOrPut(owner) { MutableStateFlow(null) }
+
+    override fun update(
+        owner: UserId,
+        order: TodayOrder,
+    ) {
+        orders.getOrPut(owner) { MutableStateFlow(null) }.value = order
+    }
+}
+
 class TodayViewModelTest {
     private val taskRepository = FakeTaskRepository()
     private val activityRepository = FakeActivityRepository()
@@ -97,6 +114,7 @@ class TodayViewModelTest {
     private val occurrenceRepository = FakeRecurrenceOccurrenceRepository()
     private val sessionRepository = FakeSessionRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
+    private val todayOrderStore = FakeTodayOrderStore()
     private val clock = FakeClock(NOW)
     private val resolveOccurrencesUseCase = ResolveOccurrencesUseCase(ruleRepository, occurrenceRepository)
     private val getTodayAgendaUseCase =
@@ -158,6 +176,7 @@ class TodayViewModelTest {
         TodayViewModel(
             authRepository,
             getTodayAgendaUseCase,
+            todayOrderStore,
             completeOccurrenceUseCase,
             cycleAgendaMarkUseCase,
             setTaskStepCheckedUseCase = setTaskStepCheckedUseCase,
@@ -417,5 +436,137 @@ class TodayViewModelTest {
             vm.onCycleMark(item)
 
             assertEquals(1, sessionRepository.sessionCount)
+        }
+
+    @Test
+    fun `onToggleEditOrder flips isEditingOrder`() =
+        runTest {
+            val vm = viewModel()
+            assertFalse(vm.isEditingOrder.value)
+
+            vm.onToggleEditOrder()
+            assertTrue(vm.isEditingOrder.value)
+
+            vm.onToggleEditOrder()
+            assertFalse(vm.isEditingOrder.value)
+        }
+
+    @Test
+    fun `moving an item up swaps it with its visible predecessor and persists for today`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), before.map { it.title })
+
+            vm.onMoveItemUp(before[1], before)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Write", "Read"), after.map { it.title })
+        }
+
+    @Test
+    fun `moving the first item up is a no-op`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val items = (vm.state.value as TodayUiState.Content).agenda.items
+
+            vm.onMoveItemUp(items[0], items)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), after.map { it.title })
+        }
+
+    @Test
+    fun `moving an item down swaps it with its visible successor and persists for today`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), before.map { it.title })
+
+            vm.onMoveItemDown(before[0], before)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Write", "Read"), after.map { it.title })
+        }
+
+    @Test
+    fun `moving the last item down is a no-op`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val items = (vm.state.value as TodayUiState.Content).agenda.items
+
+            vm.onMoveItemDown(items[1], items)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), after.map { it.title })
+        }
+
+    @Test
+    fun `moving an item not present in visibleItems is a no-op`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val items = (vm.state.value as TodayUiState.Content).agenda.items
+            val notVisible = items[0].copy(sourceId = "task-unknown")
+
+            vm.onMoveItemUp(notVisible, items)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), after.map { it.title })
+        }
+
+    @Test
+    fun `a manual order survives a reactive agenda recompute, unaffected by focus or counts`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            vm.onMoveItemUp(before[1], before)
+            val reordered = (vm.state.value as TodayUiState.Content).agenda
+
+            vm.onCycleMark(reordered.items[1])
+
+            val after = (vm.state.value as TodayUiState.Content).agenda
+            assertEquals(listOf("Write", "Read"), after.items.map { it.title })
+            assertTrue(after.items[1].isCompleted)
+            assertEquals(1, after.completedCount)
+            assertEquals(2, after.totalCount)
+            assertEquals("Write", after.focus?.title)
+        }
+
+    @Test
+    fun `a manual order saved for a different day is ignored`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            todayOrderStore.update(OWNER, TodayOrder(LocalDate(2026, 11, 14), listOf("stale-key")))
+
+            val items = (viewModel().state.value as TodayUiState.Content).agenda.items
+
+            assertEquals(listOf("Read", "Write"), items.map { it.title })
+        }
+
+    @Test
+    fun `an item added after the order was saved is appended at the end`() =
+        runTest {
+            taskRepository.seed(task())
+            val vm = viewModel()
+            val savedOrder = (vm.state.value as TodayUiState.Content).agenda.items.single()
+            todayOrderStore.update(OWNER, TodayOrder(TODAY, listOf(savedOrder.stableKey())))
+
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write"), after.map { it.title })
         }
 }
