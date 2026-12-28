@@ -834,7 +834,7 @@ tap_label 'New programme'
 wait_for_label 'Create an activity in Goals → Activities first.' > /dev/null
 tap_label Back
 tap_label Back
-tap_label Activities true
+tap_label 'Activity Library' true
 tap_label 'New activity'
 tap_label 'Action name'
 adb shell input text 'Offline%sroutine%sactivity'
@@ -844,7 +844,7 @@ tap_label Save
 open_progress_activity() {
   launch_app
   tap_label Goals
-  tap_label Activities true
+  tap_label 'Activity Library' true
   tap_label 'Offline measured activity' true
 }
 
@@ -885,7 +885,7 @@ assert_goal_progress 'No progress data yet'
 
 launch_app
 tap_label Goals
-tap_label Activities true
+tap_label 'Activity Library' true
 tap_label 'New activity'
 tap_label 'Action name'
 adb shell input text 'Offline%smeasured%sactivity'
@@ -1297,13 +1297,13 @@ echo 'Stepwise kept Quick Add to Action and Goal and saved step-specific weekday
 
 open_timer_activity() {
   tap_label Goals
-  tap_label Activities true
+  tap_label 'Activity Library' true
   tap_label 'Offline timer activity' true
 }
 
 launch_app
 tap_label Goals
-tap_label Activities true
+tap_label 'Activity Library' true
 tap_label 'New activity'
 tap_label 'Action name'
 adb shell input text 'Offline%stimer%sactivity'
