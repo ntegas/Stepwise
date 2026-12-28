@@ -1,0 +1,5 @@
+<resources>
+    <string name="library_year">This year</string>
+    <string name="linked_goals_hint">One session updates every linked goal.</string>
+    <string name="timer_offline">Works offline</string>
+</resources>

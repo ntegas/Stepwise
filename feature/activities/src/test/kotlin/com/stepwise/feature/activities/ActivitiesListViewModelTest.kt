@@ -1,11 +1,13 @@
 package com.stepwise.feature.activities
 
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,7 +55,12 @@ class ActivitiesListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = ActivitiesListViewModel(authRepository, getActivitiesUseCase)
+    private fun viewModel() =
+        ActivitiesListViewModel(
+            authRepository,
+            getActivitiesUseCase,
+            LibraryHistory(FakeSessionRepository(), FakeClock(NOW)),
+        )
 
     @Test
     fun `activities are grouped into active and archived, sorted by title`() =
@@ -67,6 +74,22 @@ class ActivitiesListViewModelTest {
             check(state is ActivitiesListUiState.Content)
             assertEquals(listOf("Apple", "Zebra"), state.active.map { it.title })
             assertEquals(1, state.archived.size)
+        }
+
+    @Test
+    fun `restoring an archived activity moves it back to active reactively`() =
+        runTest {
+            activityRepository.seed(activity("a1", "Old one", archived = true))
+            val vm = viewModel()
+            check(vm.state.value is ActivitiesListUiState.Content)
+            check((vm.state.value as ActivitiesListUiState.Content).active.isEmpty())
+
+            activityRepository.seed(activity("a1", "Old one", archived = false))
+
+            val state = vm.state.value
+            check(state is ActivitiesListUiState.Content)
+            assertEquals(listOf("Old one"), state.active.map { it.title })
+            assertEquals(0, state.archived.size)
         }
 
     @Test

@@ -8,8 +8,11 @@ import com.stepwise.core.common.FakeClock
 import com.stepwise.core.database.StepwiseDatabase
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
+import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import kotlinx.coroutines.flow.first
@@ -74,6 +77,39 @@ class OfflineSessionPersistenceTest {
                 assertEquals(AppResult.Success(edited), repository.getByClientEventId(session.clientEventId))
                 assertEquals(AppResult.Success(Unit), repository.upsertSessionWithMetricValues(edited, emptyList()))
                 assertEquals(setOf(edited, independent), repository.observeAll(session.userId).first().toSet())
+                assertEquals(2, database.outboxDao().count())
+            }
+        }
+
+    @Test
+    fun `retrying an offline metric correction after reopen keeps one completion and one metric`() =
+        runTest {
+            val metricId = MetricId("duration_minutes")
+            val initial =
+                SessionMetricValue(
+                    id = SessionIdentity.deterministicMetricValueId(session.id, metricId),
+                    sessionId = session.id,
+                    metricId = metricId,
+                    plannedValue = 60.0,
+                    actualValue = 60.0,
+                    sync = session.sync,
+                )
+            val corrected = initial.copy(actualValue = 40.0)
+            withDatabase { database ->
+                val repository = SessionRepositoryImpl(database, FakeClock(now))
+                val initialWrite = repository.upsertSessionWithMetricValues(session, listOf(initial))
+                assertEquals(AppResult.Success(Unit), initialWrite)
+                val result = repository.upsertSessionWithMetricValues(session, listOf(corrected))
+                assertEquals(AppResult.Success(Unit), result)
+            }
+            withDatabase { database ->
+                val repository = SessionRepositoryImpl(database, FakeClock(now))
+                val expected = AppResult.Success(listOf(corrected))
+                assertEquals(expected, repository.getMetricValuesForSession(session.id))
+                val result = repository.upsertSessionWithMetricValues(session, listOf(corrected))
+                assertEquals(AppResult.Success(Unit), result)
+                assertEquals(expected, repository.getMetricValuesForSession(session.id))
+                assertEquals(listOf(session), repository.observeAll(session.userId).first())
                 assertEquals(2, database.outboxDao().count())
             }
         }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Activity
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -30,6 +32,7 @@ class ActivitiesListViewModel
     constructor(
         private val authRepository: AuthRepository,
         private val getActivitiesUseCase: GetActivitiesUseCase,
+        private val history: LibraryHistory,
     ) : ViewModel() {
         private val _state = MutableStateFlow<ActivitiesListUiState>(ActivitiesListUiState.Loading)
         val state: StateFlow<ActivitiesListUiState> = _state.asStateFlow()
@@ -40,20 +43,19 @@ class ActivitiesListViewModel
                     .observeUserId()
                     .flatMapLatest { userId ->
                         if (userId == null) {
-                            flowOf<AppResult<List<Activity>>?>(null)
+                            flowOf(ActivitiesListUiState.SignedOut)
                         } else {
-                            getActivitiesUseCase.execute(userId)
+                            val data = history.observe(userId, ExecutableKind.ACTIVITY)
+                            getActivitiesUseCase.execute(userId).combine(data) { result, summaries ->
+                                when (result) {
+                                    is AppResult.Success -> result.value.toContentState().copy(summaries = summaries)
+                                    is AppResult.Failure -> ActivitiesListUiState.Error
+                                }
+                            }
                         }
-                    }.collect { result -> _state.value = result.toUiState() }
+                    }.collect { result -> _state.value = result }
             }
         }
-
-        private fun AppResult<List<Activity>>?.toUiState(): ActivitiesListUiState =
-            when (this) {
-                null -> ActivitiesListUiState.SignedOut
-                is AppResult.Success -> value.toContentState()
-                is AppResult.Failure -> ActivitiesListUiState.Error
-            }
 
         private fun List<Activity>.toContentState(): ActivitiesListUiState.Content =
             ActivitiesListUiState.Content(

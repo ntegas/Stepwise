@@ -6,10 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// No custom font has been chosen (PRODUCT_CANON.md/DESIGN_SYSTEM.md are silent on
-// typography beyond "centralize it") — the system font family is used deliberately
-// as the current default. Swapping in a brand typeface later means changing the
-// FontFamily reference here, not any screen's text.
+// DESIGN_HANDOFF §2 keeps the native Android font and uses scaled type throughout.
 private val StepwiseFontFamily = FontFamily.Default
 
 internal val StepwiseTypography =
@@ -25,8 +22,8 @@ internal val StepwiseTypography =
         headlineLarge =
             TextStyle(
                 fontFamily = StepwiseFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 34.sp,
                 lineHeight = 40.sp,
                 letterSpacing = 0.sp,
             ),
@@ -41,16 +38,16 @@ internal val StepwiseTypography =
         titleLarge =
             TextStyle(
                 fontFamily = StepwiseFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
                 lineHeight = 28.sp,
                 letterSpacing = 0.sp,
             ),
         titleMedium =
             TextStyle(
                 fontFamily = StepwiseFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 17.sp,
                 lineHeight = 24.sp,
                 letterSpacing = 0.15.sp,
             ),
@@ -58,9 +55,9 @@ internal val StepwiseTypography =
             TextStyle(
                 fontFamily = StepwiseFontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 lineHeight = 24.sp,
-                letterSpacing = 0.5.sp,
+                letterSpacing = 0.sp,
             ),
         bodyMedium =
             TextStyle(
@@ -78,12 +75,13 @@ internal val StepwiseTypography =
                 lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,
             ),
+        bodySmall = TextStyle(fontFamily = StepwiseFontFamily, fontSize = 13.sp, lineHeight = 18.sp),
         labelMedium =
             TextStyle(
                 fontFamily = StepwiseFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
                 lineHeight = 16.sp,
-                letterSpacing = 0.5.sp,
+                letterSpacing = 0.sp,
             ),
     )

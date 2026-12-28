@@ -53,7 +53,7 @@ class RecurrenceOccurrenceRepositoryImpl(
         runCatchingDatabaseCall { dao.getAllForRule(ruleId.value).map { it.toDomain() } }
 
     override suspend fun upsert(occurrence: RecurrenceOccurrence): AppResult<Unit> =
-        runCatchingDatabaseCall { dao.upsert(occurrence.toEntity()) }
+        runCatchingDatabaseCall { database.withTransaction { writeOccurrence(occurrence) } }
 
     override suspend fun upsertAtomically(
         id: RecurrenceOccurrenceId,
@@ -65,7 +65,7 @@ class RecurrenceOccurrenceRepositoryImpl(
                     val existing = dao.getById(id.value)?.toDomain()
                     val outcome = mutate(existing)
                     if (outcome is AppResult.Success) {
-                        dao.upsert(outcome.value.toEntity())
+                        writeOccurrence(outcome.value)
                     }
                     outcome
                 }
@@ -74,5 +74,10 @@ class RecurrenceOccurrenceRepositoryImpl(
             is AppResult.Success -> transactionResult.value
             is AppResult.Failure -> transactionResult
         }
+    }
+
+    private suspend fun writeOccurrence(occurrence: RecurrenceOccurrence) {
+        dao.upsert(occurrence.toEntity())
+        database.compositionUndoDao().invalidateOccurrence(occurrence.id.value)
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="priority_label">Приоритет</string>
+    <string name="priority_none">Без приоритета</string>
+    <string name="priority_low">Низкий</string>
+    <string name="priority_normal">Обычный</string>
+    <string name="priority_high">Высокий</string>
+</resources>

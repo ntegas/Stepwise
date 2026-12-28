@@ -1,5 +1,6 @@
 package com.stepwise.feature.activities
 
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.model.Habit
 import com.stepwise.core.model.HabitId
 import com.stepwise.core.model.MetricId
@@ -7,6 +8,7 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.usecase.GetHabitsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -56,7 +58,8 @@ class HabitsListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = HabitsListViewModel(authRepository, getHabitsUseCase)
+    private fun viewModel() =
+        HabitsListViewModel(authRepository, getHabitsUseCase, LibraryHistory(FakeSessionRepository(), FakeClock(NOW)))
 
     @Test
     fun `habits are grouped into active and archived, sorted by title`() =

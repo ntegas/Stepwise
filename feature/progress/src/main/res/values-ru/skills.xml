@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skills_heading">Навыки</string>
+    <string name="skills_hint">Здесь учтены занятия за все годы. Самая длинная полоска у навыка, которому вы уделили больше всего времени.</string>
+    <string name="skills_add">Добавить навык</string>
+    <string name="skills_error">Не удалось обновить навыки. Попробуйте ещё раз.</string>
+    <string name="skills_sources">Выберите занятия или цели. Изменения сохраняются сразу. Каждое занятие учитывается один раз.</string>
+    <string name="skills_empty">Здесь появятся ваши занятия и цели.</string>
+    <string name="skills_rename">Переименовать навык</string>
+    <string name="skills_delete">Удалить навык</string>
+    <string name="skills_close">Готово</string>
+    <string name="skills_confirm">Удалить «%1$s»?</string>
+    <string name="skills_keep">Цели, занятия и записанное время сохранятся.</string>
+    <string name="skills_cancel">Отмена</string>
+    <string name="skills_activities">Занятия</string>
+    <string name="skills_goals">Цели</string>
+    <string name="skills_name">Название навыка</string>
+    <string name="skills_save">Сохранить</string>
+    <string name="skills_duration">Время занятий · %1$s</string>
+</resources>

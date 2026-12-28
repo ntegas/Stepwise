@@ -186,6 +186,23 @@ class ScheduleReminderUseCaseTest {
         }
 
     @Test
+    fun `a historical rule does not hide the next timed revision`() =
+        runTest {
+            taskRepository.seed(task(date = null, time = null))
+            val historical = dailyRule(time = LocalTime(9, 0)).copy(endsOn = TODAY)
+            ruleRepository.seed(historical)
+            ruleRepository.seed(
+                dailyRule(time = LocalTime(12, 0)).copy(id = RecurrenceRuleId("next"), startsOn = TOMORROW),
+            )
+
+            val result = useCase.execute(command(minutesBefore = 15))
+
+            assertTrue(result is AppResult.Success)
+            val expected = LocalDateTime(TOMORROW, LocalTime(11, 45)).toInstant(ZONE)
+            assertEquals(expected, reminderScheduler.scheduled.single().second)
+        }
+
+    @Test
     fun `a recurring owner whose RecurrenceRule has no time fails`() =
         runTest {
             taskRepository.seed(task(date = null, time = null))

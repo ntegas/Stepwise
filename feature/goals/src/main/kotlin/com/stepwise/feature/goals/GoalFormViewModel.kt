@@ -56,6 +56,7 @@ class GoalFormViewModel
         private val editGoalUseCase: EditGoalUseCase,
     ) : ViewModel() {
         private val editingGoalId: GoalId? = savedStateHandle.get<String>(KEY_GOAL_ID)?.let { GoalId(it) }
+        private val requestedAreaId = savedStateHandle.get<String>("lifeAreaId")?.let(::LifeAreaId)
 
         private val _state =
             MutableStateFlow(
@@ -74,7 +75,12 @@ class GoalFormViewModel
         private suspend fun loadPickerOptions(userId: UserId) {
             val lifeAreas = (getLifeAreasUseCase.execute(userId).first() as? AppResult.Success)?.value.orEmpty()
             val projects = (getProjectsUseCase.execute(userId).first() as? AppResult.Success)?.value.orEmpty()
-            _state.value = _state.value.copy(lifeAreas = lifeAreas, projects = projects)
+            val initialAreaId =
+                lifeAreas
+                    .firstOrNull {
+                        editingGoalId == null && it.id == requestedAreaId && !it.archived && !it.sync.isDeleted
+                    }?.id
+            _state.value = _state.value.copy(lifeAreas = lifeAreas, projects = projects, lifeAreaId = initialAreaId)
         }
 
         // Ownership is verified centrally by GetGoalByIdUseCase (via GoalAccess.verifyOwnedGoal)
@@ -132,9 +138,26 @@ class GoalFormViewModel
             _state.value = _state.value.copy(moreOptionsExpanded = !_state.value.moreOptionsExpanded)
         }
 
+        fun onTrackingChoiceChanged(choice: GoalTrackingChoice) {
+            val clearsMeasurement = choice != GoalTrackingChoice.MEASURABLE
+            _state.value =
+                _state.value.copy(
+                    trackingChoice = choice,
+                    targetValue = if (clearsMeasurement) "" else _state.value.targetValue,
+                    unit = if (clearsMeasurement) "" else _state.value.unit,
+                    targetValueError = false,
+                    unitError = false,
+                    hasError = false,
+                )
+        }
+
         fun save() {
             val current = _state.value
-            if (current.isSubmitting) return
+            val missingArea = requestedAreaId != null && current.lifeAreaId == null
+            if (current.isSubmitting || missingArea) {
+                if (missingArea) _state.value = current.copy(hasError = true)
+                return
+            }
             val result = validateGoalForm(current)
             val validated = result.validated
             if (validated == null) {
@@ -145,6 +168,11 @@ class GoalFormViewModel
                         unitError = result.unitError,
                         deadlineError = result.deadlineError,
                         priorityError = result.priorityError,
+                        moreOptionsExpanded =
+                            current.moreOptionsExpanded ||
+                                result.targetValueError ||
+                                result.unitError ||
+                                result.priorityError,
                     )
                 return
             }

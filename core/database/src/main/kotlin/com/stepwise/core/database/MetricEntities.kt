@@ -39,6 +39,9 @@ interface MetricDao {
 
     @Query("SELECT * FROM metrics WHERE id = :id")
     suspend fun getById(id: String): MetricEntity?
+
+    @Query("SELECT * FROM metrics WHERE `key` = :key ORDER BY id LIMIT 1")
+    suspend fun getByKey(key: String): MetricEntity?
 }
 
 @Entity(

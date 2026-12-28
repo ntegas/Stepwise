@@ -19,6 +19,13 @@ class FakeMetricRepository : MetricRepository {
 
     override suspend fun getById(id: MetricId): AppResult<Metric?> = AppResult.Success(metrics.value[id.value])
 
+    override suspend fun getByKey(key: String): AppResult<Metric?> =
+        AppResult.Success(
+            metrics.value.values
+                .filter { it.key == key }
+                .minByOrNull { it.id.value },
+        )
+
     override suspend fun upsert(metric: Metric): AppResult<Unit> {
         metrics.value = metrics.value + (metric.id.value to metric)
         return AppResult.Success(Unit)

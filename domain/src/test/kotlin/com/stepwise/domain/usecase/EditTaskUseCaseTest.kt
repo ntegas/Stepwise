@@ -17,9 +17,11 @@ import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -104,7 +106,15 @@ class EditTaskUseCaseTest {
     private val projectRepository = FakeProjectRepository()
     private val lifeAreaRepository = FakeLifeAreaRepository()
     private val useCase =
-        EditTaskUseCase(taskRepository, goalRepository, projectRepository, lifeAreaRepository, FakeClock(NOW))
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepository,
+            lifeAreaRepository,
+            FakeClock(NOW),
+            DirectCompositionBatchTransaction,
+            FakeRecurrenceRuleRepository(),
+        )
 
     @Test
     fun `editing title succeeds`() =
@@ -175,6 +185,21 @@ class EditTaskUseCaseTest {
 
             check(result is AppResult.Success)
             assertNull(result.value.date)
+        }
+
+    @Test
+    fun `priority is preserved unless explicitly removed`() =
+        runTest {
+            taskRepository.seed(task().copy(priority = 3))
+            val command = EditTaskCommand(userId = OWNER, taskId = TaskId("task-1"), title = "Updated task")
+
+            val edited = useCase.execute(command)
+            val cleared = useCase.execute(command.copy(clearPriority = true))
+
+            check(edited is AppResult.Success)
+            check(cleared is AppResult.Success)
+            assertEquals(3, edited.value.priority)
+            assertNull(cleared.value.priority)
         }
 
     @Test

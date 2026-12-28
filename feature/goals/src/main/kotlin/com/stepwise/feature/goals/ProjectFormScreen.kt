@@ -116,34 +116,51 @@ private fun ProjectFormFields(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.project_form_title_required) else null,
         )
-        Text(
-            text = stringResource(R.string.project_form_goal_label),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        ProjectActionFields(
+            state,
+            onGoalSelected,
+            onLifeAreaSelected,
+            onArchivedChanged,
+            onSave,
         )
-        StepwiseSingleSelectChipRow(
-            items = state.goals,
-            selectedId = state.goalId?.value,
-            itemId = { it.id.value },
-            itemLabel = { it.title },
-            onSelectedChange = { id -> onGoalSelected(id?.let(::GoalId)) },
-            noneLabel = stringResource(R.string.project_form_goal_none),
-        )
-        Text(
-            text = stringResource(R.string.project_form_life_area_label),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = StepwiseSpacing.small),
-        )
-        StepwiseSingleSelectChipRow(
-            items = state.lifeAreas,
-            selectedId = state.lifeAreaId?.value,
-            itemId = { it.id.value },
-            itemLabel = { it.name },
-            onSelectedChange = { id -> onLifeAreaSelected(id?.let(::LifeAreaId)) },
-            noneLabel = stringResource(R.string.project_form_life_area_none),
-        )
-        ProjectFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
     }
+}
+
+@Composable
+fun ProjectActionFields(
+    state: ProjectFormUiState,
+    onGoalSelected: (GoalId?) -> Unit,
+    onLifeAreaSelected: (LifeAreaId?) -> Unit,
+    onArchivedChanged: (Boolean) -> Unit,
+    onSave: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.project_form_goal_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = state.goals,
+        selectedId = state.goalId?.value,
+        itemId = { it.id.value },
+        itemLabel = { it.title },
+        onSelectedChange = { id -> onGoalSelected(id?.let(::GoalId)) },
+        noneLabel = stringResource(R.string.project_form_goal_none),
+    )
+    Text(
+        text = stringResource(R.string.project_form_life_area_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.small),
+    )
+    StepwiseSingleSelectChipRow(
+        items = state.lifeAreas,
+        selectedId = state.lifeAreaId?.value,
+        itemId = { it.id.value },
+        itemLabel = { it.name },
+        onSelectedChange = { id -> onLifeAreaSelected(id?.let(::LifeAreaId)) },
+        noneLabel = stringResource(R.string.project_form_life_area_none),
+    )
+    ProjectFormActions(state = state, onArchivedChanged = onArchivedChanged, onSave = onSave)
 }
 
 @Composable

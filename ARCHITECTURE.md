@@ -585,3 +585,43 @@ The one piece of concrete detail this section carried that wasn't yet written do
 - **OQ-4 (Glance / Android Home Screen Widget hosting constraints) — CLOSED.** Resolved at DEV-028 by `ADR-020`: Glance pinned to its current stable `1.2.0` (live-verified against `developer.android.com`, December 2026); `updatePeriodMillis`'s 30-minute floor confirmed unchanged, matching §19.5's existing assumption with no drift; `ActionCallback`'s execution budget has no published number, so every `onAction()` in this task does at most one Use Case call and returns, with anything heavier required to go through `WorkManager` per Glance's own documented guidance rather than growing inside the callback; no numeric `RemoteViews` size ceiling exists in current docs, avoided by construction (text/simple-icon read models only, no embedded bitmaps). `:feature:widget`'s isolation (§19.2, §27) kept this check contained to one module, exactly as this question anticipated. No longer open.
 
 No other genuinely open questions remain against the Master Product Concept as written.
+
+
+## Routine extension — §78 (approved product requirement; implementation design gate)
+
+Reuse canonical recurrence resolution, deterministic occurrence/session identities, execution use cases, transaction/outbox and DomainEventBus. Parent is a presentation/aggregation group, not a second execution fact. Bulk Done must be idempotent and transactional (or explicitly reconciled with no false success); do not overwrite existing actual metrics. Child actions outside today's schedule are excluded. For metric-bearing actions requiring actual input, use canonical validation rather than invent values. Preflight must resolve grouping identity, multiple occurrences/day, schedule edits/history, child membership and bulk undo semantics before schema changes. No new module or entity selected yet.
+
+Affected consumers: Today/Plan (group projection and expansion), Goals/Activities/Tasks/Habits (existing links), Sessions/ProgressEvent (one fact per child), Recurrence/Timer (reuse), Room/domain/offline sync/idempotency (membership, atomic writes, migrations), Analytics/Progress/Pace/Forecast/Life Areas/Life Balance (no duplicate totals), Navigation/deep links/Search (editor and child access), Notifications/Widget (same projection and commands), export/delete and ownership/RLS (new persisted relationships if needed). No runtime impact until implementation.
+
+Acceptance criteria ↔ named test strategy (planned, not executed):
+
+| Criterion | Test strategy |
+|---|---|
+| R-AC1 One expandable Today row with only due children in configured order | RoutineTodayProjectionTest |
+| R-AC2 Daily/alternate-day/every-three-day schedules respect start date | RoutineRecurrenceTest |
+| R-AC3 All/partial/none and empty-day statuses derived correctly | RoutineStatusTest |
+| R-AC4 Bulk Done and repeated taps do not duplicate or overwrite child facts | RoutineBulkCompletionTest |
+| R-AC5 Parent and children never double-count time or goal metrics | RoutineAnalyticsRegressionTest |
+| R-AC6 Edit/delete recomputes status; historical schedule/membership edits preserve prior facts | RoutineHistoryRecomputeTest |
+| R-AC7 Offline completion survives restart and failed bulk write never reports false success | RoutinePersistenceIntegrationTest |
+| R-AC8 Today/Plan/widget agree on eligible children and completion | RoutineCrossSurfaceTest |
+| R-AC9 Existing non-routine actions and timer continue unchanged | RoutineExistingExecutionRegressionTest |
+| R-AC10 Editor creates and changes independent child schedules and ordering | RoutineEditorUiTest |
+
+
+
+## Programme extension (§79)
+Reuse existing SessionIdentity, session edit/delete/history, recurrence, ActiveTimer and timer use cases, StepwiseGlanceWidget/WidgetActions/WidgetRefreshCoordinator (confirmed in tree). Calendar is a new integration boundary. Separate reusable content, occurrence and execution fact; preserve original/effective date and historical content; idempotent bulk actions. Resolve parent-only Partial versus derived child status, duration provenance/defaults and period attribution before coding. Calendar opt-in, least privilege, stable mappings, loop suppression, timezone/all-day handling, conflicts, deletion/revocation and retries; no external completion inference. Import preview/validation/atomic rollback. Affected consumers: Today, Goals, Activities, Tasks, Habits, Sessions, ProgressEvent, Recurrence, Timer, Room, domain, offline sync, idempotency, analytics, navigation/deep links, notifications, Progress/Pace/Forecast/Life Areas/Life Balance, Search, Widget, export/delete/RLS. No runtime change.
+Acceptance criteria and planned tests:
+- P1 varying programme content and simple activity — ProgrammeProjectionTest
+- P2 independent scheduling and on-demand — FlexibleScheduleTest
+- P3 validated import and rollback — ProgrammeImportTest
+- P4 outcomes and parent/child reconciliation — ProgrammeOutcomeTest
+- P5 adherence versus actual and rest/pending exclusions — OnDemandAnalyticsTest
+- P6 period drill-down and edit/delete — ProgrammeHistoryTest
+- P7 move one vs shift remaining, identity/conflicts — ProgrammeRescheduleTest
+- P8 calendar round trip, duplicates, timezone, permissions — CalendarSyncIntegrationTest
+- P9 widget parity — ProgrammeWidgetParityTest
+- P10 duration provenance and no double-count — LifetimeDurationTest
+- P11 secondary map/optional controls — ProgressiveDisclosureUiTest
+- P12 offline restart and existing execution regression — ProgrammeOfflineRegressionTest

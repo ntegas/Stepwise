@@ -16,6 +16,8 @@ interface MetricRepository {
 
     suspend fun getById(id: MetricId): AppResult<Metric?>
 
+    suspend fun getByKey(key: String): AppResult<Metric?>
+
     suspend fun upsert(metric: Metric): AppResult<Unit>
 }
 

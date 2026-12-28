@@ -1,0 +1,5 @@
+<resources>
+    <string name="week_automatic">Собрано автоматически по плану и отметкам</string>
+    <string name="week_behind">Ниже нужного темпа</string>
+    <string name="week_control">План изменится только после сохранения.</string>
+</resources>

@@ -3,9 +3,12 @@ package com.stepwise.feature.tasksinbox
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stepwise.core.common.AppResult
-import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
+import com.stepwise.core.model.TaskWithStatus
+import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
+import com.stepwise.domain.usecase.CreateTaskCommand
+import com.stepwise.domain.usecase.CreateTaskUseCase
 import com.stepwise.domain.usecase.DeleteTaskUseCase
 import com.stepwise.domain.usecase.EditTaskCommand
 import com.stepwise.domain.usecase.EditTaskUseCase
@@ -38,17 +41,21 @@ class TaskInboxViewModel
         private val getTaskInboxUseCase: GetTaskInboxUseCase,
         private val editTaskUseCase: EditTaskUseCase,
         private val deleteTaskUseCase: DeleteTaskUseCase,
+        private val createTaskUseCase: CreateTaskUseCase,
     ) : ViewModel() {
         private val _state = MutableStateFlow<TaskInboxUiState>(TaskInboxUiState.Loading)
         val state: StateFlow<TaskInboxUiState> = _state.asStateFlow()
+        private var currentOwner: UserId? = null
 
         init {
             viewModelScope.launch {
                 authRepository
                     .observeUserId()
                     .flatMapLatest { userId ->
+                        if (currentOwner != userId) _state.value = TaskInboxUiState.Loading
+                        currentOwner = userId
                         if (userId == null) {
-                            flowOf<AppResult<List<Task>>?>(null)
+                            flowOf<AppResult<List<TaskWithStatus>>?>(null)
                         } else {
                             getTaskInboxUseCase.execute(userId)
                         }
@@ -56,12 +63,45 @@ class TaskInboxViewModel
             }
         }
 
-        private fun AppResult<List<Task>>?.toUiState(): TaskInboxUiState =
+        private fun AppResult<List<TaskWithStatus>>?.toUiState(): TaskInboxUiState =
             when (this) {
                 null -> TaskInboxUiState.SignedOut
-                is AppResult.Success -> TaskInboxUiState.Content(tasks = value.sortedByDescending { it.createdAt })
+                is AppResult.Success -> {
+                    val content = _state.value as? TaskInboxUiState.Content
+                    val tasks = value.sortedByDescending { it.task.createdAt }
+                    content?.copy(
+                        tasks = tasks,
+                        taskPendingDeleteId =
+                            content.taskPendingDeleteId?.takeIf { id ->
+                                tasks.any { it.task.id == id }
+                            },
+                    ) ?: TaskInboxUiState.Content(tasks = tasks)
+                }
                 is AppResult.Failure -> TaskInboxUiState.Error
             }
+
+        fun onCaptureTitleChanged(title: String) {
+            updateContent { if (it.capturePending) it else it.copy(captureTitle = title, captureError = false) }
+        }
+
+        fun onCapture() {
+            val owner = currentOwner
+            val content = _state.value as? TaskInboxUiState.Content ?: return
+            val title = content.captureTitle.trim()
+            if (owner == null || title.isEmpty() || content.capturePending) return
+            updateContent { it.copy(capturePending = true, captureError = false) }
+            viewModelScope.launch {
+                if (authRepository.observeUserId().first() != owner) return@launch
+                val result = createTaskUseCase.execute(CreateTaskCommand(userId = owner, title = title))
+                if (currentOwner != owner) return@launch
+                updateContent {
+                    when (result) {
+                        is AppResult.Success -> it.copy(captureTitle = "", capturePending = false)
+                        is AppResult.Failure -> it.copy(captureError = true, capturePending = false)
+                    }
+                }
+            }
+        }
 
         fun onArchiveClicked(taskId: TaskId) {
             viewModelScope.launch {

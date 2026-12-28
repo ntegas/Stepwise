@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.OccurrenceIdentity
 import com.stepwise.core.model.RecurrenceOccurrence
 import com.stepwise.core.model.RecurrenceOccurrenceId
@@ -57,10 +58,45 @@ class ResolveOccurrencesUseCase(
         range: ClosedRange<LocalDate>,
     ): AppResult<List<ResolvedOccurrence>> =
         RecurrenceRuleAccess.verifyOwnedRule(recurrenceRuleRepository, userId, ruleId).andThen { rule ->
-            generateVirtualDates(rule, range).andThen { virtualDates ->
-                recurrenceOccurrenceRepository.getAllForRule(rule.id).map { materialized ->
-                    merge(rule.id, range, virtualDates, materialized)
-                }
+            resolve(rule, range)
+        }
+
+    /** The caller supplies the scheduled placement from an owner-scoped persisted revision. */
+    internal suspend fun executeSnapshot(
+        userId: UserId,
+        placement: CompositionPlacement,
+        range: ClosedRange<LocalDate>,
+    ): AppResult<List<ResolvedOccurrence>> {
+        val ruleId = placement.ruleId
+        val pattern = placement.pattern
+        val start = placement.startsOn
+        if (ruleId == null || pattern == null || start == null) {
+            return AppResult.Failure(AppError.Validation("Incomplete composition schedule", "placement"))
+        }
+        return RecurrenceRuleAccess.verifyOwnedRule(recurrenceRuleRepository, userId, ruleId).andThen { rule ->
+            val sameSource = rule.ownerId == placement.sourceId && rule.ownerType == placement.sourceType
+            if (!sameSource) {
+                AppResult.Failure(AppError.Auth("Composition schedule is unavailable"))
+            } else {
+                val snapshot =
+                    rule.copy(
+                        pattern = pattern,
+                        startsOn = start,
+                        endsOn = placement.endsOn,
+                        time = placement.time,
+                    )
+                resolve(snapshot, range)
+            }
+        }
+    }
+
+    private suspend fun resolve(
+        rule: RecurrenceRule,
+        range: ClosedRange<LocalDate>,
+    ): AppResult<List<ResolvedOccurrence>> =
+        generateVirtualDates(rule, range).andThen { virtualDates ->
+            recurrenceOccurrenceRepository.getAllForRule(rule.id).map { materialized ->
+                merge(rule.id, range, virtualDates, materialized)
             }
         }
 

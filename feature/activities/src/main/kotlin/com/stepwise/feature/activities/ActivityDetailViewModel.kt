@@ -3,6 +3,7 @@ package com.stepwise.feature.activities
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.model.ActiveTimer
@@ -19,6 +20,7 @@ import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CancelTimerUseCase
@@ -45,6 +47,7 @@ import com.stepwise.domain.usecase.StartTimerUseCase
 import com.stepwise.domain.usecase.StopTimerCommand
 import com.stepwise.domain.usecase.StopTimerUseCase
 import com.stepwise.domain.usecase.UnlinkActivityFromGoalUseCase
+import com.stepwise.domain.usecase.hasPlannedDurationOnly
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,6 +65,7 @@ import javax.inject.Inject
 
 private const val KEY_ACTIVITY_ID = "activityId"
 private const val DURATION_METRIC_KEY = "duration_minutes"
+const val ARG_TRACK_ROUTINE_TIME = "trackRoutineTime"
 
 /**
  * Activity Detail (`/ROADMAP.md` DEV-018) - metadata, archive toggle, linked Goals
@@ -80,7 +84,7 @@ class ActivityDetailViewModel
     @Inject
     @Suppress("LongParameterList") // One repository/Use Case per thing this screen loads, acts on, or saves to.
     constructor(
-        savedStateHandle: SavedStateHandle,
+        private val savedStateHandle: SavedStateHandle,
         private val authRepository: AuthRepository,
         private val observeActivityUseCase: ObserveActivityUseCase,
         private val getGoalLinksForSourceUseCase: GetGoalLinksForSourceUseCase,
@@ -103,6 +107,7 @@ class ActivityDetailViewModel
         private val clock: Clock,
     ) : ViewModel() {
         private val activityId: ActivityId = ActivityId(checkNotNull(savedStateHandle.get<String>(KEY_ACTIVITY_ID)))
+        private val trackRoutineTime = savedStateHandle.get<Boolean>(ARG_TRACK_ROUTINE_TIME) == true
 
         private val _state = MutableStateFlow<ActivityDetailUiState>(ActivityDetailUiState.Loading)
         val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -143,6 +148,15 @@ class ActivityDetailViewModel
         private fun applyLoaded(loaded: ActivityDetailLoaded?) {
             _state.value =
                 if (loaded == null) ActivityDetailUiState.NotFound else activityDetailStateFrom(_state.value, loaded)
+            val content = _state.value as? ActivityDetailUiState.Content ?: return
+            _state.value =
+                content.copy(
+                    summary = content.sessions.practiceSummary(today()),
+                    trackRoutineTime = trackRoutineTime,
+                    hasRoutineSessionToday =
+                        trackRoutineTime && content.sessions.any { it.id == routineSessionId(today()) },
+                )
+            savedStateHandle.takeSessionToEdit(content.sessions, currentUserId)?.let(::onEditSessionClicked)
         }
 
         private fun today() = clock.todayIn(TimeZone.currentSystemDefault())
@@ -228,16 +242,30 @@ class ActivityDetailViewModel
 
         fun onLogSessionClicked() {
             val content = _state.value as? ActivityDetailUiState.Content ?: return
+            val routineDuration = durationMetricIdFor(content).takeIf { trackRoutineTime }
+            val metrics =
+                if (trackRoutineTime) {
+                    listOfNotNull(
+                        routineDuration,
+                    )
+                } else {
+                    content.goalLinks.map { it.metricId }
+                }
             val metricInputs =
-                content.goalLinks.map { it.metricId }.distinct().map { metricId ->
+                metrics.distinct().map { metricId ->
                     val metric = content.metrics.firstOrNull { it.id == metricId }
                     val label = metric?.displayLabel() ?: metricId.value
-                    MetricInputState(metricId = metricId, label = label)
+                    MetricInputState(metricId = metricId, label = label, routineDuration = metricId == routineDuration)
                 }
             updateContent {
                 it.copy(
                     manualEntryDialogVisible = true,
-                    manualEntryDialog = ManualEntryDialogState(date = today().toString(), metricInputs = metricInputs),
+                    manualEntryDialog =
+                        ManualEntryDialogState(
+                            date = today().toString(),
+                            metricInputs = metricInputs,
+                            routineTimeOnly = trackRoutineTime,
+                        ),
                 )
             }
         }
@@ -272,7 +300,7 @@ class ActivityDetailViewModel
         fun onConfirmManualEntry() {
             val content = _state.value as? ActivityDetailUiState.Content
             val dialog = content?.manualEntryDialog
-            if (content == null || dialog == null) return
+            if (content == null || dialog == null || dialog.isSubmitting) return
             val result = validateManualEntry(dialog)
             val validated = result.validated
             if (validated == null) {
@@ -290,19 +318,69 @@ class ActivityDetailViewModel
             updateManualEntry { it.copy(isSubmitting = true, hasError = false) }
             viewModelScope.launch {
                 val userId = currentUserId ?: return@launch
-                val command =
-                    CompleteOccurrenceCommand(
-                        userId = userId,
-                        target = CompletionTarget.OneOff(ExecutableKind.ACTIVITY, activityId.value, validated.date),
-                        status = dialog.status,
-                        metricValues = validated.metricValues,
-                    )
-                when (completeOccurrenceUseCase.execute(command)) {
+                when (saveManualEntry(userId, dialog, validated)) {
                     is AppResult.Success -> updateContent { it.copy(manualEntryDialogVisible = false) }
                     is AppResult.Failure -> updateManualEntry { it.copy(isSubmitting = false, hasError = true) }
                 }
             }
         }
+
+        private suspend fun saveManualEntry(
+            userId: UserId,
+            dialog: ManualEntryDialogState,
+            validated: ValidatedManualEntry,
+        ): AppResult<Session> {
+            if (dialog.routineTimeOnly) {
+                val sessionId = routineSessionId(validated.date)
+                val current = _state.value as? ActivityDetailUiState.Content
+                val existing = current?.sessions?.firstOrNull { it.id == sessionId && it.userId == userId }
+                if (existing != null) return updateManualRoutineDuration(userId, existing, validated)
+            }
+            return completeOccurrenceUseCase.execute(
+                CompleteOccurrenceCommand(
+                    userId = userId,
+                    target = CompletionTarget.OneOff(ExecutableKind.ACTIVITY, activityId.value, validated.date),
+                    status = dialog.status,
+                    metricValues = validated.metricValues,
+                ),
+            )
+        }
+
+        private suspend fun updateManualRoutineDuration(
+            userId: UserId,
+            session: Session,
+            validated: ValidatedManualEntry,
+        ): AppResult<Session> {
+            if (session.status == ExecutionStatus.IN_PROGRESS) {
+                return AppResult.Failure(AppError.Domain("Finish the active timer before entering time"))
+            }
+            val duration = validated.metricValues.single()
+            return getSessionMetricValuesUseCase.execute(userId, session.id).andThen { existing ->
+                val plannedDuration =
+                    existing
+                        .firstOrNull { it.metricId == duration.metricId && !it.sync.isDeleted }
+                        ?.plannedValue
+                editSessionUseCase.execute(
+                    EditSessionCommand(
+                        userId = userId,
+                        sessionId = session.id,
+                        metricValues =
+                            listOf(
+                                duration.copy(
+                                    plannedValue =
+                                        plannedDuration.takeUnless {
+                                            duration.actualValue ==
+                                                0.0
+                                        },
+                                ),
+                            ),
+                    ),
+                )
+            }
+        }
+
+        private fun routineSessionId(date: kotlinx.datetime.LocalDate) =
+            SessionIdentity.deterministicId(ExecutableKind.ACTIVITY, activityId.value, date)
 
         fun onEditSessionClicked(sessionId: SessionId) {
             updateContent { it.copy(editSessionDialog = EditSessionDialogState(sessionId = sessionId)) }
@@ -314,16 +392,25 @@ class ActivityDetailViewModel
                         val inputs =
                             result.value.map { metricValue ->
                                 val metric = content.metrics.firstOrNull { it.id == metricValue.metricId }
+                                val duration = metric?.key == DURATION_METRIC_KEY
+                                val plannedOnly = duration && metricValue.hasPlannedDurationOnly(metricValue.metricId)
                                 MetricInputState(
                                     metricId = metricValue.metricId,
                                     label = metric?.displayLabel() ?: metricValue.metricId.value,
                                     plannedValue = metricValue.plannedValue,
-                                    value = metricValue.actualValue.toString(),
+                                    value = if (plannedOnly) "" else metricValue.actualValue.toString(),
+                                    routineDuration = plannedOnly || (duration && trackRoutineTime),
+                                    plannedDurationOnly = plannedOnly,
                                 )
                             }
-                        updateEditSession { it.copy(metricInputs = inputs, isLoading = false) }
+                        updateEditSession {
+                            if (it.sessionId == sessionId) it.copy(metricInputs = inputs, isLoading = false) else it
+                        }
                     }
-                    is AppResult.Failure -> updateEditSession { it.copy(isLoading = false, hasError = true) }
+                    is AppResult.Failure ->
+                        updateEditSession {
+                            if (it.sessionId == sessionId) it.copy(isLoading = false, hasError = true) else it
+                        }
                 }
             }
         }
@@ -514,15 +601,15 @@ class ActivityDetailViewModel
             (_state.value as? ActivityDetailUiState.Content)?.activeTimer?.sessionId
 
         /**
-         * An Activity has no entity-level default metric ([MetricResolver]'s own rule) - the
-         * first linked Goal metric whose catalog key is `duration_minutes` is what Save logs
-         * elapsed time against. `null` (no such link) means Save logs only [ExecutionStatus.DONE]
-         * with no automatic metric entry, the same "no linked metric, nothing to log" precedent
-         * [onLogSessionClicked]'s own manual-entry path already accepts.
+         * A time-enabled routine step uses the catalog duration metric even without a goal.
+         * The standalone Activity behavior still requires a linked duration metric for Timer Save.
          */
         private fun durationMetricIdFor(content: ActivityDetailUiState.Content): MetricId? {
             val linkedMetricIds = content.goalLinks.map { it.metricId }.toSet()
-            return content.metrics.firstOrNull { it.id in linkedMetricIds && it.key == DURATION_METRIC_KEY }?.id
+            return content.metrics
+                .firstOrNull {
+                    it.key == DURATION_METRIC_KEY && (trackRoutineTime || it.id in linkedMetricIds)
+                }?.id
         }
 
         private fun updateManualEntry(transform: (ManualEntryDialogState) -> ManualEntryDialogState) {

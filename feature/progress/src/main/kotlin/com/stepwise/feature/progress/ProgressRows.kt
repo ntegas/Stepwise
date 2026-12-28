@@ -2,22 +2,29 @@ package com.stepwise.feature.progress
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.stepwise.core.common.formatDurationMinutes
 import com.stepwise.core.designsystem.component.StepwiseCard
+import com.stepwise.core.designsystem.component.StepwisePanelRow
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifeAreaId
 import kotlin.math.roundToInt
 
 // Split out of ProgressScreen.kt (detekt TooManyFunctions - row rendering for all four
@@ -28,21 +35,17 @@ internal fun LazyListScope.goalRows(
     goals: List<GoalProgressRow>,
     onGoalClick: (GoalId) -> Unit,
 ) {
-    items(goals, key = { it.goalId.value }) { row ->
-        StepwiseCard(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = StepwiseSpacing.small)
-                    .clickable(onClick = { onGoalClick(row.goalId) }),
-        ) {
-            Text(text = row.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text =
+    itemsIndexed(goals, key = { _, row -> row.goalId.value }) { index, row ->
+        StepwisePanelRow(first = index == 0, last = index == goals.lastIndex) {
+            Column(
+                Modifier.fillMaxWidth().clickable { onGoalClick(row.goalId) }.padding(StepwiseSpacing.medium),
+            ) {
+                val value =
                     row.percent?.let { stringResource(R.string.progress_goal_percent, it.roundToInt()) }
-                        ?: stringResource(R.string.progress_goal_no_data),
-                style = MaterialTheme.typography.bodySmall,
-            )
+                        ?: stringResource(R.string.progress_goal_no_data)
+                ProgressTitle(row.title, trailing = value)
+                ProgressMeter(row.percent)
+            }
         }
     }
 }
@@ -51,8 +54,10 @@ internal fun LazyListScope.sourceStatsRows(
     rows: List<SourceStatsRow>,
     onSourceClick: (ExecutableKind, String, String) -> Unit,
 ) {
-    items(rows, key = { "${it.sourceType}-${it.sourceId}" }) { row ->
-        SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId, row.title) })
+    itemsIndexed(rows, key = { _, row -> "${row.sourceType}-${row.sourceId}" }) { index, row ->
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
+            SourceStatsCard(row = row, onClick = { onSourceClick(row.sourceType, row.sourceId, row.title) })
+        }
     }
 }
 
@@ -71,15 +76,10 @@ private fun SourceStatsCard(
     row: SourceStatsRow,
     onClick: () -> Unit,
 ) {
-    StepwiseCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = StepwiseSpacing.small)
-                .clickable(onClick = onClick),
-    ) {
-        Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(StepwiseSpacing.medium)) {
+        ProgressTitle(row.title)
         Text(text = sourceStatsSummary(row), style = MaterialTheme.typography.bodySmall)
+        ProgressMeter(row.executionRate)
     }
 }
 
@@ -98,17 +98,115 @@ private fun sourceStatsSummary(row: SourceStatsRow): String {
     }
 }
 
-// Not clickable, unlike goalRows/sourceStatsRows above - no screen exists yet to drill a Life
-// Area into (ROUTE_VISION_AREA is the Life Area's own vision-statement editor, not an
-// Activities/Goals-under-this-area view), so there is nowhere for a tap here to go. Disclosed
-// rather than left as a silent gap (DEV-024 design/user-flow review, MEDIUM) - PRODUCT_CANON.md
-// §72's own worked example starts its drill-down at the Life Area level ("Progress → Health →
-// Boxing → Session History"), which this pass doesn't yet reach.
-internal fun LazyListScope.lifeAreaRows(rows: List<LifeAreaBalanceRow>) {
-    items(rows, key = { it.lifeAreaId.value }) { row ->
-        StepwiseCard(modifier = Modifier.fillMaxWidth().padding(bottom = StepwiseSpacing.small)) {
-            Text(text = row.name, style = MaterialTheme.typography.titleMedium)
-            Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
+/**
+ * One already-title-resolved Lifetime Hours entry. The caller ([ProgressScreen]) resolves
+ * [title] from the same already-loaded Activities list [sourceStatsRows] above renders from, at
+ * render time rather than once at load time (FB-W10 logic review, MEDIUM: the two loads race, so
+ * baking a title in at load time could permanently freeze a raw id).
+ */
+internal data class LifetimeHoursRow(
+    val sourceId: String,
+    val title: String,
+    val totalMinutes: Double,
+)
+
+/**
+ * `ADR-025`'s "lifetime map" (`ARCHITECTURE.md` P11: "secondary map/optional controls") - a
+ * collapsed-by-default section under Activities, never loaded until [onToggle] first expands it
+ * ([ProgressViewModel.onLifetimeHoursToggled]'s own lazy-load guard). Each card shares
+ * [onSourceClick] with [sourceStatsRows]' own `SourceStatsCard` (FB-W10 design review, MEDIUM) -
+ * the same Activity shown twice on this screen drills into the same place either time.
+ */
+internal fun LazyListScope.lifetimeHoursSection(
+    expanded: Boolean,
+    isLoading: Boolean,
+    rows: List<LifetimeHoursRow>,
+    onToggle: () -> Unit,
+    onSourceClick: (ExecutableKind, String, String) -> Unit,
+) {
+    item { LifetimeHoursHeader(expanded = expanded, onToggle = onToggle) }
+    if (expanded) {
+        when {
+            isLoading -> item { ProgressListLoadingRow() }
+            rows.isEmpty() -> {
+                item {
+                    Text(
+                        text = stringResource(R.string.progress_lifetime_hours_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            else -> {
+                items(rows, key = { "lifetime-${it.sourceId}" }) { row ->
+                    LifetimeHoursCard(
+                        title = row.title,
+                        totalMinutes = row.totalMinutes,
+                        onClick = { onSourceClick(ExecutableKind.ACTIVITY, row.sourceId, row.title) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Parameterized the same way routine_expand/routine_collapse already are ("%1$s ▾"/"%1$s ▴",
+// `app/src/main/res/values/routine_strings.xml`) rather than baking the label into two separate
+// strings (FB-W10 design review, MEDIUM: one expand/collapse affordance had drifted into two
+// shapes in the same app) - :feature:progress can't reference :app's own string resources, so
+// this is the same shape under a module-local string, not the literal shared string.
+@Composable
+private fun LifetimeHoursHeader(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val title = stringResource(R.string.progress_lifetime_hours_title)
+    TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+        val label = if (expanded) R.string.progress_lifetime_hours_collapse else R.string.progress_lifetime_hours_expand
+        Text(text = stringResource(label, title))
+    }
+}
+
+@Composable
+private fun LifetimeHoursCard(
+    title: String,
+    totalMinutes: Double,
+    onClick: () -> Unit,
+) {
+    StepwiseCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = StepwiseSpacing.small)
+                .clickable(onClick = onClick),
+    ) {
+        ProgressTitle(title)
+        Text(
+            text = formatDurationMinutes(totalMinutes.roundToInt()),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+internal fun LazyListScope.lifeAreaRows(
+    rows: List<LifeAreaBalanceRow>,
+    onLifeAreaClick: ((LifeAreaId) -> Unit)?,
+) {
+    itemsIndexed(rows, key = { _, row -> row.lifeAreaId.value }) { index, row ->
+        val open =
+            if (onLifeAreaClick == null) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) {
+                    onLifeAreaClick(row.lifeAreaId)
+                }
+            }
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
+            Column(Modifier.fillMaxWidth().then(open).padding(StepwiseSpacing.medium)) {
+                ProgressTitle(row.name, opensDetail = onLifeAreaClick != null)
+                Text(text = lifeAreaSummary(row), style = MaterialTheme.typography.bodySmall)
+                ProgressMeter(row.executionRate, StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size])
+            }
         }
     }
 }

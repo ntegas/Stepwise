@@ -1,0 +1,13 @@
+<resources>
+    <string name="area_vision">Видение</string>
+    <string name="area_vision_label">Моё видение</string>
+    <string name="area_add_vision">Добавить видение этой сферы</string>
+    <string name="area_month">Этот месяц · Показатели по отдельности</string>
+    <string name="area_value_unavailable">—</string>
+    <string name="area_attention">Внимание</string>
+    <string name="area_execution">Выполнение</string>
+    <string name="area_active">Активные цели</string>
+    <string name="area_trend">Динамика внимания</string>
+    <string name="area_rate">%1$d%%</string>
+    <string name="area_change">%1$+d%%</string>
+</resources>

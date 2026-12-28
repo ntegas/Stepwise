@@ -1,0 +1,9 @@
+<resources>
+    <string name="vision_close">Отмена</string>
+    <string name="vision_by_area">Видение по сферам</string>
+    <string name="vision_area_blank">Добавить видение</string>
+    <string name="life_plan_goals">Цели</string>
+    <string name="life_plan_search">Поиск</string>
+    <string name="life_plan_time_note">Полоска показывает распределение учтённого времени по сферам.</string>
+    <string name="life_plan_no_time">По этим сферам пока нет данных о времени.</string>
+</resources>
