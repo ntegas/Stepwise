@@ -95,6 +95,21 @@ if sys.argv[3] == "marked":
     left, top, right, bottom = match
     print((left + right) // 2, (top + bottom) // 2)
     sys.exit(0)
+if sys.argv[3] == "prefix":
+    # A Plan calendar day's own accessible name is its date, with a routine-summary sentence
+    # appended whenever any routine is scheduled that day (calendarDayDescription, PlanRoutineMark.kt)
+    # - a day picker lookup by date alone must therefore match the start of that name, not all of it,
+    # since the script has no way to predict which fixture routines land on an arbitrary target date.
+    for node in nodes:
+        if node.get("package") != "com.stepwise.app.local":
+            continue
+        if not (node.get("text") or "").startswith(sys.argv[2]) and not (node.get("content-desc") or "").startswith(sys.argv[2]):
+            continue
+        left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        if right > left and bottom > top:
+            print((left + right) // 2, (top + bottom) // 2)
+            sys.exit(0)
+    sys.exit(1)
 for node in nodes:
     if node.get("package") != "com.stepwise.app.local":
         continue
@@ -167,6 +182,15 @@ XML
   # Done/Partial pill instead, wherever it sits in document order.
   [[ "$(label_point "$fixture" 'Offline routine ▾' last)" == '137 745' ]]
   [[ "$(label_point "$fixture" 'Offline routine ▾' marked)" == '137 445' ]]
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" bounds="[0,0][600,980]">
+  <node package="com.stepwise.app.local" clickable="true" bounds="[24,100][296,172]" content-desc="Tuesday, January 12, 2027. 1 routine missed"/>
+</node></hierarchy>
+XML
+  # A Plan calendar day's accessible name gets a routine-summary sentence appended whenever any
+  # routine is scheduled that day (calendarDayDescription) - "prefix" must still find the day by
+  # its date alone, matching only the start of that longer name.
+  [[ "$(label_point "$fixture" 'Tuesday, January 12, 2027' prefix)" == '160 136' ]]
 }
 
 check_agenda_lookup
@@ -1559,7 +1583,7 @@ assert_checkbox 'Check Brush' false
 tap_label Back
 wait_for_label Week > /dev/null
 
-tap_label "$other_picker_label" up
+tap_label "$other_picker_label" up prefix
 wait_for_label "$other_plan_label" true > /dev/null
 wait_for_label 'Collect receipt' true > /dev/null
 assert_label_absent 'Buy door handle'
@@ -1573,7 +1597,7 @@ tap_label Year
 wait_for_label "Planned actions · ${other_plan_day:0:4}" > /dev/null
 tap_label "$(LC_ALL=C date -u -d "$other_plan_day" '+%B')" true
 wait_for_label 'Next month' > /dev/null
-tap_label "$other_picker_label" true
+tap_label "$other_picker_label" true prefix
 wait_for_label 'Collect receipt' true > /dev/null
 echo 'Stepwise opened the same scheduled action through Day and the annual month chart'
 tap_label Week up
