@@ -22,6 +22,8 @@
     <string name="life_area_form_category_label">Подпись (необязательно)</string>
     <string name="life_area_form_category_supporting_text">Необязательная подпись под названием в списке сфер жизни — например, подгруппа или тег. Это не выбор из стандартных сфер жизни.</string>
     <string name="life_area_form_presets_header">Готовые сферы жизни</string>
+    <string name="life_area_presets_expanded">Развёрнуто</string>
+    <string name="life_area_presets_collapsed">Свёрнуто</string>
     <string name="life_area_preset_health">Здоровье</string>
     <string name="life_area_preset_finance">Финансы</string>
     <string name="life_area_preset_career">Карьера</string>

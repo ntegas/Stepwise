@@ -22,6 +22,8 @@
     <string name="life_area_form_category_label">Subtitle (optional)</string>
     <string name="life_area_form_category_supporting_text">An optional caption shown under the name in the Life Areas list — e.g. a subgroup or tag. It is not a choice among the standard life areas.</string>
     <string name="life_area_form_presets_header">Suggested life areas</string>
+    <string name="life_area_presets_expanded">Expanded</string>
+    <string name="life_area_presets_collapsed">Collapsed</string>
     <string name="life_area_preset_health">Health</string>
     <string name="life_area_preset_finance">Finance</string>
     <string name="life_area_preset_career">Career</string>

@@ -3194,3 +3194,23 @@ New feature, not a bug fix. Owner asked for a way to copy a list's own title plu
 - `:feature:tasks-inbox:ktlintCheck`/`:detekt`, `:core:designsystem:ktlintCheck`/`:detekt` — all clean (fixed `TooManyFunctions` on `TaskListsScreen.kt` by relocating `copyListAction` into `ListCopyText.kt`, `internal` instead of `private`).
 - `:feature:tasks-inbox:testDebugUnitTest` — `ListCopyTextTest` 4/4 passing; full module suite otherwise unaffected.
 - **Not yet done**: no on-device/emulator check that pasting into a real notes-type app produces readable line breaks — this was an explicit part of the owner's original request and is disclosed here as unverified, not assumed; not yet pushed, so no CI run yet either.
+
+## 2026-12-29 — Life Area form: reduce visual weight on creation (Gap 5 / tracker #31)
+
+Owner-requested simplification, not a bug fix — the "Life Area" creation form (`LifeAreaFormScreen.kt`, Create mode) opened with a 10-chip preset grid rendered above the Name field, dominating the top of the screen before the user had typed anything. Scoped down through conversation after comparing against competitor apps (Things/Todoist/TickTick/Notion): reorder existing pieces rather than redesign, and collapse the preset grid behind a disclosure row rather than removing it. Edit mode (which already hides the "Category" field and never showed this grid) is untouched.
+
+**Implemented:**
+1. `LifeAreaFormFields` reordered so the Name/Icon(/Category-in-Edit) panel renders first; the preset grid now renders after it, inside `LifeAreaChoices`.
+2. `LifeAreaChoices` (Create mode only) now gates the 10-chip `FlowRow` behind a new `LifeAreaPresetsToggle` disclosure row, defaulting to collapsed. Selecting a preset still fills in name+icon exactly as before and does not auto-collapse the section.
+3. `LifeAreaPresetsToggle` copies the established `MoreOptionsToggle` pattern from `feature/goals/.../GoalFormScreen.kt` (`StepwiseCard` + `clickable` + `semantics { stateDescription = ... }`, `KeyboardArrowUp`/`KeyboardArrowDown` — not `ExpandMore`/`ExpandLess`, which don't resolve in this module's icon set) rather than inventing a new disclosure affordance.
+4. Two new strings (`life_area_presets_expanded`/`life_area_presets_collapsed`), both locales, matching `goal_options_expanded`/`goal_options_collapsed`'s wording convention.
+
+**Review** (design-focused `Agent` review against `/DESIGN_SYSTEM.md` and the established `MoreOptionsToggle` precedent; below S2/no data-layer change, so logic/security/adversarial/architecture were not run for this UI-only reorder): one MEDIUM, fixed; two LOW disclosed as debt per this session's "fix HIGH/CRITICAL, disclose MEDIUM/LOW" rule —
+- **MEDIUM, fixed**: the first draft wrapped the toggle in a bare `Row` with `StepwiseSectionLabel` styling (uppercase, `onSurfaceVariant` — a static-header look), unlike `MoreOptionsToggle`'s `StepwiseCard` chrome + `titleMedium`/`colorScheme.primary` text, so it read as an inert label with a stray chevron rather than a tappable disclosure row. Fixed by wrapping in `StepwiseCard` and matching `MoreOptionsToggle`'s exact text styling.
+- **Disclosed as debt**: (1) `LifeAreaPresetsToggle` is now a second, near-identical copy of `MoreOptionsToggle`'s disclosure-row composable (vision module vs. goals module) — `/DEVELOPMENT_PROTOCOL.md`'s anti-duplication rule would want this centralized into `core/designsystem` as a shared `StepwiseDisclosureRow`, but that also means touching `GoalFormScreen.kt` in a different feature module, out of this task's scope; flagged for whoever next touches either screen. (2) Neither this toggle nor the original `MoreOptionsToggle` it copies sets `mergeDescendants = true` on the row, so TalkBack may focus the row and its label `Text` as two separate stops instead of one merged "label, state, button" node — pre-existing gap in the pattern being copied, not a regression introduced here, and fixing it means touching both files.
+
+**Verification (local, this session):**
+- `:feature:vision:compileDebugKotlin`, `:app:compileDevDebugKotlin` — BUILD SUCCESSFUL.
+- `:feature:vision:ktlintCheck`/`:detekt` (re-run with `--rerun-tasks` after the review-panel fix, not trusted from cache) — clean.
+- `:feature:vision:testDebugUnitTest` — full module suite passing (no ViewModel/state-holder logic changed, so no new tests were required; existing `LifeAreaFormViewModelTest` unaffected).
+- **Not yet done**: no on-device/emulator check of the actual collapse/expand animation or TalkBack behavior; not yet pushed, so no CI run yet either; the two disclosed-as-debt findings above are genuinely open, not silently treated as resolved.

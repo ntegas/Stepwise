@@ -2,10 +2,12 @@
 
 package com.stepwise.feature.vision
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -14,23 +16,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseButton
+import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseFilterChip
 import com.stepwise.core.designsystem.component.StepwiseIconPickerField
 import com.stepwise.core.designsystem.component.StepwiseInlineField
 import com.stepwise.core.designsystem.component.StepwisePanel
-import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTopBar
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
@@ -120,9 +131,6 @@ private fun LifeAreaFormFields(
                 .padding(StepwiseSpacing.medium)
                 .verticalScroll(rememberScrollState()),
     ) {
-        if (state.mode is LifeAreaFormMode.Create) {
-            LifeAreaChoices(state, onNameChanged, onIconChanged)
-        }
         StepwisePanel(Modifier.fillMaxWidth()) {
             StepwiseInlineField(
                 value = state.name,
@@ -145,6 +153,9 @@ private fun LifeAreaFormFields(
                 )
             }
         }
+        if (state.mode is LifeAreaFormMode.Create) {
+            LifeAreaChoices(state, onNameChanged, onIconChanged)
+        }
         LifeAreaFormActions(state, onArchivedChanged)
     }
 }
@@ -155,20 +166,53 @@ private fun LifeAreaChoices(
     onNameChanged: (String) -> Unit,
     onIconChanged: (String) -> Unit,
 ) {
-    StepwiseSectionLabel(stringResource(R.string.life_area_form_presets_header))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
-        modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+    var expanded by remember { mutableStateOf(false) }
+    LifeAreaPresetsToggle(expanded = expanded, toggle = { expanded = !expanded })
+    if (expanded) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+            modifier = Modifier.fillMaxWidth().padding(vertical = StepwiseSpacing.small),
+        ) {
+            LifeAreaPresets.forEach { preset ->
+                val name = stringResource(preset.nameRes)
+                StepwiseFilterChip(
+                    label = name,
+                    selected = state.name == name && state.icon == preset.iconKey,
+                    onSelectedChange = {
+                        onNameChanged(name)
+                        onIconChanged(preset.iconKey)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LifeAreaPresetsToggle(
+    expanded: Boolean,
+    toggle: () -> Unit,
+) {
+    val label = if (expanded) R.string.life_area_presets_expanded else R.string.life_area_presets_collapsed
+    val state = stringResource(label)
+    StepwiseCard(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = StepwiseSpacing.medium)
+            .clickable(onClick = toggle)
+            .semantics { stateDescription = state },
     ) {
-        LifeAreaPresets.forEach { preset ->
-            val name = stringResource(preset.nameRes)
-            StepwiseFilterChip(
-                label = name,
-                selected = state.name == name && state.icon == preset.iconKey,
-                onSelectedChange = {
-                    onNameChanged(name)
-                    onIconChanged(preset.iconKey)
-                },
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.life_area_form_presets_header),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }
