@@ -1,9 +1,13 @@
 package com.stepwise.feature.goals
 import com.stepwise.core.calculation.GoalProgressResult
 import com.stepwise.core.calculation.PaceForecastResult
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Goal
+import com.stepwise.core.model.Metric
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Project
 import com.stepwise.domain.usecase.GoalSources
 
@@ -35,6 +39,12 @@ import com.stepwise.domain.usecase.GoalSources
  * had no UI consumer outside `:feature:progress`). `null` covers "`GoalProgressMode.MANUAL` has no
  * stored value," any load failure, and "not loaded yet" identically - the same non-disclosure
  * convention [project] already uses, not a new Goal-detail-level error state.
+ *
+ * [Content.linkExisting] drives the "link an existing Action/Activity/Habit" sheet
+ * (NAVIGATION_FIX_PROMPTS.md Block 3, D16) - the existing `+Добавить дело` button
+ * ([GoalSourceLinks.addTask]) always creates a brand-new Task, so this is a second, additive entry
+ * point for attaching something that already exists, never shown at the same time as that button
+ * is disabled (both require [GoalSourceLinks] to be non-null in [GoalDetailScreen]).
  */
 sealed interface GoalDetailUiState {
     data object Loading : GoalDetailUiState
@@ -61,5 +71,54 @@ sealed interface GoalDetailUiState {
         val progress: GoalProgressResult? = null,
         val forecast: PaceForecastResult? = null,
         val sources: GoalSources? = null,
+        val linkExisting: LinkExistingState? = null,
     ) : GoalDetailUiState
 }
+
+/**
+ * Candidates are snapshotted once when the sheet opens ([GoalDetailViewModel.onLinkExistingClicked])
+ * rather than streamed continuously - this screen already subscribes to every Task/Activity/Habit
+ * owned by the user just to populate an occasionally-used sheet would be a standing-subscription
+ * cost this screen doesn't otherwise need; re-opening the sheet re-fetches, same as the Activity
+ * Detail screen's own `LinkGoalDialog` snapshot pattern it mirrors from the other direction.
+ */
+data class LinkExistingState(
+    val tasks: List<LinkExistingCandidate> = emptyList(),
+    val activities: List<LinkExistingCandidate> = emptyList(),
+    val habits: List<LinkExistingCandidate> = emptyList(),
+    val isLoadingCandidates: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val hasError: Boolean = false,
+    val metricPicker: LinkExistingMetricPickerState? = null,
+)
+
+data class LinkExistingCandidate(
+    val kind: ExecutableKind,
+    val id: String,
+    val title: String,
+)
+
+/** A Task links by [kind][ExecutableKind.TASK] field update, never reaching this picker. */
+data class LinkExistingMetricPickerState(
+    val sourceType: ProgressSourceKind,
+    val sourceId: String,
+    val sourceTitle: String,
+    val metrics: List<Metric>,
+    val selectedMetricId: MetricId? = null,
+    val isSubmitting: Boolean = false,
+    val hasError: Boolean = false,
+)
+
+/**
+ * Bundled the same way [GoalSourceLinks] bundles its own callbacks - six individual lambda
+ * params would otherwise thread separately through every layer between `GoalDetailScreen` and
+ * `LinkExistingDialogs` (`LinkExistingSourceSheet.kt`).
+ */
+data class LinkExistingActions(
+    val onClick: () -> Unit,
+    val onDismiss: () -> Unit,
+    val onCandidateSelected: (LinkExistingCandidate) -> Unit,
+    val onMetricSelected: (MetricId) -> Unit,
+    val onConfirmMetric: () -> Unit,
+    val onMetricPickerDismiss: () -> Unit,
+)

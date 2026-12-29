@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -59,6 +58,15 @@ fun GoalDetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshDetails() }
+    val linkExisting =
+        LinkExistingActions(
+            onClick = viewModel::onLinkExistingClicked,
+            onDismiss = viewModel::onLinkExistingDismissed,
+            onCandidateSelected = viewModel::onExistingCandidateSelected,
+            onMetricSelected = viewModel::onLinkExistingMetricSelected,
+            onConfirmMetric = viewModel::onConfirmLinkExistingMetric,
+            onMetricPickerDismiss = viewModel::onLinkExistingMetricPickerDismissed,
+        )
     GoalDetailScreen(
         links = links,
         state = state,
@@ -80,6 +88,7 @@ fun GoalDetailRoute(
         onDeleteMilestoneClick = viewModel::onDeleteMilestoneClicked,
         onDeleteMilestoneDismiss = viewModel::onDeleteMilestoneDismissed,
         onDeleteMilestoneConfirm = viewModel::onDeleteMilestoneConfirmed,
+        linkExisting = linkExisting,
     )
 }
 
@@ -104,20 +113,12 @@ fun GoalDetailScreen(
     onDeleteMilestoneClick: (MilestoneId) -> Unit,
     onDeleteMilestoneDismiss: () -> Unit,
     onDeleteMilestoneConfirm: () -> Unit,
+    linkExisting: LinkExistingActions,
     links: GoalSourceLinks? = null,
 ) {
     Scaffold(
         topBar = { GoalHeader(state, onEditClick, onBack) },
-        bottomBar = {
-            val active = (state as? GoalDetailUiState.Content)?.takeIf { it.goal.status == LifecycleStatus.ACTIVE }
-            if (active?.sources != null && links != null) {
-                StepwiseButton(
-                    text = stringResource(R.string.goal_source_add),
-                    onClick = { links.addTask(active.goal.id) },
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(StepwiseSpacing.medium),
-                )
-            }
-        },
+        bottomBar = { GoalDetailBottomBar(state, links, linkExisting.onClick) },
     ) { padding ->
         when (state) {
             is GoalDetailUiState.Loading -> {
@@ -156,6 +157,7 @@ fun GoalDetailScreen(
                     onDeleteMilestoneClick = onDeleteMilestoneClick,
                     onDeleteMilestoneDismiss = onDeleteMilestoneDismiss,
                     onDeleteMilestoneConfirm = onDeleteMilestoneConfirm,
+                    linkExisting = linkExisting,
                 )
             }
         }
@@ -198,6 +200,7 @@ private fun GoalDetailContent(
     onDeleteMilestoneClick: (MilestoneId) -> Unit,
     onDeleteMilestoneDismiss: () -> Unit,
     onDeleteMilestoneConfirm: () -> Unit,
+    linkExisting: LinkExistingActions,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -256,6 +259,7 @@ private fun GoalDetailContent(
         onDeleteMilestoneDismiss = onDeleteMilestoneDismiss,
         onDeleteMilestoneConfirm = onDeleteMilestoneConfirm,
     )
+    LinkExistingDialogs(state = state, actions = linkExisting)
 }
 
 // Split out of GoalDetailContent (detekt LongMethod - DEV-023's delete-confirmation dialog

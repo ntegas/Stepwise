@@ -6,12 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
+import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.AddMilestoneCommand
@@ -20,16 +24,25 @@ import com.stepwise.domain.usecase.DeleteMilestoneCommand
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneCommand
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.EditTaskCommand
+import com.stepwise.domain.usecase.EditTaskUseCase
+import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetGoalSourcesUseCase
+import com.stepwise.domain.usecase.GetHabitsUseCase
+import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
+import com.stepwise.domain.usecase.GetTasksUseCase
+import com.stepwise.domain.usecase.LinkActivityToGoalCommand
+import com.stepwise.domain.usecase.LinkActivityToGoalUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import com.stepwise.domain.usecase.forecastFromProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +89,12 @@ class GoalDetailViewModel
         private val deleteMilestoneUseCase: DeleteMilestoneUseCase,
         private val clock: Clock,
         private val sources: GetGoalSourcesUseCase,
+        private val getTasksUseCase: GetTasksUseCase,
+        private val getActivitiesUseCase: GetActivitiesUseCase,
+        private val getHabitsUseCase: GetHabitsUseCase,
+        private val editTaskUseCase: EditTaskUseCase,
+        private val linkActivityToGoalUseCase: LinkActivityToGoalUseCase,
+        private val getMetricsUseCase: GetMetricsUseCase,
     ) : ViewModel() {
         private val goalId: GoalId = GoalId(checkNotNull(savedStateHandle.get<String>(KEY_GOAL_ID)))
 
@@ -145,9 +164,12 @@ class GoalDetailViewModel
         private fun loadProgress(
             userId: UserId?,
             goal: Goal?,
+            clearExisting: Boolean = true,
         ) {
             progressJob?.cancel()
-            updateContent { it.copy(progress = null, forecast = null, sources = null) }
+            if (clearExisting) {
+                updateContent { it.copy(progress = null, forecast = null, sources = null) }
+            }
             if (userId == null || goal == null) return
             progressJob =
                 viewModelScope.launch {
@@ -173,9 +195,179 @@ class GoalDetailViewModel
                 }
         }
 
+        /**
+         * Re-queries progress/sources after a mutation that this screen caused (e.g. a
+         * successful "link existing" - [GoalDetailUiState.Content.sources] is a one-shot
+         * snapshot, not a reactive collection, so it would otherwise never pick up the new
+         * link). [loadProgress]'s `clearExisting = false` keeps the current card showing while
+         * the re-fetch runs, instead of blanking the whole bottom bar/Sources section for one
+         * recomposition (design-review-panel MEDIUM finding on Block 3's first version, which
+         * called [refreshDetails] synchronously from a visible user action for the first time -
+         * every earlier caller was ON_RESUME, off-screen at the moment it ran).
+         */
         internal fun refreshDetails() {
             val content = state.value as? GoalDetailUiState.Content ?: return
-            loadProgress(content.goal.userId, content.goal)
+            loadProgress(content.goal.userId, content.goal, clearExisting = false)
+        }
+
+        /**
+         * NAVIGATION_FIX_PROMPTS.md Block 3 (D16): a second, additive entry point next to
+         * `+Добавить дело` ([GoalSourceLinks.addTask], unchanged) for attaching something that
+         * already exists instead of always creating new. Candidates exclude whatever
+         * [GoalDetailUiState.Content.sources] already lists for this Goal - an Activity/Habit is
+         * excluded by (kind, id) membership, since its link goes through the same
+         * [com.stepwise.core.model.GoalActivityLink] rows [sources] itself reads. A Task has only
+         * one [GoalId] field (not a many-to-many link like Activity/Habit), so a Task already
+         * attached to *any* Goal - not just this one - is excluded outright: offering it here
+         * would silently steal it from whatever Goal it already belongs to the instant it's
+         * tapped (review-panel HIGH finding, confirmed independently by three reviewers), not
+         * just skip creating a duplicate.
+         */
+        fun onLinkExistingClicked() {
+            val content = _state.value as? GoalDetailUiState.Content ?: return
+            if (content.linkExisting?.isLoadingCandidates == true) return
+            val linkedKeys =
+                content.sources
+                    ?.rows
+                    .orEmpty()
+                    .map { it.kind to it.id }
+                    .toSet()
+            updateContent { it.copy(linkExisting = LinkExistingState(isLoadingCandidates = true)) }
+            viewModelScope.launch {
+                val userId = authRepository.observeUserId().first()
+                if (userId == null) {
+                    updateContent { it.copy(linkExisting = LinkExistingState(hasError = true)) }
+                    return@launch
+                }
+                val tasksDeferred = async { getTasksUseCase.execute(userId).first() }
+                val activitiesDeferred = async { getActivitiesUseCase.execute(userId).first() }
+                val habitsDeferred = async { getHabitsUseCase.execute(userId).first() }
+                val tasks =
+                    (tasksDeferred.await() as? AppResult.Success)
+                        ?.value
+                        .orEmpty()
+                        .filter { !it.archived && !it.sync.isDeleted && it.goalId == null }
+                        .map { LinkExistingCandidate(ExecutableKind.TASK, it.id.value, it.title) }
+                val activities =
+                    (activitiesDeferred.await() as? AppResult.Success)
+                        ?.value
+                        .orEmpty()
+                        .filter {
+                            !it.archived &&
+                                !it.sync.isDeleted &&
+                                (ExecutableKind.ACTIVITY to it.id.value) !in linkedKeys
+                        }.map { LinkExistingCandidate(ExecutableKind.ACTIVITY, it.id.value, it.title) }
+                val habits =
+                    (habitsDeferred.await() as? AppResult.Success)
+                        ?.value
+                        .orEmpty()
+                        .filter {
+                            !it.archived &&
+                                !it.sync.isDeleted &&
+                                (ExecutableKind.HABIT to it.id.value) !in linkedKeys
+                        }.map { LinkExistingCandidate(ExecutableKind.HABIT, it.id.value, it.title) }
+                updateContent {
+                    it.copy(linkExisting = LinkExistingState(tasks = tasks, activities = activities, habits = habits))
+                }
+            }
+        }
+
+        fun onLinkExistingDismissed() {
+            updateContent { it.copy(linkExisting = null) }
+        }
+
+        /** A Task links by setting its own [GoalId] field directly; an Activity/Habit needs a Metric first. */
+        fun onExistingCandidateSelected(candidate: LinkExistingCandidate) {
+            when (candidate.kind) {
+                ExecutableKind.TASK -> linkExistingTask(TaskId(candidate.id))
+                ExecutableKind.ACTIVITY -> openMetricPicker(ProgressSourceKind.ACTIVITY, candidate.id, candidate.title)
+                ExecutableKind.HABIT -> openMetricPicker(ProgressSourceKind.HABIT, candidate.id, candidate.title)
+            }
+        }
+
+        private fun linkExistingTask(taskId: TaskId) {
+            val content = _state.value as? GoalDetailUiState.Content ?: return
+            if (content.linkExisting?.isSubmitting == true) return
+            updateLinkExisting { it.copy(isSubmitting = true, hasError = false) }
+            viewModelScope.launch {
+                val userId = authRepository.observeUserId().first()
+                if (userId == null) {
+                    updateLinkExisting { it.copy(isSubmitting = false, hasError = true) }
+                    return@launch
+                }
+                val command = EditTaskCommand(userId = userId, taskId = taskId, goalId = goalId)
+                when (editTaskUseCase.execute(command)) {
+                    is AppResult.Success -> {
+                        updateContent { it.copy(linkExisting = null) }
+                        refreshDetails()
+                    }
+                    is AppResult.Failure -> updateLinkExisting { it.copy(isSubmitting = false, hasError = true) }
+                }
+            }
+        }
+
+        private fun openMetricPicker(
+            sourceType: ProgressSourceKind,
+            sourceId: String,
+            title: String,
+        ) {
+            viewModelScope.launch {
+                val metrics = (getMetricsUseCase.execute().first() as? AppResult.Success)?.value.orEmpty()
+                updateLinkExisting {
+                    it.copy(metricPicker = LinkExistingMetricPickerState(sourceType, sourceId, title, metrics))
+                }
+            }
+        }
+
+        fun onLinkExistingMetricPickerDismissed() {
+            updateLinkExisting { it.copy(metricPicker = null) }
+        }
+
+        fun onLinkExistingMetricSelected(metricId: MetricId) {
+            updateLinkExisting { current ->
+                current.copy(metricPicker = current.metricPicker?.copy(selectedMetricId = metricId, hasError = false))
+            }
+        }
+
+        fun onConfirmLinkExistingMetric() {
+            val picker = (_state.value as? GoalDetailUiState.Content)?.linkExisting?.metricPicker
+            val metricId = picker?.selectedMetricId
+            if (picker == null || metricId == null || picker.isSubmitting) return
+            updateLinkExisting { it.copy(metricPicker = picker.copy(isSubmitting = true, hasError = false)) }
+            viewModelScope.launch {
+                val userId = authRepository.observeUserId().first()
+                if (userId == null) {
+                    updateLinkExisting { it.copy(metricPicker = picker.copy(isSubmitting = false, hasError = true)) }
+                    return@launch
+                }
+                val command =
+                    LinkActivityToGoalCommand(
+                        userId = userId,
+                        sourceType = picker.sourceType,
+                        sourceId = picker.sourceId,
+                        goalId = goalId,
+                        metricId = metricId,
+                    )
+                when (linkActivityToGoalUseCase.execute(command)) {
+                    is AppResult.Success -> {
+                        updateContent { it.copy(linkExisting = null) }
+                        refreshDetails()
+                    }
+                    is AppResult.Failure ->
+                        updateLinkExisting {
+                            it.copy(
+                                metricPicker = picker.copy(isSubmitting = false, hasError = true),
+                            )
+                        }
+                }
+            }
+        }
+
+        private fun updateLinkExisting(transform: (LinkExistingState) -> LinkExistingState) {
+            updateContent { content ->
+                content.linkExisting?.let { content.copy(linkExisting = transform(it)) }
+                    ?: content
+            }
         }
 
         fun pause() = updateStatus(LifecycleStatus.PAUSED)

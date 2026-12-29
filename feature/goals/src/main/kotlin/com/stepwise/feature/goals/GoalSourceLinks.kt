@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,8 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.stepwise.core.common.toDisplayString
+import com.stepwise.core.designsystem.component.StepwiseButton
 import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
+import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
 import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
@@ -31,6 +34,7 @@ import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.LifecycleStatus
 import com.stepwise.domain.usecase.GoalSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -41,6 +45,34 @@ data class GoalSourceLinks(
     val history: (GoalSource) -> Unit,
     val addTask: (GoalId) -> Unit,
 )
+
+// Lives beside GoalSourceLinks rather than in GoalDetailScreen.kt (detekt TooManyFunctions) -
+// the primary "+Добавить дело" button it renders is this file's own type's callback; the
+// NAVIGATION_FIX_PROMPTS.md Block 3 "link existing" button sits next to it, never replacing it.
+@Composable
+internal fun GoalDetailBottomBar(
+    state: GoalDetailUiState,
+    links: GoalSourceLinks?,
+    onLinkExistingClick: () -> Unit,
+) {
+    val active = (state as? GoalDetailUiState.Content)?.takeIf { it.goal.status == LifecycleStatus.ACTIVE }
+    if (active?.sources == null || links == null) return
+    Column(
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(StepwiseSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
+    ) {
+        StepwiseButton(
+            text = stringResource(R.string.goal_source_add),
+            onClick = { links.addTask(active.goal.id) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        StepwiseOutlinedButton(
+            text = stringResource(R.string.goal_link_existing_action),
+            onClick = onLinkExistingClick,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
 @Composable
 internal fun GoalSourcesSection(

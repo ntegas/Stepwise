@@ -142,6 +142,16 @@
     <string name="goal_source_task">Action</string>
     <string name="goal_source_history">Session history</string>
     <string name="goal_source_add">Add action</string>
+    <string name="goal_link_existing_action">Link existing</string>
+    <string name="goal_link_existing_title">Link something that already exists</string>
+    <string name="goal_link_existing_empty">Nothing to link yet — create an action, activity, or habit first.</string>
+    <string name="goal_link_existing_tasks_header">Actions</string>
+    <string name="goal_link_existing_activities_header">Activities and habits</string>
+    <string name="goal_link_existing_error">Couldn\'t link this — please try again.</string>
+    <string name="goal_link_existing_metric_title">Link %1$s via</string>
+    <string name="goal_link_existing_metric_confirm">Link</string>
+    <string name="goal_link_existing_metric_cancel">Cancel</string>
+    <string name="goal_link_existing_metric_error">Couldn\'t link this — please try again.</string>
     <string name="goal_weekly_sessions">Sessions by week</string>
     <string name="goal_weekly_explanation">Completed and partial sessions from linked activities and habits</string>
     <string name="goal_options_expanded">Expanded</string>

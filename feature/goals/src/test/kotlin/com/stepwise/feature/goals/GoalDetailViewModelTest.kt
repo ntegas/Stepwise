@@ -3,38 +3,55 @@ import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.calculation.PaceForecastResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.FakeIdGenerator
+import com.stepwise.core.model.Activity
+import com.stepwise.core.model.ActivityId
+import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.Goal
 import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.Metric
+import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
 import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.SyncMetadata
+import com.stepwise.core.model.Task
+import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.DirectCompositionBatchTransaction
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeLifeAreaRepository
 import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeProjectRepository
+import com.stepwise.domain.fake.FakeRecurrenceRuleRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
 import com.stepwise.domain.usecase.AddMilestoneUseCase
 import com.stepwise.domain.usecase.DeleteMilestoneUseCase
 import com.stepwise.domain.usecase.EditMilestoneUseCase
+import com.stepwise.domain.usecase.EditTaskUseCase
+import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetGoalProgressUseCase
 import com.stepwise.domain.usecase.GetGoalSourcesUseCase
+import com.stepwise.domain.usecase.GetHabitsUseCase
+import com.stepwise.domain.usecase.GetMetricsUseCase
 import com.stepwise.domain.usecase.GetMilestonesUseCase
 import com.stepwise.domain.usecase.GetProjectByIdUseCase
+import com.stepwise.domain.usecase.GetTasksUseCase
 import com.stepwise.domain.usecase.GoalSourceReader
+import com.stepwise.domain.usecase.LinkActivityToGoalUseCase
 import com.stepwise.domain.usecase.ObserveGoalUseCase
 import com.stepwise.domain.usecase.UpdateGoalStatusUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -85,6 +102,10 @@ class GoalDetailViewModelTest {
     private val sessionRepository = FakeSessionRepository()
     private val taskRepository = FakeTaskRepository()
     private val metricRepository = FakeMetricRepository()
+    private val activityRepository = FakeActivityRepository()
+    private val habitRepository = FakeHabitRepository()
+    private val projectRepositoryForTask = FakeProjectRepository()
+    private val lifeAreaRepository = FakeLifeAreaRepository()
     private val authRepository = FakeAuthRepository(initialUserId = OWNER)
     private val idGenerator = FakeIdGenerator()
     private val clock = FakeClock(NOW)
@@ -104,6 +125,30 @@ class GoalDetailViewModelTest {
     private val addMilestoneUseCase = AddMilestoneUseCase(goalRepository, milestoneRepository, idGenerator, clock)
     private val editMilestoneUseCase = EditMilestoneUseCase(goalRepository, milestoneRepository, clock)
     private val deleteMilestoneUseCase = DeleteMilestoneUseCase(goalRepository, milestoneRepository, clock)
+    private val getTasksUseCase = GetTasksUseCase(taskRepository)
+    private val getActivitiesUseCase = GetActivitiesUseCase(activityRepository)
+    private val getHabitsUseCase = GetHabitsUseCase(habitRepository)
+    private val editTaskUseCase =
+        EditTaskUseCase(
+            taskRepository,
+            goalRepository,
+            projectRepositoryForTask,
+            lifeAreaRepository,
+            clock,
+            DirectCompositionBatchTransaction,
+            FakeRecurrenceRuleRepository(),
+        )
+    private val linkActivityToGoalUseCase =
+        LinkActivityToGoalUseCase(
+            activityRepository,
+            habitRepository,
+            goalRepository,
+            metricRepository,
+            goalActivityLinkRepository,
+            idGenerator,
+            clock,
+        )
+    private val getMetricsUseCase = GetMetricsUseCase(metricRepository)
 
     @BeforeEach
     fun setUp() {
@@ -131,10 +176,16 @@ class GoalDetailViewModelTest {
             GetGoalSourcesUseCase(
                 goalRepository,
                 goalActivityLinkRepository,
-                GoalSourceReader(FakeActivityRepository(), FakeHabitRepository()),
+                GoalSourceReader(activityRepository, habitRepository),
                 taskRepository,
                 sessionRepository,
             ),
+            getTasksUseCase,
+            getActivitiesUseCase,
+            getHabitsUseCase,
+            editTaskUseCase,
+            linkActivityToGoalUseCase,
+            getMetricsUseCase,
         )
 
     @Test
@@ -324,7 +375,157 @@ class GoalDetailViewModelTest {
             assertEquals(1, state.milestones.size)
             assertEquals(null, state.milestonePendingDeleteId)
         }
+
+    @Test
+    fun `picking an existing Action lists it as a candidate and linking sets its goalId`() =
+        runTest {
+            goalRepository.seed(goal())
+            taskRepository.seed(task("task-1"))
+            val vm = viewModel()
+
+            vm.onLinkExistingClicked()
+            var state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            val candidate = state.linkExisting?.tasks?.single { it.id == "task-1" }
+            check(candidate != null)
+            assertEquals(ExecutableKind.TASK, candidate.kind)
+
+            vm.onExistingCandidateSelected(candidate)
+
+            state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertEquals(null, state.linkExisting)
+            assertEquals(
+                GOAL_ID,
+                taskRepository
+                    .observeAll(OWNER)
+                    .first()
+                    .single { it.id.value == "task-1" }
+                    .goalId,
+            )
+            assertTrue(
+                state.sources
+                    ?.rows
+                    .orEmpty()
+                    .any { it.id == "task-1" },
+            )
+        }
+
+    @Test
+    fun `re-opening the sheet excludes an Action already linked to this Goal`() =
+        runTest {
+            goalRepository.seed(goal())
+            taskRepository.seed(task("task-1").copy(goalId = GOAL_ID))
+            val vm = viewModel()
+
+            vm.onLinkExistingClicked()
+
+            val state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertTrue(
+                state.linkExisting
+                    ?.tasks
+                    .orEmpty()
+                    .none { it.id == "task-1" },
+            )
+        }
+
+    @Test
+    fun `re-opening the sheet excludes an Action already linked to a different Goal`() =
+        runTest {
+            goalRepository.seed(goal())
+            taskRepository.seed(task("task-1").copy(goalId = GoalId("some-other-goal")))
+            val vm = viewModel()
+
+            vm.onLinkExistingClicked()
+
+            val state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertTrue(
+                state.linkExisting
+                    ?.tasks
+                    .orEmpty()
+                    .none { it.id == "task-1" },
+            )
+        }
+
+    @Test
+    fun `picking an existing Activity opens the metric picker and confirming links it without duplicating`() =
+        runTest {
+            goalRepository.seed(goal())
+            activityRepository.seed(activity("activity-1"))
+            metricRepository.seed(Metric(id = MetricId("metric-1"), key = "duration_minutes", canonicalUnit = "min"))
+            val vm = viewModel()
+            vm.onLinkExistingClicked()
+            var state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            val candidate = state.linkExisting?.activities?.single { it.id == "activity-1" }
+            check(candidate != null)
+
+            vm.onExistingCandidateSelected(candidate)
+            state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            val picker = state.linkExisting?.metricPicker
+            check(picker != null)
+            vm.onLinkExistingMetricSelected(MetricId("metric-1"))
+            vm.onConfirmLinkExistingMetric()
+
+            state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertEquals(null, state.linkExisting)
+            assertEquals(1, goalActivityLinkRepository.observeForGoal(GOAL_ID).first().size)
+            assertTrue(
+                state.sources
+                    ?.rows
+                    .orEmpty()
+                    .any { it.id == "activity-1" },
+            )
+
+            // A repeat selection of the same Activity must not create a second link (dedup guard).
+            vm.onLinkExistingClicked()
+            state = vm.state.value
+            check(state is GoalDetailUiState.Content)
+            assertTrue(
+                state.linkExisting
+                    ?.activities
+                    .orEmpty()
+                    .none { it.id == "activity-1" },
+            )
+        }
 }
+
+private fun task(id: String): Task =
+    Task(
+        id = TaskId(id),
+        userId = OWNER,
+        goalId = null,
+        projectId = null,
+        lifeAreaId = null,
+        title = "Read a chapter",
+        date = null,
+        time = null,
+        deadline = null,
+        durationMinutes = null,
+        priority = null,
+        reminderId = null,
+        metricId = null,
+        plannedResult = null,
+        goalImpactScore = null,
+        archived = false,
+        createdAt = NOW,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )
+
+private fun activity(id: String): Activity =
+    Activity(
+        id = ActivityId(id),
+        userId = OWNER,
+        lifeAreaId = null,
+        title = "Running",
+        icon = null,
+        archived = false,
+        sync = SyncMetadata(updatedAt = NOW, version = 1, deletedAt = null),
+    )
 
 private fun milestone(id: String = "m1"): Milestone =
     Milestone(

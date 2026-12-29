@@ -140,6 +140,16 @@
     <string name="goal_source_task">Дело</string>
     <string name="goal_source_history">История занятий</string>
     <string name="goal_source_add">Добавить дело</string>
+    <string name="goal_link_existing_action">Выбрать существующее</string>
+    <string name="goal_link_existing_title">Привязать уже существующее</string>
+    <string name="goal_link_existing_empty">Пока нечего привязать — сначала создайте дело, занятие или привычку.</string>
+    <string name="goal_link_existing_tasks_header">Дела</string>
+    <string name="goal_link_existing_activities_header">Занятия и привычки</string>
+    <string name="goal_link_existing_error">Не удалось привязать — попробуйте снова.</string>
+    <string name="goal_link_existing_metric_title">Привязать «%1$s» через</string>
+    <string name="goal_link_existing_metric_confirm">Привязать</string>
+    <string name="goal_link_existing_metric_cancel">Отмена</string>
+    <string name="goal_link_existing_metric_error">Не удалось привязать — попробуйте снова.</string>
     <string name="goal_weekly_sessions">Занятия по неделям</string>
     <string name="goal_weekly_explanation">Выполненные и частично выполненные занятия и привычки</string>
     <string name="goal_options_expanded">Развёрнуто</string>
