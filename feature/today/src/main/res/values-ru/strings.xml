@@ -26,4 +26,7 @@
     <string name="today_reorder_done">Готово</string>
     <string name="today_reorder_move_up">Переместить выше</string>
     <string name="today_reorder_move_down">Переместить ниже</string>
+    <string name="today_order_switch_to_by_time">По времени</string>
+    <string name="today_order_switch_to_manual">Вручную</string>
+    <string name="today_reorder_handle">Перетащить, чтобы изменить порядок</string>
 </resources>

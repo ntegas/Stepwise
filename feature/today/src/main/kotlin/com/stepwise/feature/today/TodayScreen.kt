@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -40,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +94,7 @@ fun TodayRoute(
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val rescheduleItem by viewModel.rescheduleItem.collectAsStateWithLifecycle()
     val isEditingOrder by viewModel.isEditingOrder.collectAsStateWithLifecycle()
+    val orderMode by viewModel.orderMode.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val completionFailedMessage = stringResource(R.string.today_completion_failed)
     val rescheduleFailedMessage = stringResource(R.string.today_reschedule_failed)
@@ -106,7 +110,7 @@ fun TodayRoute(
 
     Scaffold(
         topBar = {
-            TodayHeader(state, viewModel.today(), onSettingsClick, onSearchClick)
+            TodayHeader(state, viewModel.today, onSettingsClick, onSearchClick)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -115,7 +119,7 @@ fun TodayRoute(
             pendingItemKeys = pendingItemKeys,
             onCycleMark = viewModel::onCycleMark,
             onChecklistMark = viewModel::onChecklistMark,
-            today = viewModel.today(),
+            today = viewModel.today,
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
             routineRows = routineRows,
@@ -130,10 +134,13 @@ fun TodayRoute(
             onToggleEditOrder = viewModel::onToggleEditOrder,
             onMoveItemUp = { item, visible -> viewModel.onMoveItem(item, visible, MoveDirection.UP) },
             onMoveItemDown = { item, visible -> viewModel.onMoveItem(item, visible, MoveDirection.DOWN) },
+            orderMode = orderMode,
+            onOrderModeSelected = viewModel::onOrderModeSelected,
+            onDragReordered = viewModel::onDragReordered,
         )
     }
     rescheduleItem?.let {
-        OverdueDateDialog(it, viewModel.today(), viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
+        OverdueDateDialog(it, viewModel.today, viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
     }
 }
 
@@ -158,6 +165,9 @@ fun TodayScreen(
     onToggleEditOrder: () -> Unit = {},
     onMoveItemUp: (TodayItem, List<TodayItem>) -> Unit = { _, _ -> },
     onMoveItemDown: (TodayItem, List<TodayItem>) -> Unit = { _, _ -> },
+    orderMode: TodayOrderMode = TodayOrderMode.MANUAL,
+    onOrderModeSelected: (TodayOrderMode) -> Unit = {},
+    onDragReordered: (List<TodayItem>) -> Unit = {},
 ) {
     when (state) {
         is TodayUiState.Loading -> {
@@ -186,6 +196,9 @@ fun TodayScreen(
                 onToggleEditOrder = onToggleEditOrder,
                 onMoveItemUp = onMoveItemUp,
                 onMoveItemDown = onMoveItemDown,
+                orderMode = orderMode,
+                onOrderModeSelected = onOrderModeSelected,
+                onDragReordered = onDragReordered,
             )
         }
     }
@@ -211,11 +224,20 @@ private fun TodayAgendaContent(
     onToggleEditOrder: () -> Unit,
     onMoveItemUp: (TodayItem, List<TodayItem>) -> Unit,
     onMoveItemDown: (TodayItem, List<TodayItem>) -> Unit,
+    orderMode: TodayOrderMode,
+    onOrderModeSelected: (TodayOrderMode) -> Unit,
+    onDragReordered: (List<TodayItem>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
+    val lazyListState = rememberLazyListState()
+    val dragReorder = rememberDragReorder(standalone, orderMode, onDragReordered, lazyListState)
+    val displayedStandalone = dragReorder.displayedItems
+
     // Chips and empty content share a scroll container even when the remaining viewport
     // below the header is shorter than one line plus the standard empty-state padding.
     LazyColumn(
+        state = lazyListState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.small),
     ) {
@@ -247,25 +269,36 @@ private fun TodayAgendaContent(
             item { AgendaLabel(R.string.today_overdue_header) }
             agendaItems(agenda.overdue, pendingItemKeys, actions, onReschedule)
         }
-        val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
         if (standalone.isNotEmpty() || routineRows != null) {
             item {
                 AgendaTodayLabel(
                     canReorder = standalone.size > 1,
                     isEditingOrder = isEditingOrder,
                     onToggleEditOrder = onToggleEditOrder,
+                    orderMode = orderMode,
+                    onOrderModeSelected = onOrderModeSelected,
                 )
             }
         }
         routineRows?.let { rows -> item { rows() } }
         val reorder =
             ReorderActions(
-                onMoveUp = { onMoveItemUp(it, standalone) },
-                onMoveDown = { onMoveItemDown(it, standalone) },
-            ).takeIf { isEditingOrder && standalone.size > 1 }
-        agendaItems(standalone, pendingItemKeys, actions, null, reorder)
+                onMoveUp = { onMoveItemUp(it, displayedStandalone) },
+                onMoveDown = { onMoveItemDown(it, displayedStandalone) },
+            ).takeIf { isEditingOrder && orderMode == TodayOrderMode.MANUAL && displayedStandalone.size > 1 }
+        val controls = ManualOrderControls(reorder, dragReorder.controller)
+        agendaItems(displayedStandalone, pendingItemKeys, actions, null, controls)
     }
 }
+
+/**
+ * The standalone-list-only extras a row can get: Up/Down buttons and/or the drag handle - both
+ * optional, both absent for Overdue rows.
+ */
+private class ManualOrderControls(
+    val reorder: ReorderActions?,
+    val drag: DragController?,
+)
 
 private class AgendaActions(
     val done: (TodayItem) -> Unit,
@@ -294,12 +327,30 @@ private fun LazyListScope.agendaItems(
     pending: Set<String>,
     actions: AgendaActions,
     move: ((TodayItem) -> Unit)?,
-    reorder: ReorderActions? = null,
+    controls: ManualOrderControls? = null,
 ) {
+    val drag = controls?.drag
     itemsIndexed(rows, key = { _, row -> row.stableKey() }) { index, row ->
-        val rowReorder = reorder?.let { RowReorder(it, canMoveUp = index > 0, canMoveDown = index < rows.lastIndex) }
-        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex) {
-            TodayItemRow(row, row.stableKey() in pending, actions, move, rowReorder)
+        val rowReorder =
+            controls?.reorder?.let { RowReorder(it, canMoveUp = index > 0, canMoveDown = index < rows.lastIndex) }
+        val rowModifier =
+            Modifier
+                .let { base ->
+                    if (drag == null) {
+                        base
+                    } else {
+                        base.onSizeChanged { drag.dragState.rowHeights[row.stableKey()] = it.height }
+                    }
+                }.let { base ->
+                    if (drag != null && drag.dragState.draggedKey == row.stableKey()) {
+                        base.graphicsLayer { translationY = drag.dragState.offsetY }
+                    } else {
+                        base
+                    }
+                }
+        StepwisePanelRow(first = index == 0, last = index == rows.lastIndex, modifier = rowModifier) {
+            val dragHandle: (@Composable () -> Unit)? = drag?.let { controller -> { DragHandleGlyph(row, controller) } }
+            TodayItemRow(row, row.stableKey() in pending, actions, move, rowReorder, dragHandle)
         }
     }
 }
@@ -311,6 +362,7 @@ private fun TodayItemRow(
     actions: AgendaActions,
     onReschedule: ((TodayItem) -> Unit)? = null,
     reorder: RowReorder? = null,
+    dragHandle: (@Composable () -> Unit)? = null,
 ) {
     // Every ExecutableKind gets a tap target now - previously only TASK did, which left
     // Activities/Habits with zero way to reach their own detail screen from Today (confirmed
@@ -360,6 +412,7 @@ private fun TodayItemRow(
                 }
             }
             reorder?.let { ReorderButtons(item, it) }
+            dragHandle?.invoke()
         }
         if (expanded) TodayChecklist(item, isPending, actions)
         if (onReschedule != null) {

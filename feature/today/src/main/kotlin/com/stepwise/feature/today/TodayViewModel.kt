@@ -130,7 +130,7 @@ class TodayViewModel
                                 todayOrderStore.observeMode(userId),
                             ) { result, order, mode ->
                                 _orderMode.value = mode
-                                result.withManualOrder(order, mode, today())
+                                result.withManualOrder(order, mode, today)
                             }
                         }
                     }.collect { result -> _state.value = result.toUiState() }
@@ -153,8 +153,24 @@ class TodayViewModel
             direction: MoveDirection,
         ) {
             currentUserId?.let {
-                val context = ReorderContext(it, today(), todayOrderStore, reorderState)
+                val context = ReorderContext(it, today, todayOrderStore, reorderState)
                 moveItem(item, visibleItems, direction.delta, context)
+            }
+        }
+
+        /**
+         * Commits the drag gesture's final arrangement in one write, unlike [onMoveItem]'s
+         * incremental ±1 swap - a drag can cross several positions in one continuous gesture, so
+         * there is no single neighbor to swap with, only the finished list to persist. Shares
+         * [reorderState] with [onMoveItem] so an Up/Down tap right after a drag builds on the
+         * drag's own result rather than a stale pre-drag snapshot (the same race [moveItem] itself
+         * guards against).
+         */
+        fun onDragReordered(items: List<TodayItem>) {
+            currentUserId?.let {
+                val order = TodayOrder(today, items.map { item -> item.stableKey() })
+                reorderState.lastApplied = order
+                todayOrderStore.update(it, order)
             }
         }
 
@@ -163,7 +179,7 @@ class TodayViewModel
             stepId: String,
             checked: Boolean,
         ) {
-            if (!item.canCheckInline(today())) return
+            if (!item.canCheckInline(today)) return
             submit(item, TodayEvent.CompletionFailed) { userId ->
                 setTaskStepCheckedUseCase.execute(
                     userId,
@@ -182,7 +198,8 @@ class TodayViewModel
             }
         }
 
-        internal fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
+        internal val today: LocalDate
+            get() = clock.todayIn(TimeZone.currentSystemDefault())
 
         fun onRescheduleClicked(item: TodayItem) {
             _rescheduleItem.value = overdueItem(_state.value, item)

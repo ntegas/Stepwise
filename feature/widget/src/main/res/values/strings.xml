@@ -9,4 +9,8 @@
     <string name="widget_start_timer">Start</string>
     <string name="widget_error">Couldn\'t load Today</string>
     <string name="widget_item_hidden">Scheduled item</string>
+    <string name="widget_routine_steps_format">%1$d/%2$d steps</string>
+    <string name="widget_routine_all_steps">All steps</string>
+    <string name="widget_routine_expand">Expand</string>
+    <string name="widget_routine_collapse">Collapse</string>
 </resources>

@@ -2,7 +2,6 @@ package com.stepwise.app.routine
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.stepwise.app.composition.ExecutableTitles
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.Clock
 import com.stepwise.core.common.DomainEvent
@@ -12,6 +11,7 @@ import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompleteCompositionDayUseCase
 import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.ExecutableTitles
 import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.ManageRoutineScheduleUseCase
 import com.stepwise.domain.usecase.MarkRoutineChildCommand

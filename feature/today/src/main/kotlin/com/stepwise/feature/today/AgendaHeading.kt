@@ -83,6 +83,8 @@ internal fun AgendaTodayLabel(
     canReorder: Boolean,
     isEditingOrder: Boolean,
     onToggleEditOrder: () -> Unit,
+    orderMode: TodayOrderMode,
+    onOrderModeSelected: (TodayOrderMode) -> Unit,
 ) {
     Row(
         modifier =
@@ -94,8 +96,19 @@ internal fun AgendaTodayLabel(
     ) {
         StepwiseSectionLabel(stringResource(R.string.agenda_today))
         if (canReorder) {
-            val label = if (isEditingOrder) R.string.today_reorder_done else R.string.today_reorder_start
-            StepwiseTextButton(text = stringResource(label), onClick = onToggleEditOrder)
+            Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
+                val isManual = orderMode == TodayOrderMode.MANUAL
+                val modeLabel =
+                    if (isManual) R.string.today_order_switch_to_by_time else R.string.today_order_switch_to_manual
+                StepwiseTextButton(
+                    text = stringResource(modeLabel),
+                    onClick = { onOrderModeSelected(if (isManual) TodayOrderMode.BY_TIME else TodayOrderMode.MANUAL) },
+                )
+                if (isManual) {
+                    val editLabel = if (isEditingOrder) R.string.today_reorder_done else R.string.today_reorder_start
+                    StepwiseTextButton(text = stringResource(editLabel), onClick = onToggleEditOrder)
+                }
+            }
         }
     }
 }

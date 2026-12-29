@@ -665,4 +665,44 @@ class TodayViewModelTest {
             val restored = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Zete", "Alpha"), restored.map { it.title })
         }
+
+    @Test
+    fun `onDragReordered persists the full final arrangement in one write`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Jump"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Jump", "Read", "Write"), before.map { it.title })
+
+            // A drag can cross several positions in one continuous gesture - unlike onMoveItem's
+            // ±1 swap, onDragReordered commits the whole finished arrangement at once.
+            vm.onDragReordered(listOf(before[1], before[2], before[0]))
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write", "Jump"), after.map { it.title })
+        }
+
+    @Test
+    fun `an Up tap right after a drag builds on the drag's own result, not a stale snapshot`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Jump"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Jump", "Read", "Write"), before.map { it.title })
+
+            vm.onDragReordered(listOf(before[1], before[2], before[0]))
+            val afterDrag = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write", "Jump"), afterDrag.map { it.title })
+
+            // onMoveItem is called with the same pre-drag `before` snapshot a real caller's
+            // closure could still hold - it must still read the drag's own committed order.
+            vm.onMoveItem(before[0], before, MoveDirection.UP)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Jump", "Write"), after.map { it.title })
+        }
 }

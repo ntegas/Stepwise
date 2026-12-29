@@ -2,6 +2,7 @@ package com.stepwise.app.calendar
 
 import com.stepwise.app.LocalListOrganizationStore
 import com.stepwise.app.LocalTodayOrderStore
+import com.stepwise.app.LocalWidgetRoutineExpansionStore
 import com.stepwise.core.common.AppResult
 import com.stepwise.domain.repository.LocalDataEraser
 import javax.inject.Inject
@@ -22,6 +23,10 @@ import javax.inject.Inject
  * another `:app`-only `SharedPreferences` store the FB-W13 review's own gap-closing rule applies
  * to just as much as [lists]: a manual Today row order is `USER_PRIVATE` enough to leave behind
  * otherwise.
+ *
+ * [widgetRoutineExpansion] (plan §3) joins the same cleanup for the same reason - a Home Screen
+ * Widget's per-routine expand/collapse choice is scoped by owner the same way [todayOrder] is, so
+ * it is just as `USER_PRIVATE` once the account is deleted.
  */
 internal class CalendarAwareLocalDataEraser
     @Inject
@@ -30,9 +35,11 @@ internal class CalendarAwareLocalDataEraser
         private val calendarLinks: CalendarLinks,
         private val lists: LocalListOrganizationStore,
         private val todayOrder: LocalTodayOrderStore,
+        private val widgetRoutineExpansion: LocalWidgetRoutineExpansionStore,
     ) : LocalDataEraser {
         override suspend fun eraseAll(): AppResult<Unit> {
-            val clearers = listOf(calendarLinks::clearAll, lists::clearAll, todayOrder::clearAll)
+            val clearers =
+                listOf(calendarLinks::clearAll, lists::clearAll, todayOrder::clearAll, widgetRoutineExpansion::clearAll)
             return eraseAndClearLocalStores(delegate::eraseAll, clearers)
         }
     }
@@ -43,7 +50,8 @@ internal class CalendarAwareLocalDataEraser
  * survives (and vice versa). Extracted as a plain function, independent of Android `Context`, so
  * this exact gating can be unit-tested with simple counting lambdas instead of requiring
  * Robolectric/real `SharedPreferences` for [CalendarLinks]/[LocalListOrganizationStore]/
- * [LocalTodayOrderStore] (ERR-007, `ERROR_REGISTER.md` - this class had zero test coverage before).
+ * [LocalTodayOrderStore]/[LocalWidgetRoutineExpansionStore] (ERR-007, `ERROR_REGISTER.md` - this
+ * class had zero test coverage before).
  */
 internal suspend fun eraseAndClearLocalStores(
     eraseDelegate: suspend () -> AppResult<Unit>,

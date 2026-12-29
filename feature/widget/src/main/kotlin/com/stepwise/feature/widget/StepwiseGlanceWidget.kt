@@ -1,6 +1,7 @@
 package com.stepwise.feature.widget
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -13,6 +14,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -24,10 +26,13 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.Clock
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ActiveTimer
 import com.stepwise.core.model.TodayAgenda
@@ -39,11 +44,16 @@ import com.stepwise.core.model.WidgetQuickAction
 import com.stepwise.core.model.WidgetScope
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.repository.WidgetConfigurationRepository
+import com.stepwise.domain.usecase.CompletionTarget
+import com.stepwise.domain.usecase.ExecutableTitles
 import com.stepwise.domain.usecase.GetActiveTimerUseCase
+import com.stepwise.domain.usecase.GetRoutineDaysUseCase
 import com.stepwise.domain.usecase.GetSettingsUseCase
 import com.stepwise.domain.usecase.GetTodayAgendaUseCase
+import com.stepwise.domain.usecase.RoutineDay
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import javax.inject.Inject
 
@@ -57,6 +67,11 @@ private val LARGE_SIZE = DpSize(250.dp, 200.dp)
 // path yet; a future configuration screen adds one without a schema change.
 private const val MEDIUM_ITEM_COUNT = 3
 
+// Plan §3 (`docs/design/TODAY_COPY_WIDGET_PLAN.md`): a routine card shows at most this many of
+// its own steps before falling back to the "All steps" button rather than growing the widget
+// without bound.
+private const val ROUTINE_STEP_PREVIEW_COUNT = 4
+
 /**
  * The Android Home Screen Widget (`ARCHITECTURE.md` §19, DEV-028) - a presentation layer over
  * [GetTodayAgendaUseCase]/[GetActiveTimerUseCase] with no execution logic or state of its own
@@ -65,12 +80,18 @@ private const val MEDIUM_ITEM_COUNT = 3
  */
 class StepwiseGlanceWidget
     @Inject
+    // One Use Case/repository per thing a widget render needs to read (DEV-028 precedent).
+    @Suppress("LongParameterList")
     constructor(
         private val getTodayAgendaUseCase: GetTodayAgendaUseCase,
         private val getActiveTimerUseCase: GetActiveTimerUseCase,
         private val widgetConfigurationRepository: WidgetConfigurationRepository,
         private val authRepository: AuthRepository,
         private val getSettingsUseCase: GetSettingsUseCase,
+        private val getRoutineDaysUseCase: GetRoutineDaysUseCase,
+        private val executableTitles: ExecutableTitles,
+        private val routineExpansionStore: WidgetRoutineExpansionStore,
+        private val clock: Clock,
     ) : GlanceAppWidget() {
         override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SMALL_SIZE, MEDIUM_SIZE, LARGE_SIZE))
 
@@ -91,13 +112,53 @@ class StepwiseGlanceWidget
             // DEV-030, ADR-021: Settings.widgetDetailLevel - deferred from DEV-028's own v1 scope
             // (ARCHITECTURE.md §19.11/ADR-020) until Settings itself existed to store it.
             val detailLevel = resolveDetailLevel(userId)
+            val today = clock.todayIn(TimeZone.currentSystemDefault())
+            val routineDays = loadTodayRoutines(userId, today)
+            val routineTargets = routineCoveredTargets(routineDays)
+            val routineTitles = loadRoutineTitles(userId, routineDays)
+            val routineRows = todayRoutineRows(routineDays, routineTitles)
+            val expandedRoutineIds =
+                routineRows
+                    .map { it.compositionId }
+                    .filterTo(mutableSetOf()) { routineExpansionStore.isExpanded(userId, appWidgetId, it, today) }
 
             provideContent {
                 when (agendaResult) {
-                    is AppResult.Success -> TodayContent(agendaResult.value, activeTimer, configuration, detailLevel)
+                    is AppResult.Success ->
+                        TodayContent(
+                            agendaResult.value,
+                            activeTimer,
+                            configuration,
+                            detailLevel,
+                            routineTargets,
+                            routineRows,
+                            expandedRoutineIds,
+                            today,
+                        )
                     is AppResult.Failure -> ErrorContent()
                 }
             }
+        }
+
+        private suspend fun loadTodayRoutines(
+            userId: UserId,
+            today: LocalDate,
+        ): List<RoutineDay> =
+            when (val result = getRoutineDaysUseCase.execute(userId, today, TimeZone.currentSystemDefault())) {
+                is AppResult.Success -> result.value
+                is AppResult.Failure -> emptyList()
+            }
+
+        private suspend fun loadRoutineTitles(
+            userId: UserId,
+            days: List<RoutineDay>,
+        ): Map<CompletionTarget, String> {
+            val targets = days.flatMap { day -> day.children.map { it.child.target } }.distinct()
+            val titles = mutableMapOf<CompletionTarget, String>()
+            for (target in targets) {
+                executableTitles.title(userId, target.sourceType, target.sourceId)?.let { titles[target] = it }
+            }
+            return titles
         }
 
         // DEV-030 review fix (adversarial reviewer, MEDIUM): a privacy control must fail CLOSED,
@@ -140,10 +201,24 @@ class StepwiseWidgetReceiver : GlanceAppWidgetReceiver() {
 // Intent for this package, which should not happen in practice since the app is the one running
 // this code, but failing closed rather than throwing is cheap insurance.
 @Composable
-private fun openAppClickableModifier(): GlanceModifier {
+private fun openAppClickableModifier(
+    routineId: String? = null,
+    routineDate: LocalDate? = null,
+    uniqueBy: String? = null,
+): GlanceModifier {
     val context = LocalContext.current
-    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-    return if (launchIntent != null) GlanceModifier.clickable(actionStartActivity(launchIntent)) else GlanceModifier
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return GlanceModifier
+    // Distinguishes one (routineId, date) pair's PendingIntent from another's (plan §3's own
+    // PendingIntent-collision risk) - extras alone do not do this (PendingIntent identity
+    // generally ignores them), but this Intent is already explicit (resolved by
+    // getLaunchIntentForPackage, not by <intent-filter> matching), so giving it its own `data`
+    // Uri is safe and does not change which Activity it resolves to.
+    uniqueBy?.let { launchIntent.data = Uri.parse("stepwise://widget/$it") }
+    if (routineId != null && routineDate != null) {
+        launchIntent.putExtra(WIDGET_EXTRA_ROUTINE_ID, routineId)
+        launchIntent.putExtra(WIDGET_EXTRA_ROUTINE_DATE, routineDate.toString())
+    }
+    return GlanceModifier.clickable(actionStartActivity(launchIntent))
 }
 
 @Composable
@@ -175,14 +250,20 @@ private fun TodayContent(
     activeTimer: ActiveTimer?,
     configuration: WidgetConfiguration,
     detailLevel: WidgetDetailLevel,
+    routineTargets: Set<CompletionTarget>,
+    routineRows: List<WidgetRoutineRow>,
+    expandedRoutineIds: Set<String>,
+    today: LocalDate,
 ) {
     // v1 only ever renders WidgetScope.Today - see this file's own top-of-file note.
     if (configuration.scope != WidgetScope.Today) return
-    val items = agenda.items.filterNot { it.isCompleted }
+    // Dedup (plan §3): a routine's own step must never also show here as a standalone item.
+    val items = standaloneTodayItems(agenda.items, routineTargets)
 
     // DEV-028 review (design, HIGH): Small (110x40dp) cannot fit a progress line AND an item
     // row (title + Done/Start) without clipping - this bucket gets its own, deliberately
     // one-line-only render instead of reusing the Medium/Large layout at a smaller item count.
+    // Routines are not shown at this size either, for the same space reason.
     if (LocalSize.current.height <= SMALL_SIZE.height) {
         SmallTodayContent(items.firstOrNull(), detailLevel)
         return
@@ -199,7 +280,7 @@ private fun TodayContent(
                 ),
             style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
         )
-        if (items.isEmpty()) {
+        if (items.isEmpty() && routineRows.isEmpty()) {
             Text(
                 text = LocalContext.current.getString(R.string.widget_empty_today),
                 style = TextStyle(color = widgetOnBackground()),
@@ -209,7 +290,66 @@ private fun TodayContent(
                 Spacer(modifier = GlanceModifier.height(StepwiseSpacing.extraSmall))
                 TodayItemRow(item, activeTimer, configuration.enabledQuickActions, detailLevel)
             }
+            for (row in routineRows) {
+                Spacer(modifier = GlanceModifier.height(StepwiseSpacing.extraSmall))
+                RoutineWidgetRow(row, expanded = row.compositionId in expandedRoutineIds, date = today)
+            }
         }
+    }
+}
+
+@Composable
+private fun RoutineWidgetRow(
+    row: WidgetRoutineRow,
+    expanded: Boolean,
+    date: LocalDate,
+) {
+    val expandLabel = LocalContext.current.getString(R.string.widget_routine_expand)
+    val collapseLabel = LocalContext.current.getString(R.string.widget_routine_collapse)
+    val stepsLabel = LocalContext.current.getString(R.string.widget_routine_steps_format, row.doneCount, row.totalCount)
+    val rowClickable = openAppClickableModifier(row.compositionId, date, uniqueBy = "${row.compositionId}:$date:row")
+    val toggleParams = routineExpansionParameters(row.compositionId, date)
+    val toggleClickable =
+        GlanceModifier
+            .clickable(actionRunCallback<ToggleRoutineExpansionActionCallback>(toggleParams))
+            .semantics { contentDescription = if (expanded) collapseLabel else expandLabel }
+    Column(modifier = GlanceModifier.fillMaxWidth()) {
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                text = "${row.title}  $stepsLabel",
+                modifier = GlanceModifier.defaultWeight().then(rowClickable),
+                maxLines = 1,
+                style = TextStyle(color = widgetOnBackground()),
+            )
+            Text(
+                text = if (expanded) "▾" else "▸",
+                modifier = toggleClickable,
+                style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
+            )
+        }
+        if (expanded) {
+            RoutineStepPreview(row, date)
+        }
+    }
+}
+
+@Composable
+private fun RoutineStepPreview(
+    row: WidgetRoutineRow,
+    date: LocalDate,
+) {
+    val preview = row.stepTitles.take(ROUTINE_STEP_PREVIEW_COUNT)
+    for (stepTitle in preview) {
+        Text(text = "• $stepTitle", maxLines = 1, style = TextStyle(color = widgetOnBackground()))
+    }
+    if (row.stepTitles.size > preview.size) {
+        val uniqueBy = "${row.compositionId}:$date:allSteps"
+        val allStepsClickable = openAppClickableModifier(row.compositionId, date, uniqueBy = uniqueBy)
+        Text(
+            text = LocalContext.current.getString(R.string.widget_routine_all_steps),
+            modifier = allStepsClickable,
+            style = TextStyle(color = widgetOnBackground(), fontWeight = FontWeight.Bold),
+        )
     }
 }
 

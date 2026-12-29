@@ -96,6 +96,8 @@ internal fun PlanWithRoutines(
     modeSelector: @Composable () -> Unit,
     onSearchClick: () -> Unit,
     openNextWeek: Boolean = false,
+    openDate: LocalDate? = null,
+    expandRoutineId: String? = null,
     model: RoutineAgendaViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -104,10 +106,15 @@ internal fun PlanWithRoutines(
     val targets = days.mapValues { state.targets(it.value) }
     val visible = days.filterValues { it.isNotEmpty() }.keys
     val feedbackDate = today.takeIf { state.hasFeedback }
-    var expandedRows by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    // Plan §3's own widget deep link: the one card the widget's own expand arrow was already
+    // showing opened, not collapsed again, the first time this screen appears for it.
+    val initiallyExpanded =
+        if (expandRoutineId != null && openDate != null) setOf("$expandRoutineId|$openDate") else emptySet()
+    var expandedRows by rememberSaveable { mutableStateOf(initiallyExpanded) }
     PlanRoute(
         onSearchClick = onSearchClick,
         openNextWeek = openNextWeek,
+        openDate = openDate,
         onInbox = onInbox,
         onOpenTask = onOpenTask,
         modeSelector = modeSelector,

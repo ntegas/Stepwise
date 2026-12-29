@@ -26,4 +26,7 @@
     <string name="today_reorder_done">Done</string>
     <string name="today_reorder_move_up">Move up</string>
     <string name="today_reorder_move_down">Move down</string>
+    <string name="today_order_switch_to_by_time">By time</string>
+    <string name="today_order_switch_to_manual">Manual</string>
+    <string name="today_reorder_handle">Drag to reorder</string>
 </resources>
