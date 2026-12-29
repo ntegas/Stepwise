@@ -11,4 +11,8 @@ data class CompositionEntity(
     val id: String,
     val kind: CompositionKind,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    // NAVIGATION_FIX_PROMPTS.md Block 2: set only at creation, a display-only Goal/List shortcut
+    // - see Composition.goalId's own KDoc. Never written again by a later revision save.
+    @ColumnInfo(defaultValue = "NULL") val goalId: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val projectId: String? = null,
 )

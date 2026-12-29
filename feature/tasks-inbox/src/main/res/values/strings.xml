@@ -77,7 +77,7 @@
     <string name="action_options">More options</string>
     <string name="action_options_set">More options · set</string>
     <string name="action_options_hide">Hide options</string>
-    <string name="action_schedule_options">Clear the selected extra options to schedule steps separately. A shared schedule can keep the goal, list, reminder and priority.</string>
+    <string name="action_schedule_options">A shared schedule can keep the goal and list. Clear the reminder and priority to schedule steps separately instead.</string>
     <string name="task_form_project_none">None</string>
     <string name="task_form_archived_label">Archived</string>
     <string name="task_form_error_generic">Couldn\'t save this action — please try again.</string>

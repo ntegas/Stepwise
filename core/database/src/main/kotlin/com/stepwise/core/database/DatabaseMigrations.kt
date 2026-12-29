@@ -378,6 +378,15 @@ val MIGRATION_14_15 =
         }
     }
 
+/** NAVIGATION_FIX_PROMPTS.md Block 2: a display-only Goal/List shortcut, set only at creation. */
+val MIGRATION_15_16 =
+    object : Migration(15, 16) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE compositions ADD COLUMN goalId TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE compositions ADD COLUMN projectId TEXT DEFAULT NULL")
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -401,4 +410,5 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_12_13,
         MIGRATION_13_14,
         MIGRATION_14_15,
+        MIGRATION_15_16,
     )

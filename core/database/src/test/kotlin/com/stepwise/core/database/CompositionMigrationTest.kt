@@ -79,7 +79,7 @@ class CompositionMigrationTest {
             createV8Database()
 
             withDatabase { database ->
-                assertEquals(15, database.openHelper.writableDatabase.version)
+                assertEquals(16, database.openHelper.writableDatabase.version)
                 assertEquals("standalone", database.sessionSyncDao().getById("session-1")?.sourceId)
                 val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
                 assertEquals(40.0, metric.actualValue, 0.0)
@@ -195,6 +195,28 @@ class CompositionMigrationTest {
                 assertEquals(revised, dao.revisionFor("owner", "routine", tomorrow))
                 assertEquals(listOf(replacement, onDemand), dao.placementsFor("owner", "routine", tomorrow))
                 assertNull(dao.revisionFor("another-owner", "routine", tomorrow))
+            }
+        }
+
+    @Test
+    fun `v15 upgrade adds goalId and projectId as nullable columns without touching existing rows`() =
+        runTest {
+            createFixture("stepwise.roomV15Fixture") { database ->
+                seedStandaloneExecution(database)
+                database.execSQL("INSERT INTO compositions (userId, id, kind) VALUES ('owner', 'routine', 'ROUTINE')")
+            }
+            withDatabase { database ->
+                assertEquals(16, database.openHelper.writableDatabase.version)
+                val entity = checkNotNull(database.compositionDao().compositionFor("owner", "routine"))
+                // The pre-existing columns (and the pre-existing session row from before the
+                // migration) must survive untouched - the new columns being nullable doesn't by
+                // itself prove the migration left the rest of the row alone.
+                assertEquals(CompositionKind.ROUTINE, entity.kind)
+                assertEquals(false, entity.archived)
+                assertNull(entity.goalId)
+                assertNull(entity.projectId)
+                val metric = database.sessionDao().getMetricValuesForSession("session-1").single()
+                assertEquals(40.0, metric.actualValue, 0.0)
             }
         }
 

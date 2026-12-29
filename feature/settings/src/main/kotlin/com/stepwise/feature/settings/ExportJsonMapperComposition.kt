@@ -13,6 +13,8 @@ internal fun Composition.toJson(): JsonObject =
         put("id", id)
         put("kind", kind.name)
         put("archived", archived)
+        put("goalId", goalId?.value)
+        put("projectId", projectId?.value)
         putArray("archivePeriods", archivePeriods) { period ->
             buildJsonObject {
                 put("from", period.from.toString())

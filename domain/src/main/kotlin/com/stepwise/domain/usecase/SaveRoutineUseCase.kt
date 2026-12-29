@@ -10,6 +10,8 @@ import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.RoutineTimeTracking
 import com.stepwise.core.model.UserId
@@ -25,6 +27,10 @@ data class SaveRoutineCommand(
     val children: List<CompositionPlacement>,
     val timeZone: TimeZone,
     val replaceFutureRevisionOn: kotlinx.datetime.LocalDate? = null,
+    // NAVIGATION_FIX_PROMPTS.md Block 2: only takes effect on a brand-new routine - see
+    // SaveCompositionRevisionCommand's own KDoc.
+    val goalId: GoalId? = null,
+    val projectId: ProjectId? = null,
 )
 
 data class SavedRoutine(
@@ -105,6 +111,8 @@ class SaveRoutineUseCase(
                 children,
                 command.timeZone,
                 replaceFutureRevisionOn = command.replaceFutureRevisionOn,
+                goalId = command.goalId,
+                projectId = command.projectId,
             )
         return compositions
             .saveNextRevision(revision)

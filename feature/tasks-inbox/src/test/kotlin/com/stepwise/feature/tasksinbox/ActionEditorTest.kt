@@ -43,7 +43,28 @@ class ActionEditorTest {
         )
         ) {
             assertFalse(locked.canChooseTracking())
-            assertFalse(locked.canStartStepSchedule())
         }
+    }
+
+    // NAVIGATION_FIX_PROMPTS.md Block 2: unlike canChooseTracking, canStartStepSchedule no
+    // longer blocks on a chosen goal/list - RoutineEditorViewModel now has somewhere to put
+    // them (see TaskWeekdaysPicker.kt's own KDoc on hasUnsupportedRoutineOptions).
+    @Test
+    fun aChosenGoalOrListNoLongerBlocksCreatingARoutineFromSteps() {
+        assertTrue(draft.copy(goalId = GoalId("goal")).canStartStepSchedule())
+        assertTrue(draft.copy(projectId = ProjectId("list")).canStartStepSchedule())
+    }
+
+    @Test
+    fun reminderOrPriorityStillBlocksCreatingARoutineFromSteps() {
+        assertFalse(draft.copy(priority = "2").canStartStepSchedule())
+        assertFalse(draft.copy(reminderMinutesBefore = 0).canStartStepSchedule())
+    }
+
+    @Test
+    fun otherLockedStatesStillBlockCreatingARoutineFromSteps() {
+        assertFalse(draft.copy(mode = TaskFormMode.Edit(TaskId("task"))).canStartStepSchedule())
+        assertFalse(draft.copy(isSubmitting = true).canStartStepSchedule())
+        assertFalse(draft.copy(saved = true).canStartStepSchedule())
     }
 }

@@ -126,7 +126,15 @@ class FakeCompositionRepository(
         }
         val revision = CompositionRevision(EFFECTIVE_IMMEDIATELY, command.title, command.placements)
         if (existing == null) {
-            owned.add(Composition(command.compositionId, command.kind, listOf(revision)))
+            owned.add(
+                Composition(
+                    command.compositionId,
+                    command.kind,
+                    listOf(revision),
+                    goalId = command.goalId,
+                    projectId = command.projectId,
+                ),
+            )
         } else {
             owned[owned.indexOf(existing)] = existing.copy(revisions = existing.revisions + revision)
         }

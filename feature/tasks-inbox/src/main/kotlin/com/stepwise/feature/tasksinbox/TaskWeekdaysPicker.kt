@@ -67,21 +67,36 @@ internal fun CreateRoutineLink(
             enabled = state.canStartStepSchedule(),
         )
         when {
-            state.hasActionOptions -> Text(stringResource(R.string.action_schedule_options))
+            state.hasUnsupportedRoutineOptions -> Text(stringResource(R.string.action_schedule_options))
             state.steps.any { it.title.isBlank() } -> Text(stringResource(R.string.task_form_step_required))
         }
     }
 }
 
+/** Whether the draft has any of the 4 extra options set at all - unrelated to routine creation. */
 internal val TaskFormUiState.hasActionOptions: Boolean
     get() = reminderMinutesBefore != null || goalId != null || projectId != null || priority.isNotBlank()
+
+// NAVIGATION_FIX_PROMPTS.md Block 2: goalId/projectId used to block CreateRoutineLink too (via
+// hasActionOptions above), but that was a *bigger* bug than the block itself - unblocking the
+// button without a place for them to go on the resulting routine would have silently dropped
+// the user's goal/list choice (the exact "unblock without threading the data" trap Block 2's own
+// prompt calls out). They now have a real destination (RoutineEditorViewModel -> ADR-023's
+// display-only Composition shortcut - see its own KDoc), so they no longer block THIS button.
+// reminderMinutesBefore/priority still have nowhere to go on a Routine (there's no per-placement
+// reminder/priority concept at all), so those two still block it - same reasoning, opposite
+// conclusion: never silently drop a field the target has no home for. Deliberately a separate
+// predicate from hasActionOptions, not a replacement for it - that one still gates unrelated UI
+// (canChooseTracking, the "More options · set" label) where all 4 fields remain equally relevant.
+internal val TaskFormUiState.hasUnsupportedRoutineOptions: Boolean
+    get() = reminderMinutesBefore != null || priority.isNotBlank()
 
 internal fun TaskFormUiState.canStartStepSchedule(): Boolean =
     mode is TaskFormMode.Create &&
         !isSubmitting &&
         !saved &&
         steps.all { it.title.isNotBlank() && !it.checked } &&
-        !hasActionOptions
+        !hasUnsupportedRoutineOptions
 
 internal fun DayOfWeek.repeatLabel(): Int =
     when (this) {

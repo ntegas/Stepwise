@@ -86,7 +86,14 @@ internal fun NavGraphBuilder.tasksInboxNavGraph(navController: NavHostController
             viewModel = editor,
             onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
-            onScheduleSteps = { draft -> navController.navigate(routineCreateRoute(draft)) },
+            onScheduleSteps = { draft ->
+                // NAVIGATION_FIX_PROMPTS.md Block 2: the entry right below `taskCreate` on the
+                // back stack is always whichever screen actually started this chain (Inbox,
+                // Action Lists, a Goal's own "+" - every caller does a plain forward `navigate`,
+                // never a `popUpTo` that would collapse it away) - see routineCreateRoute's KDoc.
+                val returnTo = navController.previousBackStackEntry?.destination?.id
+                navController.navigate(routineCreateRoute(draft, returnTo))
+            },
             onSavedWithoutDate = {
                 navController.popBackStack()
                 if (!fromGoal && navController.currentDestination?.route != ROUTE_INBOX) {

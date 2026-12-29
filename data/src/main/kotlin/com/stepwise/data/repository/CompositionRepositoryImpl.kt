@@ -17,6 +17,8 @@ import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.RecurrenceRuleId
 import com.stepwise.core.model.RoutineArchivePeriod
 import com.stepwise.core.model.RoutineDayAdjustment
@@ -163,7 +165,14 @@ class CompositionRepositoryImpl(
                         val title = command.title
                         val revision = CompositionRevisionEntity(ownerId, compositionId, effectiveOn, title)
                         val rows = placements.mapIndexed { index, placement -> placement.toEntity(revision, index) }
-                        val identity = CompositionEntity(ownerId, compositionId, command.kind)
+                        val identity =
+                            CompositionEntity(
+                                ownerId,
+                                compositionId,
+                                command.kind,
+                                goalId = command.goalId?.value,
+                                projectId = command.projectId?.value,
+                            )
                         if (initialToday) {
                             dao.savePendingRevision(today, revision, rows, startingRoutine = identity)
                         } else {
@@ -248,6 +257,8 @@ private fun CompositionEntity.toDomain(
         },
         archived,
         archivePeriods.map { RoutineArchivePeriod(it.archivedFrom, it.resumedOn) },
+        goalId?.let(::GoalId),
+        projectId?.let(::ProjectId),
     )
 
 private fun CompositionRevisionEntity.toDomain(placements: List<CompositionPlacementEntity>): CompositionRevision =

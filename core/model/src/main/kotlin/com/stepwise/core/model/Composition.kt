@@ -9,6 +9,12 @@ data class Composition(
     val revisions: List<CompositionRevision>,
     val archived: Boolean = false,
     val archivePeriods: List<RoutineArchivePeriod> = emptyList(),
+    // NAVIGATION_FIX_PROMPTS.md Block 2 / ADR-023: a display-only shortcut set once at creation
+    // (never re-set on a later edit) - the Goal/List card shows this routine is linked, but real
+    // progress contribution stays exactly where it already was: the child Activities'/Tasks' own
+    // goal_activity_links. Never read this field to compute progress.
+    val goalId: GoalId? = null,
+    val projectId: ProjectId? = null,
 )
 
 data class CompositionRevision(

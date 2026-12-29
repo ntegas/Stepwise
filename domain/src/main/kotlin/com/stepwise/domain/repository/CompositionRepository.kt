@@ -6,6 +6,8 @@ import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.CompositionRevisionAtDate
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.RoutineDayAdjustment
 import com.stepwise.core.model.RoutineDayMove
 import com.stepwise.core.model.UserId
@@ -58,4 +60,9 @@ data class SaveCompositionRevisionCommand(
     val timeZone: TimeZone,
     val expectedEffectiveOn: LocalDate? = null,
     val replaceFutureRevisionOn: LocalDate? = null,
+    // NAVIGATION_FIX_PROMPTS.md Block 2: only takes effect when this composition doesn't exist
+    // yet (see CompositionRepositoryImpl.saveNextRevision) - a display-only shortcut set once at
+    // creation, never re-set on a later edit.
+    val goalId: GoalId? = null,
+    val projectId: ProjectId? = null,
 )

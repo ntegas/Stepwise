@@ -14,6 +14,7 @@ import com.stepwise.core.model.CompositionKind
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.CompositionRevision
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
@@ -313,6 +314,58 @@ class RoutineEditorViewModelTest {
             assertEquals("Workout", state.title)
             assertEquals(listOf("Push-ups", "Pull-ups"), state.ordered.map { state.newSteps.getValue(it) })
             check(viewModel.state.value.canSave)
+        }
+
+    @Test
+    fun `a new routine created from a goal carries the goal as a display-only shortcut`() =
+        runTest {
+            val compositions = FakeCompositionRepository()
+            val args =
+                mapOf("actionTitle" to "Workout", "actionSteps" to "Warm-up", "goalId" to "goal-1")
+            val viewModel = viewModel(compositions, SavedStateHandle(args))
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success)
+            assertEquals(GoalId("goal-1"), saved.value.single().goalId)
+        }
+
+    @Test
+    fun `editing an existing routine never re-sets its goal shortcut from nav args`() =
+        runTest {
+            val step = activity("step-1")
+            activityRepository.seed(step)
+            val placement =
+                CompositionPlacement(
+                    id = step.id.value,
+                    sourceType = ExecutableKind.ACTIVITY,
+                    sourceId = step.id.value,
+                    ruleId = null,
+                    pattern = RecurrencePattern.Daily,
+                    startsOn = today,
+                    endsOn = null,
+                    time = null,
+                )
+            val existing =
+                Composition(
+                    "routine-1",
+                    CompositionKind.ROUTINE,
+                    listOf(CompositionRevision(today, "Morning Routine", listOf(placement))),
+                )
+            val compositions = FakeCompositionRepository(mapOf(USER to listOf(existing)))
+            // routineEdit/{id} declares no goalId argument, so this key should never be present
+            // in practice - still, the ViewModel itself must ignore it when mode isn't "new".
+            val handle = SavedStateHandle(mapOf("routineId" to "routine-1", "goalId" to "goal-1"))
+            val viewModel = viewModel(compositions, handle)
+
+            viewModel.schedule(step.id, RecurrencePattern.EveryNDays(2))
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            val saved = compositions.getAll(USER)
+            check(saved is AppResult.Success)
+            assertEquals(null, saved.value.single().goalId)
         }
 
     @Test

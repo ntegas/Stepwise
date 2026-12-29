@@ -11,6 +11,8 @@ import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.CompositionPlacement
 import com.stepwise.core.model.ExecutableKind
+import com.stepwise.core.model.GoalId
+import com.stepwise.core.model.ProjectId
 import com.stepwise.core.model.RecurrencePattern
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.ActivityRepository
@@ -127,6 +129,14 @@ internal class RoutineEditorViewModel
         val isNewRoutine: Boolean get() = routineId == null
         private val initialTitle = handle.get<String>("actionTitle").orEmpty()
         private val scheduleSeed = if (isNewRoutine) RoutineDraftSchedule.read(handle) else RoutineDraftSchedule()
+
+        // NAVIGATION_FIX_PROMPTS.md Block 2: carried over from the Task form's own goal/list
+        // choice - a display-only shortcut on the Composition (ADR-023), only ever applied when
+        // actually creating a brand-new routine, never when editing an existing one (an edit's
+        // SavedStateHandle never carries these keys at all - RoutineNavGraph's `routineEdit/{id}`
+        // route declares no such argument).
+        private val initialGoalId = handle.get<String>("goalId")?.takeIf { isNewRoutine }?.let(::GoalId)
+        private val initialProjectId = handle.get<String>("projectId")?.takeIf { isNewRoutine }?.let(::ProjectId)
 
         // Carried over from the Task form's own already-typed steps (`canStartStepSchedule`'s
         // relaxed gate) so upgrading a simple action to "different days for each step" never
@@ -443,7 +453,17 @@ internal class RoutineEditorViewModel
                 return
             }
             if (owner == null || !draft.canSave) return
-            val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone, draft.futureRevision)
+            val command =
+                SaveRoutineCommand(
+                    owner,
+                    routineId,
+                    draft.title,
+                    children,
+                    zone,
+                    draft.futureRevision,
+                    goalId = initialGoalId,
+                    projectId = initialProjectId,
+                )
             val confirmation = confirmationFor(isNewRoutine, children, today)
             mutable.value = draft.copy(saving = true, failed = false)
             viewModelScope.launch {

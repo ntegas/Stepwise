@@ -19,11 +19,26 @@ import kotlinx.datetime.LocalDate
 private const val ROUTE_ROUTINE_CREATE = "routineCreate"
 private const val ARG_ACTION_TITLE = "actionTitle"
 private const val ARG_ACTION_STEPS = "actionSteps"
+private const val ARG_ROUTINE_GOAL_ID = "goalId"
+private const val ARG_ROUTINE_PROJECT_ID = "projectId"
+internal const val ARG_RETURN_TO = "returnTo"
+private const val NO_RETURN_TO = -1
 
 /** Joins carried-over step titles into one nav arg; a control char no title can contain, so no step needs escaping. */
 internal const val ROUTINE_STEP_SEPARATOR = "\u001F"
 
-internal fun routineCreateRoute(draft: TaskFormUiState): String {
+/**
+ * [returnTo] is the caller's own [androidx.navigation.NavDestination.id] (read from
+ * `navController.previousBackStackEntry` at the `taskCreate` destination, right before this
+ * route is navigated to - see `TasksSearchNavGraph.kt`'s `onScheduleSteps`) - NAVIGATION_FIX_PROMPTS.md
+ * Block 2's "pass the transition's source explicitly through the whole path", so saving (or
+ * opening the calendar from) the routine editor returns to whichever screen actually started
+ * this chain (Goal Detail, Inbox, Action Lists, ...) instead of a hardcoded Today.
+ */
+internal fun routineCreateRoute(
+    draft: TaskFormUiState,
+    returnTo: Int?,
+): String {
     val title = draft.title
     val steps = draft.steps.map { it.title }
     val params =
@@ -39,6 +54,13 @@ internal fun routineCreateRoute(draft: TaskFormUiState): String {
                     .filter { it.isNotBlank() }
                     .joinToString(ROUTINE_STEP_SEPARATOR) { it.replace(ROUTINE_STEP_SEPARATOR, " ") }
             if (joined.isNotEmpty()) add("$ARG_ACTION_STEPS=${Uri.encode(joined)}")
+            // ADR-023 / NAVIGATION_FIX_PROMPTS.md Block 2: carried through so the Composition this
+            // routine becomes can save them as a display-only Goal/List shortcut - see
+            // RoutineEditorViewModel's own KDoc. TaskWeekdaysPicker.canStartStepSchedule() only
+            // lets this button become reachable at all when one or both are set.
+            draft.goalId?.let { add("$ARG_ROUTINE_GOAL_ID=${Uri.encode(it.value)}") }
+            draft.projectId?.let { add("$ARG_ROUTINE_PROJECT_ID=${Uri.encode(it.value)}") }
+            if (returnTo != null) add("$ARG_RETURN_TO=$returnTo")
         }
     return if (params.isEmpty()) ROUTE_ROUTINE_CREATE else "$ROUTE_ROUTINE_CREATE?${params.joinToString("&")}"
 }
@@ -181,25 +203,46 @@ private fun NavGraphBuilder.routineCreateDestination(navController: NavHostContr
     composable(
         route =
             "$ROUTE_ROUTINE_CREATE?$ARG_ACTION_TITLE={$ARG_ACTION_TITLE}&$ARG_ACTION_STEPS={$ARG_ACTION_STEPS}" +
-                "&actionDate={actionDate}&actionTime={actionTime}&actionWeekdays={actionWeekdays}",
+                "&actionDate={actionDate}&actionTime={actionTime}&actionWeekdays={actionWeekdays}" +
+                "&$ARG_ROUTINE_GOAL_ID={$ARG_ROUTINE_GOAL_ID}&$ARG_ROUTINE_PROJECT_ID={$ARG_ROUTINE_PROJECT_ID}" +
+                "&$ARG_RETURN_TO={$ARG_RETURN_TO}",
         arguments =
             listOf(ARG_ACTION_TITLE, ARG_ACTION_STEPS, "actionDate", "actionTime", "actionWeekdays").map { key ->
                 navArgument(key) {
                     type = NavType.StringType
                     defaultValue = ""
                 }
-            },
+            } +
+                listOf(ARG_ROUTINE_GOAL_ID, ARG_ROUTINE_PROJECT_ID).map { key ->
+                    navArgument(key) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                } +
+                navArgument(ARG_RETURN_TO) {
+                    type = NavType.IntType
+                    defaultValue = NO_RETURN_TO
+                },
     ) { entry ->
+        val returnTo = entry.arguments?.getInt(ARG_RETURN_TO)?.takeIf { it != NO_RETURN_TO }
+
+        fun returnToSource() {
+            val poppedToSource = returnTo != null && navController.popBackStack(returnTo, inclusive = false)
+            if (!poppedToSource) {
+                navController.popBackStack(ROUTE_TODAY, inclusive = false)
+            }
+        }
         RoutineEditorRoute(
             onBack = { navController.popBackStack() },
             onSaved = {
                 if (navController.currentBackStackEntry == entry) {
-                    navController.popBackStack(ROUTE_TODAY, inclusive = false)
+                    returnToSource()
                 }
             },
             onOpenCalendar = { opensNextWeek ->
                 if (navController.currentBackStackEntry == entry) {
-                    navController.popBackStack(ROUTE_TODAY, inclusive = false)
+                    returnToSource()
                     navController.navigate(if (opensNextWeek) ROUTE_NEXT_WEEK else ROUTE_PLAN)
                 }
             },
