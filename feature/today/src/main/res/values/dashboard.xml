@@ -1,0 +1,7 @@
+<resources>
+    <string name="agenda_today">Today’s plan</string>
+    <string name="agenda_focus">Focus of the day</string>
+    <string name="agenda_count">%1$d / %2$d</string>
+    <string name="agenda_completed">completed</string>
+    <string name="agenda_inbox">Inbox</string>
+</resources>

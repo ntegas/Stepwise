@@ -3,6 +3,8 @@ package com.stepwise.domain.usecase
 import com.stepwise.core.calculation.PeriodRange
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.common.DomainEventBusImpl
+import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.minusDays
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -13,20 +15,22 @@ import com.stepwise.core.model.GoalId
 import com.stepwise.core.model.GoalProgressMode
 import com.stepwise.core.model.GoalType
 import com.stepwise.core.model.LifecycleStatus
+import com.stepwise.core.model.Metric
 import com.stepwise.core.model.MetricId
 import com.stepwise.core.model.Milestone
 import com.stepwise.core.model.MilestoneId
 import com.stepwise.core.model.ProgressSourceKind
 import com.stepwise.core.model.Session
 import com.stepwise.core.model.SessionId
+import com.stepwise.core.model.SessionIdentity
 import com.stepwise.core.model.SessionMetricValue
-import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.Task
 import com.stepwise.core.model.TaskId
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
@@ -51,6 +55,7 @@ private fun goal(
     progressMode: GoalProgressMode,
     targetValue: Double? = 100.0,
     owner: UserId = USER,
+    status: LifecycleStatus = LifecycleStatus.ACTIVE,
 ): Goal =
     Goal(
         id = GOAL_ID,
@@ -66,7 +71,7 @@ private fun goal(
         priority = null,
         category = null,
         description = null,
-        status = LifecycleStatus.ACTIVE,
+        status = status,
         createdAt = NOW,
         sync = SYNC,
     )
@@ -77,6 +82,7 @@ class GetGoalProgressUseCaseTest {
     private val goalActivityLinkRepository = FakeGoalActivityLinkRepository()
     private val sessionRepository = FakeSessionRepository()
     private val taskRepository = FakeTaskRepository()
+    private val metrics = FakeMetricRepository()
     private val useCase =
         GetGoalProgressUseCase(
             goalRepository,
@@ -84,6 +90,7 @@ class GetGoalProgressUseCaseTest {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            metrics,
         )
 
     private fun seedLink(
@@ -116,7 +123,7 @@ class GetGoalProgressUseCaseTest {
         date: LocalDate,
         status: ExecutionStatus = ExecutionStatus.DONE,
         vararg metricValues: Pair<MetricId, Double>,
-    ) {
+    ): SessionId {
         val sessionId = SessionId("session-${nextSessionSuffix++}")
         sessionRepository.upsertSessionWithMetricValues(
             Session(
@@ -130,9 +137,9 @@ class GetGoalProgressUseCaseTest {
                 notes = null,
                 sync = SYNC,
             ),
-            metricValues.mapIndexed { index, (metricId, actualValue) ->
+            metricValues.map { (metricId, actualValue) ->
                 SessionMetricValue(
-                    id = SessionMetricValueId("${sessionId.value}-metric-$index"),
+                    id = SessionIdentity.deterministicMetricValueId(sessionId, metricId),
                     sessionId = sessionId,
                     metricId = metricId,
                     plannedValue = null,
@@ -141,6 +148,7 @@ class GetGoalProgressUseCaseTest {
                 )
             },
         )
+        return sessionId
     }
 
     @Test
@@ -155,14 +163,27 @@ class GetGoalProgressUseCaseTest {
         }
 
     @Test
-    fun `MANUAL mode has no stored value to read and fails explicitly, not a guessed zero`() =
+    fun `MANUAL mode reads the Goal's own lifecycle status, not a dedicated field`() =
         runTest {
-            goalRepository.seed(goal(GoalProgressMode.MANUAL, targetValue = null))
+            goalRepository.seed(
+                goal(GoalProgressMode.MANUAL, targetValue = null, status = LifecycleStatus.COMPLETED),
+            )
 
             val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
 
-            check(result is AppResult.Failure)
-            assertTrue(result.error is AppError.Domain)
+            check(result is AppResult.Success)
+            assertEquals(100.0, result.value.percent)
+        }
+
+    @Test
+    fun `MANUAL mode is 0 percent until the Goal is marked complete`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.MANUAL, targetValue = null, status = LifecycleStatus.ACTIVE))
+
+            val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
+
+            check(result is AppResult.Success)
+            assertEquals(0.0, result.value.percent)
         }
 
     @Test
@@ -178,6 +199,55 @@ class GetGoalProgressUseCaseTest {
             check(result is AppResult.Success)
             assertEquals(70.0, result.value.currentValue)
             assertEquals(70.0, result.value.percent)
+        }
+
+    @Test
+    fun `a routine plan does not replace the latest measured goal duration`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.TARGET_VALUE, targetValue = 100.0))
+            metrics.upsert(Metric(DURATION_METRIC, "duration_minutes", "min"))
+            seedLink()
+            seedSessionWithMetric(DATE.minusDays(1), actualValue = 45.0)
+            val routine = seedSessionWithMetric(DATE, actualValue = 0.0)
+            val editSession = EditSessionUseCase(sessionRepository, FakeClock(NOW), DomainEventBusImpl())
+            val planned = MetricEntry(DURATION_METRIC, plannedValue = 60.0, actualValue = 0.0)
+            assertTrue(
+                editSession.execute(
+                    EditSessionCommand(USER, routine, metricValues = listOf(planned)),
+                ) is AppResult.Success,
+            )
+
+            val result = useCase.execute(USER, GOAL_ID, PeriodRange.allTime(DATE))
+            check(result is AppResult.Success)
+            assertEquals(45.0, result.value.currentValue)
+        }
+
+    @Test
+    fun `editing and deleting a session recomputes linked goal progress from current facts`() =
+        runTest {
+            goalRepository.seed(goal(GoalProgressMode.METRIC, targetValue = 100.0))
+            seedLink()
+            val editedSession = seedSessionWithMetric(DATE, actualValue = 60.0)
+            seedSessionWithMetric(DATE.minusDays(1), actualValue = 20.0)
+            val period = PeriodRange.allTime(DATE)
+            val clock = FakeClock(NOW)
+            val eventBus = DomainEventBusImpl()
+            val editSession = EditSessionUseCase(sessionRepository, clock, eventBus)
+            val deleteSession = DeleteSessionUseCase(sessionRepository, clock, eventBus)
+
+            val before = useCase.execute(USER, GOAL_ID, period)
+            check(before is AppResult.Success)
+            assertEquals(80.0, before.value.currentValue)
+            val correction = MetricEntry(DURATION_METRIC, plannedValue = 60.0, actualValue = 40.0)
+            val edit = EditSessionCommand(USER, editedSession, metricValues = listOf(correction))
+            assertTrue(editSession.execute(edit) is AppResult.Success)
+            val corrected = useCase.execute(USER, GOAL_ID, period)
+            check(corrected is AppResult.Success)
+            assertEquals(60.0, corrected.value.currentValue)
+            assertEquals(AppResult.Success(Unit), deleteSession.execute(USER, editedSession))
+            val remaining = useCase.execute(USER, GOAL_ID, period)
+            check(remaining is AppResult.Success)
+            assertEquals(20.0, remaining.value.currentValue)
         }
 
     @Test

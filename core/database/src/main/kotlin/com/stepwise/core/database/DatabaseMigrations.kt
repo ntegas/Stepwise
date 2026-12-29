@@ -188,6 +188,196 @@ val MIGRATION_7_8 =
         }
     }
 
+/** Adds local composition history without rewriting any existing execution data (ADR-023). */
+val MIGRATION_8_9 =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `compositions` (
+                    `userId` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    PRIMARY KEY(`userId`, `id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_revisions` (
+                    `userId` TEXT NOT NULL,
+                    `compositionId` TEXT NOT NULL,
+                    `effectiveOn` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    PRIMARY KEY(`userId`, `compositionId`, `effectiveOn`),
+                    FOREIGN KEY(`userId`, `compositionId`) REFERENCES `compositions`(`userId`, `id`) ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_placements` (
+                    `userId` TEXT NOT NULL,
+                    `compositionId` TEXT NOT NULL,
+                    `effectiveOn` INTEGER NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `position` INTEGER NOT NULL,
+                    `sourceType` TEXT NOT NULL,
+                    `sourceId` TEXT NOT NULL,
+                    `recurrenceRuleId` TEXT,
+                    `pattern` TEXT,
+                    `startsOn` INTEGER,
+                    `endsOn` INTEGER,
+                    `time` INTEGER,
+                    PRIMARY KEY(`userId`, `compositionId`, `effectiveOn`, `id`),
+                    FOREIGN KEY(`userId`, `compositionId`, `effectiveOn`)
+                        REFERENCES `composition_revisions`(`userId`, `compositionId`, `effectiveOn`) ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS `index_composition_placement_order`
+                ON `composition_placements` (`userId`, `compositionId`, `effectiveOn`, `position`)
+                """.trimIndent(),
+            )
+        }
+    }
+
+/** Records local bulk undo eligibility without changing existing Session or occurrence rows. */
+val MIGRATION_9_10 =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `composition_undo` (
+                    `userId` TEXT NOT NULL,
+                    `batchId` TEXT NOT NULL,
+                    `sessionId` TEXT NOT NULL,
+                    `occurrenceId` TEXT,
+                    `occurrenceExisted` INTEGER NOT NULL,
+                    `invalidated` INTEGER NOT NULL,
+                    `undone` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `batchId`, `sessionId`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_userId_sessionId` " +
+                    "ON `composition_undo` (`userId`, `sessionId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_composition_undo_occurrenceId` " +
+                    "ON `composition_undo` (`occurrenceId`)",
+            )
+        }
+    }
+
+/**
+ * Seeds the 6 canonical [Metric][com.stepwise.core.model.Metric] catalog rows for an existing
+ * install upgrading from an older schema version - see [seedCanonicalMetrics]'s own KDoc
+ * (`CanonicalMetricSeed.kt`) for why this table was always empty locally and why this is the
+ * correct fix. No column/table shape changes - purely a data backfill into an already-existing
+ * table, so no risk to any other row.
+ */
+val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            seedCanonicalMetrics(db)
+        }
+    }
+
+val MIGRATION_11_12 =
+    object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN stepsJson TEXT")
+        }
+    }
+
+/** `skills`/`skill_sources` (`ADR-029`) - `DATA_MODEL.md` §105's shape, never built until now. */
+val MIGRATION_12_13 =
+    object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `skills` (
+                    `id` TEXT NOT NULL,
+                    `userId` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_skills_userId` ON `skills` (`userId`)")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `skill_sources` (
+                    `id` TEXT NOT NULL,
+                    `skillId` TEXT NOT NULL,
+                    `sourceKind` TEXT NOT NULL,
+                    `sourceId` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `version` INTEGER NOT NULL,
+                    `deletedAt` INTEGER,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_skill_sources_skillId` ON `skill_sources` (`skillId`)")
+        }
+    }
+
+/** Older placements retain their schedule and start with time recording disabled. */
+val MIGRATION_13_14 =
+    object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE composition_placements ADD COLUMN timeTracking TEXT NOT NULL DEFAULT 'NONE'")
+            db.execSQL("ALTER TABLE composition_placements ADD COLUMN plannedMinutes INTEGER")
+        }
+    }
+
+val MIGRATION_14_15 =
+    object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE compositions ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS routine_archive_periods (
+                    userId TEXT NOT NULL,
+                    compositionId TEXT NOT NULL,
+                    archivedFrom INTEGER NOT NULL,
+                    resumedOn INTEGER,
+                    PRIMARY KEY(userId, compositionId, archivedFrom),
+                    FOREIGN KEY(userId, compositionId) REFERENCES compositions(userId, id)
+                        ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS routine_day_moves (
+                    userId TEXT NOT NULL,
+                    compositionId TEXT NOT NULL,
+                    fromDate INTEGER NOT NULL,
+                    toDate INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    stepsJson TEXT NOT NULL,
+                    PRIMARY KEY(userId, compositionId, fromDate),
+                    FOREIGN KEY(userId, compositionId) REFERENCES compositions(userId, id)
+                        ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_routine_day_moves_userId_compositionId_toDate " +
+                    "ON routine_day_moves (userId, compositionId, toDate)",
+            )
+        }
+    }
+
 /**
  * Every schema change from here on gets one named [Migration] appended to this array —
  * never a version bump with no matching migration, and never
@@ -204,4 +394,11 @@ val STEPWISE_DATABASE_MIGRATIONS: Array<Migration> =
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
+        MIGRATION_9_10,
+        MIGRATION_10_11,
+        MIGRATION_11_12,
+        MIGRATION_12_13,
+        MIGRATION_13_14,
+        MIGRATION_14_15,
     )

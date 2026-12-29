@@ -108,7 +108,14 @@ private fun ManualEntryMetricsSection(
             StepwiseTextField(
                 value = metricInput.value,
                 onValueChange = { onMetricValueChanged(metricInput.metricId, it) },
-                label = metricInput.label,
+                label =
+                    if (metricInput.routineDuration) {
+                        stringResource(
+                            R.string.routine_duration_minutes,
+                        )
+                    } else {
+                        metricInput.label
+                    },
                 isError = metricInput.error,
                 supportingText =
                     if (metricInput.error) stringResource(R.string.manual_entry_metric_invalid) else null,

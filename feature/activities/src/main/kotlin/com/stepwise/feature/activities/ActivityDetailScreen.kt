@@ -2,15 +2,14 @@
 
 package com.stepwise.feature.activities
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -25,8 +24,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.designsystem.component.StepwiseErrorState
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseOutlinedButton
-import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.ExecutionStatus
@@ -39,6 +38,7 @@ import com.stepwise.core.model.SessionId
 fun ActivityDetailRoute(
     onBack: () -> Unit,
     onEditClicked: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     viewModel: ActivityDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -54,14 +54,14 @@ fun ActivityDetailRoute(
     }
 
     Scaffold(
-        topBar = { ActivityDetailTopBar(state = state, onBack = onBack) },
+        topBar = { ActivityDetailTopBar(state, onBack, onEditClicked) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         ActivityDetailContent(
             modifier = Modifier.padding(padding),
             state = state,
-            onEditClicked = onEditClicked,
             onToggleArchived = viewModel::toggleArchived,
+            onGoalClicked = onGoalClicked,
             onLinkGoalClicked = viewModel::onLinkGoalClicked,
             onLinkGoalDialogDismissed = viewModel::onLinkGoalDialogDismissed,
             onLinkGoalSelected = viewModel::onLinkGoalSelected,
@@ -98,12 +98,19 @@ fun ActivityDetailRoute(
 private fun ActivityDetailTopBar(
     state: ActivityDetailUiState,
     onBack: () -> Unit,
+    edit: () -> Unit,
 ) {
-    StepwiseTopBar(
+    StepwisePageHeader(
         title =
             (state as? ActivityDetailUiState.Content)?.activity?.title
                 ?: stringResource(R.string.activities_title),
-        navigationAction =
+        actions =
+            if (state is ActivityDetailUiState.Content) {
+                listOf(StepwiseTopBarAction(Icons.Filled.Edit, stringResource(R.string.activity_detail_edit), edit))
+            } else {
+                emptyList()
+            },
+        leading =
             StepwiseTopBarAction(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.activity_form_back_content_description),
@@ -116,8 +123,8 @@ private fun ActivityDetailTopBar(
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
-    onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -158,8 +165,8 @@ private fun ActivityDetailContent(
             ActivityDetailContentBody(
                 state = state,
                 modifier = modifier,
-                onEditClicked = onEditClicked,
                 onToggleArchived = onToggleArchived,
+                onGoalClicked = onGoalClicked,
                 onLinkGoalClicked = onLinkGoalClicked,
                 onLinkGoalDialogDismissed = onLinkGoalDialogDismissed,
                 onLinkGoalSelected = onLinkGoalSelected,
@@ -197,8 +204,8 @@ private fun ActivityDetailContent(
 private fun ActivityDetailContentBody(
     state: ActivityDetailUiState.Content,
     modifier: Modifier,
-    onEditClicked: () -> Unit,
     onToggleArchived: () -> Unit,
+    onGoalClicked: (GoalId) -> Unit,
     onLinkGoalClicked: () -> Unit,
     onLinkGoalDialogDismissed: () -> Unit,
     onLinkGoalSelected: (GoalId) -> Unit,
@@ -229,31 +236,24 @@ private fun ActivityDetailContentBody(
     val contentModifier =
         modifier.fillMaxSize().padding(StepwiseSpacing.medium).verticalScroll(rememberScrollState())
     Column(modifier = contentModifier) {
-        val archiveRes =
-            if (state.activity.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
-        Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
-            StepwiseOutlinedButton(text = stringResource(R.string.activity_detail_edit), onClick = onEditClicked)
-            StepwiseOutlinedButton(text = stringResource(archiveRes), onClick = onToggleArchived)
-        }
-        TimerSection(
-            activeTimer = state.activeTimer,
-            isSubmitting = state.timerSubmitting,
-            hasError = state.timerError,
-            onAction = onTimerAction,
-        )
+        TimerSection(state, onTimerAction, onLogSessionClicked)
+        state.summary?.let { PracticeCounts(it) }
         GoalLinksSection(
             links = state.goalLinks,
             goals = state.goals,
             metrics = state.metrics,
             onLinkGoalClicked = onLinkGoalClicked,
             onUnlinkClicked = onUnlinkClicked,
+            onGoalClicked = onGoalClicked,
         )
         SessionHistorySection(
             sessions = state.sessions,
-            onLogSessionClicked = onLogSessionClicked,
             onEditSessionClicked = onEditSessionClicked,
             onDeleteSessionClicked = onDeleteSessionClicked,
         )
+        val label =
+            if (state.activity.archived) R.string.activity_detail_unarchive else R.string.activity_detail_archive
+        StepwiseTextButton(stringResource(label), onToggleArchived)
     }
     ActivityDetailDialogs(
         state = state,
@@ -378,7 +378,7 @@ private fun TimerConfirmDialogs(
         ConfirmActionDialog(
             title = stringResource(R.string.timer_cancel_confirm_title),
             message = stringResource(R.string.timer_cancel_confirm_message),
-            confirmLabel = stringResource(R.string.timer_cancel),
+            confirmLabel = stringResource(R.string.timer_discard_confirm),
             onConfirm = onConfirmCancelTimer,
             onDismiss = onCancelTimerDialogDismissed,
         )

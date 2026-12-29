@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Быстрое добавление</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div style="position:absolute;inset:0;background:#8E8E93;opacity:.5"></div>
+<a href="Today.dc.html" aria-label="Закрыть" style="position:absolute;left:0;right:0;top:0;height:92px"></a>
+<div style="position:absolute;left:0;right:0;bottom:0;top:92px;background:#F2F2F7;border-radius:34px 34px 0 0;padding:10px 16px 28px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 12px"></div>
+  <div class="row" style="justify-content:space-between"><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.5px">Добавить</h1><a href="Today.dc.html" aria-label="Закрыть" class="ib"><svg class="ic" style="width:20px;height:20px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
+  <div class="card" style="margin-top:14px;padding:6px 6px 6px 16px">
+    <div class="row"><input value="{{text}}" onInput="{{onText}}" placeholder="Бокс завтра в 19:00 на 1 час" aria-label="Что добавить" style="flex:1;min-width:0;border:0;outline:0;background:none;font-size:19px;height:50px"><a href="Today.dc.html" aria-label="Сохранить" style="width:44px;height:44px;border-radius:22px;background:#0B63E5;color:#fff;display:flex;align-items:center;justify-content:center"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></a></div>
+  </div>
+  <div style="margin-top:12px;min-height:84px">
+   <sc-if value="{{parsed}}" hint-placeholder-val="{{true}}">
+    <div class="cap" style="margin:0 4px 8px;font-weight:600">РАСПОЗНАНО — ПРОВЕРЬТЕ И СОХРАНИТЕ</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <span class="pill" style="background:#E3F1E8;color:#14672C">Дело · Бокс</span><span class="pill" style="background:#E5EEFC;color:#0A4FB8">Завтра, 11 дек</span><span class="pill" style="background:#E5EEFC;color:#0A4FB8">19:00</span><span class="pill" style="background:#F3E8D8;color:#7A4400">1 ч</span><span class="pill" style="background:#EEE7F5;color:#6A2F8A">Цель: 100 часов бокса</span>
+    </div>
+   </sc-if>
+   <sc-if value="{{notParsed}}" hint-placeholder-val="{{false}}"><div class="cap" style="margin:6px 4px;font-size:15px;line-height:1.4">Напишите как думаете — дата, время и длительность распознаются сами. Без даты задача попадёт во Входящие.</div></sc-if>
+  </div>
+  <div class="sh" style="margin-top:10px">Или выберите вручную</div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><a href="Inbox.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#0B63E5;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM8 12.5l3 3 5-6"/></svg></span><span style="font-size:15px;font-weight:600">Задача</span></a><a href="GoalForm.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#B25000;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z"/></svg></span><span style="font-size:15px;font-weight:600">Цель</span></a><a href="Activity.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#197A32;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg></span><span style="font-size:15px;font-weight:600">Сессия</span></a><a href="Habits.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#8944AB;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0113-6l2 2M20 12a8 8 0 01-13 6l-2-2M19 4v4h-4M5 20v-4h4"/></svg></span><span style="font-size:15px;font-weight:600">Привычка</span></a><a href="Activity.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#007F8A;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-9 4 6 3-4 4 7z"/></svg></span><span style="font-size:15px;font-weight:600">Дело</span></a><a href="Projects.dc.html" class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;min-height:92px;box-sizing:border-box"><span style="width:44px;height:44px;border-radius:14px;background:#D30F45;display:flex;align-items:center;justify-content:center;color:#fff"><svg class="ic" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/></svg></span><span style="font-size:15px;font-weight:600">Проект</span></a></div>
+  <div style="flex:1"></div>
+  <div class="cap" style="text-align:center;line-height:1.4">Внутри «Бокса» кнопка ＋ сразу предложит<br>«Добавить сессию бокса»</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={text:'Бокс завтра в 19:00 на 1 час'}; }
+  renderVals(){ const t=this.state.text.trim(); return { text:this.state.text, parsed:t.length>3, notParsed:t.length<=3, onText:(e)=>this.setState({text:e.target.value}) }; }
+}
+</script>
+</body>
+</html>

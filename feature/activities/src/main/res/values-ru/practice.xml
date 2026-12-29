@@ -1,0 +1,5 @@
+<resources>
+    <string name="library_year">Этот год</string>
+    <string name="linked_goals_hint">Одна сессия обновляет все связанные цели.</string>
+    <string name="timer_offline">Работает офлайн</string>
+</resources>

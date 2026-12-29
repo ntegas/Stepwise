@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настройки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc" style="padding-bottom:40px">
+  <div class="row" style="padding-top:16px;justify-content:space-between"><div style="width:44px"></div><div style="font-weight:600;font-size:17px">Настройки</div><a href="Today.dc.html" style="font-size:17px;font-weight:700;color:#0B63E5;min-height:44px;display:flex;align-items:center">Готово</a></div>
+  <div class="card" style="margin-top:18px;padding:14px 16px"><div class="row"><div style="width:56px;height:56px;border-radius:28px;background:#E5EEFC;color:#0B63E5;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">М</div><div style="flex:1"><div style="font-size:19px;font-weight:600">Мой аккаунт</div><div class="row" style="gap:6px;margin-top:2px"><span style="width:8px;height:8px;border-radius:4px;background:#197A32"></span><span class="cap">Синхронизировано · офлайн-очередь пуста</span></div></div></div></div>
+  <div class="sh">Моя жизнь</div>
+  <div class="card" style="overflow:hidden"><a href="Vision.dc.html" class="li" style="min-height:52px"><div style="flex:1;font-size:17px">Моё видение</div><div style="font-size:17px;color:#6A6A70"></div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="LifePlan.dc.html" class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px">Сферы жизни</div><div style="font-size:17px;color:#6A6A70">6</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a href="Goals.dc.html" class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px">Архив</div><div style="font-size:17px;color:#6A6A70"></div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+  <div class="sh">Предпочтения</div>
+  <div class="card" style="overflow:hidden"><div class="li" style="min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Язык</div><div style="font-size:17px;color:#6A6A70">Русский</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Единицы</div><div style="font-size:17px;color:#6A6A70">Метрические</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Валюта</div><div style="font-size:17px;color:#6A6A70">EUR €</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+    <div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px">Тема</div><div class="seg" style="width:190px"><span>Светлая</span><span style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)">Авто</span><span>Тёмная</span></div></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Уведомления</div><div style="font-size:17px;color:#6A6A70">Включены</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Виджет на экране</div><div style="font-size:17px;color:#6A6A70">Полный</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>
+  <div class="cap" style="margin:8px 4px;line-height:1.4">Виджет: «Полный» показывает значения, «Скрыть» убирает суммы и цели с экрана блокировки.</div>
+  <div class="sh">Данные</div>
+  <div class="card" style="overflow:hidden"><div class="li" style="min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Экспорт данных</div><div style="font-size:17px;color:#6A6A70"></div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Приватность</div><div style="font-size:17px;color:#6A6A70"></div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:52px"><div style="flex:1;font-size:17px;color:#111114">Резервная копия и синхронизация</div><div style="font-size:17px;color:#6A6A70">Авто</div><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>
+  <div class="sh">Аккаунт</div>
+  <div class="card" style="overflow:hidden"><a href="Auth.dc.html" class="li" style="min-height:52px;font-size:17px;color:#0B63E5;font-weight:600">Выйти</a><a href="Settings.dc.html" class="li" style="min-height:52px;font-size:17px;color:#B3261E;border-top:1px solid #EBEBF0">Удалить аккаунт…</a></div>
+  <div class="cap" style="text-align:center;margin-top:18px">Stepwise · версия 0.1</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

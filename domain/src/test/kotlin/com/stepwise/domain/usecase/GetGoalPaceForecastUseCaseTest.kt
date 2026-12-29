@@ -5,6 +5,8 @@ import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.common.FakeClock
 import com.stepwise.core.common.plusDays
+import com.stepwise.core.model.Activity
+import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
 import com.stepwise.core.model.Goal
@@ -22,8 +24,11 @@ import com.stepwise.core.model.SessionMetricValue
 import com.stepwise.core.model.SessionMetricValueId
 import com.stepwise.core.model.SyncMetadata
 import com.stepwise.core.model.UserId
+import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
+import com.stepwise.domain.fake.FakeHabitRepository
+import com.stepwise.domain.fake.FakeMetricRepository
 import com.stepwise.domain.fake.FakeMilestoneRepository
 import com.stepwise.domain.fake.FakeSessionRepository
 import com.stepwise.domain.fake.FakeTaskRepository
@@ -86,6 +91,7 @@ class GetGoalPaceForecastUseCaseTest {
             goalActivityLinkRepository,
             sessionRepository,
             taskRepository,
+            FakeMetricRepository(),
         )
     private val clock = FakeClock(Instant.fromEpochMilliseconds(TODAY.toEpochDays().toLong() * MILLIS_PER_DAY))
     private val useCase = GetGoalPaceForecastUseCase(goalRepository, getGoalProgressUseCase, clock)
@@ -126,6 +132,54 @@ class GetGoalPaceForecastUseCaseTest {
             ),
         )
     }
+
+    @Test
+    fun `goal weekly bars count a session once across metrics and restrict links to the owner`() =
+        runTest {
+            goalRepository.seed(goal())
+            seedProgress(4.0)
+            val activities = FakeActivityRepository()
+            activities.seed(Activity(ActivityId("activity-1"), USER, null, "Walk", null, false, SYNC))
+            goalActivityLinkRepository.seed(
+                GoalActivityLink(
+                    GoalActivityLinkId("link-2"),
+                    ProgressSourceKind.ACTIVITY,
+                    "activity-1",
+                    GOAL_ID,
+                    MetricId("distance"),
+                    SYNC,
+                ),
+            )
+            activities.seed(Activity(ActivityId("other"), OTHER_USER, null, "Private", null, false, SYNC))
+            goalActivityLinkRepository.seed(
+                GoalActivityLink(
+                    GoalActivityLinkId("other-link"),
+                    ProgressSourceKind.ACTIVITY,
+                    "other",
+                    GOAL_ID,
+                    DURATION_METRIC,
+                    SYNC,
+                ),
+            )
+            val sources =
+                GetGoalSourcesUseCase(
+                    goalRepository,
+                    goalActivityLinkRepository,
+                    GoalSourceReader(activities, FakeHabitRepository()),
+                    taskRepository,
+                    sessionRepository,
+                )
+            val result = sources.execute(USER, GOAL_ID, TODAY)
+            check(result is AppResult.Success)
+            assertEquals(
+                "Walk",
+                result.value.rows
+                    .single()
+                    .title,
+            )
+            assertEquals(listOf(0, 0, 0, 0, 1), result.value.weeks.map { it.second })
+            assertTrue(sources.execute(OTHER_USER, GOAL_ID, TODAY) is AppResult.Failure)
+        }
 
     @Test
     fun `a Goal owned by a different user is rejected`() =

@@ -30,6 +30,8 @@ data class MetricInputState(
     val plannedValue: Double? = null,
     val value: String = "",
     val error: Boolean = false,
+    val routineDuration: Boolean = false,
+    val plannedDurationOnly: Boolean = false,
 )
 
 /**
@@ -45,6 +47,7 @@ data class ManualEntryDialogState(
     val metricInputs: List<MetricInputState> = emptyList(),
     val isSubmitting: Boolean = false,
     val hasError: Boolean = false,
+    val routineTimeOnly: Boolean = false,
 )
 
 /** Shared "link this source to a Goal" dialog state - used identically by both Detail screens. */

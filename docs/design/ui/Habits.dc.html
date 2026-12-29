@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Привычки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#111114;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 130px;box-sizing:border-box}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:0;line-height:1.1}
+.cap{font-size:13px;color:#6A6A70}
+.card{background:#fff;border-radius:20px}
+.row{display:flex;align-items:center;gap:12px}
+.sh{font-size:13px;font-weight:600;color:#6A6A70;text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;box-sizing:border-box}
+.bar{height:6px;border-radius:3px;background:#E4E4EA;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.pill{display:inline-flex;align-items:center;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:600}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}.seg>*{flex:1;text-align:center;padding:7px 4px;border-radius:10px;font-size:14px;font-weight:600;min-height:30px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;background:#F2F2F7;overflow:hidden">
+
+<div class="sc">
+  <div class="row" style="padding-top:16px;justify-content:space-between"><a href="Goals.dc.html" aria-label="К целям" class="ib"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><a href="QuickAdd.dc.html" aria-label="Новая привычка" class="ib" style="color:#0B63E5"><svg class="ic" style="width:22px;height:22px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+  <h1 class="lt" style="margin-top:12px">Привычки</h1>
+  <div class="cap" style="font-size:15px;margin-top:4px;line-height:1.4">Привычка — это «как регулярно». Отметка создаёт сессию дела.</div>
+  <div class="sh">Активные</div>
+  <div class="card" style="overflow:hidden"><div class="li" style="min-height:72px"><a href="Today.dc.html" aria-label="Отметить" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:30px;height:30px;border-radius:15px;background:#8944AB;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span></a><a href="Activity.dc.html" style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">Медитация</div><div class="cap">Дело «Медитация» · 15 мин каждый день</div><div class="row" style="gap:5px;margin-top:6px"><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span><span style="width:10px;height:10px;border-radius:5px;background:#8944AB"></span></div></a><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:72px"><a href="Today.dc.html" aria-label="Отметить" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:30px;height:30px;border-radius:15px;border:2px solid #B8B8C0"></span></a><a href="Activity.dc.html" style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">Чтение</div><div class="cap">30 мин в день · сегодня 18 из 30</div><div class="row" style="gap:5px;margin-top:6px"><span style="width:10px;height:10px;border-radius:5px;background:#E08A00"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#E08A00"></span><span style="width:10px;height:10px;border-radius:5px;background:#E08A00"></span><span style="width:10px;height:10px;border-radius:5px;background:#E08A00"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#E08A00"></span></div></a><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="li" style="border-top:1px solid #EBEBF0;min-height:72px"><a href="Today.dc.html" aria-label="Отметить" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:30px;height:30px;border-radius:15px;border:2px solid #B8B8C0"></span></a><a href="Activity.dc.html" style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">Растяжка после бокса</div><div class="cap">10 мин · Вт, Чт</div><div class="row" style="gap:5px;margin-top:6px"><span style="width:10px;height:10px;border-radius:5px;background:#197A32"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#197A32"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#DADAE0"></span><span style="width:10px;height:10px;border-radius:5px;background:#197A32"></span></div></a><svg class="ic" style="width:16px;height:16px;color:#B8B8C0;flex:none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>
+  <div class="cap" style="margin:10px 4px;line-height:1.4">Частично тоже считается: 18 из 30 минут чтения идут в статистику, а не в ноль.</div>
+</div>
+<dc-import name="TabBar" active="goals" hint-size="390px,112px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

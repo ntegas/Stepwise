@@ -48,13 +48,18 @@ internal fun validateMetricInputs(inputs: List<MetricInputState>): MetricInputsV
     val metricValues = mutableListOf<MetricEntry>()
     for (input in inputs) {
         val text = input.value.trim()
-        if (text.isBlank()) continue
+        if (text.isBlank()) {
+            if (input.plannedDurationOnly) {
+                metricValues += MetricEntry(input.metricId, input.plannedValue, actualValue = 0.0)
+            }
+            continue
+        }
         val value = text.toDoubleOrNull()
         if (value == null) {
             invalidMetricIds += input.metricId
         } else {
-            metricValues +=
-                MetricEntry(metricId = input.metricId, plannedValue = input.plannedValue, actualValue = value)
+            val planned = input.plannedValue.takeUnless { input.plannedDurationOnly && value == 0.0 }
+            metricValues += MetricEntry(metricId = input.metricId, plannedValue = planned, actualValue = value)
         }
     }
     return MetricInputsValidationResult(metricValues, invalidMetricIds)

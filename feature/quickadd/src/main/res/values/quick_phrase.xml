@@ -1,0 +1,7 @@
+<resources>
+    <string name="quick_phrase">Action, e.g. Boxing tomorrow at 19:00</string>
+    <string name="quick_continue">Review action</string>
+    <string name="quick_manual">Or choose manually</string>
+    <string name="quick_close">Close</string>
+    <string name="quick_hint">Actions without a date go to Inbox</string>
+</resources>

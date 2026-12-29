@@ -35,6 +35,7 @@ sealed interface ActivityDetailUiState {
         val goals: List<Goal>,
         val metrics: List<Metric>,
         val sessions: List<Session>,
+        val summary: PracticeSummary? = null,
         val linkGoalDialogVisible: Boolean = false,
         val linkGoalDialog: LinkGoalDialogState = LinkGoalDialogState(),
         val manualEntryDialogVisible: Boolean = false,
@@ -61,5 +62,7 @@ sealed interface ActivityDetailUiState {
         // `duration_minutes` - confirmed before acting rather than losing it unannounced
         // (DEV-026 review, user-flow reviewer CRITICAL + design reviewer HIGH).
         val timerSaveWarningVisible: Boolean = false,
+        val trackRoutineTime: Boolean = false,
+        val hasRoutineSessionToday: Boolean = false,
     ) : ActivityDetailUiState
 }

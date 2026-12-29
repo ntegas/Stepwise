@@ -24,6 +24,7 @@ import com.stepwise.domain.repository.SessionHistoryFilter
 import com.stepwise.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 private const val HISTORY_PAGE_SIZE = 20
 
@@ -66,6 +67,12 @@ class SessionRepositoryImpl(
 
     override fun observeAll(userId: UserId): Flow<List<Session>> =
         dao.observeAll(userId.value).map { entities -> entities.map { it.toDomain() } }
+
+    override fun observeInRange(
+        userId: UserId,
+        range: ClosedRange<LocalDate>,
+    ): Flow<List<Session>> =
+        dao.observeInRange(userId.value, range.start, range.endInclusive).map { rows -> rows.map { it.toDomain() } }
 
     override fun observeForSource(
         sourceType: ExecutableKind,
@@ -148,6 +155,7 @@ class SessionRepositoryImpl(
                     }
 
                 dao.upsertSessionWithMetricValues(sessionToWrite.toEntity(), metricValuesToWrite.map { it.toEntity() })
+                database.compositionUndoDao().invalidateSession(session.userId.value, session.id.value)
 
                 val outbox = database.outboxDao()
                 outbox.enqueue(

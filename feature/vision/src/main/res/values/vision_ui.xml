@@ -1,0 +1,9 @@
+<resources>
+    <string name="vision_close">Cancel</string>
+    <string name="vision_by_area">Vision by life area</string>
+    <string name="vision_area_blank">Add a vision</string>
+    <string name="life_plan_goals">Goals</string>
+    <string name="life_plan_search">Search</string>
+    <string name="life_plan_time_note">The bar shows how your recorded time is divided among life areas.</string>
+    <string name="life_plan_no_time">No time data available for these areas.</string>
+</resources>

@@ -109,30 +109,43 @@ private fun ActivityFormContent(
             isError = state.titleError,
             supportingText = if (state.titleError) stringResource(R.string.activity_form_name_required) else null,
         )
-        Text(
-            text = stringResource(R.string.activity_form_life_area_label),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = StepwiseSpacing.medium),
-        )
-        LifeAreaPicker(
-            lifeAreas = state.lifeAreas,
-            selectedId = state.lifeAreaId,
-            onLifeAreaSelected = onLifeAreaSelected,
-        )
-        if (state.hasError) {
-            Text(
-                text = stringResource(R.string.activity_form_error_generic),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = StepwiseSpacing.small),
-            )
-        }
-        StepwiseButton(
-            text = stringResource(R.string.activity_form_save),
-            onClick = onSave,
-            enabled = !state.isSubmitting,
-            modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
+        ActivityActionFields(
+            state,
+            onLifeAreaSelected,
+            onSave,
         )
     }
+}
+
+@Composable
+fun ActivityActionFields(
+    state: ActivityFormUiState,
+    onLifeAreaSelected: (LifeAreaId?) -> Unit,
+    onSave: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.activity_form_life_area_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = StepwiseSpacing.medium),
+    )
+    LifeAreaPicker(
+        lifeAreas = state.lifeAreas,
+        selectedId = state.lifeAreaId,
+        onLifeAreaSelected = onLifeAreaSelected,
+    )
+    if (state.hasError) {
+        Text(
+            text = stringResource(R.string.activity_form_error_generic),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = StepwiseSpacing.small),
+        )
+    }
+    StepwiseButton(
+        text = stringResource(R.string.activity_form_save),
+        onClick = onSave,
+        enabled = !state.isSubmitting,
+        modifier = Modifier.fillMaxWidth().padding(top = StepwiseSpacing.large),
+    )
 }
 
 @Composable

@@ -2,6 +2,7 @@ package com.stepwise.domain.usecase
 
 import com.stepwise.core.common.AppError
 import com.stepwise.core.common.AppResult
+import com.stepwise.core.model.TaskStep
 
 /**
  * The one place a [com.stepwise.core.model.Task]'s [com.stepwise.core.model.Task.plannedResult]
@@ -13,6 +14,16 @@ import com.stepwise.core.common.AppResult
  * Postgres `CHECK` on `tasks.planned_result`).
  */
 object TaskValidation {
+    fun validateSteps(steps: List<TaskStep>): AppResult<Unit> {
+        val valid = steps.all { it.id.isNotBlank() && it.title.isNotBlank() }
+        val unique = steps.distinctBy(TaskStep::id).size == steps.size
+        return if (valid && unique) {
+            AppResult.Success(Unit)
+        } else {
+            AppResult.Failure(AppError.Validation("Task steps need unique IDs and non-empty titles", field = "steps"))
+        }
+    }
+
     fun validatePlannedResult(plannedResult: Double?): AppResult<Unit> =
         when {
             plannedResult == null -> AppResult.Success(Unit)

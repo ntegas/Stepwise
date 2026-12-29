@@ -3,6 +3,7 @@ package com.stepwise.app.di
 import android.content.Context
 import androidx.room.Room
 import com.stepwise.core.database.ActivityDao
+import com.stepwise.core.database.CanonicalMetricSeedCallback
 import com.stepwise.core.database.GoalDao
 import com.stepwise.core.database.HabitDao
 import com.stepwise.core.database.LifeAreaDao
@@ -39,6 +40,7 @@ object DatabaseModule {
         Room
             .databaseBuilder(context, StepwiseDatabase::class.java, "stepwise.db")
             .addMigrations(*STEPWISE_DATABASE_MIGRATIONS)
+            .addCallback(CanonicalMetricSeedCallback())
             .build()
 
     @Provides

@@ -1,0 +1,4 @@
+<resources>
+    <string name="sign_in_email_hint">name@mail.com</string>
+    <string name="sign_in_required">Required</string>
+</resources>

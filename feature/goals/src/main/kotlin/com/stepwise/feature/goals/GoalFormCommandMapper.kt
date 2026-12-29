@@ -12,13 +12,14 @@ import com.stepwise.domain.usecase.EditGoalCommand
  * commands - extracted out of [GoalFormViewModel] once that class crossed detekt's
  * TooManyFunctions threshold.
  *
- * **[GoalType]/[GoalProgressMode] default, disclosed rather than invented**: `/ARCHITECTURE.md`
- * §6/B6 only describes UI-level *suggestions* per [GoalType], not a hard mapping, and no
- * canonical doc says what a type/progressMode-picker-free form should default to.
- * [inferGoalTypeAndMode] uses [GoalProgressMode.TARGET_VALUE]/[GoalType.QUANTITY] when a target
- * value and unit are both given, else [GoalProgressMode.MILESTONES]/[GoalType.CUMULATIVE]
- * (progress tracked entirely via Goal Detail's Milestones list) - a narrow default a later task
- * is free to replace with an actual picker. Only [toCreateGoalCommand] uses it: [toEditGoalCommand]
+ * **[GoalType]/[GoalProgressMode], driven by [GoalTrackingChoice] (FIX-08, 2026-12-15)**:
+ * [inferGoalTypeAndMode] maps the form's explicit tracking choice - not presence/absence of a
+ * typed target, the earlier narrow default - to [GoalType]/[GoalProgressMode]: [GoalTrackingChoice.SIMPLE]
+ * (the default) to [GoalProgressMode.MANUAL]/[GoalType.CUMULATIVE] (fact-only, read off the
+ * Goal's own `status`, `CALCULATION_ENGINE.md`'s "MANUAL mode"), [GoalTrackingChoice.MEASURABLE]
+ * to [GoalProgressMode.TARGET_VALUE]/[GoalType.QUANTITY], [GoalTrackingChoice.MILESTONES] to
+ * [GoalProgressMode.MILESTONES]/[GoalType.CUMULATIVE] (progress tracked entirely via Goal
+ * Detail's Milestones list, added afterward). Only [toCreateGoalCommand] uses it: [toEditGoalCommand]
  * never redefines an existing Goal's mode (DEV-016 logic review, CRITICAL, fixed) - the first
  * draft called this same inference on Edit too, which silently flipped a `METRIC`/`FREQUENCY`/
  * `TASKS`/`MANUAL` Goal's mode to `MILESTONES`/`TARGET_VALUE` on *any* edit, even just a title
@@ -35,7 +36,7 @@ internal fun toCreateGoalCommand(
     formState: GoalFormUiState,
     userId: UserId,
 ): CreateGoalCommand {
-    val (type, progressMode) = inferGoalTypeAndMode(validated)
+    val (type, progressMode) = inferGoalTypeAndMode(formState.trackingChoice)
     return CreateGoalCommand(
         userId = userId,
         title = validated.title,
@@ -77,9 +78,9 @@ internal fun toEditGoalCommand(
     )
 }
 
-private fun inferGoalTypeAndMode(validated: ValidatedGoalFormInput): Pair<GoalType, GoalProgressMode> =
-    if (validated.targetValue != null && validated.unit != null) {
-        GoalType.QUANTITY to GoalProgressMode.TARGET_VALUE
-    } else {
-        GoalType.CUMULATIVE to GoalProgressMode.MILESTONES
+private fun inferGoalTypeAndMode(tracking: GoalTrackingChoice): Pair<GoalType, GoalProgressMode> =
+    when (tracking) {
+        GoalTrackingChoice.MEASURABLE -> GoalType.QUANTITY to GoalProgressMode.TARGET_VALUE
+        GoalTrackingChoice.MILESTONES -> GoalType.CUMULATIVE to GoalProgressMode.MILESTONES
+        GoalTrackingChoice.SIMPLE -> GoalType.CUMULATIVE to GoalProgressMode.MANUAL
     }

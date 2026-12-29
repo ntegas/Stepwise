@@ -1,33 +1,50 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.stepwise.feature.vision
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.formatDurationMinutes
-import com.stepwise.core.designsystem.component.StepwiseAssistChip
-import com.stepwise.core.designsystem.component.StepwiseCard
 import com.stepwise.core.designsystem.component.StepwiseErrorState
+import com.stepwise.core.designsystem.component.StepwiseLinearProgressIndicator
 import com.stepwise.core.designsystem.component.StepwiseLoadingState
-import com.stepwise.core.designsystem.component.StepwiseTopBar
+import com.stepwise.core.designsystem.component.StepwisePageHeader
+import com.stepwise.core.designsystem.component.StepwisePanel
+import com.stepwise.core.designsystem.component.StepwisePanelRow
+import com.stepwise.core.designsystem.component.StepwiseSectionLabel
+import com.stepwise.core.designsystem.component.StepwiseSegmentedControl
+import com.stepwise.core.designsystem.component.StepwiseTextButton
+import com.stepwise.core.designsystem.component.StepwiseTopBarAction
+import com.stepwise.core.designsystem.theme.StepwiseDesign
+import com.stepwise.core.designsystem.theme.StepwiseLifeAreaColors
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.LifeAreaId
 import com.stepwise.domain.usecase.GoalCountsByStatus
@@ -42,17 +59,46 @@ fun LifePlanRoute(
     onEditWholeLifeVision: () -> Unit,
     onEditAreaVision: (LifeAreaId) -> Unit,
     onManageLifeAreas: () -> Unit,
+    onBack: () -> Unit,
+    onGoals: () -> Unit,
+    onSearch: () -> Unit,
+    onOpenArea: (LifeAreaId) -> Unit = onEditAreaVision,
     viewModel: LifePlanOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Scaffold(topBar = { StepwiseTopBar(title = stringResource(R.string.life_plan_title)) }) { padding ->
-        LifePlanOverviewScreen(
-            state = state,
-            onEditWholeLifeVision = onEditWholeLifeVision,
-            onEditAreaVision = onEditAreaVision,
-            onManageLifeAreas = onManageLifeAreas,
-            modifier = Modifier.padding(padding),
-        )
+    Scaffold(
+        topBar = {
+            StepwisePageHeader(
+                title = stringResource(R.string.life_plan_goals),
+                leading =
+                    StepwiseTopBarAction(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        stringResource(R.string.vision_form_back_content_description),
+                        onBack,
+                    ),
+                actions =
+                    listOf(
+                        StepwiseTopBarAction(Icons.Filled.Search, stringResource(R.string.life_plan_search), onSearch),
+                    ),
+            )
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).padding(horizontal = StepwiseDesign.current.gutter)) {
+            val goals = stringResource(R.string.life_plan_goals)
+            val areas = stringResource(R.string.life_plan_areas_header)
+            StepwiseSegmentedControl(
+                options = listOf(goals, areas),
+                selected = areas,
+                optionLabel = { it },
+                onSelectedChange = { if (it == goals) onGoals() },
+            )
+            LifePlanOverviewScreen(
+                state = state,
+                onEditWholeLifeVision = onEditWholeLifeVision,
+                onEditAreaVision = onOpenArea,
+                onManageLifeAreas = onManageLifeAreas,
+            )
+        }
     }
 }
 
@@ -94,41 +140,35 @@ private fun LifePlanOverviewContent(
     onManageLifeAreas: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val areasHeader = stringResource(R.string.life_plan_areas_header)
-    // Keyed by LifeAreaId, not iterated in lockstep with overview.areas - lifeBalance.areas also
-    // carries the Unmapped bucket (lifeArea == null), which has no Vision-overview card to attach
-    // to here, and the two lists can briefly disagree anyway while lifeBalance's own one-shot
-    // fetch is still in flight (null until then, per LifePlanOverviewUiState's own KDoc).
-    val balanceEntries = lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }
-    val balanceByAreaId = balanceEntries?.toMap()
-    LazyColumn(modifier = modifier.fillMaxSize().padding(StepwiseSpacing.medium)) {
-        item { VisionCard(content = overview.wholeLifeVision?.content, onClick = onEditWholeLifeVision) }
+    val balances = lifeBalance?.areas?.mapNotNull { balance -> balance.lifeArea?.id?.let { it to balance } }?.toMap()
+    val minutes = overview.areas.map { balances?.get(it.lifeArea.id)?.attentionMinutes }
+    LazyColumn(modifier = modifier.fillMaxSize()) {
+        item { VisionCard(overview.wholeLifeVision?.content, onEditWholeLifeVision) }
+        item { AttentionBar(minutes) }
         item {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = areasHeader, style = MaterialTheme.typography.titleMedium)
-                StepwiseAssistChip(label = stringResource(R.string.life_plan_manage_areas), onClick = onManageLifeAreas)
-            }
+            StepwiseSectionLabel(
+                stringResource(R.string.life_plan_areas_header),
+                Modifier.padding(vertical = StepwiseSpacing.small),
+            )
         }
         if (overview.areas.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.life_plan_areas_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        } else {
-            items(overview.areas, key = { it.lifeArea.id.value }) { area ->
+            item { Text(stringResource(R.string.life_plan_areas_empty), style = MaterialTheme.typography.bodyMedium) }
+        }
+        itemsIndexed(overview.areas, key = { _, area -> area.lifeArea.id.value }) { index, area ->
+            StepwisePanelRow(first = index == 0, last = index == overview.areas.lastIndex) {
                 LifeAreaOverviewCard(
-                    area = area,
-                    balance = balanceByAreaId?.get(area.lifeArea.id),
-                    onClick = { onEditAreaVision(area.lifeArea.id) },
-                )
+                    area,
+                    index,
+                    balances?.get(area.lifeArea.id),
+                ) { onEditAreaVision(area.lifeArea.id) }
             }
+        }
+        item {
+            StepwiseTextButton(
+                stringResource(R.string.life_plan_manage_areas),
+                onManageLifeAreas,
+                Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -138,72 +178,118 @@ private fun VisionCard(
     content: String?,
     onClick: () -> Unit,
 ) {
-    StepwiseCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Text(text = stringResource(R.string.life_plan_vision_header), style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = content?.takeIf { it.isNotBlank() } ?: stringResource(R.string.life_plan_vision_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-        )
-    }
-}
-
-@Composable
-private fun LifeAreaOverviewCard(
-    area: LifeAreaOverview,
-    balance: LifeAreaBalance?,
-    onClick: () -> Unit,
-) {
-    StepwiseCard(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = StepwiseSpacing.small)
-                .clickable(onClick = onClick),
+    StepwiseSectionLabel(
+        stringResource(R.string.life_plan_vision_header),
+        Modifier.padding(top = StepwiseSpacing.medium, bottom = StepwiseSpacing.small),
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        color = StepwiseDesign.current.navy,
+        contentColor = StepwiseDesign.current.onNavy,
+        shape = MaterialTheme.shapes.large,
     ) {
-        Column {
-            Text(text = area.lifeArea.name, style = MaterialTheme.typography.titleMedium)
-            area.vision?.content?.takeIf { it.isNotBlank() }?.let { content ->
-                Text(text = content, style = MaterialTheme.typography.bodySmall)
-            }
+        Column(Modifier.padding(StepwiseSpacing.medium)) {
             Text(
-                text = formatGoalCounts(area.goalCounts),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
+                text = content?.takeIf { it.isNotBlank() } ?: stringResource(R.string.life_plan_vision_empty),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
             )
-            balance?.let { formatLifeBalanceSummary(it) }?.let { summary ->
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = StepwiseSpacing.extraSmall),
-                )
+            Row(Modifier.padding(top = StepwiseSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.life_plan_edit_vision), style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
         }
     }
 }
 
-// null when this Life Area has no Life Balance signal at all this period (CALCULATION_ENGINE.md's
-// own "clean no-data state", the same distinction GetLifeBalanceUseCaseTest's own "no qualifying
-// sessions this period" test asserts) - never rendered as a false "0 min · 0% execution" row.
 @Composable
-private fun formatLifeBalanceSummary(balance: LifeAreaBalance): String? {
-    if (balance.attentionMinutes == null && balance.executionRate == null) return null
-    val parts = mutableListOf<String>()
-    balance.attentionMinutes?.let { minutes ->
-        val formattedMinutes = formatDurationMinutes(minutes.roundToInt())
-        val trend = balance.attentionTrendPercent
-        parts +=
-            if (trend != null) {
-                stringResource(R.string.life_plan_area_attention_with_trend, formattedMinutes, trend.roundToInt())
-            } else {
-                stringResource(R.string.life_plan_area_attention, formattedMinutes)
+private fun AttentionBar(minutes: List<Double?>) {
+    StepwiseSectionLabel(
+        stringResource(R.string.life_plan_time),
+        Modifier.padding(top = StepwiseSpacing.large, bottom = StepwiseSpacing.small),
+    )
+    val hasTime = minutes.any { it != null && it > 0 }
+    StepwisePanel(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(StepwiseSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(StepwiseDesign.current.gap),
+        ) {
+            if (hasTime) {
+                Row(Modifier.fillMaxWidth().height(StepwiseSpacing.medium).clip(CircleShape)) {
+                    minutes.forEachIndexed { index, value ->
+                        if (value != null && value > 0) {
+                            Spacer(
+                                Modifier
+                                    .weight(value.toFloat())
+                                    .height(StepwiseSpacing.medium)
+                                    .background(areaColor(index)),
+                            )
+                        }
+                    }
+                }
             }
+            Text(
+                stringResource(if (hasTime) R.string.life_plan_time_note else R.string.life_plan_no_time),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-    balance.executionRate?.let { rate -> parts += stringResource(R.string.life_plan_area_execution, rate.roundToInt()) }
-    return parts.joinToString(SEPARATOR)
 }
 
-private const val SEPARATOR = " · "
+internal fun areaColor(index: Int) = StepwiseLifeAreaColors[index % StepwiseLifeAreaColors.size]
+
+@Composable
+private fun LifeAreaOverviewCard(
+    area: LifeAreaOverview,
+    index: Int,
+    balance: LifeAreaBalance?,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = StepwiseDesign.current.gutter, vertical = StepwiseDesign.current.rowPadding),
+        horizontalArrangement = Arrangement.spacedBy(StepwiseDesign.current.gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.size(StepwiseDesign.current.gap).background(areaColor(index), CircleShape))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(StepwiseSpacing.extraSmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(area.lifeArea.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                balance?.attentionMinutes?.let {
+                    Text(formatDurationMinutes(it.roundToInt()), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            balance?.executionRate?.let { rate ->
+                StepwiseLinearProgressIndicator(progress = (rate / PERCENT_SCALE).toFloat(), color = areaColor(index))
+            }
+            val execution =
+                balance?.executionRate?.let {
+                    stringResource(
+                        R.string.life_plan_area_execution,
+                        it.roundToInt(),
+                    )
+                }
+            val trend =
+                balance?.attentionTrendPercent?.let {
+                    stringResource(R.string.life_plan_area_attention_trend, it.roundToInt())
+                }
+            Text(
+                listOfNotNull(execution, trend, formatGoalCounts(area.goalCounts)).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private const val PERCENT_SCALE = 100.0
 
 // Paused is surfaced too, not folded silently into "active" or dropped — PRODUCT_CANON.md §13
 // treats Paused as a meaningfully distinct state, not a lesser form of Active/Done (the same

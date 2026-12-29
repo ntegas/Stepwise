@@ -26,6 +26,12 @@ import javax.inject.Inject
 
 private const val KEY_HABIT_ID = "habitId"
 
+/** The canonical Metric a fact-only Habit resolves to - looked up by key, never a hardcoded id. */
+private const val COUNT_METRIC_KEY = "count"
+
+/** A fact-only Habit's implicit target - "did it" is a single count of 1, not a number the creator ever enters. */
+private const val FACT_ONLY_TARGET_VALUE = 1.0
+
 /** Create/Edit Habit form (`/ROADMAP.md` DEV-018) - mirrors [ActivityFormViewModel] for Habit's own field set. */
 @Suppress("TooManyFunctions", "LongParameterList")
 // One on*Changed handler per field, plus load/save; one dependency per thing this form loads or saves to.
@@ -91,21 +97,28 @@ class HabitFormViewModel
             _state.value = _state.value.copy(activityId = id)
         }
 
+        fun onTrackingChoiceChanged(choice: HabitTrackingChoice) {
+            _state.value = _state.value.copy(trackingChoice = choice, metricError = false, hasError = false)
+        }
+
         fun save() {
             val current = _state.value
             if (current.isSubmitting) return
+            val simple = current.mode is HabitFormMode.Create && current.trackingChoice == HabitTrackingChoice.SIMPLE
             val title = current.title.trim()
-            val targetValue = current.targetValue.trim().toDoubleOrNull()
             val titleInvalid = title.isBlank()
-            val targetValueInvalid = targetValue == null || !targetValue.isFinite() || targetValue <= 0.0
-            val metricId = current.metricId
+            val targetValue = if (simple) FACT_ONLY_TARGET_VALUE else current.targetValue.trim().toDoubleOrNull()
+            val targetValueInvalid = !simple && (targetValue == null || !targetValue.isFinite() || targetValue <= 0.0)
+            val countMetricId = current.metrics.firstOrNull { it.key == COUNT_METRIC_KEY }?.id
+            val metricId = if (simple) countMetricId else current.metricId
             val metricInvalid = metricId == null
             if (titleInvalid || targetValueInvalid || metricInvalid) {
                 _state.value =
                     current.copy(
                         titleError = titleInvalid,
                         targetValueError = targetValueInvalid,
-                        metricError = metricInvalid,
+                        metricError = !simple && metricInvalid,
+                        hasError = current.hasError || (simple && metricInvalid),
                     )
                 return
             }

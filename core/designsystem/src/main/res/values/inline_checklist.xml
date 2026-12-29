@@ -1,0 +1,5 @@
+<resources>
+    <string name="inline_checklist_show">Show steps for %1$s</string>
+    <string name="inline_checklist_hide">Hide steps for %1$s</string>
+    <string name="inline_checklist_mark">Mark step %1$s</string>
+</resources>

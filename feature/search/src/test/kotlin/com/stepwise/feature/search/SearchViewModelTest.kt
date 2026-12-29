@@ -1,5 +1,6 @@
 package com.stepwise.feature.search
 
+import androidx.lifecycle.SavedStateHandle
 import com.stepwise.core.common.AppResult
 import com.stepwise.core.model.Activity
 import com.stepwise.core.model.ActivityId
@@ -23,6 +24,7 @@ import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
 import com.stepwise.domain.fake.FakeProjectRepository
 import com.stepwise.domain.fake.FakeTaskRepository
+import com.stepwise.domain.repository.ActivityRepository
 import com.stepwise.domain.repository.TaskRepository
 import com.stepwise.domain.usecase.GetActivitiesUseCase
 import com.stepwise.domain.usecase.GetGoalsUseCase
@@ -228,6 +230,74 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `activitiesOnly mode finds only active activities, never archived ones or other entity types`() =
+        runTest {
+            activityRepository.seed(activity("Boxing"))
+            activityRepository.seed(activity("Boxing camp").copy(archived = true))
+            habitRepository.seed(habit("Boxing habit"))
+            val vm =
+                SearchViewModel(
+                    authRepository,
+                    GetGoalsUseCase(goalRepository),
+                    GetActivitiesUseCase(activityRepository),
+                    GetHabitsUseCase(habitRepository),
+                    GetProjectsUseCase(projectRepository),
+                    GetTasksUseCase(taskRepository),
+                    SavedStateHandle(mapOf("activitiesOnly" to true)),
+                )
+
+            vm.onQueryChanged("boxing")
+
+            val state = vm.state.value
+            check(state is SearchUiState.Content)
+            assertEquals(listOf("Boxing"), state.results.map { it.title })
+            assertTrue(state.results.all { it is SearchResult.ActivityResult })
+        }
+
+    @Test
+    fun `activitiesOnly mode picks up a restored activity reactively`() =
+        runTest {
+            activityRepository.seed(activity("Boxing camp").copy(archived = true))
+            val vm =
+                SearchViewModel(
+                    authRepository,
+                    GetGoalsUseCase(goalRepository),
+                    GetActivitiesUseCase(activityRepository),
+                    GetHabitsUseCase(habitRepository),
+                    GetProjectsUseCase(projectRepository),
+                    GetTasksUseCase(taskRepository),
+                    SavedStateHandle(mapOf("activitiesOnly" to true)),
+                )
+            vm.onQueryChanged("boxing")
+            check((vm.state.value as SearchUiState.Content).results.isEmpty())
+
+            activityRepository.seed(activity("Boxing camp").copy(archived = false))
+
+            val state = vm.state.value
+            check(state is SearchUiState.Content)
+            assertEquals(listOf("Boxing camp"), state.results.map { it.title })
+        }
+
+    @Test
+    fun `activitiesOnly mode surfaces a failing activities source as Error too`() =
+        runTest {
+            val vm =
+                SearchViewModel(
+                    authRepository,
+                    GetGoalsUseCase(goalRepository),
+                    GetActivitiesUseCase(ThrowingActivityRepository()),
+                    GetHabitsUseCase(habitRepository),
+                    GetProjectsUseCase(projectRepository),
+                    GetTasksUseCase(taskRepository),
+                    SavedStateHandle(mapOf("activitiesOnly" to true)),
+                )
+
+            val state = vm.state.value
+
+            assertEquals(SearchUiState.Error, state)
+        }
+
+    @Test
     fun `a failing source surfaces as Error, not a partial result list`() =
         runTest {
             goalRepository.seed(goal("Run a marathon"))
@@ -255,4 +325,14 @@ private class ThrowingTaskRepository : TaskRepository {
     override suspend fun getById(id: TaskId): AppResult<Task?> = AppResult.Success(null)
 
     override suspend fun upsert(task: Task): AppResult<Unit> = AppResult.Success(Unit)
+}
+
+private class ThrowingActivityRepository : ActivityRepository {
+    override fun observeAll(userId: UserId): Flow<List<Activity>> = flow { throw IllegalStateException("boom") }
+
+    override fun observeById(id: ActivityId): Flow<Activity?> = flowOf(null)
+
+    override suspend fun getById(id: ActivityId): AppResult<Activity?> = AppResult.Success(null)
+
+    override suspend fun upsert(activity: Activity): AppResult<Unit> = AppResult.Success(Unit)
 }

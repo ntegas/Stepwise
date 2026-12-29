@@ -22,6 +22,7 @@ sealed interface HabitDetailUiState {
         val goals: List<Goal>,
         val metrics: List<Metric>,
         val sessions: List<Session>,
+        val summary: PracticeSummary? = null,
         val linkGoalDialogVisible: Boolean = false,
         val linkGoalDialog: LinkGoalDialogState = LinkGoalDialogState(),
         val manualEntryDialogVisible: Boolean = false,

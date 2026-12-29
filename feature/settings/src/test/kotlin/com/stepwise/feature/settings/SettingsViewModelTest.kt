@@ -12,6 +12,7 @@ import com.stepwise.core.model.UserId
 import com.stepwise.core.model.WidgetDetailLevel
 import com.stepwise.domain.fake.FakeActivityRepository
 import com.stepwise.domain.fake.FakeAuthRepository
+import com.stepwise.domain.fake.FakeCompositionRepository
 import com.stepwise.domain.fake.FakeGoalActivityLinkRepository
 import com.stepwise.domain.fake.FakeGoalRepository
 import com.stepwise.domain.fake.FakeHabitRepository
@@ -90,6 +91,7 @@ class SettingsViewModelTest {
             FakeReminderRepository(),
             settingsRepository,
             clock,
+            FakeCompositionRepository(),
         )
     private val deleteAccountUseCase = DeleteAccountUseCase(authRepository, localDataEraser)
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="progress_title">Progress</string>
+    <string name="progress_open_search">Search</string>
     <string name="progress_loading">Loading progress…</string>
     <string name="progress_error_generic">Couldn\'t load your progress — please try again.</string>
     <string name="progress_empty">Nothing here yet for this period.</string>
@@ -18,9 +19,19 @@
     <string name="progress_goal_percent">%1$d%% complete</string>
     <string name="progress_goal_no_data">No progress data yet</string>
     <string name="progress_execution_rate">Execution: %1$d%%</string>
+    <string name="progress_execution_heading">Execution</string>
+    <string name="progress_execution_percent">%1$d%%</string>
+    <string name="progress_execution_change">%1$+d pp vs. previous period</string>
+    <string name="progress_execution_unrated">No rate available</string>
+    <string name="progress_status_count">%1$s · %2$d</string>
     <string name="progress_execution_trend">%1$+d%% vs. last period</string>
     <string name="progress_no_sessions">No Sessions this period</string>
     <string name="progress_attention">%1$s this period</string>
+
+    <string name="progress_lifetime_hours_title">Lifetime practice hours</string>
+    <string name="progress_lifetime_hours_expand">%1$s ▾</string>
+    <string name="progress_lifetime_hours_collapse">%1$s ▴</string>
+    <string name="progress_lifetime_hours_empty">No timed Sessions yet.</string>
 
     <string name="history_title">History</string>
     <string name="history_title_for_source">%1$s — History</string>
@@ -36,4 +47,24 @@
     <string name="execution_status_rescheduled">Rescheduled</string>
     <string name="execution_status_in_progress">In Progress</string>
     <string name="execution_status_cancelled">Cancelled</string>
+    <string name="week_review">Weekly review</string>
+    <string name="week_retry">Retry</string>
+    <string name="week_range">%1$s – %2$s</string>
+    <string name="week_title">Your week</string>
+    <string name="week_empty">No results recorded this week yet.</string>
+    <string name="week_plan">Plan next week</string>
+    <string name="week_scheduled">Scheduled actions</string>
+    <string name="week_planned_time">Planned task time</string>
+    <string name="week_recorded_time">Time recorded</string>
+    <string name="week_goals">Active goals with completed or partial tasks</string>
+    <string name="week_fraction">%1$d of %2$d</string>
+    <string name="week_area">Most time spent</string>
+    <string name="week_advice">Pace suggestion</string>
+    <string name="week_pace">Needed per week · %1$s %3$s. Current pace · %2$s %3$s. Plan a task as a reminder. Record the measurement in the linked activity to update your progress.</string>
+    <string name="week_add">Add action to goal</string>
+    <string name="week_edit">Edit goal</string>
+    <string name="week_ignore">Dismiss for now</string>
+    <string name="history_edit_session">Edit session</string>
+    <string name="personal_history">My history</string>
+    <string name="personal_recorded">Time recorded by activity and year</string>
 </resources>

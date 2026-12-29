@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="composition_history_title">History</string>
+    <string name="composition_history_loading">Loading history</string>
+    <string name="composition_history_error">Could not load history</string>
+    <string name="composition_history_empty">No actions in this period</string>
+    <string name="composition_history_week">Week</string>
+    <string name="composition_history_month">Month</string>
+    <string name="composition_history_year">Year</string>
+    <string name="composition_history_range">%1$s – %2$s</string>
+    <string name="composition_history_previous">Previous</string>
+    <string name="composition_history_next">Next</string>
+    <string name="composition_history_adherence">Planned actions · Done %1$d · Partial %2$d · Not done %3$d · Pending %4$d</string>
+    <string name="composition_history_actual">Recorded executions · %1$d</string>
+    <string name="composition_history_day">%1$s · %2$s</string>
+    <string name="composition_history_action">%1$s · %2$s</string>
+    <string name="composition_history_optional_action">%1$s · %2$s · On demand</string>
+    <string name="composition_history_pending">Pending</string>
+</resources>
