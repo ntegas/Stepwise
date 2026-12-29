@@ -16,12 +16,28 @@ data class TodayOrder(
 )
 
 /**
+ * How Today's standalone item list is displayed: [MANUAL] shows whatever [TodayOrder] the owner
+ * last arranged by hand (drag or the Up/Down buttons); [BY_TIME] shows timed items first in
+ * ascending order, then untimed items in their existing manual relative order — switching back to
+ * [MANUAL] restores the exact arrangement [TodayOrder] still holds, since [BY_TIME] is a display
+ * transform layered on top of it, never a destructive rewrite of the stored order itself.
+ */
+enum class TodayOrderMode {
+    MANUAL,
+    BY_TIME,
+}
+
+/**
  * Device-local presentation setting for Today's item order, scoped to its owner — the same
  * "device-local, not a synced domain entity" reasoning `:feature:tasks-inbox`'s own
  * `ListOrganizationStore` already applies to list grouping/pinning, and
  * [com.stepwise.domain.repository.WidgetConfigurationRepository]'s KDoc applies to widget
  * placement: a manual row order is per-device arrangement, not account data with cross-device
- * meaning.
+ * meaning. [TodayOrderMode] is stored the same way, for the same reason - and, critically, by the
+ * same implementation keyed the same way (by owner, inside the identical on-device store): the
+ * only path that wipes this is account deletion (`DeleteAccountUseCase` →
+ * `LocalDataEraser.eraseAll()`), never a plain sign-out, so a mode saved under one owner must
+ * never leak into a different owner signing in afterwards on the same device.
  */
 interface TodayOrderStore {
     fun observe(owner: UserId): Flow<TodayOrder?>
@@ -29,5 +45,12 @@ interface TodayOrderStore {
     fun update(
         owner: UserId,
         order: TodayOrder,
+    )
+
+    fun observeMode(owner: UserId): Flow<TodayOrderMode>
+
+    fun setMode(
+        owner: UserId,
+        mode: TodayOrderMode,
     )
 }

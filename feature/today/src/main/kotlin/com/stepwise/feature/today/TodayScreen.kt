@@ -128,8 +128,8 @@ fun TodayRoute(
             onReschedule = viewModel::onRescheduleClicked,
             isEditingOrder = isEditingOrder,
             onToggleEditOrder = viewModel::onToggleEditOrder,
-            onMoveItemUp = viewModel::onMoveItemUp,
-            onMoveItemDown = viewModel::onMoveItemDown,
+            onMoveItemUp = { item, visible -> viewModel.onMoveItem(item, visible, MoveDirection.UP) },
+            onMoveItemDown = { item, visible -> viewModel.onMoveItem(item, visible, MoveDirection.DOWN) },
         )
     }
     rescheduleItem?.let {
