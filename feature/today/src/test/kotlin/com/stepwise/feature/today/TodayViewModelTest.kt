@@ -47,10 +47,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -682,6 +685,127 @@ class TodayViewModelTest {
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write", "Jump"), after.map { it.title })
+        }
+
+    @Test
+    fun `onNextDay shows that day's own item, not today's`() =
+        runTest {
+            val tomorrow = TODAY.plus(DatePeriod(days = 1))
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Tomorrow", date = tomorrow))
+            val vm = viewModel()
+
+            vm.onNextDay()
+
+            assertEquals(tomorrow, vm.viewedDate.value)
+            val items = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Tomorrow"), items.map { it.title })
+        }
+
+    @Test
+    fun `onPreviousDay then onJumpToToday returns to today's own agenda`() =
+        runTest {
+            taskRepository.seed(task())
+            val vm = viewModel()
+
+            vm.onPreviousDay()
+            assertEquals(TODAY.minus(DatePeriod(days = 1)), vm.viewedDate.value)
+            assertTrue((vm.state.value as TodayUiState.Content).agenda.items.isEmpty())
+
+            vm.onJumpToToday()
+
+            assertEquals(TODAY, vm.viewedDate.value)
+            assertEquals(listOf("Read"), (vm.state.value as TodayUiState.Content).agenda.items.map { it.title })
+        }
+
+    @Test
+    fun `onDateSelected jumps straight to an arbitrary date`() =
+        runTest {
+            val farFuture = TODAY.plus(DatePeriod(days = 10))
+            taskRepository.seed(task().copy(date = farFuture))
+            val vm = viewModel()
+
+            vm.onDateSelected(farFuture)
+
+            assertEquals(farFuture, vm.viewedDate.value)
+            assertEquals(listOf("Read"), (vm.state.value as TodayUiState.Content).agenda.items.map { it.title })
+        }
+
+    @Test
+    fun `onToggleEditOrder is a no-op while browsing a non-today date`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            vm.onNextDay()
+
+            vm.onToggleEditOrder()
+
+            assertFalse(vm.isEditingOrder.value)
+        }
+
+    @Test
+    fun `navigating away from today while editing order turns editing off`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            val vm = viewModel()
+            vm.onToggleEditOrder()
+            assertTrue(vm.isEditingOrder.value)
+
+            vm.onNextDay()
+
+            assertFalse(vm.isEditingOrder.value)
+        }
+
+    @Test
+    fun `an overdue Task from yesterday does not leak into tomorrow's browsed agenda`() =
+        runTest {
+            // Mirrors GetTodayAgendaUseCaseTest's own domain-level coverage of the same rule -
+            // this is the ViewModel-level confirmation that onNextDay's real wiring preserves it.
+            taskRepository.seed(task().copy(date = TODAY.minus(DatePeriod(days = 1))))
+            val vm = viewModel()
+            assertEquals(1, (vm.state.value as TodayUiState.Content).agenda.overdue.size)
+
+            vm.onNextDay()
+
+            val viewedAgenda = (vm.state.value as TodayUiState.Content).agenda
+            assertTrue(viewedAgenda.overdue.isEmpty())
+            assertTrue(viewedAgenda.items.isEmpty())
+        }
+
+    @Test
+    fun `onResumed advances viewedDate across a midnight rollover when still tracking today`() =
+        runTest {
+            // A screen left alive in the background across midnight (ordinary ViewModel
+            // retention, no process death) must self-heal onResumed, not keep showing
+            // yesterday's agenda until an explicit "jump to today" tap.
+            taskRepository.seed(task())
+            val vm = viewModel()
+            assertEquals(TODAY, vm.viewedDate.value)
+
+            val nextDay = TODAY.plus(DatePeriod(days = 1))
+            clock.advanceTo(LocalDateTime(nextDay, LocalTime(12, 0)).toInstant(TimeZone.UTC))
+            vm.onResumed()
+
+            assertEquals(nextDay, vm.viewedDate.value)
+        }
+
+    @Test
+    fun `onResumed does not override an explicit browse away from today`() =
+        runTest {
+            taskRepository.seed(task())
+            val vm = viewModel()
+            vm.onNextDay()
+            val browsedDate = TODAY.plus(DatePeriod(days = 1))
+            assertEquals(browsedDate, vm.viewedDate.value)
+
+            // The real device date rolls forward twice more while the user is still deliberately
+            // looking at their own explicitly-chosen day - onResumed must never clobber that.
+            clock.advanceTo(LocalDateTime(TODAY.plus(DatePeriod(days = 2)), LocalTime(12, 0)).toInstant(TimeZone.UTC))
+            vm.onResumed()
+
+            assertEquals(browsedDate, vm.viewedDate.value)
         }
 
     @Test

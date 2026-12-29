@@ -14,15 +14,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -30,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
@@ -80,6 +87,7 @@ internal fun AgendaLabel(label: Int) {
  */
 @Composable
 internal fun AgendaTodayLabel(
+    isToday: Boolean,
     canReorder: Boolean,
     isEditingOrder: Boolean,
     onToggleEditOrder: () -> Unit,
@@ -94,7 +102,8 @@ internal fun AgendaTodayLabel(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepwiseSectionLabel(stringResource(R.string.agenda_today))
+        val label = if (isToday) R.string.agenda_today else R.string.agenda_other_day
+        StepwiseSectionLabel(stringResource(label))
         if (canReorder) {
             Row(horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small)) {
                 val isManual = orderMode == TodayOrderMode.MANUAL
@@ -215,17 +224,12 @@ internal fun FocusCard(
 @Composable
 internal fun TodayHeader(
     state: TodayUiState,
-    dateValue: LocalDate,
     onSettingsClick: () -> Unit,
     onSearchClick: (() -> Unit)?,
 ) {
-    val today = dateValue.toJavaLocalDate()
-    val locale = LocalConfiguration.current.locales[0]
-    val date = today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
     val agenda = (state as? TodayUiState.Content)?.agenda
     StepwisePageHeader(
         title = stringResource(R.string.today_title),
-        subtitle = date.replaceFirstChar { it.titlecase(locale) },
         leading =
             StepwiseTopBarAction(
                 Icons.Filled.Settings,
@@ -245,4 +249,133 @@ internal fun TodayHeader(
                 }.orEmpty(),
         aside = { if (agenda != null && agenda.totalCount > 0) DayProgress(agenda) },
     )
+}
+
+/**
+ * Plan §2's own "Сегодня" date navigation - arrows for ±1 day plus a tap on the date itself to
+ * jump to any date, mirroring `:feature:plan`'s already-shipped `PlanPeriodHeader`/
+ * `CalendarHeading` exactly (same icons, same filled-icon-button styling, same conditional
+ * "jump to today" affordance) rather than inventing a second navigation pattern for the same
+ * concept. [today] is the real device date (not [viewedDate]) purely to decide whether the "jump
+ * to today" button is shown - it has no bearing on which day's agenda is fetched.
+ */
+@Composable
+internal fun TodayDateNav(
+    viewedDate: LocalDate,
+    today: LocalDate,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onDateClick: () -> Unit,
+    onJumpToToday: () -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val label =
+        viewedDate
+            .toJavaLocalDate()
+            .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
+            .replaceFirstChar { it.titlecase(locale) }
+    val colors =
+        IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.primary,
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = StepwiseSpacing.medium),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPreviousDay, colors = colors) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.today_previous_day),
+            )
+        }
+        Box(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = StepwiseSpacing.extraExtraLarge)
+                    .clickable(onClick = onDateClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        }
+        if (viewedDate != today) {
+            IconButton(onClick = onJumpToToday, colors = colors) {
+                Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.today_jump_to_today))
+            }
+        }
+        IconButton(onClick = onNextDay, colors = colors) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.today_next_day),
+            )
+        }
+    }
+}
+
+/** The fixed header: title/settings/search/progress plus Block 1.1's date-navigation row. */
+@Composable
+internal fun TodayTopBar(
+    state: TodayUiState,
+    viewedDate: LocalDate,
+    today: LocalDate,
+    onSettingsClick: () -> Unit,
+    onSearchClick: (() -> Unit)?,
+    viewModel: TodayViewModel,
+    onDateClick: () -> Unit,
+) {
+    Column {
+        TodayHeader(state, onSettingsClick, onSearchClick)
+        TodayDateNav(
+            viewedDate = viewedDate,
+            today = today,
+            onPreviousDay = viewModel::onPreviousDay,
+            onNextDay = viewModel::onNextDay,
+            onDateClick = onDateClick,
+            onJumpToToday = viewModel::onJumpToToday,
+        )
+    }
+}
+
+/** The reschedule and jump-to-date dialogs, both one-off overlays `TodayRoute` can host. */
+@Composable
+internal fun TodayDialogs(
+    viewModel: TodayViewModel,
+    rescheduleItem: TodayItem?,
+    viewedDate: LocalDate,
+    showJumpToDate: Boolean,
+    onDismissJumpToDate: () -> Unit,
+) {
+    rescheduleItem?.let {
+        OverdueDateDialog(it, viewModel.today, viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
+    }
+    if (showJumpToDate) {
+        TodayJumpToDateDialog(
+            viewedDate = viewedDate,
+            onDismiss = onDismissJumpToDate,
+            onDateSelected = { date ->
+                onDismissJumpToDate()
+                viewModel.onDateSelected(date)
+            },
+        )
+    }
+}
+
+/** Surfaces [TodayViewModel.events] (completion/reschedule failures) as a one-off Snackbar. */
+@Composable
+internal fun TodayEventSnackbar(
+    viewModel: TodayViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val completionFailedMessage = stringResource(R.string.today_completion_failed)
+    val rescheduleFailedMessage = stringResource(R.string.today_reschedule_failed)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is TodayEvent.CompletionFailed -> snackbarHostState.showSnackbar(completionFailedMessage)
+                is TodayEvent.RescheduleFailed -> snackbarHostState.showSnackbar(rescheduleFailedMessage)
+            }
+        }
+    }
 }

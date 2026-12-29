@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -66,7 +66,7 @@ internal fun PlanPeriodHeader(
                     contentColor = MaterialTheme.colorScheme.primary,
                 )
             IconButton(onClick = onPrevious, colors = colors) {
-                Icon(Icons.Filled.KeyboardArrowLeft, stringResource(previous))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(previous))
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 CalendarHeading(window)
@@ -77,7 +77,7 @@ internal fun PlanPeriodHeader(
                 }
             }
             IconButton(onClick = onNext, colors = colors) {
-                Icon(Icons.Filled.KeyboardArrowRight, stringResource(next))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(next))
             }
         }
     }

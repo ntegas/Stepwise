@@ -134,9 +134,24 @@ class GetTodayAgendaUseCase(
     private val resolveOccurrencesUseCase: ResolveOccurrencesUseCase,
     private val clock: Clock,
 ) {
+    /**
+     * [viewedDate] defaults to the real device "today" (unchanged call sites, including the
+     * Widget's own `execute(userId, timeZone)` call, keep their exact prior behavior). Passing an
+     * explicit date — plan §2, "Сегодня" date navigation — shows that day's own items instead,
+     * while [AppError]-free Overdue stays anchored to the real device date: Overdue is a
+     * standing "things from the past not done" nag list, not a property of whichever day happens
+     * to be on screen, so it is only ever populated when [viewedDate] equals the real today (the
+     * exact set DEV-014 originally shipped); browsing another day shows that day's own occurrences
+     * with an empty Overdue bucket, matching how the Plan calendar already has no Overdue concept
+     * at all for a browsed day. Disclosed design choice, not silently invented — this generalizes
+     * DEV-014's single-day aggregator to an arbitrary day using the exact same per-day building
+     * blocks ([resolveOccurrencesUseCase]'s range resolution, one-off `Task.date` matching) rather
+     * than a second, duplicated day-agenda engine.
+     */
     fun execute(
         userId: UserId,
         timeZone: TimeZone,
+        viewedDate: LocalDate? = null,
     ): Flow<AppResult<TodayAgenda>> =
         combine(
             taskRepository.observeAll(userId),
@@ -145,7 +160,8 @@ class GetTodayAgendaUseCase(
             recurrenceRuleRepository.observeAll(userId),
             sessionRepository.observeAll(userId),
         ) { tasks, activities, habits, rules, sessions ->
-            buildAgenda(userId, clock.todayIn(timeZone), tasks, activities, habits, rules, sessions)
+            val realToday = clock.todayIn(timeZone)
+            buildAgenda(userId, viewedDate ?: realToday, realToday, tasks, activities, habits, rules, sessions)
         }.catch { cause ->
             // A repository's own Flow throwing (a real Room exception, not the ordinary
             // AppResult.Failure path ResolveOccurrencesUseCase already returns) would otherwise
@@ -156,9 +172,11 @@ class GetTodayAgendaUseCase(
             emit(AppResult.Failure(AppError.Unexpected(cause.message ?: "Failed to load Today's agenda", cause)))
         }
 
+    @Suppress("LongParameterList") // Needs both the viewed day and the real day separately - see execute()'s KDoc.
     private suspend fun buildAgenda(
         userId: UserId,
-        today: LocalDate,
+        viewed: LocalDate,
+        realToday: LocalDate,
         tasks: List<Task>,
         activities: List<Activity>,
         habits: List<Habit>,
@@ -169,12 +187,12 @@ class GetTodayAgendaUseCase(
         val sessionsById = sessions.filterNot { it.sync.isDeleted }.associateBy { it.id }
         val liveTasks = tasks.filterNot { it.sync.isDeleted || it.archived }
         val tasksWithoutRule = liveTasks.withStandaloneDate(rulesByOwner, sessionsById)
-        val (todayTaskItems, overdueItems) = buildOneOffTaskItems(today, tasksWithoutRule, sessionsById)
+        val (todayTaskItems, overdueItems) = buildOneOffTaskItems(viewed, realToday, tasksWithoutRule, sessionsById)
 
         val recurringTasksResult =
             resolveScheduledItems(
                 userId,
-                today..today,
+                viewed..viewed,
                 TodayItemKind.TASK,
                 ExecutableKind.TASK,
                 liveTasks.associateBy { it.id.value },
@@ -185,7 +203,7 @@ class GetTodayAgendaUseCase(
         val activityItemsResult =
             resolveScheduledItems(
                 userId,
-                today..today,
+                viewed..viewed,
                 TodayItemKind.ACTIVITY,
                 ExecutableKind.ACTIVITY,
                 activities.filterNot { it.sync.isDeleted || it.archived }.associateBy { it.id.value },
@@ -196,7 +214,7 @@ class GetTodayAgendaUseCase(
         val habitItemsResult =
             resolveScheduledItems(
                 userId,
-                today..today,
+                viewed..viewed,
                 TodayItemKind.HABIT,
                 ExecutableKind.HABIT,
                 habits.filterNot { it.sync.isDeleted || it.archived }.associateBy { it.id.value },
@@ -219,7 +237,8 @@ class GetTodayAgendaUseCase(
     }
 
     private fun buildOneOffTaskItems(
-        today: LocalDate,
+        viewed: LocalDate,
+        realToday: LocalDate,
         tasksWithoutRule: List<Task>,
         sessionsById: Map<SessionId, Session>,
     ): Pair<List<TodayItem>, List<TodayItem>> {
@@ -227,11 +246,14 @@ class GetTodayAgendaUseCase(
         val overdueItems = mutableListOf<TodayItem>()
         val executions = OneOffTaskExecutions(sessionsById)
         for (task in tasksWithoutRule) {
-            val date = task.date ?: continue
-            val session = executions.forTask(task)
+            val date = task.date
+            val session = date?.let { executions.forTask(task) }
+            val isDoneOrCancelled = session != null && session.status in DONE_OR_CANCELLED
+            val isOverdue = viewed == realToday && date != null && date < realToday && !isDoneOrCancelled
+            if (date == null || (date != viewed && !isOverdue)) continue
             val item =
                 TodayItem(
-                    kind = if (date == today) TodayItemKind.TASK else TodayItemKind.OVERDUE,
+                    kind = if (date == viewed) TodayItemKind.TASK else TodayItemKind.OVERDUE,
                     sourceType = ExecutableKind.TASK,
                     sourceId = task.id.value,
                     title = task.title,
@@ -247,12 +269,7 @@ class GetTodayAgendaUseCase(
                     taskStatus = task.statusFrom(session),
                     checklistSteps = task.steps,
                 )
-            val isDoneOrCancelled = session != null && session.status in DONE_OR_CANCELLED
-            when {
-                date == today -> todayItems += item
-                date < today && !isDoneOrCancelled -> overdueItems += item
-                else -> Unit
-            }
+            if (date == viewed) todayItems += item else overdueItems += item
         }
         return todayItems to overdueItems
     }

@@ -6,9 +6,13 @@
     <string name="today_title">Today</string>
     <string name="today_settings_content_description">Settings</string>
     <string name="today_search_content_description">Search</string>
+    <string name="today_previous_day">Previous day</string>
+    <string name="today_next_day">Next day</string>
+    <string name="today_jump_to_today">Jump to today</string>
     <string name="today_open_activity">Open · timer &amp; history</string>
     <string name="today_loading">Loading Today…</string>
     <string name="today_empty">Nothing on today\'s agenda yet — anything you schedule will show up here.</string>
+    <string name="today_empty_other_day">Nothing scheduled for this day yet — anything you schedule will show up here.</string>
     <string name="today_focus">Focus: %1$s</string>
     <string name="today_progress">Progress: %1$d/%2$d</string>
     <string name="today_overdue_header">Overdue</string>

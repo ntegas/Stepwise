@@ -8,7 +8,11 @@ import kotlinx.datetime.LocalDate
  * A user's manual override for the display order of one day's standalone Today items, by
  * [com.stepwise.domain.usecase.stableKey] (ERR-007, `ERROR_REGISTER.md`). [date] guards against
  * applying a stale order saved on a previous day to a new day's different item set — the
- * consuming ViewModel only applies [itemKeys] when [date] matches the agenda's own "today".
+ * consuming ViewModel only applies [itemKeys] when [date] matches the currently *viewed* day
+ * (Block 1.1's date-navigation). [date] is always written as the real device "today" (this store
+ * is single-slot-per-owner, not per-date), so in practice [itemKeys] only ever visibly applies
+ * when the user is viewing that same real-today date, and silently no-ops while browsing any
+ * other day — see `TodayAgenda.reordered`'s own KDoc in `TodayViewModel.kt`.
  */
 data class TodayOrder(
     val date: LocalDate,

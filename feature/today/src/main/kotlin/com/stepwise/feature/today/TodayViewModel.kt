@@ -30,8 +30,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import javax.inject.Inject
 
 /**
@@ -67,6 +70,12 @@ import javax.inject.Inject
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+// Block 1.1's four small date-navigation actions (onPreviousDay/onNextDay/onJumpToToday/
+// onDateSelected) each do one thing TodayScreen calls directly from a distinct control (two
+// arrows, a shortcut button, a date picker) - splitting them into a separate class would only
+// move the same public surface area elsewhere, not reduce it, and would separate them from the
+// single _viewedDate state they all mutate.
+@Suppress("TooManyFunctions")
 class TodayViewModel
     @Inject
     // The agenda, its manual order override, and the three write paths use distinct contracts.
@@ -109,11 +118,30 @@ class TodayViewModel
         private val _orderMode = MutableStateFlow(TodayOrderMode.MANUAL)
         val orderMode: StateFlow<TodayOrderMode> = _orderMode.asStateFlow()
 
+        // Block 1.1 date navigation - the day whose agenda is on screen, defaulting to [today].
+        // Kept distinct from [today] everywhere: [today] always means the real device date (used
+        // for canCheckInline/overdue-formatting/manual-order persistence), [viewedDate] means
+        // whichever day the user is currently browsing. See GetTodayAgendaUseCase's KDoc for why
+        // Overdue only ever populates when the two are equal, and [reordered]'s own KDoc for why
+        // manual reorder is scoped to [today] only (TodayOrderStore is single-slot-per-owner, not
+        // per-date - applying a browsed day's drag would silently clobber today's own saved order).
+        private val _viewedDate = MutableStateFlow(today)
+        val viewedDate: StateFlow<LocalDate> = _viewedDate.asStateFlow()
+
+        // Whether [_viewedDate] is still following the live device date rather than pinned to an
+        // explicit past/future browse. Without this, a screen left alive across midnight (an
+        // ordinary ViewModel-retention scenario, no process death needed) would keep showing
+        // yesterday's agenda under an empty Overdue bucket until the user noticed and tapped
+        // "jump to today" - [onResumed] uses this flag to self-heal on every resume, but only
+        // when the user wasn't deliberately looking at a different day.
+        private var trackingToday = true
+
         init {
             viewModelScope.launch {
                 authRepository
                     .observeUserId()
-                    .flatMapLatest { userId ->
+                    .combine(_viewedDate) { userId, viewedDate -> userId to viewedDate }
+                    .flatMapLatest { (userId, viewedDate) ->
                         if (currentUserId != userId) {
                             onRescheduleDismissed()
                             _isEditingOrder.value = false
@@ -125,20 +153,51 @@ class TodayViewModel
                             flowOf<AppResult<TodayAgenda>?>(null)
                         } else {
                             combine(
-                                getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault()),
+                                getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault(), viewedDate),
                                 todayOrderStore.observe(userId),
                                 todayOrderStore.observeMode(userId),
                             ) { result, order, mode ->
                                 _orderMode.value = mode
-                                result.withManualOrder(order, mode, today)
+                                result.withManualOrder(order, mode, viewedDate)
                             }
                         }
                     }.collect { result -> _state.value = result.toUiState() }
             }
         }
 
-        /** Toggles the "Edit order" affordance `TodayScreen` renders for the standalone item list. */
+        fun onPreviousDay() = onViewedDateChanged(_viewedDate.value.minus(DatePeriod(days = 1)))
+
+        fun onNextDay() = onViewedDateChanged(_viewedDate.value.plus(DatePeriod(days = 1)))
+
+        fun onJumpToToday() = onViewedDateChanged(today)
+
+        fun onDateSelected(date: LocalDate) = onViewedDateChanged(date)
+
+        private fun onViewedDateChanged(date: LocalDate) {
+            trackingToday = date == today
+            if (date == _viewedDate.value) return
+            if (date != today) _isEditingOrder.value = false
+            _viewedDate.value = date
+        }
+
+        /**
+         * Called from the screen's `ON_RESUME` lifecycle event. Self-heals [viewedDate] across a
+         * midnight rollover that happened while this ViewModel stayed alive in the background -
+         * see [trackingToday]'s KDoc. A no-op whenever the user had explicitly browsed to a
+         * specific past/future date (that browse must never be silently overridden just because
+         * the clock ticked over).
+         */
+        fun onResumed() {
+            if (trackingToday && _viewedDate.value != today) _viewedDate.value = today
+        }
+
+        /**
+         * Toggles the "Edit order" affordance `TodayScreen` renders for the standalone item list.
+         * A no-op while browsing a non-today [viewedDate] - see [_viewedDate]'s own KDoc for why
+         * manual reorder stays scoped to the real [today] until [TodayOrderStore] becomes per-date.
+         */
         fun onToggleEditOrder() {
+            if (_viewedDate.value != today) return
             _isEditingOrder.value = !_isEditingOrder.value
         }
 
@@ -257,18 +316,24 @@ class TodayViewModel
  * reorder changes how the list reads, not which item is "Focus" or any of today's own counts
  * (ERR-007, `ERROR_REGISTER.md`, a disclosed product choice, not an oversight).
  *
- * [order] is ignored outright when its own [TodayOrder.date] isn't [today] - a stale order saved
- * on a previous day must never silently reorder a different day's different item set. Any
- * current item whose key isn't in [TodayOrder.itemKeys] (new since the order was last saved, or
- * never part of the standalone list the order was built from - `TodayScreen`'s own
- * `routineTargets` filter excludes some [TodayAgenda.items] rows from that list) is appended at
- * the end in its existing (automatic-ranking) relative order, rather than dropped.
+ * [order] is ignored outright when its own [TodayOrder.date] isn't [viewedDate] - a stale order
+ * saved on a previous day must never silently reorder a different day's different item set.
+ * [order] is always written against the real device "today" ([TodayOrder] is single-slot-per-
+ * owner, not per-date - see [TodayViewModel._viewedDate]'s own KDoc), so this comparison against
+ * [viewedDate] rather than the real device date is intentional: it's what makes the single saved
+ * order visibly apply only when [viewedDate] happens to equal that real device date, and silently
+ * no-op on any other day the user browses to, without a separate explicit "is this the real
+ * today" check duplicated here. Any current item whose key isn't in [TodayOrder.itemKeys] (new
+ * since the order was last saved, or never part of the standalone list the order was built from -
+ * `TodayScreen`'s own `routineTargets` filter excludes some [TodayAgenda.items] rows from that
+ * list) is appended at the end in its existing (automatic-ranking) relative order, rather than
+ * dropped.
  */
 private fun TodayAgenda.reordered(
     order: TodayOrder?,
-    today: LocalDate,
+    viewedDate: LocalDate,
 ): TodayAgenda {
-    if (order == null || order.date != today || order.itemKeys.isEmpty()) return this
+    if (order == null || order.date != viewedDate || order.itemKeys.isEmpty()) return this
     val byKey = items.associateBy { it.stableKey() }
     val reorderedItems = order.itemKeys.mapNotNull { byKey[it] } + items.filterNot { it.stableKey() in order.itemKeys }
     return copy(items = reorderedItems)
@@ -292,11 +357,11 @@ private fun TodayAgenda.byTimeOrdered(mode: TodayOrderMode): TodayAgenda {
 private fun AppResult<TodayAgenda>.withManualOrder(
     order: TodayOrder?,
     mode: TodayOrderMode,
-    today: LocalDate,
+    viewedDate: LocalDate,
 ): AppResult<TodayAgenda> =
     when (this) {
         is AppResult.Failure -> this
-        is AppResult.Success -> AppResult.Success(value.reordered(order, today).byTimeOrdered(mode))
+        is AppResult.Success -> AppResult.Success(value.reordered(order, viewedDate).byTimeOrdered(mode))
     }
 
 private fun AppResult<TodayAgenda>?.toUiState(): TodayUiState =

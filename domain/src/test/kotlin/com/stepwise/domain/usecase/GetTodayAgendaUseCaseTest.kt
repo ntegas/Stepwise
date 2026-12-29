@@ -639,6 +639,46 @@ class GetTodayAgendaUseCaseTest {
         }
 
     @Test
+    fun `viewing another day shows that day's own task instead of today's`() =
+        runTest {
+            val tomorrow = LocalDate(2026, 11, 16)
+            taskRepository.seed(task(id = "today-task", date = TODAY))
+            taskRepository.seed(task(id = "tomorrow-task", date = tomorrow, title = "Tomorrow"))
+
+            val viewedTomorrow =
+                (useCase.execute(OWNER, TimeZone.UTC, viewedDate = tomorrow).first() as AppResult.Success).value
+
+            assertEquals(listOf("Tomorrow"), viewedTomorrow.items.map { it.title })
+        }
+
+    @Test
+    fun `viewing another day hides Overdue even when a real overdue task exists`() =
+        runTest {
+            // Overdue is a real-today-only nag list, not a property of whichever day is on
+            // screen (plan §2, disclosed in execute()'s KDoc) - a real overdue Task from
+            // YESTERDAY must not leak into a browsed day's own, unrelated item list.
+            taskRepository.seed(task(date = YESTERDAY))
+            val tomorrow = LocalDate(2026, 11, 16)
+
+            val viewedTomorrow =
+                (useCase.execute(OWNER, TimeZone.UTC, viewedDate = tomorrow).first() as AppResult.Success).value
+
+            assertTrue(viewedTomorrow.overdue.isEmpty())
+            assertTrue(viewedTomorrow.items.isEmpty())
+        }
+
+    @Test
+    fun `viewing today explicitly still surfaces Overdue exactly like the default`() =
+        runTest {
+            taskRepository.seed(task(date = YESTERDAY))
+
+            val viewedToday =
+                (useCase.execute(OWNER, TimeZone.UTC, viewedDate = TODAY).first() as AppResult.Success).value
+
+            assertEquals(1, viewedToday.overdue.size)
+        }
+
+    @Test
     fun `a different time zone shifts which calendar date counts as today`() =
         runTest {
             val lateUtcInstant = Instant.fromEpochMilliseconds(23 * 60 * 60 * 1000L)

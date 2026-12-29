@@ -1,4 +1,8 @@
 @file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+// One screen's whole render pipeline (route -> screen -> content -> row-building helpers), split
+// across small single-purpose functions on purpose rather than a few large ones - splitting it
+// into a second file would only move the same functions, not reduce how many there are.
+@file:Suppress("TooManyFunctions")
 
 package com.stepwise.feature.today
 
@@ -32,7 +36,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseCheckCircle
@@ -90,27 +95,41 @@ fun TodayRoute(
     onWeeklyReview: (() -> Unit)? = null,
 ) {
     val rawState by viewModel.state.collectAsStateWithLifecycle()
-    val state = rawState.withRoutineProgress(routineTargets, routineProgress)
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()
     val rescheduleItem by viewModel.rescheduleItem.collectAsStateWithLifecycle()
     val isEditingOrder by viewModel.isEditingOrder.collectAsStateWithLifecycle()
     val orderMode by viewModel.orderMode.collectAsStateWithLifecycle()
+    val viewedDate by viewModel.viewedDate.collectAsStateWithLifecycle()
+    // Routine rows are supplied by RoutineAgendaViewModel keyed to the real device date
+    // (model.today()), not to viewedDate — it has no awareness of Today's own date-nav.
+    // Rendering them (or their done/total progress) on a browsed, non-today date would let a
+    // tap on a routine step mark the WRONG day's composition done. Until Block 1.2/1.3 merges
+    // routine steps into the viewedDate-aware agenda pipeline, hide them outright while
+    // browsing — the same disclosed-scope treatment already applied to Overdue and manual
+    // reorder.
+    val showRoutines = viewedDate == viewModel.today
+    val effectiveRoutineTargets = if (showRoutines) routineTargets else emptySet()
+    val effectiveRoutineRows = if (showRoutines) routineRows else null
+    val effectiveRoutineProgress = if (showRoutines) routineProgress else TodayRoutineProgress()
+    val state = rawState.withRoutineProgress(effectiveRoutineTargets, effectiveRoutineProgress)
+    var showJumpToDate by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val completionFailedMessage = stringResource(R.string.today_completion_failed)
-    val rescheduleFailedMessage = stringResource(R.string.today_reschedule_failed)
-
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is TodayEvent.CompletionFailed -> snackbarHostState.showSnackbar(completionFailedMessage)
-                is TodayEvent.RescheduleFailed -> snackbarHostState.showSnackbar(rescheduleFailedMessage)
-            }
-        }
-    }
+    TodayEventSnackbar(viewModel, snackbarHostState)
+    // Self-heals viewedDate across a midnight rollover that happened while this screen's
+    // ViewModel stayed alive backgrounded - see TodayViewModel.onResumed's own KDoc.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
 
     Scaffold(
         topBar = {
-            TodayHeader(state, viewModel.today, onSettingsClick, onSearchClick)
+            TodayTopBar(
+                state = state,
+                viewedDate = viewedDate,
+                today = viewModel.today,
+                onSettingsClick = onSettingsClick,
+                onSearchClick = onSearchClick,
+                viewModel = viewModel,
+                onDateClick = { showJumpToDate = true },
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -120,9 +139,10 @@ fun TodayRoute(
             onCycleMark = viewModel::onCycleMark,
             onChecklistMark = viewModel::onChecklistMark,
             today = viewModel.today,
+            viewedDate = viewedDate,
             modifier = Modifier.padding(padding),
-            routineTargets = routineTargets,
-            routineRows = routineRows,
+            routineTargets = effectiveRoutineTargets,
+            routineRows = effectiveRoutineRows,
             onInbox = onInbox,
             onOpenGoal = onOpenGoal,
             onOpenTask = onOpenTask,
@@ -139,9 +159,7 @@ fun TodayRoute(
             onDragReordered = viewModel::onDragReordered,
         )
     }
-    rescheduleItem?.let {
-        OverdueDateDialog(it, viewModel.today, viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
-    }
+    TodayDialogs(viewModel, rescheduleItem, viewedDate, showJumpToDate) { showJumpToDate = false }
 }
 
 @Composable
@@ -152,6 +170,7 @@ fun TodayScreen(
     onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     today: LocalDate,
     modifier: Modifier = Modifier,
+    viewedDate: LocalDate = today,
     routineTargets: Set<CompletionTarget> = emptySet(),
     routineRows: (@Composable () -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
@@ -183,6 +202,7 @@ fun TodayScreen(
                 onCycleMark = onCycleMark,
                 onChecklistMark = onChecklistMark,
                 today = today,
+                viewedDate = viewedDate,
                 routineTargets = routineTargets,
                 routineRows = routineRows,
                 onInbox = onInbox,
@@ -211,6 +231,7 @@ private fun TodayAgendaContent(
     onCycleMark: (TodayItem) -> Unit,
     onChecklistMark: (TodayItem, String, Boolean) -> Unit,
     today: LocalDate,
+    viewedDate: LocalDate,
     routineTargets: Set<CompletionTarget>,
     routineRows: (@Composable () -> Unit)?,
     onOpenTask: ((String) -> Unit)?,
@@ -231,7 +252,14 @@ private fun TodayAgendaContent(
 ) {
     val standalone = agenda.items.filterNot { it.toCompletionTarget() in routineTargets }
     val lazyListState = rememberLazyListState()
-    val dragReorder = rememberDragReorder(standalone, orderMode, onDragReordered, lazyListState)
+    // Manual reorder (drag included) is real-today-only - TodayOrderStore is single-slot-per-
+    // owner, not per-date (see TodayViewModel's _viewedDate KDoc), so a drag gesture fired while
+    // browsing another day must never be allowed to persist under that one slot's key. Forcing
+    // BY_TIME here (rather than threading a separate "can drag" flag into rememberDragReorder)
+    // reuses the existing takeIf { orderMode == MANUAL } gate that already disables the drag
+    // controller outright for BY_TIME.
+    val effectiveOrderMode = if (viewedDate == today) orderMode else TodayOrderMode.BY_TIME
+    val dragReorder = rememberDragReorder(standalone, effectiveOrderMode, onDragReordered, lazyListState)
     val displayedStandalone = dragReorder.displayedItems
 
     // Chips and empty content share a scroll container even when the remaining viewport
@@ -241,29 +269,12 @@ private fun TodayAgendaContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = StepwiseSpacing.medium, vertical = StepwiseSpacing.small),
     ) {
-        if (agenda.totalCount > 0) {
-            item {
-                StepwiseLinearProgressIndicator(
-                    progress = agenda.completedCount.toFloat() / agenda.totalCount,
-                    color = StepwiseStatusColors.success,
-                    modifier = Modifier.padding(bottom = StepwiseSpacing.medium).height(StepwiseSpacing.small),
-                )
-            }
-        }
+        progressIndicator(agenda)
         agenda.focus?.takeUnless { it.toCompletionTarget() in routineTargets }?.let { focus ->
             item { FocusCard(focus, agenda.focusGoalId?.value, onOpenGoal) }
         }
         item { InboxLink(agenda.inboxCount, onInbox, onWeeklyReview) }
-        if (agenda.items.isEmpty() && agenda.overdue.isEmpty() && routineRows == null) {
-            item {
-                Text(
-                    text = stringResource(R.string.today_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = StepwiseSpacing.small),
-                )
-            }
-        }
+        emptyAgendaState(agenda, routineRows, viewedDate == today)
         val actions = AgendaActions(onCycleMark, onChecklistMark, today, onOpenTask, onOpenActivity, onOpenHabit)
         if (agenda.overdue.isNotEmpty()) {
             item { AgendaLabel(R.string.today_overdue_header) }
@@ -272,10 +283,11 @@ private fun TodayAgendaContent(
         if (standalone.isNotEmpty() || routineRows != null) {
             item {
                 AgendaTodayLabel(
-                    canReorder = standalone.size > 1,
+                    isToday = viewedDate == today,
+                    canReorder = standalone.size > 1 && viewedDate == today,
                     isEditingOrder = isEditingOrder,
                     onToggleEditOrder = onToggleEditOrder,
-                    orderMode = orderMode,
+                    orderMode = effectiveOrderMode,
                     onOrderModeSelected = onOrderModeSelected,
                 )
             }
@@ -285,7 +297,7 @@ private fun TodayAgendaContent(
             ReorderActions(
                 onMoveUp = { onMoveItemUp(it, displayedStandalone) },
                 onMoveDown = { onMoveItemDown(it, displayedStandalone) },
-            ).takeIf { isEditingOrder && orderMode == TodayOrderMode.MANUAL && displayedStandalone.size > 1 }
+            ).takeIf { isEditingOrder && effectiveOrderMode == TodayOrderMode.MANUAL && displayedStandalone.size > 1 }
         val controls = ManualOrderControls(reorder, dragReorder.controller)
         agendaItems(displayedStandalone, pendingItemKeys, actions, null, controls)
     }
@@ -321,6 +333,34 @@ private class RowReorder(
     val canMoveUp: Boolean,
     val canMoveDown: Boolean,
 )
+
+private fun LazyListScope.progressIndicator(agenda: TodayAgenda) {
+    if (agenda.totalCount == 0) return
+    item {
+        StepwiseLinearProgressIndicator(
+            progress = agenda.completedCount.toFloat() / agenda.totalCount,
+            color = StepwiseStatusColors.success,
+            modifier = Modifier.padding(bottom = StepwiseSpacing.medium).height(StepwiseSpacing.small),
+        )
+    }
+}
+
+private fun LazyListScope.emptyAgendaState(
+    agenda: TodayAgenda,
+    routineRows: (@Composable () -> Unit)?,
+    isToday: Boolean,
+) {
+    if (agenda.items.isNotEmpty() || agenda.overdue.isNotEmpty() || routineRows != null) return
+    item {
+        val emptyLabel = if (isToday) R.string.today_empty else R.string.today_empty_other_day
+        Text(
+            text = stringResource(emptyLabel),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = StepwiseSpacing.small),
+        )
+    }
+}
 
 private fun LazyListScope.agendaItems(
     rows: List<TodayItem>,
