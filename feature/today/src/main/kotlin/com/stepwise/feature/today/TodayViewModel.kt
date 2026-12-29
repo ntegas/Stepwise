@@ -88,6 +88,15 @@ class TodayViewModel
         val events: SharedFlow<TodayEvent> = _events.asSharedFlow()
 
         private var currentUserId: UserId? = null
+
+        // The authoritative basis for the *next* moveItem call, kept in-memory so two Up/Down
+        // taps fired before Compose recomposes (TodayScreen's visibleItems closure is otherwise
+        // the same stale list for both) still apply in sequence rather than both computing the
+        // same swap from the pre-first-tap snapshot. Reset whenever the signed-in user changes;
+        // a stale date is already rejected per-call below, so no separate day-change reset. A
+        // mutable holder, not a plain var, so the top-level moveItem (kept outside the class to
+        // stay under detekt's TooManyFunctions threshold) can update it by reference.
+        private val reorderState = ReorderState()
         private val _pendingItemKeys = MutableStateFlow<Set<String>>(emptySet())
         val pendingItemKeys: StateFlow<Set<String>> = _pendingItemKeys.asStateFlow()
 
@@ -97,6 +106,9 @@ class TodayViewModel
         private val _isEditingOrder = MutableStateFlow(false)
         val isEditingOrder: StateFlow<Boolean> = _isEditingOrder.asStateFlow()
 
+        private val _orderMode = MutableStateFlow(TodayOrderMode.MANUAL)
+        val orderMode: StateFlow<TodayOrderMode> = _orderMode.asStateFlow()
+
         init {
             viewModelScope.launch {
                 authRepository
@@ -105,15 +117,21 @@ class TodayViewModel
                         if (currentUserId != userId) {
                             onRescheduleDismissed()
                             _isEditingOrder.value = false
+                            reorderState.lastApplied = null
                         }
                         currentUserId = userId
                         if (userId == null) {
+                            _orderMode.value = TodayOrderMode.MANUAL
                             flowOf<AppResult<TodayAgenda>?>(null)
                         } else {
                             combine(
                                 getTodayAgendaUseCase.execute(userId, TimeZone.currentSystemDefault()),
                                 todayOrderStore.observe(userId),
-                            ) { result, order -> result.withManualOrder(order, today()) }
+                                todayOrderStore.observeMode(userId),
+                            ) { result, order, mode ->
+                                _orderMode.value = mode
+                                result.withManualOrder(order, mode, today)
+                            }
                         }
                     }.collect { result -> _state.value = result.toUiState() }
             }
@@ -124,19 +142,36 @@ class TodayViewModel
             _isEditingOrder.value = !_isEditingOrder.value
         }
 
-        /** See [moveItem] for why [visibleItems] must be the on-screen list, not [TodayAgenda.items]. */
-        fun onMoveItemUp(
-            item: TodayItem,
-            visibleItems: List<TodayItem>,
-        ) {
-            currentUserId?.let { moveItem(item, visibleItems, MOVE_UP, ReorderContext(it, today(), todayOrderStore)) }
+        fun onOrderModeSelected(mode: TodayOrderMode) {
+            currentUserId?.let { todayOrderStore.setMode(it, mode) }
         }
 
-        fun onMoveItemDown(
+        /** See [moveItem] for why [visibleItems] must be the on-screen list, not [TodayAgenda.items]. */
+        fun onMoveItem(
             item: TodayItem,
             visibleItems: List<TodayItem>,
+            direction: MoveDirection,
         ) {
-            currentUserId?.let { moveItem(item, visibleItems, MOVE_DOWN, ReorderContext(it, today(), todayOrderStore)) }
+            currentUserId?.let {
+                val context = ReorderContext(it, today, todayOrderStore, reorderState)
+                moveItem(item, visibleItems, direction.delta, context)
+            }
+        }
+
+        /**
+         * Commits the drag gesture's final arrangement in one write, unlike [onMoveItem]'s
+         * incremental ±1 swap - a drag can cross several positions in one continuous gesture, so
+         * there is no single neighbor to swap with, only the finished list to persist. Shares
+         * [reorderState] with [onMoveItem] so an Up/Down tap right after a drag builds on the
+         * drag's own result rather than a stale pre-drag snapshot (the same race [moveItem] itself
+         * guards against).
+         */
+        fun onDragReordered(items: List<TodayItem>) {
+            currentUserId?.let {
+                val order = TodayOrder(today, items.map { item -> item.stableKey() })
+                reorderState.lastApplied = order
+                todayOrderStore.update(it, order)
+            }
         }
 
         fun onChecklistMark(
@@ -144,7 +179,7 @@ class TodayViewModel
             stepId: String,
             checked: Boolean,
         ) {
-            if (!item.canCheckInline(today())) return
+            if (!item.canCheckInline(today)) return
             submit(item, TodayEvent.CompletionFailed) { userId ->
                 setTaskStepCheckedUseCase.execute(
                     userId,
@@ -163,7 +198,8 @@ class TodayViewModel
             }
         }
 
-        internal fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
+        internal val today: LocalDate
+            get() = clock.todayIn(TimeZone.currentSystemDefault())
 
         fun onRescheduleClicked(item: TodayItem) {
             _rescheduleItem.value = overdueItem(_state.value, item)
@@ -238,13 +274,29 @@ private fun TodayAgenda.reordered(
     return copy(items = reorderedItems)
 }
 
+/**
+ * A display transform layered on top of [reordered], never a replacement for it - [TodayOrder]
+ * still holds the owner's manual arrangement underneath, untouched, so switching back to
+ * [TodayOrderMode.MANUAL] restores it exactly. Timed items sort ascending by
+ * [TodayItem.time]; untimed items keep whatever relative order [reordered] already gave them
+ * (`sortedWith` is a stable sort, so two null-time items never swap places relative to each
+ * other), matching the plan's "дела без времени - в их текущем ручном порядке." [TodayAgenda.focus]
+ * is a separate field, never part of [TodayAgenda.items], so it is already untouched here exactly
+ * as [reordered]'s own KDoc establishes for the manual-order case.
+ */
+private fun TodayAgenda.byTimeOrdered(mode: TodayOrderMode): TodayAgenda {
+    if (mode != TodayOrderMode.BY_TIME) return this
+    return copy(items = items.sortedWith(compareBy(nullsLast()) { it.time }))
+}
+
 private fun AppResult<TodayAgenda>.withManualOrder(
     order: TodayOrder?,
+    mode: TodayOrderMode,
     today: LocalDate,
 ): AppResult<TodayAgenda> =
     when (this) {
         is AppResult.Failure -> this
-        is AppResult.Success -> AppResult.Success(value.reordered(order, today))
+        is AppResult.Success -> AppResult.Success(value.reordered(order, today).byTimeOrdered(mode))
     }
 
 private fun AppResult<TodayAgenda>?.toUiState(): TodayUiState =
@@ -263,18 +315,39 @@ private fun overdueItem(
         ?.overdue
         ?.firstOrNull { it.stableKey() == item.stableKey() && it.recurrenceRuleId == null }
 
+/**
+ * The one in-memory record of the order [moveItem] last wrote, surviving across calls within the
+ * same `TodayViewModel` instance - a mutable reference type so [moveItem] (kept top-level, not a
+ * class member, to stay under detekt's `TooManyFunctions` threshold) can update it by reference
+ * from outside the class rather than returning a value the two call sites would have to thread
+ * back in themselves.
+ */
+private class ReorderState {
+    var lastApplied: TodayOrder? = null
+}
+
 /** Everything [moveItem] needs about the signed-in user besides the move itself. */
 private class ReorderContext(
     val userId: UserId,
     val today: LocalDate,
     val store: TodayOrderStore,
+    val state: ReorderState,
 )
 
 /**
  * [visibleItems] is the exact currently-rendered standalone list (never the full
  * [TodayAgenda.items]) - the only list whose on-screen neighbor an Up/Down tap can mean, since
  * `TodayScreen`'s own `routineTargets` filter excludes some [TodayAgenda.items] rows from view
- * without [TodayViewModel] knowing which.
+ * without [TodayViewModel] knowing which. It is used only as a *fallback* seed, though: the first
+ * move of a reorder session takes it from here (at that point it already reflects whatever order
+ * was last persisted, since `TodayAgenda.reordered` applied it before this screen ever rendered),
+ * but every move after that reads [ReorderContext.state] instead - the exact order this same
+ * function wrote synchronously on the previous call. Two rapid taps fired before Compose
+ * recomposes would otherwise both close over the identical pre-first-tap [visibleItems] list (the
+ * agenda only reflects the first move once [TodayOrderStore]'s own flow round-trips back through
+ * `combine`), so the second tap would repeat the first tap's exact swap instead of building on it.
+ * A stale [ReorderState.lastApplied] from a previous day is rejected by its own date check, so
+ * [visibleItems] is also what a fresh day's first move falls back to.
  */
 private fun moveItem(
     item: TodayItem,
@@ -282,17 +355,28 @@ private fun moveItem(
     delta: Int,
     context: ReorderContext,
 ) {
-    val keys = visibleItems.map { it.stableKey() }
+    val keys =
+        context.state.lastApplied
+            ?.takeIf { it.date == context.today }
+            ?.itemKeys
+            ?: visibleItems.map { it.stableKey() }
     val index = keys.indexOf(item.stableKey())
     val target = index + delta
     if (index < 0 || target !in keys.indices) return
     val reorderedKeys = keys.toMutableList()
     reorderedKeys[index] = reorderedKeys[target].also { reorderedKeys[target] = reorderedKeys[index] }
-    context.store.update(context.userId, TodayOrder(context.today, reorderedKeys))
+    val order = TodayOrder(context.today, reorderedKeys)
+    context.state.lastApplied = order
+    context.store.update(context.userId, order)
 }
 
-private const val MOVE_UP = -1
-private const val MOVE_DOWN = 1
+/** Which neighbor [TodayViewModel.onMoveItem] swaps the tapped item with. */
+enum class MoveDirection(
+    internal val delta: Int,
+) {
+    UP(-1),
+    DOWN(1),
+}
 
 /** A one-off, non-persisted signal for `TodayScreen` to show (a Snackbar) and then forget. */
 sealed interface TodayEvent {

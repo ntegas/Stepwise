@@ -95,6 +95,7 @@ private fun task(): Task =
 /** In-memory [TodayOrderStore] - one [TodayOrder] per owner, the same contract the real `:app`-level store keeps. */
 private class FakeTodayOrderStore : TodayOrderStore {
     private val orders = mutableMapOf<UserId, MutableStateFlow<TodayOrder?>>()
+    private val modes = mutableMapOf<UserId, MutableStateFlow<TodayOrderMode>>()
 
     override fun observe(owner: UserId): Flow<TodayOrder?> = orders.getOrPut(owner) { MutableStateFlow(null) }
 
@@ -103,6 +104,16 @@ private class FakeTodayOrderStore : TodayOrderStore {
         order: TodayOrder,
     ) {
         orders.getOrPut(owner) { MutableStateFlow(null) }.value = order
+    }
+
+    override fun observeMode(owner: UserId): Flow<TodayOrderMode> =
+        modes.getOrPut(owner) { MutableStateFlow(TodayOrderMode.MANUAL) }
+
+    override fun setMode(
+        owner: UserId,
+        mode: TodayOrderMode,
+    ) {
+        modes.getOrPut(owner) { MutableStateFlow(TodayOrderMode.MANUAL) }.value = mode
     }
 }
 
@@ -460,7 +471,7 @@ class TodayViewModelTest {
             val before = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), before.map { it.title })
 
-            vm.onMoveItemUp(before[1], before)
+            vm.onMoveItem(before[1], before, MoveDirection.UP)
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Write", "Read"), after.map { it.title })
@@ -474,7 +485,7 @@ class TodayViewModelTest {
             val vm = viewModel()
             val items = (vm.state.value as TodayUiState.Content).agenda.items
 
-            vm.onMoveItemUp(items[0], items)
+            vm.onMoveItem(items[0], items, MoveDirection.UP)
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), after.map { it.title })
@@ -489,7 +500,7 @@ class TodayViewModelTest {
             val before = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), before.map { it.title })
 
-            vm.onMoveItemDown(before[0], before)
+            vm.onMoveItem(before[0], before, MoveDirection.DOWN)
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Write", "Read"), after.map { it.title })
@@ -503,7 +514,7 @@ class TodayViewModelTest {
             val vm = viewModel()
             val items = (vm.state.value as TodayUiState.Content).agenda.items
 
-            vm.onMoveItemDown(items[1], items)
+            vm.onMoveItem(items[1], items, MoveDirection.DOWN)
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), after.map { it.title })
@@ -518,7 +529,7 @@ class TodayViewModelTest {
             val items = (vm.state.value as TodayUiState.Content).agenda.items
             val notVisible = items[0].copy(sourceId = "task-unknown")
 
-            vm.onMoveItemUp(notVisible, items)
+            vm.onMoveItem(notVisible, items, MoveDirection.UP)
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), after.map { it.title })
@@ -531,7 +542,7 @@ class TodayViewModelTest {
             taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
             val vm = viewModel()
             val before = (vm.state.value as TodayUiState.Content).agenda.items
-            vm.onMoveItemUp(before[1], before)
+            vm.onMoveItem(before[1], before, MoveDirection.UP)
             val reordered = (vm.state.value as TodayUiState.Content).agenda
 
             vm.onCycleMark(reordered.items[1])
@@ -557,6 +568,31 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun `two Down taps that land before recomposition both apply, not just the first`() =
+        runTest {
+            // Both calls below pass the identical pre-first-tap snapshot - exactly what
+            // TodayScreen's visibleItems closure would still be if a second rapid tap landed
+            // before Compose recomposed with the first tap's own result. Before the fix, moveItem
+            // recomputed straight from that snapshot every time, so the second call repeated the
+            // first call's exact swap instead of building on it.
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Jump"))
+            val vm = viewModel()
+            val snapshot = (vm.state.value as TodayUiState.Content).agenda.items
+            // No goalImpactScore on any of these, so GetTodayAgendaUseCase's own tiebreaker
+            // (title, ascending) decides the unordered starting point - not seed order.
+            assertEquals(listOf("Jump", "Read", "Write"), snapshot.map { it.title })
+            val jump = snapshot[0]
+
+            vm.onMoveItem(jump, snapshot, MoveDirection.DOWN)
+            vm.onMoveItem(jump, snapshot, MoveDirection.DOWN)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write", "Jump"), after.map { it.title })
+        }
+
+    @Test
     fun `an item added after the order was saved is appended at the end`() =
         runTest {
             taskRepository.seed(task())
@@ -568,5 +604,105 @@ class TodayViewModelTest {
 
             val after = (vm.state.value as TodayUiState.Content).agenda.items
             assertEquals(listOf("Read", "Write"), after.map { it.title })
+        }
+
+    @Test
+    fun `orderMode defaults to Manual for a signed-in user`() =
+        runTest {
+            val vm = viewModel()
+
+            assertEquals(TodayOrderMode.MANUAL, vm.orderMode.value)
+        }
+
+    @Test
+    fun `By time sorts timed items ascending, keeping untimed items in their manual order`() =
+        runTest {
+            // GetTodayAgendaUseCase's own automatic tiebreaker already sorts by time before
+            // title, so a manual order that deliberately contradicts time is the only way to
+            // show By time doing something distinct from what a brand-new day would show anyway.
+            taskRepository.seed(task().copy(title = "Alpha", time = LocalTime(14, 0)))
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Beta", time = LocalTime(9, 0)))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Gamma"))
+            val vm = viewModel()
+            val byTitle = (vm.state.value as TodayUiState.Content).agenda.items.associateBy { it.title }
+            val scrambled = listOf("Gamma", "Alpha", "Beta").map { byTitle.getValue(it).stableKey() }
+            todayOrderStore.update(OWNER, TodayOrder(TODAY, scrambled))
+
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Gamma", "Alpha", "Beta"), before.map { it.title })
+
+            vm.onOrderModeSelected(TodayOrderMode.BY_TIME)
+
+            assertEquals(TodayOrderMode.BY_TIME, vm.orderMode.value)
+            val afterByTime = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Beta", "Alpha", "Gamma"), afterByTime.map { it.title })
+
+            vm.onOrderModeSelected(TodayOrderMode.MANUAL)
+            val restored = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Gamma", "Alpha", "Beta"), restored.map { it.title })
+        }
+
+    @Test
+    fun `switching back to Manual restores the saved manual order, unaffected by viewing By time`() =
+        runTest {
+            taskRepository.seed(task().copy(title = "Zete", time = LocalTime(14, 0)))
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Alpha", time = LocalTime(9, 0)))
+            val vm = viewModel()
+            val initial = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Alpha", "Zete"), initial.map { it.title })
+
+            vm.onMoveItem(initial[1], initial, MoveDirection.UP)
+            val manual = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Zete", "Alpha"), manual.map { it.title })
+
+            vm.onOrderModeSelected(TodayOrderMode.BY_TIME)
+            assertEquals(
+                listOf("Alpha", "Zete"),
+                (vm.state.value as TodayUiState.Content).agenda.items.map { it.title },
+            )
+
+            vm.onOrderModeSelected(TodayOrderMode.MANUAL)
+            val restored = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Zete", "Alpha"), restored.map { it.title })
+        }
+
+    @Test
+    fun `onDragReordered persists the full final arrangement in one write`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Jump"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Jump", "Read", "Write"), before.map { it.title })
+
+            // A drag can cross several positions in one continuous gesture - unlike onMoveItem's
+            // ±1 swap, onDragReordered commits the whole finished arrangement at once.
+            vm.onDragReordered(listOf(before[1], before[2], before[0]))
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write", "Jump"), after.map { it.title })
+        }
+
+    @Test
+    fun `an Up tap right after a drag builds on the drag's own result, not a stale snapshot`() =
+        runTest {
+            taskRepository.seed(task())
+            taskRepository.seed(task().copy(id = TaskId("task-2"), title = "Write"))
+            taskRepository.seed(task().copy(id = TaskId("task-3"), title = "Jump"))
+            val vm = viewModel()
+            val before = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Jump", "Read", "Write"), before.map { it.title })
+
+            vm.onDragReordered(listOf(before[1], before[2], before[0]))
+            val afterDrag = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Write", "Jump"), afterDrag.map { it.title })
+
+            // onMoveItem is called with the same pre-drag `before` snapshot a real caller's
+            // closure could still hold - it must still read the drag's own committed order.
+            vm.onMoveItem(before[0], before, MoveDirection.UP)
+
+            val after = (vm.state.value as TodayUiState.Content).agenda.items
+            assertEquals(listOf("Read", "Jump", "Write"), after.map { it.title })
         }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -178,19 +179,30 @@ private val BOTTOM_BAR_VISIBLE_ROUTES =
  * `GoalsListScreen.kt`), so there is exactly one "+" affordance on Goals again, not two.
  */
 @Composable
-fun StepwiseNavHost(
+internal fun StepwiseNavHost(
     sessionViewModel: SessionViewModel = hiltViewModel(),
     calendarConflicts: Set<TaskId> = emptySet(),
+    deepLinkRoutine: RoutineDeepLink? = null,
 ) {
     val navController = rememberNavController()
     hiltViewModel<LocalDefaultsSeederViewModel>()
     if (!isLocalOnlyBuild) {
         val userId by sessionViewModel.userId.collectAsStateWithLifecycle()
-        LaunchedEffect(userId) {
+        // Plan §3's own widget deep link: one combined effect, not two independent ones, so the
+        // reset-to-Today/Sign-In navigation below always finishes before the deep link's own
+        // navigate() call - two separately launched LaunchedEffects give no such ordering
+        // guarantee even when keyed on the same values.
+        var handledDeepLink by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(userId, deepLinkRoutine) {
             val destination = if (userId != null) ROUTE_TODAY else ROUTE_SIGN_IN
             navController.navigate(destination) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
+            }
+            val deepLinkKey = deepLinkRoutine?.let { "${it.compositionId}|${it.date}" }
+            if (userId != null && deepLinkRoutine != null && deepLinkKey != handledDeepLink) {
+                handledDeepLink = deepLinkKey
+                navController.navigate(routineDeepLinkRoute(deepLinkRoutine.compositionId, deepLinkRoutine.date))
             }
         }
     }

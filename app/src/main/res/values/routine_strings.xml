@@ -27,6 +27,8 @@
     <string name="routine_bulk_done">Complete all</string>
     <string name="routine_undo">Undo</string>
     <string name="routine_edit">Edit routine</string>
+    <string name="routine_copy_text">Copy text</string>
+    <string name="routine_copied">Routine copied</string>
     <string name="routine_done">Done</string>
     <string name="routine_not_done">Not done</string>
     <string name="routine_partial">Partial</string>
@@ -87,4 +89,8 @@
     <string name="routine_exercise_search">Search exercises</string>
     <string name="routine_no_exercise_matches">No matching exercises</string>
     <string name="routine_show_more_exercises">Show more matches</string>
+    <string name="routine_saved_title">Routine saved</string>
+    <string name="routine_saved_next_day">It starts %1$s.</string>
+    <string name="routine_saved_open_calendar">Open in calendar</string>
+    <string name="routine_saved_ok">OK</string>
 </resources>

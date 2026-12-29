@@ -27,6 +27,8 @@
     <string name="routine_bulk_done">Выполнить всё</string>
     <string name="routine_undo">Отменить</string>
     <string name="routine_edit">Изменить рутину</string>
+    <string name="routine_copy_text">Копировать текст</string>
+    <string name="routine_copied">Рутина скопирована</string>
     <string name="routine_done">Выполнено</string>
     <string name="routine_not_done">Не выполнено</string>
     <string name="routine_partial">Частично</string>
@@ -87,4 +89,8 @@
     <string name="routine_exercise_search">Поиск упражнений</string>
     <string name="routine_no_exercise_matches">Упражнения не найдены</string>
     <string name="routine_show_more_exercises">Показать ещё</string>
+    <string name="routine_saved_title">Рутина сохранена</string>
+    <string name="routine_saved_next_day">Начнётся %1$s.</string>
+    <string name="routine_saved_open_calendar">Открыть в календаре</string>
+    <string name="routine_saved_ok">ОК</string>
 </resources>

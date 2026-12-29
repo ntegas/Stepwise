@@ -3,11 +3,11 @@ package com.stepwise.app.di
 import com.stepwise.app.LocalListOrganizationStore
 import com.stepwise.app.LocalProfileRepository
 import com.stepwise.app.LocalTodayOrderStore
+import com.stepwise.app.LocalWidgetRoutineExpansionStore
 import com.stepwise.app.calendar.CalendarAwareLocalDataEraser
 import com.stepwise.app.calendar.CalendarLinks
 import com.stepwise.app.isLocalOnlyBuild
 import com.stepwise.core.common.Clock
-import com.stepwise.core.common.DispatcherProvider
 import com.stepwise.core.database.ActivityDao
 import com.stepwise.core.database.HabitDao
 import com.stepwise.core.database.RecurrenceRuleDao
@@ -94,11 +94,17 @@ object RepositoryModule {
 
     @Provides
     internal fun provideLocalDataEraser(
-        database: StepwiseDatabase,
-        dispatchers: DispatcherProvider,
+        localDataEraserImpl: LocalDataEraserImpl,
         calendarLinks: CalendarLinks,
         lists: LocalListOrganizationStore,
         todayOrder: LocalTodayOrderStore,
+        widgetRoutineExpansion: LocalWidgetRoutineExpansionStore,
     ): LocalDataEraser =
-        CalendarAwareLocalDataEraser(LocalDataEraserImpl(database, dispatchers), calendarLinks, lists, todayOrder)
+        CalendarAwareLocalDataEraser(
+            localDataEraserImpl,
+            calendarLinks,
+            lists,
+            todayOrder,
+            widgetRoutineExpansion,
+        )
 }

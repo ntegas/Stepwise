@@ -137,6 +137,14 @@ class PlanViewModel
             selectWindow(window.value.copy(date = today))
         }
 
+        /**
+         * Plan §3's own widget deep link ("open this day in the app") - the same one-liner shape
+         * as [onJumpToToday], just for an arbitrary [date] instead of always today's.
+         */
+        fun onJumpToDate(date: LocalDate) {
+            selectWindow(window.value.copy(date = date))
+        }
+
         fun onRescheduleClicked(item: TodayItem) {
             if (item.hasChecklist && item.recurrenceRuleId != null) return
             updateContent {

@@ -56,13 +56,23 @@ internal fun RoutineEditorRoute(
     onBack: () -> Unit,
     viewModel: RoutineEditorViewModel = hiltViewModel(),
     onSaved: () -> Unit = onBack,
+    onOpenCalendar: (Boolean) -> Unit = { onSaved() },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     var pendingStep by rememberSaveable { mutableStateOf(false) }
     val exercisePicker = rememberExercisePickerFields()
-    LaunchedEffect(state.saved) {
-        if (state.saved) onSaved()
+    val nextDueDate = state.savedNextDueDate
+    LaunchedEffect(state.saved, nextDueDate) {
+        if (state.saved && nextDueDate == null) onSaved()
+    }
+    if (state.saved && nextDueDate != null) {
+        RoutineSavedDialog(
+            nextDueDate = nextDueDate,
+            canOpenCalendar = state.savedCanOpenCalendar,
+            onOpenCalendar = { onOpenCalendar(state.savedOpensNextWeek) },
+            onDismiss = onSaved,
+        )
     }
     LaunchedEffect(state.ordered.size) {
         if (pendingStep && state.ordered.isNotEmpty()) {

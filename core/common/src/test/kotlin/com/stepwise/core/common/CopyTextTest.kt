@@ -1,22 +1,22 @@
-package com.stepwise.feature.tasksinbox
+package com.stepwise.core.common
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-class ListCopyTextTest {
+class CopyTextTest {
     @Test
-    fun `joins the title and every item on its own line, with no status or date`() {
+    fun `joins the title and every row on its own line, with no status or date`() {
         val text = buildListCopyText("Покупки", listOf("Молоко", "Хлеб", "Сыр"))
         assertEquals("Покупки\nМолоко\nХлеб\nСыр", text)
     }
 
     @Test
-    fun `an empty list copies the title alone, with no trailing newline`() {
+    fun `an empty row list copies the title alone, with no trailing newline`() {
         assertEquals("Покупки", buildListCopyText("Покупки", emptyList()))
     }
 
     @Test
-    fun `preserves the given item order rather than sorting it`() {
+    fun `preserves the given row order rather than sorting it`() {
         val text = buildListCopyText("Список", listOf("Сыр", "Молоко"))
         assertEquals("Список\nСыр\nМолоко", text)
     }

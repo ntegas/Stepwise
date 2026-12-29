@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.updateAll
 import com.stepwise.core.model.ActivityId
 import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.ExecutionStatus
@@ -27,6 +29,16 @@ private val KEY_SOURCE_TYPE = ActionParameters.Key<String>("sourceType")
 private val KEY_SOURCE_ID = ActionParameters.Key<String>("sourceId")
 private val KEY_DATE = ActionParameters.Key<String>("date")
 private val KEY_RECURRENCE_RULE_ID = ActionParameters.Key<String>("recurrenceRuleId")
+private val KEY_COMPOSITION_ID = ActionParameters.Key<String>("compositionId")
+
+/**
+ * Extras `:app`'s own `MainActivity` reads off its own launch Intent (plan §3) - the
+ * writer/reader split documented on [WidgetActionEntryPoint] applies the same way here:
+ * `:feature:widget` never references `:app`'s nav graph, it only agrees on these two plain
+ * String keys.
+ */
+const val WIDGET_EXTRA_ROUTINE_ID = "stepwise.widget.routineId"
+const val WIDGET_EXTRA_ROUTINE_DATE = "stepwise.widget.routineDate"
 
 /**
  * The exact fields [MarkDoneActionCallback] needs to rebuild the same [CompletionTarget]
@@ -71,6 +83,41 @@ internal interface WidgetActionEntryPoint {
     fun startTimerUseCase(): StartTimerUseCase
 
     fun authRepository(): AuthRepository
+
+    fun widgetRoutineExpansionStore(): WidgetRoutineExpansionStore
+
+    fun widget(): StepwiseGlanceWidget
+}
+
+internal fun routineExpansionParameters(
+    compositionId: String,
+    date: LocalDate,
+): ActionParameters = actionParametersOf(KEY_COMPOSITION_ID to compositionId, KEY_DATE to date.toString())
+
+/**
+ * Toggles one routine card's expand/collapse state for the one widget instance it was tapped on
+ * (plan §3) - unlike [MarkDoneActionCallback]/[StartTimerActionCallback], this is purely local UI
+ * state with no [com.stepwise.core.common.DomainEvent] of its own for [WidgetRefreshCoordinator]
+ * to react to, so it calls [updateAll] itself (the same call [WidgetRefreshCoordinator] already
+ * uses) rather than relying on the event-driven refresh path.
+ */
+class ToggleRoutineExpansionActionCallback : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        val entryPoint = EntryPointAccessors.fromApplication(context, WidgetActionEntryPoint::class.java)
+        val userId = entryPoint.authRepository().observeUserId().first() ?: return
+        val compositionId = parameters[KEY_COMPOSITION_ID]
+        val date = parameters[KEY_DATE]?.let { LocalDate.parse(it) }
+        if (compositionId == null || date == null) return
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        val store = entryPoint.widgetRoutineExpansionStore()
+        val expanded = store.isExpanded(userId, appWidgetId, compositionId, date)
+        store.setExpanded(userId, appWidgetId, compositionId, date, !expanded)
+        entryPoint.widget().updateAll(context)
+    }
 }
 
 /**

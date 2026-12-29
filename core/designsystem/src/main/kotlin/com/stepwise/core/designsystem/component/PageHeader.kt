@@ -1,7 +1,5 @@
 package com.stepwise.core.designsystem.component
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 fun StepwisePageHeader(
     title: String,
     modifier: Modifier = Modifier,
@@ -34,17 +32,10 @@ fun StepwisePageHeader(
     leading: StepwiseTopBarAction? = null,
     actions: List<StepwiseTopBarAction> = emptyList(),
     aside: (@Composable () -> Unit)? = null,
-    // A second, title-scoped way into the same action a visible icon in `actions` already
-    // offers (e.g. Lists' "copy list") - lets a screen also trigger it straight from the
-    // subject itself, without adding a permanent icon every other StepwisePageHeader caller
-    // would otherwise inherit. `onTitleLongClickLabel` names that action for TalkBack, since
-    // this component has no string resource of its own to describe what the caller's lambda does.
-    onTitleLongClick: (() -> Unit)? = null,
-    onTitleLongClickLabel: String? = null,
-    // Anchored to the title block alone (not the whole header) so a caller's own DropdownMenu
-    // or similar popup, passed here, visually originates from the element the user actually
+    // Anchored to the actions row alone (not the whole header) so a caller's own DropdownMenu
+    // or similar popup, passed here, visually originates from the icon the user actually
     // touched rather than from the header's outer bounds.
-    titleOverlay: (@Composable () -> Unit)? = null,
+    actionsOverlay: (@Composable () -> Unit)? = null,
 ) {
     val design = StepwiseDesign.current
     Column(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = design.gutter, vertical = design.gap)) {
@@ -58,46 +49,36 @@ fun StepwisePageHeader(
             return@Column
         }
         if (leading != null || actions.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (leading != null) StepwiseRoundAction(leading)
-                Spacer(Modifier.weight(1f))
-                actions.forEach { StepwiseRoundAction(it) }
+            Box {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (leading != null) StepwiseRoundAction(leading)
+                    Spacer(Modifier.weight(1f))
+                    actions.forEach { StepwiseRoundAction(it) }
+                }
+                actionsOverlay?.invoke()
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Column {
-                    val titleModifier =
-                        if (onTitleLongClick == null) {
-                            Modifier
-                        } else {
-                            // A tap also triggers the same action as the long press: the title
-                            // carries a ripple either way (combinedClickable's own indication, not
-                            // something we chose to add separately), so a tap-only user still finds
-                            // the action instead of hitting a ripple that resolves to nothing.
-                            Modifier.combinedClickable(
-                                onClick = onTitleLongClick,
-                                onClickLabel = onTitleLongClickLabel,
-                                onLongClick = onTitleLongClick,
-                                onLongClickLabel = onTitleLongClickLabel,
-                            )
-                        }
+            Column(Modifier.weight(1f)) {
+                // Native long-press text selection, the same as any other on-screen text - this
+                // is the one, universal way into copying part or all of a title, so no caller
+                // wires its own long-press action on the title anymore (see TaskListsScreen's
+                // own history for the conflict that created).
+                SelectionContainer {
                     Text(
                         title,
-                        modifier = titleModifier,
                         style = MaterialTheme.typography.headlineLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (subtitle != null) {
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-                titleOverlay?.invoke()
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             aside?.invoke()
         }

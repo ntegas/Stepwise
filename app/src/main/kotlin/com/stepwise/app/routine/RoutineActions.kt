@@ -19,10 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.stepwise.app.R
+import com.stepwise.core.common.buildListCopyText
 import com.stepwise.core.common.toDisplayString
 import com.stepwise.core.designsystem.component.StepwiseDialog
+import com.stepwise.core.designsystem.component.rememberClipboardCopy
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import com.stepwise.domain.usecase.CompletionTarget
 import com.stepwise.domain.usecase.RoutineDay
 import com.stepwise.domain.usecase.RoutineShiftPreview
 import kotlinx.coroutines.delay
@@ -61,20 +64,9 @@ internal fun RoutineActions(
                 RoutineActionItem(R.string.routine_undo, close, enabled = !state.busy) { model.undoAll(id) }
             }
             RoutineActionItem(R.string.routine_edit, close) { links.edit(id) }
+            RoutineCopyTextItem(row, state, close)
             RoutineActionItem(R.string.composition_history_title, close) { links.history(id) }
-            if (canManage && unmarkedDay) {
-                RoutineActionItem(R.string.routine_move_day, close, enabled = !state.busy) {
-                    scheduleAction = RoutineScheduleAction.MOVE
-                }
-                RoutineActionItem(R.string.routine_replace_day, close, enabled = !state.busy) {
-                    scheduleAction = RoutineScheduleAction.REPLACE
-                }
-            }
-            if (canManage) {
-                RoutineActionItem(R.string.routine_archive, close, enabled = !state.busy) {
-                    scheduleAction = RoutineScheduleAction.ARCHIVE
-                }
-            }
+            RoutineManageMenuItems(canManage, unmarkedDay, !state.busy, close) { scheduleAction = it }
             if (preview != null) {
                 RoutineShiftMenu(unmarkedDay, !state.busy, close) { fromToday ->
                     includeToday = fromToday
@@ -95,6 +87,23 @@ internal fun RoutineActions(
 }
 
 @Composable
+private fun RoutineManageMenuItems(
+    canManage: Boolean,
+    unmarkedDay: Boolean,
+    enabled: Boolean,
+    close: () -> Unit,
+    onSchedule: (RoutineScheduleAction) -> Unit,
+) {
+    if (canManage && unmarkedDay) {
+        RoutineActionItem(R.string.routine_move_day, close, enabled) { onSchedule(RoutineScheduleAction.MOVE) }
+        RoutineActionItem(R.string.routine_replace_day, close, enabled) { onSchedule(RoutineScheduleAction.REPLACE) }
+    }
+    if (canManage) {
+        RoutineActionItem(R.string.routine_archive, close, enabled) { onSchedule(RoutineScheduleAction.ARCHIVE) }
+    }
+}
+
+@Composable
 private fun RoutineShiftMenu(
     showToday: Boolean,
     enabled: Boolean,
@@ -103,6 +112,34 @@ private fun RoutineShiftMenu(
 ) {
     RoutineActionItem(R.string.routine_shift_remaining, close, enabled) { select(false) }
     if (showToday) RoutineActionItem(R.string.routine_shift_cycle_today, close, enabled) { select(true) }
+}
+
+/**
+ * This row's own children and date, never "today's" steps or another date's - the exact date
+ * this card is already showing (see RoutineRow's own step rendering for the same resolution).
+ */
+@Composable
+private fun RoutineCopyTextItem(
+    row: RoutineDay,
+    state: RoutineAgendaState,
+    close: () -> Unit,
+) {
+    val copyLabel = stringResource(R.string.routine_copy_text)
+    val copy = rememberClipboardCopy(stringResource(R.string.routine_copied))
+    RoutineActionItem(R.string.routine_copy_text, close) { copy(copyLabel, routineCopyText(row, state.titles)) }
+}
+
+/**
+ * [row]'s own title and its own children's titles, in execution order, for [row]'s own date -
+ * never "today's" steps or another date's (pure so this can be proven directly, the same
+ * discipline as [buildListCopyText] itself).
+ */
+internal fun routineCopyText(
+    row: RoutineDay,
+    titles: Map<CompletionTarget, String>,
+): String {
+    val stepTitles = row.children.mapNotNull { titles[it.child.target] }
+    return buildListCopyText(row.day.title, stepTitles)
 }
 
 @Composable

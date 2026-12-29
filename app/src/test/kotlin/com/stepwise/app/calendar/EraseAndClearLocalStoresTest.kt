@@ -8,10 +8,11 @@ import org.junit.jupiter.api.Test
 
 /**
  * [CalendarAwareLocalDataEraser]'s own `eraseAll()` has no unit-test coverage of its own (it
- * needs a real Android `Context` for all three wrapped local stores), so this exercises the
+ * needs a real Android `Context` for every wrapped local store), so this exercises the
  * extracted [eraseAndClearLocalStores] helper instead - the exact success/failure gating that
- * decides whether `calendarLinks`/`lists`/`todayOrder` get cleared (ERR-007, `ERROR_REGISTER.md`;
- * this class, including its two pre-existing clearers, had zero coverage before this).
+ * decides whether `calendarLinks`/`lists`/`todayOrder`/`widgetRoutineExpansion` get cleared
+ * (ERR-007, `ERROR_REGISTER.md`; this class, including its clearers, had zero coverage before
+ * this).
  */
 class EraseAndClearLocalStoresTest {
     @Test

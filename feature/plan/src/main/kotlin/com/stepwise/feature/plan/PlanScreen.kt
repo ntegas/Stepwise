@@ -80,10 +80,14 @@ fun PlanRoute(
     onOpenTask: ((String, LocalDate?) -> Unit)? = null,
     modeSelector: @Composable () -> Unit = {},
     openNextWeek: Boolean = false,
+    openDate: LocalDate? = null,
     onSearchClick: (() -> Unit)? = null,
 ) {
-    LaunchedEffect(viewModel, openNextWeek) {
+    // openDate is in the key too (plan §3's widget deep link): tapping a second widget routine
+    // while already on Plan must jump again even though viewModel/openNextWeek haven't changed.
+    LaunchedEffect(viewModel, openNextWeek, openDate) {
         if (openNextWeek) viewModel.onNextWeek(onlyIfFresh = true)
+        openDate?.let { viewModel.onJumpToDate(it) }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingItemKeys by viewModel.pendingItemKeys.collectAsStateWithLifecycle()

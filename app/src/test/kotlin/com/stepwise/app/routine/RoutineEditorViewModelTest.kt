@@ -86,6 +86,42 @@ class RoutineEditorViewModelTest {
         }
 
     @Test
+    fun `saving a new routine whose only step skips today sets the next due date`() =
+        runTest {
+            val step = activity("step-1")
+            activityRepository.seed(step)
+            val compositions = FakeCompositionRepository()
+            val viewModel = viewModel(compositions, SavedStateHandle())
+            val nextDue = today.plusDays(2)
+
+            viewModel.title("Gym split")
+            viewModel.toggle(step.id)
+            viewModel.schedule(step.id, RecurrencePattern.Weekly(setOf(nextDue.dayOfWeek)))
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            assertEquals(nextDue, viewModel.state.value.savedNextDueDate)
+            assertEquals(true, viewModel.state.value.savedCanOpenCalendar)
+        }
+
+    @Test
+    fun `saving a new routine whose step is scheduled today sets no confirmation`() =
+        runTest {
+            val step = activity("step-1")
+            activityRepository.seed(step)
+            val compositions = FakeCompositionRepository()
+            val viewModel = viewModel(compositions, SavedStateHandle())
+
+            viewModel.title("Daily step")
+            viewModel.toggle(step.id)
+            viewModel.schedule(step.id, RecurrencePattern.Weekly(setOf(today.dayOfWeek)))
+            check(viewModel.state.value.canSave)
+            viewModel.save()
+
+            assertEquals(null, viewModel.state.value.savedNextDueDate)
+        }
+
+    @Test
     fun `editing an existing routine's schedule still defers to tomorrow`() =
         runTest {
             val step = activity("step-1")
@@ -119,6 +155,7 @@ class RoutineEditorViewModelTest {
             val composition = saved.value.single()
             val revision = composition.revisions.last()
             assertEquals(today.plusDays(1), revision.placements.single().startsOn)
+            assertEquals(null, viewModel.state.value.savedNextDueDate)
         }
 
     @Test

@@ -1,5 +1,6 @@
 package com.stepwise.app.navigation
 
+import android.content.Intent
 import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -11,6 +12,9 @@ import com.stepwise.app.routine.RoutineEditorRoute
 import com.stepwise.app.routine.RoutineRowLinks
 import com.stepwise.app.routine.TodayWithRoutines
 import com.stepwise.feature.tasksinbox.TaskFormUiState
+import com.stepwise.feature.widget.WIDGET_EXTRA_ROUTINE_DATE
+import com.stepwise.feature.widget.WIDGET_EXTRA_ROUTINE_ID
+import kotlinx.datetime.LocalDate
 
 private const val ROUTE_ROUTINE_CREATE = "routineCreate"
 private const val ARG_ACTION_TITLE = "actionTitle"
@@ -41,6 +45,41 @@ internal fun routineCreateRoute(draft: TaskFormUiState): String {
 
 internal fun routineEditRoute(id: String): String = "routineEdit/${Uri.encode(id)}"
 
+private const val ARG_DEEP_LINK_ROUTINE_ID = "routineId"
+private const val ARG_DEEP_LINK_DATE = "date"
+private const val ROUTE_ROUTINE_DEEP_LINK = "routineOpen/{$ARG_DEEP_LINK_ROUTINE_ID}/{$ARG_DEEP_LINK_DATE}"
+
+/**
+ * Plan §3's own missing route: today, neither `compositionHistory/{compositionId}` (no date) nor
+ * [ROUTE_PLAN]/[ROUTE_NEXT_WEEK] (no routine id) can name "this routine, on this date" - the
+ * exact pair a tapped Widget routine card needs to resolve to, on stable identifiers.
+ */
+internal fun routineDeepLinkRoute(
+    compositionId: String,
+    date: LocalDate,
+): String = "routineOpen/${Uri.encode(compositionId)}/$date"
+
+/**
+ * One tap on a Widget routine card's launch Intent (`:feature:widget`'s own
+ * `WIDGET_EXTRA_ROUTINE_ID`/`WIDGET_EXTRA_ROUTINE_DATE`) - deliberately NOT a `data class`:
+ * [MainActivity][com.stepwise.app.MainActivity] needs a *fresh* instance to compare unequal to
+ * the previous one (by reference) every single time the user taps the widget again, even for the
+ * exact same routine and date, so [StepwiseNavHost]'s own `LaunchedEffect(deepLinkRoutine)` keeps
+ * firing on a repeat tap rather than silently no-opping on an unchanged value.
+ */
+internal class RoutineDeepLink(
+    val compositionId: String,
+    val date: LocalDate,
+)
+
+internal fun Intent.toRoutineDeepLink(): RoutineDeepLink? {
+    val routineId = getStringExtra(WIDGET_EXTRA_ROUTINE_ID)
+    val rawDate = getStringExtra(WIDGET_EXTRA_ROUTINE_DATE)
+    val date = rawDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    if (routineId == null || date == null) return null
+    return RoutineDeepLink(routineId, date)
+}
+
 internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
     val links =
         RoutineRowLinks(
@@ -54,9 +93,43 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
         )
     routineTodayDestination(navController, links)
     routinePlanDestinations(navController, links)
+    routineDeepLinkDestination(navController, links)
     compositionHistoryNavGraph(navController)
     routineCreateDestination(navController)
     routineEditDestination(navController)
+}
+
+private fun NavGraphBuilder.routineDeepLinkDestination(
+    navController: NavHostController,
+    links: RoutineRowLinks,
+) {
+    composable(
+        route = ROUTE_ROUTINE_DEEP_LINK,
+        arguments =
+            listOf(
+                navArgument(ARG_DEEP_LINK_ROUTINE_ID) { type = NavType.StringType },
+                navArgument(ARG_DEEP_LINK_DATE) { type = NavType.StringType },
+            ),
+    ) { entry ->
+        val routineId = entry.arguments?.getString(ARG_DEEP_LINK_ROUTINE_ID).orEmpty()
+        val rawDate = entry.arguments?.getString(ARG_DEEP_LINK_DATE)
+        val date = rawDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        PlanWithRoutines(
+            onSearchClick = { navController.navigate(ROUTE_SEARCH) },
+            links = links,
+            onInbox = { navController.navigate(ROUTE_INBOX) },
+            onOpenTask = { id, occurrenceDate -> navController.navigate(taskEditRoute(id, occurrenceDate)) },
+            openDate = date,
+            expandRoutineId = routineId,
+            modeSelector = {
+                WorkModeSelector(calendar = true) {
+                    navController.navigate(ROUTE_ACTION_LISTS) {
+                        popUpTo(ROUTE_ROUTINE_DEEP_LINK) { inclusive = true }
+                    }
+                }
+            },
+        )
+    }
 }
 
 private fun NavGraphBuilder.routineTodayDestination(
@@ -122,6 +195,12 @@ private fun NavGraphBuilder.routineCreateDestination(navController: NavHostContr
             onSaved = {
                 if (navController.currentBackStackEntry == entry) {
                     navController.popBackStack(ROUTE_TODAY, inclusive = false)
+                }
+            },
+            onOpenCalendar = { opensNextWeek ->
+                if (navController.currentBackStackEntry == entry) {
+                    navController.popBackStack(ROUTE_TODAY, inclusive = false)
+                    navController.navigate(if (opensNextWeek) ROUTE_NEXT_WEEK else ROUTE_PLAN)
                 }
             },
         )

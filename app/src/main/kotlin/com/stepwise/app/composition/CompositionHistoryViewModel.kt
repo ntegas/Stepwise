@@ -14,6 +14,7 @@ import com.stepwise.core.model.ExecutableKind
 import com.stepwise.core.model.UserId
 import com.stepwise.domain.repository.AuthRepository
 import com.stepwise.domain.usecase.CompositionPeriodHistory
+import com.stepwise.domain.usecase.ExecutableTitles
 import com.stepwise.domain.usecase.GetCompositionPeriodHistoryUseCase
 import com.stepwise.domain.usecase.ManageRoutineScheduleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel

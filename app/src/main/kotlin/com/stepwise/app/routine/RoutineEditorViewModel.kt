@@ -56,6 +56,20 @@ internal data class RoutineEditorState(
     val cycleDayOffsets: Map<ActivityId, Int> = emptyMap(),
     val saving: Boolean = false,
     val saved: Boolean = false,
+    // Non-null only when a brand-new routine was just saved and today isn't one of its own
+    // scheduled days - Today/Plan correctly show it starting from this date already (confirmed
+    // by tracing GetCompositionDayUseCase/CompositionRepositoryImpl.saveNextRevision), the owner
+    // simply had no way to know that without navigating there themselves. Never set on an edit:
+    // an edit always defers to tomorrow and never blanks out today's already-resolved view.
+    val savedNextDueDate: LocalDate? = null,
+    // Which of Plan's two existing week tabs ("this week" vs "next week" - Plan has no finer-
+    // grained jump) the saved routine's own next due day falls in, so "Open in calendar" lands
+    // on the correct one. Meaningless while savedCanOpenCalendar is false.
+    val savedOpensNextWeek: Boolean = false,
+    // False when savedNextDueDate is further out than Plan's two reachable week tabs can show
+    // (a free-text future start date can do this) - the dialog must not offer a calendar link
+    // that would open the wrong week.
+    val savedCanOpenCalendar: Boolean = false,
     val failed: Boolean = false,
 ) {
     val canSave: Boolean
@@ -430,6 +444,7 @@ internal class RoutineEditorViewModel
             }
             if (owner == null || !draft.canSave) return
             val command = SaveRoutineCommand(owner, routineId, draft.title, children, zone, draft.futureRevision)
+            val confirmation = confirmationFor(isNewRoutine, children, today)
             mutable.value = draft.copy(saving = true, failed = false)
             viewModelScope.launch {
                 val result =
@@ -445,6 +460,9 @@ internal class RoutineEditorViewModel
                         current.copy(
                             saving = false,
                             saved = result is AppResult.Success,
+                            savedNextDueDate = confirmation.nextDueDate.takeIf { result is AppResult.Success },
+                            savedOpensNextWeek = confirmation.opensNextWeek,
+                            savedCanOpenCalendar = confirmation.canOpenCalendar,
                             failed = result is AppResult.Failure,
                         )
                     }

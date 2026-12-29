@@ -183,9 +183,6 @@ private fun TaskListsBar(
                     StepwiseTopBarAction(Icons.Filled.Add, stringResource(R.string.task_lists_add), onNew),
                 )
             } else if (onCopyList != null) {
-                // A long-press on the title does the same thing (see onTitleLongClick below), but
-                // that gesture has no visible cue anywhere else in the app yet - this icon is the
-                // one entry point a user can actually discover without being told it exists.
                 listOf(StepwiseTopBarAction(Icons.Filled.MoreVert, copyLabel, { copyMenuExpanded = true }))
             } else {
                 emptyList()
@@ -198,9 +195,7 @@ private fun TaskListsBar(
                     it,
                 )
             },
-        onTitleLongClick = onCopyList?.let { { copyMenuExpanded = true } },
-        onTitleLongClickLabel = onCopyList?.let { copyLabel },
-        titleOverlay = {
+        actionsOverlay = {
             if (onCopyList != null) {
                 DropdownMenu(copyMenuExpanded, onDismissRequest = { copyMenuExpanded = false }) {
                     DropdownMenuItem(
