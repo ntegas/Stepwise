@@ -87,4 +87,8 @@
     <string name="routine_exercise_search">Поиск упражнений</string>
     <string name="routine_no_exercise_matches">Упражнения не найдены</string>
     <string name="routine_show_more_exercises">Показать ещё</string>
+    <string name="routine_saved_title">Рутина сохранена</string>
+    <string name="routine_saved_next_day">Начнётся %1$s.</string>
+    <string name="routine_saved_open_calendar">Открыть в календаре</string>
+    <string name="routine_saved_ok">ОК</string>
 </resources>

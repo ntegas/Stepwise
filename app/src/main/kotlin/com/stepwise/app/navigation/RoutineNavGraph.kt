@@ -124,6 +124,12 @@ private fun NavGraphBuilder.routineCreateDestination(navController: NavHostContr
                     navController.popBackStack(ROUTE_TODAY, inclusive = false)
                 }
             },
+            onOpenCalendar = { opensNextWeek ->
+                if (navController.currentBackStackEntry == entry) {
+                    navController.popBackStack(ROUTE_TODAY, inclusive = false)
+                    navController.navigate(if (opensNextWeek) ROUTE_NEXT_WEEK else ROUTE_PLAN)
+                }
+            },
         )
     }
 }

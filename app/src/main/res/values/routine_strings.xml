@@ -87,4 +87,8 @@
     <string name="routine_exercise_search">Search exercises</string>
     <string name="routine_no_exercise_matches">No matching exercises</string>
     <string name="routine_show_more_exercises">Show more matches</string>
+    <string name="routine_saved_title">Routine saved</string>
+    <string name="routine_saved_next_day">It starts %1$s.</string>
+    <string name="routine_saved_open_calendar">Open in calendar</string>
+    <string name="routine_saved_ok">OK</string>
 </resources>
