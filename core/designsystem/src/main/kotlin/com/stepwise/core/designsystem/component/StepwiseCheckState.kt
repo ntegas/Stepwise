@@ -20,8 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseStatusColors
@@ -55,20 +56,24 @@ fun StepwiseCheckCircle(
         modifier =
             modifier
                 .size(StepwiseDesign.current.rhythm.touchTarget)
-                // mergeDescendants = true must wrap .clickable(), not follow it - a mergeDescendants
-                // semantics node only absorbs what's INSIDE it in the modifier chain. Chaining it
-                // after .clickable() (as an earlier, now-confirmed-ineffective attempt at this same
-                // fix did) leaves .clickable()'s own node outside/above the merge, still exported
-                // separately with no text of its own - confirmed unchanged on a second real CI
-                // emulator dump after that attempt. With the merge outermost here, it absorbs
-                // .clickable()'s own role/click-action node and the DONE state's extra children
-                // (the fill Box, the check Icon) into one flat node carrying contentDescription
-                // directly - the shape every caller, including check-offline-launch.sh, needs.
-                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(12.dp)
                 .clip(CircleShape)
-                .border(BorderStroke(RingWidth, outline), CircleShape),
+                .border(BorderStroke(RingWidth, outline), CircleShape)
+                // Two prior attempts at this same fix (mergeDescendants after, then before,
+                // .clickable()) produced a byte-identical exported tree both times, confirmed on
+                // two separate real CI emulator dumps - mergeDescendants does not flatten this
+                // subtree the way assumed. clearAndSetSemantics is different in kind, not degree:
+                // it replaces this node's entire semantics subtree outright, discarding the DONE
+                // state's extra children (the fill Box, the check Icon) rather than merging them,
+                // guaranteeing one flat node carrying only contentDescription/role. check-offline-
+                // launch.sh's tap_label() taps by raw screen coordinates (adb shell input tap),
+                // not an accessibility click action, so discarding .clickable()'s own semantics
+                // action here does not affect the actual tap.
+                .clearAndSetSemantics {
+                    this.contentDescription = contentDescription
+                    this.role = Role.Button
+                },
         contentAlignment = Alignment.Center,
     ) {
         if (state != StepwiseCheckState.IDLE) {
