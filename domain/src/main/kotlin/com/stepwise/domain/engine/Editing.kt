@@ -7,7 +7,6 @@ import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.Move
-import com.stepwise.domain.model.Record
 import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.drop
 import com.stepwise.domain.model.put
@@ -46,19 +45,38 @@ class Editing(
         val item = line.item
         val isOnce = line.key == Keys.ONCE
         val order = data.orders[toDay.toString()]?.let { it.copy(ids = it.ids - line.id) }
-        val change: Record =
+        val changes =
             if (isOnce && item.schedule.due == null) {
-                item.copy(schedule = item.schedule.copy(date = toDay))
+                listOf(put(item.copy(schedule = item.schedule.copy(date = toDay)))) + forgetMove(item)
             } else {
-                Move(item.id, line.key, toDay, shift)
+                listOf(put(Move(item.id, line.key, toDay, shift)))
             }
-        return listOfNotNull(put(change), order?.let(::put))
+        return changes + listOfNotNull(order?.let(::put))
     }
 
     fun schedule(
         items: List<Item>,
         day: LocalDate,
-    ): List<Change> = items.map { put(it.copy(schedule = it.schedule.copy(date = day, due = null))) }
+    ): List<Change> =
+        items.flatMap { listOf(put(it.copy(schedule = it.schedule.copy(date = day, due = null)))) + forgetMove(it) }
+
+    /** Saves what a form holds. A new date wins over an earlier "Перенести". */
+    fun save(
+        items: List<Item>,
+        removed: Set<String>,
+    ): List<Change> {
+        val gone = removed.mapNotNull(data.items::get).flatMap { delete(it) }
+        val changed = items.filter { data.items[it.id] != it }
+        val redated =
+            changed.filter { item ->
+                val old = data.items[item.id]?.schedule
+                old != null && (old.date != item.schedule.date || old.due != item.schedule.due)
+            }
+        return gone + changed.map(::put) + redated.flatMap(::forgetMove)
+    }
+
+    /** The date of a deed that comes once is its own; an earlier move or a longer time no longer matters. */
+    private fun forgetMove(item: Item): List<Change> = listOfNotNull(data.move(item.id, Keys.ONCE)?.let(::drop))
 
     /** Deletes the whole branch. What has history stays as a tombstone, so goals keep what was earned. */
     fun delete(

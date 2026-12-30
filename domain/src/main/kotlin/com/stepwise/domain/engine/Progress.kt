@@ -6,6 +6,7 @@ import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.ListShow
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Metric
+import com.stepwise.domain.model.TimeEntry
 import kotlinx.datetime.LocalDate
 
 /** What one deed or a number typed by hand added to a goal on one day. */
@@ -33,7 +34,7 @@ data class GoalProgress(
     val partial: Int get() = gains.sumOf { it.partial }
     val left: Double? get() = target?.let { (it - value).coerceAtLeast(0.0) }
     val share: Double get() = target?.takeIf { it > 0 }?.let { (value / it).coerceIn(0.0, 1.0) } ?: 0.0
-    val isComplete: Boolean get() = target != null && target > 0 && value >= target
+    val isComplete: Boolean get() = target != null && target > 0 && value >= target - Progress.ROUNDING
 }
 
 /** Every number about a goal comes from here, for every screen and the widget. */
@@ -47,7 +48,14 @@ class Progress(
             Metric.TIME -> GoalProgress(goal, timeGains(goal), goal.target)
             Metric.TIMES -> GoalProgress(goal, timesGains(goal), goal.target)
             Metric.AMOUNT, Metric.MONEY -> GoalProgress(goal, numberGains(goal), goal.target)
-            Metric.STAGES -> stages(goal).let { all -> GoalProgress(goal, stageGains(all), all.size.toDouble()) }
+            Metric.STAGES -> {
+                val gains = stageGains(goal)
+                GoalProgress(
+                    goal,
+                    gains,
+                    (stages(goal).map { it.id } + gains.map { it.itemId }).distinct().size.toDouble(),
+                )
+            }
             Metric.NONE -> GoalProgress(goal, timesGains(goal), null)
         }
 
@@ -64,8 +72,15 @@ class Progress(
             .sortedWith(compareBy({ it.createdOn }, { it.position }))
             .flatMap { if (it.isList && it.show != ListShow.Anytime) data.children(it.id) else listOf(it) }
 
-    private fun stageGains(stages: List<Item>): List<Gain> =
-        stages.mapNotNull { stage ->
+    /** A stage that was done and then deleted still counts: what was reached never shrinks. */
+    private fun deletedStages(goal: Goal): List<Item> =
+        data.items.values.filter { item ->
+            val list = data.parent(item)?.takeIf { it.isList && it.show != ListShow.Anytime }
+            item.deletedOn != null && !item.isList && (item.goalId ?: list?.goalId) == goal.id
+        }
+
+    private fun stageGains(goal: Goal): List<Gain> =
+        (stages(goal) + deletedStages(goal)).mapNotNull { stage ->
             data
                 .marksOf(
                     stage.id,
@@ -77,9 +92,19 @@ class Progress(
     private fun timeGains(goal: Goal): List<Gain> =
         data.entries.values
             .filter { it.goalId == goal.id }
-            .groupBy { Triple(it.unitId, it.unitKey, it.day) }
-            .map { (unit, entries) -> Gain(unit.third, time.of(entries) / SECONDS_IN_HOUR, unit.first) }
-            .filter { it.value > 0 } + typed(goal)
+            .groupBy(time::wholeOf)
+            .flatMap { (_, entries) -> daysOf(entries) } + typed(goal)
+
+    /** What each day added to one occurrence: time typed later for the whole replaces what was measured before. */
+    private fun daysOf(entries: List<TimeEntry>): List<Gain> {
+        var before = 0L
+        return entries.map { it.day }.distinct().sorted().mapNotNull { day ->
+            val total = time.of(entries.filter { it.day <= day })
+            val added = total - before
+            before = total
+            Gain(day, added / SECONDS_IN_HOUR, entries.first().unitId).takeIf { added != 0L }
+        }
+    }
 
     private fun timesGains(goal: Goal): List<Gain> =
         data.marks.values.filter { it.goalId == goal.id }.map { mark ->
@@ -111,15 +136,23 @@ class Progress(
             val total = gains.sumOf { it.value }
             val marks = if (target != null && target > 0) SHARES.map { it * target } else roundNumbers(total)
             val days = gains.groupBy { it.day }.mapValues { (_, list) -> list.sumOf { it.value } }.toSortedMap()
-            return marks.distinct().map { mark -> Milestone(mark, dayReached(days, mark).takeIf { total >= mark }) }
+            return marks.distinct().map { mark ->
+                Milestone(
+                    mark,
+                    dayReached(days, mark).takeIf {
+                        total >=
+                            mark - ROUNDING
+                    },
+                )
+            }
         }
 
         /** All round numbers already passed and one ahead. */
         private fun roundNumbers(total: Double): List<Double> {
             val far = generateSequence(STEPS.last() * 2) { if (it < THOUSAND) it + STEPS.last() else it + THOUSAND }
             val all = STEPS.asSequence() + far
-            val passed = all.takeWhile { it <= total }.toList()
-            return passed + all.first { it > total }
+            val passed = all.takeWhile { it <= total + ROUNDING }.toList()
+            return passed + all.first { it > total + ROUNDING }
         }
 
         private fun dayReached(
@@ -135,6 +168,6 @@ class Progress(
         }
 
         private const val THOUSAND = 1000.0
-        private const val ROUNDING = 1e-6
+        internal const val ROUNDING = 1e-6
     }
 }

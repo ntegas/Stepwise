@@ -155,7 +155,10 @@ fun ListsPage() =
  * Deeds that stand on their own or on an ordinary list, without the one-off ones already done. A list shown in Today
  * is one row there, so its lines (100 words) stay on its own page.
  */
-fun topDeeds(scene: Scene): List<Item> {
+fun topDeeds(
+    scene: Scene,
+    withMarkedToday: Boolean = false,
+): List<Item> {
     val data = scene.data
     return data.items.values
         .filter { item ->
@@ -168,17 +171,16 @@ fun topDeeds(scene: Scene): List<Item> {
                 } else {
                     holder?.isList == true && holder.isLive && holder.show == ListShow.Hidden
                 }
-            isTop && !item.isList && item.isLive && !isDoneForGood(scene, item)
+            val isJustMarked = withMarkedToday && data.mark(item.id, Keys.ONCE)?.day == scene.moment.today
+            isTop && !item.isList && item.isLive && (isJustMarked || !data.isClosed(item))
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 }
 
-fun isDoneForGood(
+private fun undatedDeeds(
     scene: Scene,
-    item: Item,
-): Boolean = item.schedule.repeat == null && scene.data.mark(item.id, Keys.ONCE)?.state == MarkState.DONE
-
-private fun undatedDeeds(scene: Scene): List<Item> =
-    topDeeds(scene).filter { item ->
+    withMarkedToday: Boolean = false,
+): List<Item> =
+    topDeeds(scene, withMarkedToday).filter { item ->
         item.pausedOn == null &&
             item.schedule.repeat == null &&
             scene.moment.planner.nextDay(item, scene.moment.today) == null
@@ -221,7 +223,7 @@ private fun listNote(
     list: Item,
 ): String {
     val lines = scene.data.children(list.id)
-    val done = lines.count { isDoneForGood(scene, it) }
+    val done = lines.count(scene.data::isClosed)
     return when (val show = list.show) {
         ListShow.Anytime -> "${scene.text(R.string.anytime)} · ${sessionsDone(scene, list)}"
         is ListShow.Parts -> "${scene.text(
@@ -257,7 +259,9 @@ fun sessionsDone(
 fun UndatedPage() {
     val scene = scene
     val rows = rememberRows()
-    val deeds = remember(scene) { undatedDeeds(scene) }
+    var limit by rememberSaveable { mutableIntStateOf(PORTION) }
+    // What was marked just now stays until tomorrow, so a slip can be corrected.
+    val deeds = remember(scene) { undatedDeeds(scene, withMarkedToday = true) }
     val bar: @Composable () -> Unit = {
         AddBar({ scene.actions.addLines(it, null) }) { scene.go.to(Route.Create(title = it)) }
     }
@@ -271,12 +275,13 @@ fun UndatedPage() {
         )
         if (deeds.isEmpty()) return@Page
         Card {
-            deeds.forEachIndexed { at, item ->
+            deeds.take(limit).forEachIndexed { at, item ->
                 val line = scene.moment.planner.line(item, Keys.ONCE, scene.moment.today)
                 val place = scene.data.parent(item)?.title ?: item.area?.let(scene.words::area).orEmpty()
                 DeedRow(line, line, scene.moment.today, rows, at == 0, isLate = true, under = Under(place))
             }
         }
+        More(deeds.size - limit) { limit += PORTION }
     }
 }
 
@@ -286,10 +291,10 @@ fun AllDeedsPage() {
     val rows = rememberRows()
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var limit by rememberSaveable { mutableIntStateOf(PORTION) }
-    val undated = remember(scene) { undatedDeeds(scene).map { it.id }.toSet() }
+    val undated = remember(scene) { undatedDeeds(scene, withMarkedToday = true).map { it.id }.toSet() }
     val deeds =
         remember(scene, filter) {
-            topDeeds(scene).filter {
+            topDeeds(scene, withMarkedToday = true).filter {
                 when (filter) {
                     1 -> it.schedule.repeat != null
                     2 -> it.goalId != null

@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,8 @@ import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
 import com.stepwise.app.ui.deed.HoursAndMinutes
 import com.stepwise.app.ui.form.Gone
+import com.stepwise.app.ui.lists.More
+import com.stepwise.app.ui.lists.PORTION
 import com.stepwise.app.ui.parts.DeedRow
 import com.stepwise.app.ui.parts.MarkButtons
 import com.stepwise.app.ui.parts.RowMode
@@ -42,31 +48,35 @@ import kotlinx.datetime.LocalDate
 fun MarkRows(
     marks: List<Mark>,
     withName: Boolean = false,
-) = Card {
+) = Column {
     val scene = scene
-    marks.forEachIndexed { at, mark ->
-        val item = scene.data.items[mark.itemId] ?: return@forEachIndexed
-        val line = scene.moment.planner.line(item, mark.key, mark.day)
-        if (at > 0) Divider()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .tap { scene.go.to(Route.Past(item.id, mark.key, mark.day.toString())) }
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-        ) {
-            Ring(mark.state, 22.dp)
-            val day = scene.words.shortDay(mark.day, scene.moment.today)
-            Txt(
-                if (withName) "${item.title}, ${scene.words.date(mark.day, scene.moment.today)}" else day,
-                Modifier.weight(1f),
-            )
-            Txt(result(scene, line), size = 15, color = colors.second)
-            Icon(Icon.Next, size = 16.dp, color = colors.second)
+    var limit by rememberSaveable { mutableIntStateOf(PORTION) }
+    Card {
+        marks.take(limit).forEachIndexed { at, mark ->
+            val item = scene.data.items[mark.itemId] ?: return@forEachIndexed
+            val line = scene.moment.planner.line(item, mark.key, mark.day)
+            if (at > 0) Divider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .tap { scene.go.to(Route.Past(item.id, mark.key, mark.day.toString())) }
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                Arrangement.spacedBy(12.dp),
+                Alignment.CenterVertically,
+            ) {
+                Ring(mark.state, 22.dp)
+                val day = scene.words.shortDay(mark.day, scene.moment.today)
+                Txt(
+                    if (withName) "${item.title}, ${scene.words.date(mark.day, scene.moment.today)}" else day,
+                    Modifier.weight(1f),
+                )
+                Txt(result(scene, line), size = 15, color = colors.second)
+                Icon(Icon.Next, size = 16.dp, color = colors.second)
+            }
         }
     }
+    More(marks.size - limit) { limit += PORTION }
 }
 
 /** "10 из 10 · 28 мин" */

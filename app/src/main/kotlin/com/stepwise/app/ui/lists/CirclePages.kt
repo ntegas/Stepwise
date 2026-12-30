@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.stepwise.app.R
+import com.stepwise.app.RowRef
 import com.stepwise.app.design.Button
 import com.stepwise.app.design.ButtonKind
 import com.stepwise.app.design.Card
@@ -46,8 +47,10 @@ import com.stepwise.app.ui.past.HistoryView
 import com.stepwise.app.ui.past.MarkRows
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.Circle
+import com.stepwise.domain.engine.CircleDay
 import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.Mark
 
 private const val COMING = 7
 
@@ -113,7 +116,7 @@ private fun CircleHead(item: Item) {
                     scene.actions.archive(item)
                     scene.go.back()
                 } else {
-                    scene.actions.change(item.id) { copy(archivedOn = null) }
+                    scene.actions.restore(item)
                 }
             }
             LinkRow(Icon.Trash, scene.text(R.string.act_delete), color = colors.warn, arrow = false) {
@@ -217,10 +220,7 @@ fun CircleDayPage(route: Route.CircleDay) {
         remember(scene, day) {
             Circle(scene.data, owner, today)
                 .ahead(today.plusDays(AHEAD))
-                .firstOrNull {
-                    it.step.id ==
-                        day.id
-                }?.day
+                .firstOrNull { it.step.id == day.id }
         }
     var isOpen by rememberSaveable { mutableStateOf(false) }
     var isHistory by rememberSaveable { mutableStateOf(false) }
@@ -230,7 +230,7 @@ fun CircleDayPage(route: Route.CircleDay) {
         }
         Fold(isOpen) {
             Card(Modifier.padding(top = 2.dp, bottom = 14.dp)) {
-                if (next != null) MoveDay(day) { isOpen = false }
+                if (next != null) MoveDay(next) { isOpen = false }
                 LinkRow(Icon.Edit, scene.text(R.string.act_edit), first = next == null, arrow = false) {
                     scene.go.to(Route.Edit(day.id))
                 }
@@ -242,7 +242,7 @@ fun CircleDayPage(route: Route.CircleDay) {
         }
         val days = scene.data.children(owner.id)
         val place = scene.text(R.string.day_line, owner.title, days.indexOfFirst { it.id == day.id } + 1, days.size)
-        val state = next?.let { scene.text(R.string.day_next, place, scene.words.near(it, today)) } ?: place
+        val state = next?.let { scene.text(R.string.day_next, place, scene.words.near(it.day, today)) } ?: place
         Txt(state, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp), 15, color = colors.second)
         val exercises = scene.data.children(day.id)
         if (exercises.isEmpty()) Note(scene.text(R.string.day_empty), Modifier.padding(4.dp)) else PlainLines(exercises)
@@ -270,7 +270,7 @@ private const val AHEAD = 60
 
 @Composable
 private fun MoveDay(
-    day: Item,
+    next: CircleDay,
     onDone: () -> Unit,
 ) {
     val scene = scene
@@ -279,7 +279,8 @@ private fun MoveDay(
     SettingRow(Icon.Calendar, scene.text(R.string.act_move), "", isOpen, first = true, onTap = { isOpen = !isOpen }) {
         Column {
             MonthPicker(scene.moment.today, { false }, first = scene.moment.today) { to ->
-                scene.actions.move(scene.actions.refOf(scene.moment, day), to, shift)
+                val at = RowRef(next.step.id, next.key, Mark.idOf(next.step.id, next.key), scene.moment.today)
+                scene.actions.move(at, to, shift)
                 onDone()
             }
             Toggle(scene.text(R.string.move_shift), shift, scene.text(R.string.move_shift_note)) { shift = it }

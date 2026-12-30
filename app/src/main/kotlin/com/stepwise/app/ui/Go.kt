@@ -1,7 +1,9 @@
 package com.stepwise.app.ui
 
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.toRoute
 import com.stepwise.app.RowRef
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Item
@@ -113,6 +115,25 @@ class Go(
     fun back() {
         nav.popBackStack()
     }
+
+    /** After [itemId] has been deleted its own page behind the form is left too. */
+    fun backFrom(itemId: String) {
+        back()
+        val entry = nav.currentBackStackEntry ?: return
+        val shown =
+            when {
+                entry.destination.hasRoute(Route.Deed::class) -> entry.toRoute<Route.Deed>().itemId
+                entry.destination.hasRoute(Route.Circle::class) -> entry.toRoute<Route.Circle>().itemId
+                entry.destination.hasRoute(Route.CircleDay::class) -> entry.toRoute<Route.CircleDay>().itemId
+                else -> null
+            }
+        if (shown == itemId) back()
+    }
+
+    /** ＋ on the calendar creates for the day that is open there. */
+    var createDay: String? = null
+
+    fun create() = to(Route.Create(day = createDay))
 
     fun to(route: Route) = nav.navigate(route) { launchSingleTop = true }
 

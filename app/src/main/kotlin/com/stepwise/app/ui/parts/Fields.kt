@@ -18,9 +18,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +50,7 @@ import com.stepwise.app.design.W600
 import com.stepwise.app.design.colors
 import com.stepwise.app.design.textStyle
 import com.stepwise.app.ui.scene
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalTime
 import kotlin.math.floor
 
@@ -189,6 +194,35 @@ private fun cleanNumber(
         .filter { it.isDigit() || (!isWhole && it in ",.") || (isSigned && it in "-−") }
         .take(MAX_DIGITS)
 
+private const val PAUSE_MS = 500L
+
+/**
+ * A text that is saved without a button. The letters stay here while they are typed; they are saved when the
+ * typing pauses and when the field is left.
+ */
+@Composable
+fun Typed(
+    value: String,
+    onSave: (String) -> Unit,
+    field: @Composable (text: String, onType: (String) -> Unit) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(value) }
+    var saved by rememberSaveable { mutableStateOf(value) }
+    val save by rememberUpdatedState(onSave)
+    val flush = {
+        if (text != saved) {
+            saved = text
+            save(text)
+        }
+    }
+    LaunchedEffect(text) {
+        delay(PAUSE_MS)
+        flush()
+    }
+    DisposableEffect(Unit) { onDispose { flush() } }
+    field(text) { text = it }
+}
+
 /** Keeps what the person types and follows the value when it changes elsewhere. */
 @Composable
 fun NumberBox(
@@ -201,8 +235,10 @@ fun NumberBox(
     onChange: (Double?) -> Unit,
 ) {
     var text by remember { mutableStateOf(selected(plainNumber(value))) }
-    if (parseNumber(text.text) != value && !(text.text.isEmpty() && value == 0.0)) text = selected(plainNumber(value))
     var isFocused by remember { mutableStateOf(false) }
+    // While the person types, a value that comes back later than the next digit must not replace it.
+    val isOther = parseNumber(text.text) != value && !(text.text.isEmpty() && value == 0.0)
+    LaunchedEffect(value, isFocused) { if (isOther && !isFocused) text = selected(plainNumber(value)) }
     val keyboard =
         when {
             isSigned -> KeyboardType.Text
@@ -277,7 +313,10 @@ fun PillField(
     onChange: (Double?) -> Unit,
 ) {
     var text by remember { mutableStateOf(selected(plainNumber(value))) }
-    if (parseNumber(text.text) != value) text = selected(plainNumber(value))
+    var isFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(value, isFocused) {
+        if (parseNumber(text.text) != value && !isFocused) text = selected(plainNumber(value))
+    }
     val focus = LocalFocusManager.current
     val label = scene.text(R.string.amount_of, name, unit.ifEmpty { scene.text(R.string.how_much) })
     val style: TextStyle = textStyle(15, W600, colors.accent, TextAlign.End)
@@ -291,8 +330,10 @@ fun PillField(
         },
         modifier =
             Modifier
-                .onFocusChanged { if (it.isFocused) text = text.copy(selection = TextRange(0, text.text.length)) }
-                .semantics { contentDescription = label },
+                .onFocusChanged {
+                    if (it.isFocused && !isFocused) text = text.copy(selection = TextRange(0, text.text.length))
+                    isFocused = it.isFocused
+                }.semantics { contentDescription = label },
         textStyle = style,
         cursorBrush = SolidColor(colors.accent),
         singleLine = true,

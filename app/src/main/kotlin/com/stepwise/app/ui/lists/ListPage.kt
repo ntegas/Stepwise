@@ -40,6 +40,7 @@ import com.stepwise.app.text.Under
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Tab
+import com.stepwise.app.ui.form.Draft
 import com.stepwise.app.ui.form.Gone
 import com.stepwise.app.ui.parts.AddBar
 import com.stepwise.app.ui.parts.DeedRow
@@ -49,6 +50,7 @@ import com.stepwise.app.ui.parts.MonthPicker
 import com.stepwise.app.ui.parts.NameField
 import com.stepwise.app.ui.parts.RowMode
 import com.stepwise.app.ui.parts.RowName
+import com.stepwise.app.ui.parts.Typed
 import com.stepwise.app.ui.parts.rememberLines
 import com.stepwise.app.ui.parts.rememberRows
 import com.stepwise.app.ui.past.HistoryView
@@ -98,8 +100,11 @@ private fun ListHead(list: Item) {
     }
     Fold(isOpen) {
         Card(Modifier.padding(top = 2.dp, bottom = 14.dp)) {
-            NameField(list.title, Modifier.padding(14.dp), scene.text(R.string.list_name)) { title ->
-                if (title.isNotBlank()) scene.actions.change(list.id) { copy(title = title) }
+            val rename = { title: String ->
+                if (title.isNotBlank()) scene.actions.change(list.id) { copy(title = title.trim()) }
+            }
+            Typed(list.title, rename) { text, onType ->
+                NameField(text, Modifier.padding(14.dp), scene.text(R.string.list_name), onChange = onType)
             }
             if (list.show == ListShow.Hidden) {
                 ListSettings(list, first = false) { next ->
@@ -126,7 +131,7 @@ private fun ListHead(list: Item) {
                 }
             } else {
                 LinkRow(Icon.Box, scene.text(R.string.to_restore), arrow = false) {
-                    scene.actions.change(list.id) { copy(archivedOn = null) }
+                    scene.actions.restore(list)
                 }
             }
             listOf(false to R.string.delete_with, true to R.string.delete_keep).forEach { (keep, name) ->
@@ -147,7 +152,7 @@ private fun Lines(list: Item) {
     val today = scene.moment.today
     val planner = scene.moment.planner
     val lines = remember(scene, list.id) { scene.data.children(list.id) }
-    val (done, open) = lines.partition { isDoneForGood(scene, it) }
+    val (done, open) = lines.partition { scene.data.isClosed(it) }
     val session = remember(scene, list.id) { planner.openSession(list)?.let { planner.line(list, it.key, today) } }
     val shown = remember(scene, list.id) { session ?: planner.line(list, Keys.day(today), today) }
     val isAnytime = list.show == ListShow.Anytime
@@ -303,8 +308,9 @@ private fun SessionLines(session: Line) {
 fun PlainLines(items: List<Item>) {
     val scene = scene
     val words = FormWords(scene.words, scene.moment.today)
+    var limit by rememberSaveable { mutableIntStateOf(PORTION) }
     Card {
-        DragList(items, { it.id }, scene.actions::arrange) { item, isFirst ->
+        DragList(items.take(limit), { it.id }, scene.actions::arrange) { item, isFirst ->
             Column {
                 if (!isFirst) Divider()
                 Row(
@@ -328,6 +334,7 @@ fun PlainLines(items: List<Item>) {
             }
         }
     }
+    More(items.size - limit) { limit += PORTION }
 }
 
 /** Creating a list: the name, all its lines at once and how it shows in Today. */
@@ -340,7 +347,9 @@ fun NewListForm(
     val lines = rememberLines()
     var name by rememberSaveable { mutableStateOf("") }
     val id = rememberSaveable { newId() }
-    var settings by remember { mutableStateOf(Item(id, "", scene.moment.today, ItemKind.LIST, goalId = goalId)) }
+    var settings by rememberSaveable(stateSaver = Draft.ITEM_SAVER) {
+        mutableStateOf(Item(id, "", scene.moment.today, ItemKind.LIST, goalId = goalId))
+    }
     val save = {
         val position = scene.moment.editing.nextPosition(null)
         val list = settings.copy(title = name.trim(), position = position)
@@ -371,7 +380,8 @@ fun PickDeedsPage(route: Route.PickDeeds) {
     val scene = scene
     val list = scene.data.items[route.listId] ?: return Gone()
     val today = scene.moment.today
-    val lines = scene.data.children(list.id).filter { !isDoneForGood(scene, it) && it.schedule.repeat == null }
+    val lines = scene.data.children(list.id).filter { !scene.data.isClosed(it) && it.schedule.repeat == null }
+    var limit by rememberSaveable { mutableIntStateOf(PORTION) }
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var choice by rememberSaveable { mutableIntStateOf(0) }
     var other by rememberSaveable { mutableStateOf(today.plusDays(2).toString()) }
@@ -385,7 +395,7 @@ fun PickDeedsPage(route: Route.PickDeeds) {
     Page(foot = save) {
         Head(scene.text(R.string.pick_deeds), { scene.go.back() }, scene.text(R.string.back))
         Card(padding = PaddingValues(horizontal = 14.dp)) {
-            lines.forEachIndexed { at, item ->
+            lines.take(limit).forEachIndexed { at, item ->
                 val isOn = item.id in picked
                 val under = scene.lineWords.inList(item, scene.moment.planner).text
                 Option(item.title, isOn, at == 0, under, box = true, onTap = {
@@ -394,6 +404,7 @@ fun PickDeedsPage(route: Route.PickDeeds) {
                 })
             }
         }
+        More(lines.size - limit) { limit += PORTION }
         Section(scene.text(R.string.which_day))
         Card(padding = PaddingValues(12.dp)) {
             val names =

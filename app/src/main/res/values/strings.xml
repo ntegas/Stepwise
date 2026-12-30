@@ -351,6 +351,12 @@
     <string name="without_date">no date</string>
     <string name="pick_deeds">Pick tasks</string>
     <string name="which_day">For which day</string>
+    <string name="unnamed">No name</string>
+    <string name="notice_added">Added</string>
+    <string name="notice_mark">Mark changed</string>
+    <string name="notice_dropped">Timer dropped: %1$s</string>
+    <string name="load_failed">Your data could not be opened</string>
+    <string name="load_failed_text">Nothing has been deleted. Check that the phone has free space and try again.</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d stage</item>
         <item quantity="other">%1$d stages</item>

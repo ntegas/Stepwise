@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,11 +42,18 @@ fun CreatePage(route: Route.Create) {
                 it
         }
     }
-    if (kind == 1) return NewListForm(head, route.goalId)
-    DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
-        val position = scene.moment.editing.nextPosition(draft.root.parentId)
-        scene.actions.saveBranch(draft.put(draft.root.copy(position = position)).items, draft.removed)
-        scene.go.back()
+    // What was written on one side of the switch waits there while the other side is looked at.
+    val sides = rememberSaveableStateHolder()
+    sides.SaveableStateProvider(kind) {
+        if (kind == 1) {
+            NewListForm(head, route.goalId)
+        } else {
+            DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
+                val position = scene.moment.editing.nextPosition(draft.root.parentId)
+                scene.actions.saveBranch(draft.put(draft.root.copy(position = position)).items, draft.removed)
+                scene.go.back()
+            }
+        }
     }
 }
 
@@ -85,7 +93,7 @@ fun EditPage(route: Route.Edit) {
         Note(scene.text(R.string.edit_note), Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp))
         DeleteButton(if (parent == null) R.string.delete_deed else R.string.delete_step) {
             scene.actions.delete(item)
-            scene.go.back()
+            scene.go.backFrom(item.id)
         }
     }
     DraftPage(
@@ -143,11 +151,25 @@ private fun DraftPage(
     val stepId = path.lastOrNull()?.takeIf(draft::has)
     val shownId = stepId ?: draft.rootId
     val leave = {
-        // A step without a name was opened by mistake.
-        stepId?.takeIf { draft.item(it).title.isBlank() }?.let { draft = draft.remove(it) }
+        val step = stepId?.let(draft::item)
+        if (step != null && step.title.isBlank()) {
+            // An empty step was opened by mistake; one with something inside is kept.
+            draft =
+                if (draft.isEmptyStep(
+                        step.id,
+                    )
+                ) {
+                    draft.remove(step.id)
+                } else {
+                    draft.put(step.copy(title = scene.text(R.string.unnamed)))
+                }
+        }
         path = path.dropLast(1)
     }
-    BackHandler(stepId != null) { leave() }
+    // "Добавить день" on a page opens the step alone: "Готово" saves it and returns to that page.
+    val isAlone = openStep != null && path.size == 1
+    val back = { if (isAlone) scene.go.back() else leave() }
+    BackHandler(stepId != null) { back() }
     key(shownId) {
         val button: @Composable () -> Unit = {
             if (stepId == null) {
@@ -157,7 +179,15 @@ private fun DraftPage(
                     enabled = draft.root.title.isNotBlank(),
                 ) { onSave(draft.cleaned()) }
             } else {
-                Button(scene.text(R.string.done), Modifier.fillMaxWidth()) { leave() }
+                Button(
+                    scene.text(R.string.done),
+                    Modifier.fillMaxWidth(),
+                    enabled =
+                        !isAlone || !draft.isEmptyStep(stepId),
+                ) {
+                    leave()
+                    if (isAlone) onSave(draft.cleaned())
+                }
             }
         }
         Page(rememberScrollState(), foot = button) {
@@ -167,7 +197,7 @@ private fun DraftPage(
             ) {
                 head()
             } else {
-                Head(scene.text(R.string.step_in, parent.title), { leave() }, scene.text(R.string.back))
+                Head(scene.text(R.string.step_in, parent.title), { back() }, scene.text(R.string.back))
             }
             DeedForm(draft, shownId, openRow.takeIf { stepId == null }, null, { path = path + it }) { draft = it }
             if (stepId == null) {
@@ -180,6 +210,7 @@ private fun DraftPage(
                 DeleteButton(R.string.delete_step) {
                     draft = draft.remove(stepId)
                     path = path.dropLast(1)
+                    if (isAlone) scene.go.back()
                 }
             }
         }

@@ -34,9 +34,12 @@ data class Draft(
     fun order(ids: List<String>): Draft =
         copy(items = items.map { if (it.id in ids) it.copy(position = ids.indexOf(it.id).toDouble()) else it })
 
+    /** Nothing was written into this step: neither a name nor anything inside. */
+    fun isEmptyStep(id: String): Boolean = item(id).title.isBlank() && children(id).none { it.title.isNotBlank() }
+
     /** Names are trimmed and steps left without a name are dropped. */
     fun cleaned(): Draft {
-        val named = items.filter { it.id == rootId || it.title.isNotBlank() }
+        val named = items.filter { it.id == rootId || !isEmptyStep(it.id) }
         val ids = named.map { it.id }.toSet()
         val whole = named.filter { it.id == rootId || it.parentId in ids }
         return copy(items = whole.map { it.copy(title = it.title.trim(), note = it.note.trim()) })
@@ -55,6 +58,12 @@ data class Draft(
         }
 
         /** Survives a turn of the phone and the system closing the app in the background. */
+        val ITEM_SAVER =
+            Saver<Item, String>(
+                { Backup.json.encodeToString(Item.serializer(), it) },
+                { Backup.json.decodeFromString(Item.serializer(), it) },
+            )
+
         val SAVER =
             Saver<Draft, String>(
                 { Backup.json.encodeToString(serializer(), it) },

@@ -490,11 +490,12 @@ fun AreaPanel(
 @Composable
 fun ListPanel(
     listId: String?,
+    attachedId: String?,
     onPick: (String?) -> Unit,
 ) = Column {
     val scene = scene
     Option(scene.text(R.string.list_none), listId == null, first = true, onTap = { onPick(null) })
-    scene.data.children(null).filter { it.isList }.forEach { list ->
+    scene.data.children(null).filter { it.isList && it.id != attachedId }.forEach { list ->
         val count = scene.data.children(list.id).size
         Option(
             list.title,
@@ -509,11 +510,12 @@ fun ListPanel(
 @Composable
 fun AttachPanel(
     listId: String?,
+    holderId: String?,
     onPick: (String?) -> Unit,
 ) = Column {
     val scene = scene
     Option(scene.text(R.string.attach_none), listId == null, first = true, onTap = { onPick(null) })
-    scene.data.children(null).filter { it.isList }.forEach { list ->
+    scene.data.children(null).filter { it.isList && it.id != holderId }.forEach { list ->
         val lines = scene.data.children(list.id)
         val inside =
             if (lines.size in

@@ -1,6 +1,7 @@
 package com.stepwise.domain.engine
 
 import com.stepwise.domain.model.Data
+import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.Mark
 import com.stepwise.domain.model.TimeEntry
 import com.stepwise.domain.model.TimeSource
@@ -18,23 +19,24 @@ class TimeSpent(
     fun of(entries: Collection<TimeEntry>): Long =
         entries
             .filter(::isCounted)
-            .groupBy { Mark.idOf(it.unitId, it.unitKey) }
+            .groupBy(::wholeOf)
             .values
             .sumOf(::ofUnit)
 
-    fun ofLine(line: Line): Long {
-        val ids = idsOf(line)
-        val entries =
-            data.entriesOfUnit(line.item.id, line.key).ifEmpty {
-                data.entries.values.filter {
-                    it.key ==
-                        line.key
-                }
-            }
-        return ofUnit(entries.filter { Mark.idOf(it.itemId, it.key) in ids })
+    /** The occurrence inside which time may overlap. Lines of a list stand on their own, whatever row they were in. */
+    fun wholeOf(entry: TimeEntry): String {
+        val isListRow = data.items[entry.unitId]?.isList == true && Keys.sessionId(entry.unitKey) == null
+        if (!isListRow) return Mark.idOf(entry.unitId, entry.unitKey)
+        val top = chain(entry).takeWhile { data.items[it]?.isList != true }.last()
+        return Mark.idOf(top, entry.key)
     }
 
-    private fun idsOf(line: Line): Set<String> = (line.steps.flatMap(::idsOf) + line.id).toSet()
+    fun ofLine(line: Line): Long {
+        val lines = linesOf(line).distinctBy { it.id }
+        return ofUnit(lines.flatMap { data.entriesOf(it.item.id, it.key) }.filter(::isCounted))
+    }
+
+    private fun linesOf(line: Line): List<Line> = line.steps.flatMap(::linesOf) + line
 
     private fun ofUnit(entries: List<TimeEntry>): Long {
         val manual = entries.filter { it.source == TimeSource.MANUAL }

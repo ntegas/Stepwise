@@ -10,11 +10,15 @@ import com.stepwise.domain.engine.Timers
 import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.TimerRun
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -76,6 +80,7 @@ class AppModel(
     val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     val data: StateFlow<Data?> = store.data
+    val today: LocalDate get() = clock().toLocalDateTime(zone()).date
 
     private val nowState = MutableStateFlow(clock())
     val now: StateFlow<Instant> = nowState.asStateFlow()
@@ -99,67 +104,80 @@ class AppModel(
 
     @Volatile private var tickedMinute = 0L
 
+    /** Actions wait for each other, so what was typed last is also saved last. */
+    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
+    init {
+        scope.launch { for (step in queue) step() }
+    }
+
     fun start() {
         scope.launch {
-            store.load()
-            beat()
+            guarded({ start() }) {
+                store.load()
+                tick()
+            }
         }
     }
 
     /** One step of the clock while the app is on screen. */
     suspend fun beat() {
+        // After a failure the person decides when to try again.
+        if (failedState.value == null) guarded({ failedState.value = null }) { tick() }
+    }
+
+    private suspend fun tick() {
         val at = clock()
         val before = store.data.value ?: return
         val isNewMinute = at.epochSeconds / MINUTE != tickedMinute
-        val isOver =
-            before.runs.values.any { run ->
-                listOfNotNull(Timers.endsAt(run), Timers.stopsAt(run)).any {
-                    it <=
-                        at
-                }
-            }
+        val isOver = before.runs.values.any { run -> endOf(run)?.let { it <= at } == true }
         if (isNewMinute || before.runs.values.any { it.runningSince != null }) nowState.value = at
         if (!isNewMinute && !isOver) return
+        withContext(Dispatchers.Default) { store.update { Tick(it, at, zone()).changes() } }
         tickedMinute = at.epochSeconds / MINUTE
-        store.update { Tick(it, at, zone()).changes() }
-        val gone =
-            before.runs.values.filter {
-                it.target != null &&
-                    it.id !in
-                    store.data.value
-                        ?.runs
-                        .orEmpty()
-            }
-        gone.firstOrNull { run -> Timers.endsAt(run)?.let { it <= at } == true }?.let { run ->
-            endedState.value = Ended(run, before.items[run.itemId]?.title.orEmpty())
-        }
+        val left =
+            store.data.value
+                ?.runs
+                .orEmpty()
+        before.runs.values
+            .firstOrNull { run -> run.id !in left && Timers.endsAt(run)?.let { it <= at } == true }
+            ?.let { run -> endedState.value = Ended(run, before.items[run.itemId]?.title.orEmpty()) }
     }
+
+    private fun endOf(run: TimerRun): Instant? = listOfNotNull(Timers.endsAt(run), Timers.stopsAt(run)).minOrNull()
 
     fun act(
         notice: Notice? = null,
         cheer: String? = null,
         decide: Moment.() -> List<Change>,
     ) {
-        scope.launch { save(notice, cheer, decide) }
+        queue.trySend { guarded({ act(notice, cheer, decide) }) { save(notice, cheer, decide) } }
     }
 
-    @Suppress("TooGenericExceptionCaught") // A full disk and a broken database look different on every phone.
     private suspend fun save(
         notice: Notice?,
         cheer: String?,
         decide: Moment.() -> List<Change>,
     ) {
+        val at = clock()
+        val undo = store.update { Moment(it, at, zone()).decide() }
+        nowState.value = at
+        cheeredState.value = cheer
+        if (undo.isNotEmpty()) noticeState.value = notice?.copy(undo = undo)
+        failedState.value = null
+    }
+
+    @Suppress("TooGenericExceptionCaught") // A full disk and a broken database look different on every phone.
+    private suspend fun guarded(
+        again: () -> Unit,
+        work: suspend () -> Unit,
+    ) {
         try {
-            val at = clock()
-            val undo = store.update { Moment(it, at, zone()).decide() }
-            nowState.value = at
-            cheeredState.value = cheer
-            if (undo.isNotEmpty()) noticeState.value = notice?.copy(undo = undo)
-            failedState.value = null
-        } catch (stop: kotlinx.coroutines.CancellationException) {
+            work()
+        } catch (stop: CancellationException) {
             throw stop
         } catch (_: Exception) {
-            failedState.value = { act(notice, cheer, decide) }
+            failedState.value = again
         }
     }
 
@@ -175,10 +193,6 @@ class AppModel(
 
     fun dismissEnded() {
         endedState.value = null
-    }
-
-    fun dismissFailed() {
-        failedState.value = null
     }
 
     private companion object {

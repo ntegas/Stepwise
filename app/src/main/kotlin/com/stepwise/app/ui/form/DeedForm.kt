@@ -169,7 +169,7 @@ fun SettingRows(
             }
             SettingKey.LIST ->
                 row(key, Icon.List, R.string.row_list, item.parentId?.let(scene.data.items::get)?.title ?: none) {
-                    ListPanel(item.parentId) { onEdit(item.copy(parentId = it)) }
+                    ListPanel(item.parentId, item.attachedListId) { onEdit(item.copy(parentId = it)) }
                 }
             SettingKey.REMIND ->
                 row(key, Icon.Bell, R.string.row_remind, words.remindValue(item.schedule.remind)) {
@@ -263,7 +263,7 @@ private fun Steps(
                 isAttaching =
                     !isAttaching
             }) {
-                AttachPanel(item.attachedListId) { onDraft(draft.put(item.copy(attachedListId = it))) }
+                AttachPanel(item.attachedListId, item.parentId) { onDraft(draft.put(item.copy(attachedListId = it))) }
             }
         }
     }

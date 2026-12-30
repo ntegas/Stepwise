@@ -1,7 +1,6 @@
 package com.stepwise.app
 
 import com.stepwise.domain.engine.Line
-import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Item
@@ -20,19 +19,23 @@ class Actions(
     private fun on(
         at: RowRef,
         cheer: Boolean = false,
+        notice: Notice? = null,
         decide: Moment.(root: Line, line: Line) -> List<Change>,
-    ) = model.act(cheer = at.lineId.takeIf { cheer }) {
+    ) = model.act(notice, at.lineId.takeIf { cheer }) {
         val root = root(at)
         val line = root?.find(at.lineId)
         if (root == null || line == null) emptyList() else decide(root, line)
     }
 
-    fun tap(at: RowRef) = on(at, cheer = true) { root, line -> marking.tap(root, line, at.day) }
+    /** A corrected mark can take its row off a past day, so the way back is offered right there. */
+    private fun corrected(at: RowRef): Notice? = Notice(R.string.notice_mark, "").takeIf { at.day < model.today }
+
+    fun tap(at: RowRef) = on(at, cheer = true, corrected(at)) { root, line -> marking.tap(root, line, at.day) }
 
     fun set(
         at: RowRef,
         state: MarkState?,
-    ) = on(at, cheer = true) { root, line -> marking.set(root, line, state, at.day) }
+    ) = on(at, cheer = true, corrected(at)) { root, line -> marking.set(root, line, state, at.day) }
 
     fun forgot(at: RowRef) = on(at) { _, line -> marking.review(line, remembered = false) }
 
@@ -93,7 +96,10 @@ class Actions(
             if (run == null || root == null) emptyList() else timers.finish(run, root, now)
         }
 
-    fun discard(runId: String) = model.act { data.runs[runId]?.let(timers::discard).orEmpty() }
+    fun discard(
+        runId: String,
+        name: String,
+    ) = model.act(Notice(R.string.notice_dropped, name)) { data.runs[runId]?.let(timers::discard).orEmpty() }
 
     // Deeds, lists, goals
 
@@ -108,8 +114,20 @@ class Actions(
         item: Item,
         keepLines: Boolean = false,
     ) = model.act(Notice(R.string.notice_deleted, item.title)) {
-        data.items[item.id]?.let { editing.delete(it, keepLines) }.orEmpty()
+        data.items[item.id]?.let { settled(editing.delete(it, keepLines), it.parentId) }.orEmpty()
     }
+
+    /** When a step comes or goes, the mark of its deed follows what is left. */
+    private fun Moment.settled(
+        changes: List<Change>,
+        ownerId: String?,
+    ): List<Change> {
+        val after = Moment(data.apply(changes), now, zone)
+        val owner = ownerId?.let(after.data.items::get)?.takeIf { !it.isList && it.deletedOn == null } ?: return changes
+        return changes + after.marking.settle(after.planner.rootOf(owner), today)
+    }
+
+    fun restore(item: Item) = model.act { data.items[item.id]?.let(editing::restore).orEmpty() }
 
     fun archive(item: Item) =
         model.act(Notice(R.string.notice_archived, item.title)) { data.items[item.id]?.let(editing::archive).orEmpty() }
@@ -123,7 +141,7 @@ class Actions(
     fun addLines(
         text: String,
         listId: String?,
-    ) = model.act { editing.add(text, listId).map(::put) }
+    ) = model.act(Notice(R.string.notice_added, "")) { editing.add(text, listId).map(::put) }
 
     fun startSession(list: Item) =
         model.act { if (planner.openSession(list) == null) listOf(put(editing.startSession(list))) else emptyList() }
@@ -163,10 +181,7 @@ class Actions(
     fun saveBranch(
         items: List<Item>,
         removed: Set<String>,
-    ) = model.act {
-        val gone = removed.mapNotNull(data.items::get).flatMap { editing.delete(it) }
-        gone + items.filter { data.items[it.id] != it }.map(::put)
-    }
+    ) = model.act { settled(editing.save(items, removed), items.firstOrNull()?.id) }
 
     /** Finds the row for an item seen on a list or on its own page. */
     fun refOf(
@@ -176,12 +191,5 @@ class Actions(
         val root = moment.planner.rootOf(item)
         val line = root.findItem(item.id) ?: root
         return refOf(root, line, moment.today)
-    }
-
-    companion object {
-        fun isStep(
-            root: Line,
-            lineId: String,
-        ): Boolean = (Marking.pathTo(root, lineId)?.size ?: 0) > 1
     }
 }

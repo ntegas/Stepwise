@@ -87,7 +87,7 @@ tasks.withType<Test>().configureEach {
             .asFile.absolutePath,
     )
     maxHeapSize = "3g"
-    maxParallelForks = 2
+    maxParallelForks = 3
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",

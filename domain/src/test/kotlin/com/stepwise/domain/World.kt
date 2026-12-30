@@ -99,6 +99,8 @@ class World(
 
     fun tick(at: Instant) = apply(Tick(data, at, zone).changes())
 
+    fun goal(goal: Goal) = Progress(data).of(data.goals.getValue(goal.id))
+
     fun value(goal: Goal): Double = Progress(data).of(data.goals.getValue(goal.id)).value
 }
 

@@ -13,4 +13,9 @@ Newest first. What was decided and checked, and why.
 - All records are held in memory as one immutable `Data`; engines return lists of changes, so every action has an exact undo.
 - Calendar: a past day shows what was done and one-off deeds that still wait since that day. Undone repeating deeds leave no
   trace. A list shown in parts is one row, not a hundred words. "All deeds" leaves the lines of such lists on their own page.
+- Three reviewers (logic, a person's way through the app, structure) found about 35 mistakes before the first file. They are
+  fixed; those of the engines are kept as tests in `ReviewTest`, those of the pages in `FlowsTest`. Rules that came of it: a
+  new date wins over an earlier move; a deed without a day shows in Today on the day it is marked; correcting a past day offers
+  "Вернуть"; actions are saved one after another; what was reached for a goal stays when its deed is deleted.
+- Open question to the owner: leaving "Изменить" without "Сохранить" loses the changes, as drawn.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

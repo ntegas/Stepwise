@@ -9,6 +9,7 @@ import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.TimeSlot
+import com.stepwise.domain.model.TimeSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -123,6 +124,16 @@ class Planner(
             ?: line(item, currentKey(item), today)
     }
 
+    /** False once the schedule was changed so that the occurrence [key] can no longer come. */
+    fun isKeyOf(
+        item: Item,
+        key: String,
+    ): Boolean =
+        when {
+            Keys.sessionId(key) != null || item.isList || isCircleDay(item) -> true
+            else -> (key == Keys.ONCE) == (currentKey(item) == Keys.ONCE)
+        }
+
     /** The nearest day from [from] on which the item comes, or null when it has no day. */
     fun nextDay(
         item: Item,
@@ -153,14 +164,26 @@ class Planner(
         val repeat = item.schedule.repeat
         return when {
             repeat is Repeat.Circle -> circleLines(item, day)
-            repeat != null -> repeatDays(item, day).map { deedLine(item, Keys.day(it), day, it) }
+            repeat != null ->
+                repeatDays(item, day).map {
+                    deedLine(item, Keys.day(it), day, data.move(item.id, Keys.day(it))?.toDay ?: it)
+                }
             isDriven(item) -> drivenLine(item, Keys.day(day), day)
-            onceDay(item) == null -> drivenLine(item, Keys.ONCE, day)
+            onceDay(item) == null -> undatedLine(item, day)
             else -> onceLine(item, day)
         }
     }
 
     // One-off deeds
+
+    /** A deed without a day shows up on the day it was marked, so the mark can be seen and taken back. */
+    private fun undatedLine(
+        item: Item,
+        day: LocalDate,
+    ): List<Line> {
+        val isMarkedNow = data.mark(item.id, Keys.ONCE)?.day == day
+        return if (isMarkedNow) listOf(deedLine(item, Keys.ONCE, day, day)) else drivenLine(item, Keys.ONCE, day)
+    }
 
     private fun onceDay(item: Item): LocalDate? =
         data.move(item.id, Keys.ONCE)?.toDay ?: item.schedule.date ?: item.schedule.due
@@ -209,12 +232,25 @@ class Planner(
             }
         val here = own.filter { isOpen(item, it, day) }
         val moved =
-            data.movesOf(item.id).filter { it.toDay == day }.mapNotNull { Keys.dateOf(it.key) }.filter {
-                data.mark(item.id, Keys.day(it))?.day.let { marked -> marked == null || marked == day }
-            }
+            data
+                .movesOf(item.id)
+                .filter {
+                    it.toDay == day || isMissed(item, it.toDay, day)
+                }.mapNotNull { Keys.dateOf(it.key) }
+                .filter {
+                    val mark = data.mark(item.id, Keys.day(it))
+                    mark == null || mark.day == day || mark.state == MarkState.PARTIAL && item.schedule.due != null
+                }
         val marked = data.marksOf(item.id).filter { it.day == day }.mapNotNull { Keys.dateOf(it.key) }
         return (here + moved + marked).distinct()
     }
+
+    /** A deadline that was moved and still not answered waits, like any other deadline. */
+    private fun isMissed(
+        item: Item,
+        toDay: LocalDate,
+        day: LocalDate,
+    ): Boolean = item.schedule.due != null && day == today && toDay < day
 
     /** Planned for [planned] and neither moved away nor answered on another day. */
     private fun isOpen(
@@ -318,9 +354,19 @@ class Planner(
         key: String,
         day: LocalDate,
         planned: LocalDate? = null,
+        canAttach: Boolean = true,
     ): Line {
-        val attached = item.attachedListId?.let(data.items::get)?.takeIf { it.isLive }
-        val lines = attached?.let { list -> openLines(list, day).map { it.copy(owner = list) } }.orEmpty()
+        // The lines of an attached list do not open lists of their own: two lists could hold each other.
+        val attached =
+            item.attachedListId
+                ?.takeIf { canAttach }
+                ?.let(data.items::get)
+                ?.takeIf { it.isLive }
+        val lines =
+            attached
+                ?.let { list ->
+                    openLines(list, day, canAttach = false).map { it.copy(owner = list) }
+                }.orEmpty()
         val steps = stepsOf(item, key, day) + lines
         return Line(
             item = item,
@@ -340,9 +386,9 @@ class Planner(
         day: LocalDate,
     ): List<Line> {
         val moved = data.move(item.id, key)
-        return data
-            .children(item.id)
-            .filter { it.pausedOn == null && (it.createdOn <= day || day >= today) }
+        val steps = data.children(item.id).filter { it.pausedOn == null && (it.createdOn <= day || day >= today) }
+        val gone = data.deletedChildren(item.id).filter { day < today && data.mark(it.id, key) != null }
+        return (steps + gone)
             .flatMap { step -> stepLines(step, key, day) }
             .filter { step ->
                 // What was done before the rest was moved stays in the history of its own day.
@@ -357,9 +403,13 @@ class Planner(
     ): List<Line> {
         val schedule = step.schedule
         return when {
-            schedule.repeat != null -> repeatDays(step, day).map { deedLine(step, Keys.day(it), day, it) }
+            schedule.repeat != null ->
+                repeatDays(
+                    step,
+                    day,
+                ).map { deedLine(step, Keys.day(it), day, it, canAttach = false) }
             onceDay(step) != null -> onceLine(step, day)
-            else -> listOf(deedLine(step, key, day))
+            else -> listOf(deedLine(step, key, day, canAttach = false))
         }
     }
 
@@ -377,7 +427,7 @@ class Planner(
         when {
             steps.all { it.isDone } -> MarkState.DONE
             steps.any { it.state != null } -> MarkState.PARTIAL
-            data.entriesOfUnit(item.id, key).isNotEmpty() -> MarkState.PARTIAL
+            data.entriesOf(item.id, key).any { it.source != TimeSource.SLOT } -> MarkState.PARTIAL
             else -> null
         }
 
@@ -406,10 +456,15 @@ class Planner(
     private fun openLines(
         list: Item,
         day: LocalDate,
+        canAttach: Boolean = true,
     ): List<Line> =
-        data.children(list.id).filter { it.pausedOn == null }.map { deedLine(it, currentKey(it), day) }.filter {
-            !it.isDone || data.mark(it.item.id, it.key)?.day == day
-        }
+        data
+            .children(list.id)
+            .filter { it.pausedOn == null }
+            .flatMap {
+                val isCircle = it.schedule.repeat is Repeat.Circle
+                if (isCircle) circleLines(it, day) else listOf(deedLine(it, currentKey(it), day, canAttach = canAttach))
+            }.filter { !it.isDone || data.mark(it.item.id, it.key)?.day == day }
 
     /** The next lines in order: undone ones come back tomorrow, a skipped day does not pile up. */
     private fun portion(
@@ -479,7 +534,7 @@ class Planner(
 
     private fun past(day: LocalDate): List<Line> {
         val marked =
-            data.marks.values.filter { it.day == day && it.unit }.mapNotNull { mark ->
+            data.marksOn(day).filter { it.unit }.mapNotNull { mark ->
                 data.items[mark.itemId]?.let {
                     it to
                         mark.key
@@ -495,7 +550,11 @@ class Planner(
                         onceDay(it) == day &&
                         data.mark(it.id, Keys.ONCE) == null
                 }.map { deedLine(it, Keys.ONCE, day, day) }
-        return own.map { (item, key) -> line(item, key, day).copy(planned = day) } + lists + waiting
+        return (
+            own.map { (item, key) ->
+                line(item, key, day).copy(planned = day)
+            } + lists + waiting
+        ).distinctBy { it.id }
     }
 
     /** The list that stands on a day as one row with its lines inside. */
@@ -509,14 +568,10 @@ class Planner(
     ): Line {
         val lines =
             data
-                .childrenWithArchived(list.id)
-                .flatMap { item ->
-                    data
-                        .marksOf(
-                            item.id,
-                        ).filter { it.day == day }
-                        .map { Line(item, it.key, LineKind.DEED, it.state, owner = list) }
-                }
+                .marksOn(day)
+                .mapNotNull { mark -> data.items[mark.itemId]?.takeIf { it.parentId == list.id }?.let { it to mark } }
+                .sortedBy { (item, _) -> item.position }
+                .map { (item, mark) -> Line(item, mark.key, LineKind.DEED, mark.state, owner = list) }
         return listOfLines(list, lines).copy(key = Keys.day(day), planned = day)
     }
 

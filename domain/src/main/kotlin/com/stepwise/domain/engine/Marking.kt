@@ -63,6 +63,17 @@ class Marking(
             .flatMap { (at, above) -> write(at, above, day) }
     }
 
+    /** After steps were added or taken away the mark of the whole follows what is left. */
+    fun settle(
+        root: Line,
+        day: LocalDate,
+    ): List<Change> =
+        allLines(root, emptyList())
+            .filter { (at, _) ->
+                at.steps.isNotEmpty() &&
+                    data.mark(at.item.id, at.key).let { it != null && it.state != at.state }
+            }.flatMap { (at, above) -> write(at, above, day) }
+
     /** Time was spent on a deed whose steps are all still open: it becomes partly done. */
     fun begin(
         root: Line,
@@ -216,7 +227,7 @@ class Marking(
 
     // Time
 
-    /** Time of a slot "from … to …" is written when the deed is done, unless something was measured. */
+    /** Time of a slot "from … to …" is written when the deed is done, unless its own time was measured or typed. */
     private fun slot(
         line: Line,
         above: List<Line>,
@@ -224,9 +235,9 @@ class Marking(
     ): List<Change> {
         val seconds = line.time?.seconds
         val existing = slotEntries(line)
-        val hasOther = data.entriesOfUnit(line.item.id, line.key).any { it.source != TimeSource.SLOT }
+        val hasOther = data.entriesOf(line.item.id, line.key).any { it.source != TimeSource.SLOT }
         return when {
-            seconds == null || above.isNotEmpty() -> emptyList()
+            seconds == null || above.any { !it.item.isList } -> emptyList()
             line.state != MarkState.DONE -> existing.map(::drop)
             hasOther || existing.isNotEmpty() -> emptyList()
             else -> listOf(put(slotEntry(line, seconds, day)))
@@ -252,7 +263,7 @@ class Marking(
         )
 
     private fun slotEntries(line: Line): List<TimeEntry> =
-        data.entriesOfUnit(line.item.id, line.key).filter { it.source == TimeSource.SLOT && it.itemId == line.item.id }
+        data.entriesOf(line.item.id, line.key).filter { it.source == TimeSource.SLOT }
 
     /** The nearest time goal on the way from the step up to the whole deed and what holds it. */
     fun timeGoal(path: List<Line>): Goal? =
@@ -282,7 +293,7 @@ class Marking(
             when {
                 steps.all { it.isDone } -> MarkState.DONE
                 steps.any { it.state != null } ||
-                    data.entriesOfUnit(line.item.id, line.key).any { it.source != TimeSource.SLOT } ->
+                    data.entriesOf(line.item.id, line.key).any { it.source != TimeSource.SLOT } ->
                     MarkState.PARTIAL
                 else -> null
             }

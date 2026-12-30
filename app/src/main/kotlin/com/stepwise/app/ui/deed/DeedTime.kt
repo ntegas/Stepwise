@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import com.stepwise.app.ui.form.shortNote
 import com.stepwise.app.ui.parts.MarkButtons
 import com.stepwise.app.ui.parts.NoteField
 import com.stepwise.app.ui.parts.NumberBox
+import com.stepwise.app.ui.parts.Typed
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Progress
@@ -213,7 +215,7 @@ fun Countdown(
     Button(scene.text(text), Modifier.fillMaxWidth(), kind, icon, 56.dp) { scene.actions.toggleTimer(at) }
     if (run != null) {
         Button(scene.text(R.string.timer_drop), Modifier.fillMaxWidth(), ButtonKind.GHOST, height = 44.dp) {
-            scene.actions.discard(run.id)
+            scene.actions.discard(run.id, line.item.title)
         }
     }
 }
@@ -228,7 +230,8 @@ fun Extras(
     val item = line.item
     val goal = item.goalId?.let(scene.data.goals::get)
     val hasTime = item.timer == TimerSpec.Up || line.time != null || goal?.metric == Metric.TIME
-    val hasNote = item.note.isNotBlank()
+    // A note that is being cleared keeps its field until the page is left.
+    val hasNote = rememberSaveable(item.id) { item.note.isNotBlank() } || item.note.isNotBlank()
     if (!hasTime && !hasNote) return
     var opened by rememberSaveable { mutableStateOf("") }
     Card {
@@ -265,7 +268,13 @@ fun Extras(
                 onTap = {
                     opened = if (opened == "note") "" else "note"
                 },
-            ) { NoteField(item.note) { note -> scene.actions.change(item.id) { copy(note = note) } } }
+            ) {
+                Typed(item.note, { note ->
+                    scene.actions.change(item.id) {
+                        copy(note = note)
+                    }
+                }) { text, onType -> NoteField(text, onType) }
+            }
         }
     }
 }
@@ -293,7 +302,7 @@ private const val MAX_MINUTES = 59L
 fun RunPage(route: Route.Run) {
     val scene = scene
     val at = RowRef(route.rootId, route.rootKey, route.lineId, LocalDate.parse(route.day))
-    val line = scene.moment.root(at)?.find(at.lineId) ?: return Gone()
+    val line = remember(scene, at) { scene.moment.root(at)?.find(at.lineId) } ?: return Gone()
     val run = scene.data.runs[at.lineId]
     var wasSeen by rememberSaveable { mutableStateOf(false) }
     if (run != null) wasSeen = true
@@ -350,7 +359,7 @@ fun RunPage(route: Route.Run) {
         )
         Button(scene.text(R.string.timer_drop), Modifier.fillMaxWidth().padding(top = 8.dp), ButtonKind.GHOST) {
             scene.go.back()
-            scene.actions.discard(run.id)
+            scene.actions.discard(run.id, line.item.title)
         }
     }
 }

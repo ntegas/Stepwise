@@ -1,5 +1,6 @@
 package com.stepwise.domain.model
 
+import kotlinx.datetime.LocalDate
 import kotlin.reflect.KClass
 
 sealed interface Change {
@@ -46,6 +47,16 @@ class Data private constructor(
     }
     private val marksOf: Map<String, List<Mark>> by lazy { marks.values.groupBy { it.itemId } }
     private val movesOf: Map<String, List<Move>> by lazy { moves.values.groupBy { it.itemId } }
+    private val marksOn: Map<LocalDate, List<Mark>> by lazy { marks.values.groupBy { it.day } }
+    private val deletedOf: Map<String?, List<Item>> by lazy {
+        items.values
+            .filter { it.deletedOn != null }
+            .sortedWith(ORDER)
+            .groupBy { it.parentId }
+    }
+    private val entriesOf: Map<String, List<TimeEntry>> by lazy {
+        entries.values.groupBy { Mark.idOf(it.itemId, it.key) }
+    }
     private val entriesOfUnit: Map<String, List<TimeEntry>> by lazy {
         entries.values.groupBy { Mark.idOf(it.unitId, it.unitKey) }
     }
@@ -56,9 +67,14 @@ class Data private constructor(
     /** The same with archived items, for deleting and copying a whole branch. */
     fun childrenWithArchived(parentId: String): List<Item> = childrenOf[parentId].orEmpty()
 
+    /** Deleted ones that are still needed by the history. */
+    fun deletedChildren(parentId: String): List<Item> = deletedOf[parentId].orEmpty()
+
     fun parent(item: Item): Item? = item.parentId?.let(items::get)
 
     fun marksOf(itemId: String): List<Mark> = marksOf[itemId].orEmpty()
+
+    fun marksOn(day: LocalDate): List<Mark> = marksOn[day].orEmpty()
 
     fun movesOf(itemId: String): List<Move> = movesOf[itemId].orEmpty()
 
@@ -77,7 +93,17 @@ class Data private constructor(
         unitKey: String,
     ): List<TimeEntry> = entriesOfUnit[Mark.idOf(unitId, unitKey)].orEmpty()
 
+    /** Time written on this very line, without its steps. */
+    fun entriesOf(
+        itemId: String,
+        key: String,
+    ): List<TimeEntry> = entriesOf[Mark.idOf(itemId, key)].orEmpty()
+
     fun ancestors(item: Item): Sequence<Item> = generateSequence(parent(item)) { parent(it) }.take(MAX_DEPTH)
+
+    /** Done and not coming again. */
+    fun isClosed(item: Item): Boolean =
+        item.schedule.repeat == null && mark(item.id, Keys.ONCE)?.state == MarkState.DONE
 
     /** True when neither the item nor anything that holds it is archived, deleted or paused. */
     fun isActive(item: Item): Boolean = (sequenceOf(item) + ancestors(item)).all { it.isLive && it.pausedOn == null }

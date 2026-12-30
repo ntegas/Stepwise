@@ -459,15 +459,20 @@ private fun RowActions(
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 Arrangement.spacedBy(8.dp),
             ) {
-                val edit = { scene.go.to(Route.Edit(line.item.id)) }
+                val edit = {
+                    scene.go.to(if (line.item.isList) Route.ItemList(line.item.id) else Route.Edit(line.item.id))
+                }
                 if (line.kind == LineKind.SESSION) {
                     ActionButton(Icon.Edit, scene.text(R.string.act_edit), Modifier.weight(1f)) { edit() }
                     ActionButton(Icon.Close, scene.text(R.string.act_leave), Modifier.weight(1f)) {
                         Keys.sessionId(line.key)?.let { scene.actions.leaveToday(it, line.item.title) }
                     }
                 } else {
-                    ActionButton(Icon.Calendar, scene.text(R.string.act_move), Modifier.weight(1f)) {
-                        rows.toggle(if (rows.opened == move) menu else move)
+                    // What is done stays on its day.
+                    if (!line.isDone) {
+                        ActionButton(Icon.Calendar, scene.text(R.string.act_move), Modifier.weight(1f)) {
+                            rows.toggle(if (rows.opened == move) menu else move)
+                        }
                     }
                     ActionButton(Icon.Edit, scene.text(R.string.act_edit), Modifier.weight(1f)) { edit() }
                     ActionButton(Icon.Trash, scene.text(R.string.act_delete), Modifier.weight(1f), isWarning = true) {

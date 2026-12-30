@@ -32,7 +32,8 @@ class Circle(
     private val pending: List<Pair<Item, Move>> =
         steps
             .flatMap { step -> data.movesOf(step.id).map { step to it } }
-            .filter { (step, move) -> !isHeld(step, move) }
+            // A longer training keeps its day, so it is not a moved one.
+            .filter { (step, move) -> (move.shift || move.toDay != keyDate(move)) && !isHeld(step, move) }
 
     /** Trainings planned for today and later, in order. Days already behind are in the history. */
     fun ahead(until: LocalDate): List<CircleDay> {

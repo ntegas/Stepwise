@@ -74,7 +74,10 @@ fun DeedPage(route: Route.Deed) {
     val item = scene.data.items[route.itemId]
     if (item == null || item.deletedOn != null) return Gone()
     // After the repeat has been changed the old occurrence may not exist any more.
-    val at = remember(item.schedule, item.parentId) { route.ref() ?: scene.actions.refOf(scene.moment, item) }
+    val at =
+        remember(item.schedule, item.parentId) {
+            route.ref()?.takeIf { isAlive(scene, it) } ?: scene.actions.refOf(scene.moment, item)
+        }
     val root = scene.moment.root(at)
     val line = root?.find(at.lineId)
     if (root == null || line == null) return Gone()
@@ -102,6 +105,14 @@ fun DeedPage(route: Route.Deed) {
         StepsToday(root, line, at, rows)
         DeedPast(item)
     }
+}
+
+private fun isAlive(
+    scene: Scene,
+    at: RowRef,
+): Boolean {
+    val root = scene.data.items[at.rootId] ?: return false
+    return scene.moment.planner.isKeyOf(root, at.rootKey) && scene.moment.root(at)?.find(at.lineId) != null
 }
 
 /** The row the page was opened from; without one the page answers for the nearest day. */
@@ -146,7 +157,7 @@ private fun DeedHead(item: Item) {
                 }
             } else {
                 LinkRow(Icon.Box, scene.text(R.string.to_restore), arrow = false) {
-                    scene.actions.change(item.id) { copy(archivedOn = null) }
+                    scene.actions.restore(item)
                 }
             }
             LinkRow(Icon.Trash, scene.text(R.string.act_delete), color = colors.warn, arrow = false) {

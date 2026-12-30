@@ -351,6 +351,12 @@
     <string name="without_date">без даты</string>
     <string name="pick_deeds">Выбрать дела</string>
     <string name="which_day">На какой день</string>
+    <string name="unnamed">Без названия</string>
+    <string name="notice_added">Добавлено</string>
+    <string name="notice_mark">Отметка изменена</string>
+    <string name="notice_dropped">Таймер сброшен: %1$s</string>
+    <string name="load_failed">Не получилось открыть ваши данные</string>
+    <string name="load_failed_text">Ничего не удалено. Проверьте, есть ли на телефоне свободное место, и попробуйте ещё раз.</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d этапа</item>
         <item quantity="few">%1$d этапов</item>

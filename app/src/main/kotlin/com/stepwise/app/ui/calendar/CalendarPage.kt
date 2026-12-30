@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,12 @@ fun CalendarPage() {
     var mode by rememberSaveable { mutableIntStateOf(MONTH) }
     var picked by rememberSaveable { mutableStateOf(scene.moment.today.toString()) }
     val day = LocalDate.parse(picked)
+    val today = scene.moment.today
+    val go = scene.go
+    DisposableEffect(picked) {
+        go.createDay = picked.takeIf { day >= today }
+        onDispose { go.createDay = null }
+    }
     val pick = { next: LocalDate -> picked = next.toString() }
     Page {
         TabHead(scene.text(R.string.tab_calendar))

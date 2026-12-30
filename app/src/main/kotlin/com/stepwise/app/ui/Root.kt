@@ -81,7 +81,7 @@ fun Root(
             } else {
                 val isCreating = entry?.destination?.hasRoute(Route.Create::class) == true
                 Box(Modifier.background(colors.card).navigationBarsPadding()) {
-                    TabBar(tab.takeIf { !isCreating }, { go.to(Route.Create()) }) { go.tab(it) }
+                    TabBar(tab.takeIf { !isCreating }, go::create) { go.tab(it) }
                 }
             }
         }
