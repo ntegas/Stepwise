@@ -49,9 +49,20 @@ android {
     }
 }
 
+// The three environments share their code, so one of them is tested.
+androidComponents {
+    listOf("staging", "prod").forEach { name ->
+        beforeVariants(selector().withFlavor("environment" to name)) { variant ->
+            variant.hostTests.values.forEach { it.enable = false }
+        }
+    }
+}
+
 kotlin {
     jvmToolchain(21)
 }
+
+apply(from = rootProject.file("gradle/robolectric.gradle.kts"))
 
 dependencies {
     implementation(project(":domain"))
@@ -88,17 +99,4 @@ tasks.withType<Test>().configureEach {
     )
     maxHeapSize = "3g"
     maxParallelForks = 3
-    jvmArgs(
-        "--add-opens=java.base/java.lang=ALL-UNNAMED",
-        "--add-opens=java.base/java.util=ALL-UNNAMED",
-        "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
-        "--add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED",
-        "--add-opens=java.base/java.io=ALL-UNNAMED",
-        "--add-opens=java.base/java.net=ALL-UNNAMED",
-        "--add-opens=java.base/java.security=ALL-UNNAMED",
-        "--add-opens=java.base/java.text=ALL-UNNAMED",
-        "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
-        "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
-        "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
-    )
 }
