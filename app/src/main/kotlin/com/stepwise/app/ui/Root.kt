@@ -50,6 +50,12 @@ import com.stepwise.app.ui.lists.PickDeedsPage
 import com.stepwise.app.ui.lists.UndatedPage
 import com.stepwise.app.ui.past.HistoryPage
 import com.stepwise.app.ui.past.PastPage
+import com.stepwise.app.ui.search.SearchPage
+import com.stepwise.app.ui.settings.ArchivePage
+import com.stepwise.app.ui.settings.HowToMarkPage
+import com.stepwise.app.ui.settings.HowToPage
+import com.stepwise.app.ui.settings.SettingsPage
+import com.stepwise.app.ui.settings.WelcomePages
 import com.stepwise.app.ui.stats.StatsPage
 import com.stepwise.app.ui.today.TodayPage
 
@@ -69,6 +75,8 @@ fun Root(
     Tab.entries.firstOrNull { entry?.destination?.hasRoute(it.route::class) == true }?.let { tab = it }
     SceneHost(model, go) {
         extra()
+        val data = scene.data
+        if (!data.settings.welcomed && data.items.isEmpty() && data.goals.isEmpty()) return@SceneHost WelcomePages()
         Column(
             Modifier
                 .fillMaxSize()
@@ -108,6 +116,11 @@ private fun NavGraphBuilder.pages() {
     composable<Route.GoalsReached> { GoalsReachedPage() }
     composable<Route.History> { HistoryPage(it.toRoute()) }
     composable<Route.Statistics> { StatsPage() }
+    composable<Route.Search> { SearchPage() }
+    composable<Route.Settings> { SettingsPage() }
+    composable<Route.Archive> { ArchivePage() }
+    composable<Route.HowTo> { HowToPage() }
+    composable<Route.HowToMark> { HowToMarkPage() }
     composable<Route.Create> { CreatePage(it.toRoute()) }
     composable<Route.Edit> { EditPage(it.toRoute()) }
     composable<Route.Deed> { DeedPage(it.toRoute()) }

@@ -509,6 +509,75 @@
     <string name="chart_partly">%1$s: сделано %2$d, частично %3$d</string>
     <string name="hours_short">ч</string>
     <string name="goal_count_fixed">Здесь уже есть записи, поэтому способ счёта не меняется.</string>
+    <string name="set_remind_title">Напоминания</string>
+    <string name="set_remind">Напоминать о делах</string>
+    <string name="set_new">Для новых дел</string>
+    <string name="set_ask">Спрашивать, сделано ли</string>
+    <string name="set_ask_note">Уведомлением, когда время «с … до …» вышло</string>
+    <string name="set_show">Показывать срок</string>
+    <string name="set_new_note">Для каждого дела это можно изменить отдельно.</string>
+    <string name="set_view">Вид</string>
+    <string name="set_theme">Тема</string>
+    <string name="set_week">Неделя начинается</string>
+    <string name="set_language">Язык</string>
+    <string name="set_as_phone">Как в телефоне</string>
+    <string name="set_language_note">Меняется сразу, приложение не закрывается. Ваши названия и заметки останутся как вы их написали.</string>
+    <string name="set_data">Данные</string>
+    <string name="archive">Архив</string>
+    <string name="archive_note">Здесь то, что вы убрали. Прошлые отметки и время сохранены.</string>
+    <string name="archive_empty">Архив пуст</string>
+    <string name="archive_empty_text">Сюда попадёт то, что вы уберёте, но не захотите удалять.</string>
+    <string name="archive_restore">Вернуть</string>
+    <string name="kind_deed">дело</string>
+    <string name="kind_list">список</string>
+    <string name="kind_goal">цель</string>
+    <string name="percent">%1$d%%</string>
+    <string name="copy_save">Сохранить копию в файл</string>
+    <string name="copy_save_text">В файле будет всё: дела, списки, цели, история, время, заметки и настройки. Куда положить файл, выберете сами.</string>
+    <string name="copy_save_button">Сохранить файл</string>
+    <string name="copy_saved">Файл сохранён.</string>
+    <string name="copy_save_failed">Файл не сохранился. Попробуйте выбрать другое место.</string>
+    <string name="copy_title">Stepwise, %1$s</string>
+    <string name="copy_load">Вернуть из файла</string>
+    <string name="copy_load_text">Выберите файл, который сохраняли раньше, на этом или другом телефоне.</string>
+    <string name="copy_pick">Выбрать файл</string>
+    <string name="copy_pick_other">Выбрать другой файл</string>
+    <string name="copy_load_button">Вернуть данные</string>
+    <string name="copy_load_rule">Добавится то, чего сейчас нет. Ничего не удалится и не задвоится.</string>
+    <string name="copy_since">история с %1$s</string>
+    <string name="copy_loaded">Данные вернулись</string>
+    <string name="copy_added">Добавлено: %1$s.</string>
+    <string name="copy_nothing">Всё, что есть в файле, уже есть в телефоне.</string>
+    <string name="copy_bad">Этот файл не из Stepwise или он повреждён. Ваши данные не изменились.</string>
+    <string name="how_marks">Как отмечать и двигать дела</string>
+    <string name="how_tap1">Один тап</string>
+    <string name="how_tap1_text">Сделано</string>
+    <string name="how_tap2">Второй тап</string>
+    <string name="how_tap2_text">Сделано частично</string>
+    <string name="how_tap3">Третий тап</string>
+    <string name="how_tap3_text">Снова не сделано</string>
+    <string name="how_drag">Удержать и потянуть</string>
+    <string name="how_drag_text">Переместить дело вверх или вниз</string>
+    <string name="how_try">Попробуйте здесь</string>
+    <string name="how_ok">Понятно</string>
+    <string name="search_hint">Начните писать</string>
+    <string name="search_clear">Очистить</string>
+    <string name="search_none">Ничего похожего</string>
+    <string name="search_none_text">Проверьте первые буквы или создайте новое дело.</string>
+    <string name="search_create">Создать дело «%1$s»</string>
+    <string name="step_of">шаг в «%1$s»</string>
+    <string name="day_of">день в «%1$s»</string>
+    <string name="in_list">в списке «%1$s»</string>
+    <string name="search_done">сделано %1$s</string>
+    <string name="search_empty">Пока искать нечего</string>
+    <string name="search_empty_text">Создайте первое дело, список или цель.</string>
+    <string name="welcome_text">Записывайте дела, собирайте их в списки и связывайте с целями.</string>
+    <string name="welcome_start">Начать</string>
+    <string name="first_title">Что нужно сделать?</string>
+    <string name="first_text">Начните с одного дела. Восемь сфер жизни уже ждут ваших целей в разделе «Цели».</string>
+    <string name="first_label">Дело</string>
+    <string name="first_hint">Например, позвонить в банк</string>
+    <string name="first_skip">Пропустить</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d этапа</item>
         <item quantity="few">%1$d этапов</item>
@@ -658,6 +727,18 @@
         <item quantity="few">%1$d цели достигнуты</item>
         <item quantity="many">%1$d целей достигнуты</item>
         <item quantity="other">%1$d цели достигнуты</item>
+    </plurals>
+    <plurals name="copy_lists">
+        <item quantity="one">%1$d список</item>
+        <item quantity="few">%1$d списка</item>
+        <item quantity="many">%1$d списков</item>
+        <item quantity="other">%1$d списка</item>
+    </plurals>
+    <plurals name="copy_marks">
+        <item quantity="one">%1$d отметка в истории</item>
+        <item quantity="few">%1$d отметки в истории</item>
+        <item quantity="many">%1$d отметок в истории</item>
+        <item quantity="other">%1$d отметки в истории</item>
     </plurals>
     <string-array name="on_weekday">
         <item>по понедельникам</item>
@@ -855,5 +936,50 @@
         <item>в октябре</item>
         <item>в ноябре</item>
         <item>в декабре</item>
+    </string-array>
+    <string-array name="set_show_values">
+        <item>сразу</item>
+        <item>за неделю</item>
+        <item>за 3 дня</item>
+        <item>за день</item>
+        <item>в день срока</item>
+    </string-array>
+    <string-array name="themes">
+        <item>Как в телефоне</item>
+        <item>Светлая</item>
+        <item>Тёмная</item>
+    </string-array>
+    <string-array name="week_starts">
+        <item>С понедельника</item>
+        <item>С воскресенья</item>
+    </string-array>
+    <string-array name="week_start_values">
+        <item>с понедельника</item>
+        <item>с воскресенья</item>
+    </string-array>
+    <string-array name="how_samples">
+        <item>Позвонить в банк</item>
+        <item>Купить билеты</item>
+    </string-array>
+    <string-array name="how_topics">
+        <item>Как добавлять дела</item>
+        <item>Дело и список</item>
+        <item>Список в «Сегодня»</item>
+        <item>Как работает время</item>
+        <item>Какой таймер выбрать</item>
+        <item>Как работает повтор</item>
+        <item>Как дело помогает цели</item>
+        <item>Что считать в цели</item>
+    </string-array>
+    <string-array name="search_kinds">
+        <item>Всё</item>
+        <item>Дела</item>
+        <item>Списки</item>
+        <item>Цели</item>
+    </string-array>
+    <string-array name="first_when">
+        <item>Сегодня</item>
+        <item>Завтра</item>
+        <item>Без даты</item>
     </string-array>
 </resources>

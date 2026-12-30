@@ -101,6 +101,7 @@ fun ListsPage() =
         val lists = remember(scene) { scene.data.children(null).filter { it.isList } }
         val changing = remember(scene) { topDeeds(scene).filter { isChanging(scene, it) } }
         TabHead(scene.text(R.string.tab_lists)) {
+            IconButton(Icon.Search, scene.text(R.string.search)) { scene.go.to(Route.Search) }
             IconButton(Icon.Plus, scene.text(R.string.new_list)) { scene.go.to(Route.Create(1)) }
         }
         val undated = remember(scene) { undatedDeeds(scene).size }
@@ -193,6 +194,13 @@ private fun isChanging(
 ): Boolean = item.schedule.repeat is Repeat.Circle || scene.data.children(item.id).any { it.schedule.repeat != null }
 
 /** "по кругу · завтра «Спина»" */
+
+/** The line under a list or a circle wherever it is named. */
+fun bigNote(
+    scene: Scene,
+    item: Item,
+): String = if (item.isList) listNote(scene, item) else circleNote(scene, item)
+
 private fun circleNote(
     scene: Scene,
     item: Item,

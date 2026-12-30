@@ -192,6 +192,8 @@ data class Settings(
     val language: String? = null,
     val firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     val showBefore: Int? = Schedule.DEFAULT_SHOW_BEFORE,
+    /** False silences every reminder and question at once; running timers still show. */
+    val remind: Boolean = true,
     val ask: Boolean = true,
     val timerSound: Boolean = true,
     val currency: String = "€",

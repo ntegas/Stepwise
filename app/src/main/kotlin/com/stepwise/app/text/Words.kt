@@ -71,6 +71,9 @@ class Words(
             day,
         )
 
+    /** Always with the year: for the name of a file. */
+    fun fullDate(day: LocalDate): String = format(R.string.format_date_year, day)
+
     /** "Среда, 30 декабря" */
     fun dayAndDate(
         day: LocalDate,

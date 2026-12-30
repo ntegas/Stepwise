@@ -509,6 +509,75 @@
     <string name="chart_partly">%1$s: done %2$d, partly %3$d</string>
     <string name="hours_short">h</string>
     <string name="goal_count_fixed">There are entries already, so what is counted stays the same.</string>
+    <string name="set_remind_title">Reminders</string>
+    <string name="set_remind">Remind me about tasks</string>
+    <string name="set_new">For new tasks</string>
+    <string name="set_ask">Ask if it is done</string>
+    <string name="set_ask_note">With a notification when the “from … to …” time is over</string>
+    <string name="set_show">Show a due date</string>
+    <string name="set_new_note">You can change this for each task.</string>
+    <string name="set_view">Look</string>
+    <string name="set_theme">Theme</string>
+    <string name="set_week">The week starts</string>
+    <string name="set_language">Language</string>
+    <string name="set_as_phone">As on the phone</string>
+    <string name="set_language_note">Changes at once, the app stays open. Your names and notes stay as you wrote them.</string>
+    <string name="set_data">Data</string>
+    <string name="archive">Archive</string>
+    <string name="archive_note">What you put away is here. Past marks and time are kept.</string>
+    <string name="archive_empty">The archive is empty</string>
+    <string name="archive_empty_text">What you put away but do not want to delete comes here.</string>
+    <string name="archive_restore">Restore</string>
+    <string name="kind_deed">task</string>
+    <string name="kind_list">list</string>
+    <string name="kind_goal">goal</string>
+    <string name="percent">%1$d%%</string>
+    <string name="copy_save">Save a copy to a file</string>
+    <string name="copy_save_text">The file holds everything: tasks, lists, goals, history, time, notes and settings. You choose where to put it.</string>
+    <string name="copy_save_button">Save the file</string>
+    <string name="copy_saved">The file is saved.</string>
+    <string name="copy_save_failed">The file was not saved. Try another place.</string>
+    <string name="copy_title">Stepwise, %1$s</string>
+    <string name="copy_load">Bring back from a file</string>
+    <string name="copy_load_text">Choose a file you saved before, on this or another phone.</string>
+    <string name="copy_pick">Choose a file</string>
+    <string name="copy_pick_other">Choose another file</string>
+    <string name="copy_load_button">Bring the data back</string>
+    <string name="copy_load_rule">What is missing now is added. Nothing is deleted or doubled.</string>
+    <string name="copy_since">history since %1$s</string>
+    <string name="copy_loaded">The data is back</string>
+    <string name="copy_added">Added: %1$s.</string>
+    <string name="copy_nothing">Everything in the file is on the phone already.</string>
+    <string name="copy_bad">This file is not from Stepwise or it is damaged. Your data has not changed.</string>
+    <string name="how_marks">How to mark and move tasks</string>
+    <string name="how_tap1">One tap</string>
+    <string name="how_tap1_text">Done</string>
+    <string name="how_tap2">Second tap</string>
+    <string name="how_tap2_text">Partly done</string>
+    <string name="how_tap3">Third tap</string>
+    <string name="how_tap3_text">Not done again</string>
+    <string name="how_drag">Hold and drag</string>
+    <string name="how_drag_text">Move a task up or down</string>
+    <string name="how_try">Try it here</string>
+    <string name="how_ok">Got it</string>
+    <string name="search_hint">Start typing</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_none">Nothing like that</string>
+    <string name="search_none_text">Check the first letters or create a new task.</string>
+    <string name="search_create">Create the task “%1$s”</string>
+    <string name="step_of">step in “%1$s”</string>
+    <string name="day_of">day in “%1$s”</string>
+    <string name="in_list">in the list “%1$s”</string>
+    <string name="search_done">done %1$s</string>
+    <string name="search_empty">Nothing to search yet</string>
+    <string name="search_empty_text">Create your first task, list or goal.</string>
+    <string name="welcome_text">Write down tasks, gather them in lists and link them to goals.</string>
+    <string name="welcome_start">Start</string>
+    <string name="first_title">What needs to be done?</string>
+    <string name="first_text">Start with one task. Eight areas of life are waiting for your goals under “Goals”.</string>
+    <string name="first_label">Task</string>
+    <string name="first_hint">For example, call the bank</string>
+    <string name="first_skip">Skip</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d stage</item>
         <item quantity="other">%1$d stages</item>
@@ -608,6 +677,14 @@
     <plurals name="goals_reached">
         <item quantity="one">%1$d goal reached</item>
         <item quantity="other">%1$d goals reached</item>
+    </plurals>
+    <plurals name="copy_lists">
+        <item quantity="one">%1$d list</item>
+        <item quantity="other">%1$d lists</item>
+    </plurals>
+    <plurals name="copy_marks">
+        <item quantity="one">%1$d mark in the history</item>
+        <item quantity="other">%1$d marks in the history</item>
     </plurals>
     <string-array name="on_weekday">
         <item>on Mondays</item>
@@ -805,5 +882,50 @@
         <item>in October</item>
         <item>in November</item>
         <item>in December</item>
+    </string-array>
+    <string-array name="set_show_values">
+        <item>right away</item>
+        <item>a week before</item>
+        <item>3 days before</item>
+        <item>a day before</item>
+        <item>on the day</item>
+    </string-array>
+    <string-array name="themes">
+        <item>As on the phone</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="week_starts">
+        <item>On Monday</item>
+        <item>On Sunday</item>
+    </string-array>
+    <string-array name="week_start_values">
+        <item>on Monday</item>
+        <item>on Sunday</item>
+    </string-array>
+    <string-array name="how_samples">
+        <item>Call the bank</item>
+        <item>Buy tickets</item>
+    </string-array>
+    <string-array name="how_topics">
+        <item>How to add tasks</item>
+        <item>A task and a list</item>
+        <item>A list in “Today”</item>
+        <item>How time works</item>
+        <item>Which timer to choose</item>
+        <item>How repeating works</item>
+        <item>How a task helps a goal</item>
+        <item>What to count in a goal</item>
+    </string-array>
+    <string-array name="search_kinds">
+        <item>All</item>
+        <item>Tasks</item>
+        <item>Lists</item>
+        <item>Goals</item>
+    </string-array>
+    <string-array name="first_when">
+        <item>Today</item>
+        <item>Tomorrow</item>
+        <item>No date</item>
     </string-array>
 </resources>

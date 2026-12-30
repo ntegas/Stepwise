@@ -1,5 +1,6 @@
 package com.stepwise.app
 
+import com.stepwise.domain.Backup
 import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.model.Change
@@ -7,6 +8,7 @@ import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Record
+import com.stepwise.domain.model.Settings
 import com.stepwise.domain.model.put
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -101,6 +103,20 @@ class Actions(
         runId: String,
         name: String,
     ) = model.act(Notice(R.string.notice_dropped, name)) { data.runs[runId]?.let(timers::discard).orEmpty() }
+
+    // Settings and the copy
+
+    fun settings(edit: Settings.() -> Settings) = model.act { listOf(put(data.settings.edit())) }
+
+    /** Adds what the file has and the phone has not. */
+    fun load(file: Backup.File) = model.act { Backup.merge(data, file) }
+
+    /** Ends the first start, with the first deed if there is one. */
+    fun welcome(first: Item?) =
+        model.act {
+            listOf(put(data.settings.copy(welcomed = true))) +
+                listOfNotNull(first?.let(::put))
+        }
 
     // Deeds, lists, goals
 

@@ -15,6 +15,7 @@ import com.stepwise.app.ui.Root
 import com.stepwise.app.ui.Route
 import com.stepwise.data.Store
 import com.stepwise.domain.model.Record
+import com.stepwise.domain.model.Settings
 import com.stepwise.domain.model.put
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,7 @@ abstract class Screens {
         records: List<Record> = Sample.all,
     ): AppModel {
         val store = Store.open(ApplicationProvider.getApplicationContext<Context>())
-        runBlocking { store.update { records.map(::put) } }
+        runBlocking { store.update { (listOf(Settings(welcomed = true)) + records).map(::put) } }
         val model = AppModel(store, CoroutineScope(Dispatchers.Unconfined), { now }, { Sample.zone })
         runBlocking { model.beat() }
         screen.setContent { Root(model, route) }

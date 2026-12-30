@@ -77,6 +77,7 @@ fun GoalsPage() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Page {
         TabHead(scene.text(R.string.tab_goals)) {
+            IconButton(Icon.Search, scene.text(R.string.search)) { scene.go.to(Route.Search) }
             IconButton(Icon.Plus, scene.text(R.string.new_goal)) { scene.go.to(Route.Create(2)) }
         }
         Segments(listOf(scene.text(R.string.areas_tab), scene.text(R.string.goals_all)), tab) { tab = it }
@@ -182,7 +183,7 @@ private fun GoalRow(
 }
 
 /** "72 из 100 ч · до 31 марта" */
-private fun stateOf(
+fun stateOf(
     scene: Scene,
     progress: GoalProgress,
 ): String {

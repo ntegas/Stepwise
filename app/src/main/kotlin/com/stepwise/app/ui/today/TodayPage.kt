@@ -88,8 +88,9 @@ private fun TodayHead(plan: DayPlan) {
             Title(scene.text(R.string.today_title))
             Txt(scene.words.dayAndDate(plan.day, plan.day), Modifier.padding(top = 3.dp), 15, color = colors.second)
         }
-        // Search and settings take their places here as they are built.
         IconButton(Icon.Stats, scene.text(R.string.statistics)) { scene.go.to(Route.Statistics) }
+        IconButton(Icon.Search, scene.text(R.string.search)) { scene.go.to(Route.Search) }
+        IconButton(Icon.Gear, scene.text(R.string.settings)) { scene.go.to(Route.Settings) }
     }
     val total = plan.counted.size
     if (total > 0) {

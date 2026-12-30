@@ -117,6 +117,16 @@ sealed interface Route {
 
     @Serializable data object Statistics : Route
 
+    @Serializable data object Search : Route
+
+    @Serializable data object Settings : Route
+
+    @Serializable data object Archive : Route
+
+    @Serializable data object HowTo : Route
+
+    @Serializable data object HowToMark : Route
+
     @Serializable
     data class Run(
         val rootId: String,
