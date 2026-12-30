@@ -161,6 +161,7 @@ private val BOTTOM_BAR_VISIBLE_ROUTES =
             ROUTE_ROUTINES,
             ROUTE_HISTORY_FOR_SOURCE,
             ROUTE_COMPOSITION_HISTORY,
+            ROUTE_ROUTINE_DEEP_LINK,
         )
 
 /**

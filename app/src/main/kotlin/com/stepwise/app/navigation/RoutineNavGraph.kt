@@ -71,7 +71,7 @@ internal fun routineEditRoute(id: String): String = "routineEdit/${Uri.encode(id
 
 private const val ARG_DEEP_LINK_ROUTINE_ID = "routineId"
 private const val ARG_DEEP_LINK_DATE = "date"
-private const val ROUTE_ROUTINE_DEEP_LINK = "routineOpen/{$ARG_DEEP_LINK_ROUTINE_ID}/{$ARG_DEEP_LINK_DATE}"
+internal const val ROUTE_ROUTINE_DEEP_LINK = "routineOpen/{$ARG_DEEP_LINK_ROUTINE_ID}/{$ARG_DEEP_LINK_DATE}"
 
 /**
  * Plan §3's own missing route: today, neither `compositionHistory/{compositionId}` (no date) nor
