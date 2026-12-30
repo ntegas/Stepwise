@@ -34,7 +34,7 @@ if sys.argv[3] == "choice":
         print((left + right) // 2, (top + bottom) // 2)
         sys.exit(0)
     sys.exit(1)
-if sys.argv[3] == "agenda":
+if sys.argv[3] in ("agenda", "agenda-control"):
     # A partially scrolled title can report bounds under the fixed week controls.
     # Tap only the visible intersection of its clickable row and the agenda.
     # When all rows fit, Android exposes no scrollable node. Use the app window in that case.
@@ -43,7 +43,15 @@ if sys.argv[3] == "agenda":
     for agenda in viewports or app_nodes[:1]:
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", agenda.get("bounds", "")))
         for row in agenda.iter("node"):
-            if row.get("clickable") != "true" or not any(n.get("text") == sys.argv[2] for n in row.iter("node")):
+            if row.get("clickable") != "true":
+                continue
+            matches = (
+                sys.argv[2] in (row.get("text"), row.get("content-desc"))
+                and row.get("enabled") == "true"
+                if sys.argv[3] == "agenda-control"
+                else any(n.get("text") == sys.argv[2] for n in row.iter("node"))
+            )
+            if not matches:
                 continue
             left, top, right, bottom = map(int, re.findall(r"\d+", row.get("bounds", "")))
             left, top = max(x1, left), max(y1, top)
@@ -139,6 +147,14 @@ XML
 </node></hierarchy>
 XML
   [[ "$(label_point "$fixture" 'Buy milk' agenda)" == '224 337' ]]
+  cat > "$fixture" <<'XML'
+<hierarchy><node package="com.stepwise.app.local" bounds="[0,0][320,640]">
+  <node package="com.stepwise.app.local" scrollable="true" bounds="[0,330][320,500]">
+    <node clickable="true" enabled="true" content-desc="Mark done" bounds="[24,480][72,528]"/>
+  </node>
+</node></hierarchy>
+XML
+  [[ "$(label_point "$fixture" 'Mark done' agenda-control)" == '48 490' ]]
   cat > "$fixture" <<'XML'
 <hierarchy><node package="com.stepwise.app.local" bounds="[0,0][600,980]">
   <node clickable="true" bounds="[48,100][376,172]">
@@ -277,6 +293,7 @@ wait_for_label() {
     fi
   done
   echo "Timed out waiting for: $label" >&2
+  capture_screen Android-failure || true
   cat "$window" >&2 || true
   # Crash buffer alone doesn't show a silently caught exception (e.g. a repository Flow's own
   # .catch) - the main buffer can, without this needing a second blind guess at the next recurrence.
@@ -837,18 +854,18 @@ wait_for_label 'Focus: Offline test task' > /dev/null
 capture_screen Today
 wait_for_label Progress > /dev/null
 wait_for_label 'Offline test task' true > /dev/null
-tap_label 'Mark done' true
+tap_label 'Mark done' true agenda-control
 wait_for_label Done true > /dev/null
 # The progress count now lives in the pinned header, including after scrolling to the action.
 
 
 wait_for_label 'Progress: 1/1' true > /dev/null
-tap_label Completed true
+tap_label Completed true agenda-control
 wait_for_label 'Partially complete' true > /dev/null
 launch_app
 wait_for_label 'Partially complete' true > /dev/null
-tap_label 'Partially complete' true
-tap_label 'Mark done' true
+tap_label 'Partially complete' true agenda-control
+tap_label 'Mark done' true agenda-control
 wait_for_label 'Progress: 1/1' true > /dev/null
 echo 'Stepwise created and completed a task offline, then restored it after restart'
 
@@ -1016,6 +1033,19 @@ tap_label 'Offline routine ▾' true
 wait_for_label 'Offline routine activity' true > /dev/null
 assert_label_absent 'Time for Offline routine activity'
 capture_screen Routine-first-day
+# Browse the next scheduled day without moving the device clock or permitting a future mark.
+browsed_tomorrow=$(LC_ALL=C date -u -d "$today +1 day" '+%A, %-d %B')
+browsed_due_day=$(LC_ALL=C date -u -d "$today +2 days" '+%A, %-d %B')
+tap_label 'Next day'
+wait_for_label "$browsed_tomorrow" > /dev/null
+tap_label 'Next day'
+wait_for_label "$browsed_due_day" > /dev/null
+tap_label 'Offline routine ▾' true
+wait_for_label 'Offline routine activity' true > /dev/null
+assert_label_absent 'Offline routine activity · Done'
+capture_screen Routine-browsed-day
+tap_label 'Jump to today'
+wait_for_label 'Offline test task' true > /dev/null
 # An every-other-day routine has a gap tomorrow. Complete the next actual occurrence.
 adb root
 adb wait-for-device

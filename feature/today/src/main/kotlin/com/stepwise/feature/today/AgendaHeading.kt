@@ -269,11 +269,12 @@ internal fun TodayDateNav(
     onJumpToToday: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val date = viewedDate.toJavaLocalDate()
     val label =
-        viewedDate
-            .toJavaLocalDate()
-            .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
+        date
+            .format(DateTimeFormatter.ofPattern("EEE, d MMM", locale))
             .replaceFirstChar { it.titlecase(locale) }
+    val fullLabel = date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
     val colors =
         IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -298,7 +299,14 @@ internal fun TodayDateNav(
                     .clickable(onClick = onDateClick),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = label,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = fullLabel },
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         if (viewedDate != today) {
             IconButton(onClick = onJumpToToday, colors = colors) {

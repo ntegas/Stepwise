@@ -38,6 +38,7 @@ import com.stepwise.feature.plan.PlanRoute
 import com.stepwise.feature.plan.RoutineDayMark
 import com.stepwise.feature.today.TodayRoute
 import com.stepwise.feature.today.TodayRoutineProgress
+import com.stepwise.feature.today.TodayViewModel
 import kotlinx.datetime.LocalDate
 
 @Composable
@@ -52,14 +53,16 @@ internal fun TodayWithRoutines(
     onWeeklyReview: () -> Unit,
     onSearchClick: () -> Unit,
     model: RoutineAgendaViewModel = hiltViewModel(),
+    todayModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    val date = model.today()
+    val date by todayModel.viewedDate.collectAsStateWithLifecycle()
+    val isToday = date == model.today()
     LaunchedEffect(date) { model.dates(setOf(date)) }
-    val rows = state.days[date].orEmpty()
+    val rows = state.days[date].orEmpty().filter { isToday || it.children.isNotEmpty() }
     var expandedRows by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val content: (@Composable () -> Unit)? =
-        if (rows.isEmpty() && !state.hasFeedback) {
+        if (rows.isEmpty() && !(isToday && state.hasFeedback)) {
             null
         } else {
             {
@@ -71,6 +74,7 @@ internal fun TodayWithRoutines(
     val scheduledRoutines = rows.filter { it.children.isNotEmpty() }
     TodayRoute(
         onSettingsClick = onSettings,
+        viewModel = todayModel,
         routineProgress =
             TodayRoutineProgress(
                 done = scheduledRoutines.count { it.outcome == CompositionOutcome.DONE },

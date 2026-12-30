@@ -100,18 +100,7 @@ fun TodayRoute(
     val isEditingOrder by viewModel.isEditingOrder.collectAsStateWithLifecycle()
     val orderMode by viewModel.orderMode.collectAsStateWithLifecycle()
     val viewedDate by viewModel.viewedDate.collectAsStateWithLifecycle()
-    // Routine rows are supplied by RoutineAgendaViewModel keyed to the real device date
-    // (model.today()), not to viewedDate — it has no awareness of Today's own date-nav.
-    // Rendering them (or their done/total progress) on a browsed, non-today date would let a
-    // tap on a routine step mark the WRONG day's composition done. Until Block 1.2/1.3 merges
-    // routine steps into the viewedDate-aware agenda pipeline, hide them outright while
-    // browsing — the same disclosed-scope treatment already applied to Overdue and manual
-    // reorder.
-    val showRoutines = viewedDate == viewModel.today
-    val effectiveRoutineTargets = if (showRoutines) routineTargets else emptySet()
-    val effectiveRoutineRows = if (showRoutines) routineRows else null
-    val effectiveRoutineProgress = if (showRoutines) routineProgress else TodayRoutineProgress()
-    val state = rawState.withRoutineProgress(effectiveRoutineTargets, effectiveRoutineProgress)
+    val state = rawState.withRoutineProgress(routineTargets, routineProgress)
     var showJumpToDate by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     TodayEventSnackbar(viewModel, snackbarHostState)
@@ -141,8 +130,8 @@ fun TodayRoute(
             today = viewModel.today,
             viewedDate = viewedDate,
             modifier = Modifier.padding(padding),
-            routineTargets = effectiveRoutineTargets,
-            routineRows = effectiveRoutineRows,
+            routineTargets = routineTargets,
+            routineRows = routineRows,
             onInbox = onInbox,
             onOpenGoal = onOpenGoal,
             onOpenTask = onOpenTask,
