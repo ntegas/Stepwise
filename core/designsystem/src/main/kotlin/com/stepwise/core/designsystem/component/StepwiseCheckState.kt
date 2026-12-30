@@ -56,7 +56,17 @@ fun StepwiseCheckCircle(
             modifier
                 .size(StepwiseDesign.current.rhythm.touchTarget)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { this.contentDescription = contentDescription }
+                // mergeDescendants = true keeps this one flat accessibility node regardless of
+                // state - without it, the DONE state's extra children (the fill Box, the check
+                // Icon) make Android's accessibility bridge export contentDescription onto a
+                // nested virtual child instead of this clickable node itself (confirmed via a
+                // real CI emulator's uiautomator dump, CI #578 follow-up, 2026-12-30: the
+                // IDLE-state circle, with zero children, exported "Mark done" directly on the
+                // clickable node; the DONE-state circle, with two children, exported "Completed"
+                // two levels down with the clickable node's own content-desc empty) - breaking
+                // any caller, including check-offline-launch.sh, that looks up this control by
+                // its own content-desc rather than recursing into descendants.
+                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
                 .padding(12.dp)
                 .clip(CircleShape)
                 .border(BorderStroke(RingWidth, outline), CircleShape),
