@@ -55,18 +55,17 @@ fun StepwiseCheckCircle(
         modifier =
             modifier
                 .size(StepwiseDesign.current.rhythm.touchTarget)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                // mergeDescendants = true keeps this one flat accessibility node regardless of
-                // state - without it, the DONE state's extra children (the fill Box, the check
-                // Icon) make Android's accessibility bridge export contentDescription onto a
-                // nested virtual child instead of this clickable node itself (confirmed via a
-                // real CI emulator's uiautomator dump, CI #578 follow-up, 2026-12-30: the
-                // IDLE-state circle, with zero children, exported "Mark done" directly on the
-                // clickable node; the DONE-state circle, with two children, exported "Completed"
-                // two levels down with the clickable node's own content-desc empty) - breaking
-                // any caller, including check-offline-launch.sh, that looks up this control by
-                // its own content-desc rather than recursing into descendants.
+                // mergeDescendants = true must wrap .clickable(), not follow it - a mergeDescendants
+                // semantics node only absorbs what's INSIDE it in the modifier chain. Chaining it
+                // after .clickable() (as an earlier, now-confirmed-ineffective attempt at this same
+                // fix did) leaves .clickable()'s own node outside/above the merge, still exported
+                // separately with no text of its own - confirmed unchanged on a second real CI
+                // emulator dump after that attempt. With the merge outermost here, it absorbs
+                // .clickable()'s own role/click-action node and the DONE state's extra children
+                // (the fill Box, the check Icon) into one flat node carrying contentDescription
+                // directly - the shape every caller, including check-offline-launch.sh, needs.
                 .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(12.dp)
                 .clip(CircleShape)
                 .border(BorderStroke(RingWidth, outline), CircleShape),
