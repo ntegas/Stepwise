@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_list_title">Рутины</string>
+    <string name="routine_list_back">Назад</string>
+    <string name="routine_list_empty">Пока нет рутин.</string>
+    <string name="routine_list_error">Не удалось загрузить рутины.</string>
+    <string name="routine_list_retry">Повторить</string>
+    <string name="routine_list_signed_out">Войдите, чтобы увидеть рутины.</string>
+    <string name="routine_list_not_scheduled">Не запланировано</string>
+</resources>

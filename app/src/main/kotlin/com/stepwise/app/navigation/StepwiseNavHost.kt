@@ -158,6 +158,7 @@ private val BOTTOM_BAR_VISIBLE_ROUTES =
             ROUTE_PERSONAL_HISTORY,
             ROUTE_ACTION_LISTS,
             ROUTE_PROGRAMMES,
+            ROUTE_ROUTINES,
             ROUTE_HISTORY_FOR_SOURCE,
             ROUTE_COMPOSITION_HISTORY,
         )
@@ -368,6 +369,7 @@ private fun NavGraphBuilder.goalsNavGraph(navController: NavHostController) {
             onLifePlanClick = { navController.navigate(ROUTE_LIFE_PLAN) },
             onProjectsClick = { navController.navigate(ROUTE_PROJECTS) },
             onProgrammesClick = { navController.navigate(ROUTE_PROGRAMMES) },
+            onRoutinesClick = { navController.navigate(ROUTE_ROUTINES) },
             onInboxClick = { navController.navigate(ROUTE_INBOX) },
             onSearchClick = { navController.navigate(ROUTE_SEARCH) },
         )

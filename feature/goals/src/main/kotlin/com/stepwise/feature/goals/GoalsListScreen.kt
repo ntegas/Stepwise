@@ -80,6 +80,7 @@ fun GoalsRoute(
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
     onProgrammesClick: () -> Unit,
+    onRoutinesClick: () -> Unit,
     onInboxClick: () -> Unit,
     onSearchClick: () -> Unit,
     viewModel: GoalsListViewModel = hiltViewModel(),
@@ -114,6 +115,7 @@ fun GoalsRoute(
             onLifePlanClick = onLifePlanClick,
             onProjectsClick = onProjectsClick,
             onProgrammesClick = onProgrammesClick,
+            onRoutinesClick = onRoutinesClick,
             onInboxClick = onInboxClick,
             modifier = Modifier.padding(padding),
         )
@@ -132,6 +134,7 @@ fun GoalsListScreen(
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
     onProgrammesClick: () -> Unit,
+    onRoutinesClick: () -> Unit,
     onInboxClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -155,6 +158,7 @@ fun GoalsListScreen(
                 onLifePlanClick = onLifePlanClick,
                 onProjectsClick = onProjectsClick,
                 onProgrammesClick = onProgrammesClick,
+                onRoutinesClick = onRoutinesClick,
                 onInboxClick = onInboxClick,
             )
         }
@@ -173,6 +177,7 @@ private fun GoalsListContent(
     onLifePlanClick: () -> Unit,
     onProjectsClick: () -> Unit,
     onProgrammesClick: () -> Unit,
+    onRoutinesClick: () -> Unit,
     onInboxClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -199,7 +204,14 @@ private fun GoalsListContent(
                     lifeAreasSection(state, onLifeAreaClick, onAddLifeArea, onLifePlanClick)
                 } else {
                     item {
-                        GoalsLibrary(onActivitiesClick, onHabitsClick, onProjectsClick, onProgrammesClick, onInboxClick)
+                        GoalsLibrary(
+                            onActivitiesClick,
+                            onHabitsClick,
+                            onProjectsClick,
+                            onProgrammesClick,
+                            onRoutinesClick,
+                            onInboxClick,
+                        )
                     }
                     if (isEmpty) {
                         item {
@@ -278,11 +290,13 @@ private fun LazyListScope.lifeAreasSection(
 }
 
 @Composable
+@Suppress("LongParameterList") // Each destination has its own navigation callback.
 private fun GoalsLibrary(
     onActivitiesClick: () -> Unit,
     onHabitsClick: () -> Unit,
     onProjectsClick: () -> Unit,
     onProgrammesClick: () -> Unit,
+    onRoutinesClick: () -> Unit,
     onInboxClick: () -> Unit,
 ) {
     Row(
@@ -308,6 +322,7 @@ private fun GoalsLibrary(
         horizontalArrangement = Arrangement.spacedBy(StepwiseSpacing.small),
     ) {
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_programmes), onClick = onProgrammesClick)
+        StepwiseAssistChip(label = stringResource(R.string.goals_manage_routines), onClick = onRoutinesClick)
         StepwiseAssistChip(label = stringResource(R.string.goals_manage_inbox), onClick = onInboxClick)
     }
 }

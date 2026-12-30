@@ -16,11 +16,15 @@ internal fun programmeEditRoute(id: String): String = "programmeEdit/${Uri.encod
 
 /**
  * [routineNavGraph]'s own sibling for Programme (FB-W07): create/edit, same as Routine, plus
- * [ROUTE_PROGRAMMES] - a management list Routine itself doesn't need (every Routine child is
- * always scheduled, so Today/Plan already surfaces it; Programme's own defining feature is
+ * [ROUTE_PROGRAMMES], a management list Programme needs because its own defining feature is
  * on-demand access, which by design never puts it on a specific day - FB-W07 user-flow review,
  * CRITICAL: without this list, a created Programme had no screen anywhere that could find it
- * again). A Library/browse-by-life-area concept for picking a Programme's own children still
+ * again. (This KDoc used to claim Routine never needed the equivalent, since every Routine child
+ * used to be always scheduled and so always surfaced by Today/Plan - NAVIGATION_FIX_PROMPTS.md
+ * Block 4 closes that same gap for Routine too, via `routineNavGraph`'s own `ROUTE_ROUTINES`: an
+ * on-demand-only Routine, or one whose single occurrence has already passed, had exactly the same
+ * "nothing finds it again" problem Programme did.) A Library/browse-by-life-area concept for
+ * picking a Programme's own children still
  * lives inside [ProgrammeEditorRoute] itself, not here. Deliberately does not touch
  * [ROUTE_TODAY]/[ROUTE_PLAN] the way [routineNavGraph] does - Programme's Today/Plan agenda
  * projection is a later package (ROADMAP.md's FB-W09/P5-P6), not part of this one's own scoped

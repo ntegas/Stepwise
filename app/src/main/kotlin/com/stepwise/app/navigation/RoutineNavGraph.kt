@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.stepwise.app.routine.PlanWithRoutines
 import com.stepwise.app.routine.RoutineEditorRoute
+import com.stepwise.app.routine.RoutineListRoute
 import com.stepwise.app.routine.RoutineRowLinks
 import com.stepwise.app.routine.TodayWithRoutines
 import com.stepwise.feature.tasksinbox.TaskFormUiState
@@ -17,6 +18,7 @@ import com.stepwise.feature.widget.WIDGET_EXTRA_ROUTINE_ID
 import kotlinx.datetime.LocalDate
 
 private const val ROUTE_ROUTINE_CREATE = "routineCreate"
+internal const val ROUTE_ROUTINES = "routines"
 private const val ARG_ACTION_TITLE = "actionTitle"
 private const val ARG_ACTION_STEPS = "actionSteps"
 private const val ARG_ROUTINE_GOAL_ID = "goalId"
@@ -116,6 +118,15 @@ internal fun NavGraphBuilder.routineNavGraph(navController: NavHostController) {
     routineTodayDestination(navController, links)
     routinePlanDestinations(navController, links)
     routineDeepLinkDestination(navController, links)
+    // NAVIGATION_FIX_PROMPTS.md Block 4: opens on RoutineSummary.openDate via the same deep-link
+    // route (routineDeepLinkRoute) a Widget tap already resolves to - a Routine found here lands
+    // exactly where Today/Plan would actually show it next.
+    composable(ROUTE_ROUTINES) {
+        RoutineListRoute(
+            onBack = { navController.popBackStack() },
+            onOpen = { id, date -> navController.navigate(routineDeepLinkRoute(id, date)) },
+        )
+    }
     compositionHistoryNavGraph(navController)
     routineCreateDestination(navController)
     routineEditDestination(navController)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_list_title">Routines</string>
+    <string name="routine_list_back">Back</string>
+    <string name="routine_list_empty">No routines yet.</string>
+    <string name="routine_list_error">Could not load your routines.</string>
+    <string name="routine_list_retry">Retry</string>
+    <string name="routine_list_signed_out">Sign in to see your routines.</string>
+    <string name="routine_list_not_scheduled">Not scheduled</string>
+</resources>
