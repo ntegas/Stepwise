@@ -3,6 +3,7 @@ package com.stepwise.domain.engine
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.MarkState
+import com.stepwise.domain.model.Measure
 import com.stepwise.domain.model.Metric
 import kotlinx.datetime.LocalDate
 
@@ -74,15 +75,16 @@ data class Cheer(
             gain: Double,
         ): Cheer {
             val value = gains.sumOf { it.value }
-            val marks = Progress.milestones(gains, target)
+            val marks = Progress.milestones(gains, target, goal?.measure ?: Measure(Metric.TIMES))
             val passed = marks.lastOrNull { it.reachedOn != null && it.value > value - gain + ROUNDING }
-            val start = gains.filter { it.value > 0 }.minByOrNull { it.day }?.value
+            val steps = gains.filter { it.value > 0 && !it.isStart }
+            val start = steps.minByOrNull { it.day }?.value
             return Cheer(
                 goal,
                 value,
                 passed,
                 marks.firstOrNull { it.reachedOn == null },
-                start?.takeIf { gains.size > 1 },
+                start?.takeIf { steps.size > 1 },
             )
         }
 

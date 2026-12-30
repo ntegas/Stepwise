@@ -23,7 +23,7 @@ import com.stepwise.app.newId
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
-import com.stepwise.app.ui.goals.GoalsLater
+import com.stepwise.app.ui.goals.NewGoalForm
 import com.stepwise.app.ui.lists.NewListForm
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.model.Area
@@ -49,9 +49,9 @@ fun CreatePage(route: Route.Create) {
         if (kind == 1) {
             NewListForm(head, route.goalId)
         } else if (kind == 2) {
-            Page {
-                head()
-                GoalsLater()
+            NewGoalForm(head, route.area?.let(Area::valueOf)) { goal ->
+                scene.go.back()
+                scene.go.to(Route.GoalPage(goal.id))
             }
         } else {
             DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
@@ -80,7 +80,12 @@ private fun blank(
             area = route.area?.let(Area::valueOf),
             schedule =
                 Schedule(
-                    date = route.day?.let(LocalDate::parse) ?: today.takeIf { !isLine },
+                    date =
+                        when (route.day) {
+                            null -> today.takeIf { !isLine }
+                            Route.NO_DAY -> null
+                            else -> LocalDate.parse(route.day)
+                        },
                     showBefore = scene.data.settings.showBefore,
                 ),
         )
@@ -153,6 +158,19 @@ private fun DraftPage(
             },
         )
     }
+    // A goal created on the way is stored at once, because it can live without the deed.
+    var goalFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val whose = goalFor
+    if (whose != null) {
+        val close = { goalFor = null }
+        BackHandler(onBack = close)
+        val top: @Composable () -> Unit = { Head(scene.text(R.string.new_goal), close, scene.text(R.string.back)) }
+        val note = scene.text(R.string.goal_for_deed)
+        NewGoalForm(top, draft.item(whose).area, note, R.string.goal_save_link) { goal ->
+            draft = draft.put(draft.item(whose).copy(goalId = goal.id, goalAmount = null))
+            close()
+        }
+    }
     var path by rememberSaveable(stateSaver = PATH) { mutableStateOf(firstPath(draft, openStep)) }
     val stepId = path.lastOrNull()?.takeIf(draft::has)
     val shownId = stepId ?: draft.rootId
@@ -175,6 +193,7 @@ private fun DraftPage(
     // "Добавить день" on a page opens the step alone: "Готово" saves it and returns to that page.
     val isAlone = openStep != null && path.size == 1
     val back = { if (isAlone) scene.go.back() else leave() }
+    if (whose != null) return
     BackHandler(stepId != null) { back() }
     key(shownId) {
         val button: @Composable () -> Unit = {
@@ -205,7 +224,8 @@ private fun DraftPage(
             } else {
                 Head(scene.text(R.string.step_in, parent.title), { back() }, scene.text(R.string.back))
             }
-            DeedForm(draft, shownId, openRow.takeIf { stepId == null }, null, { path = path + it }) { draft = it }
+            val row = openRow.takeIf { stepId == null }
+            DeedForm(draft, shownId, row, { goalFor = shownId }, { path = path + it }) { draft = it }
             if (stepId == null) {
                 foot?.invoke()
             } else {

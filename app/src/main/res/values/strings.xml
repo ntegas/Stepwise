@@ -357,7 +357,158 @@
     <string name="notice_dropped">Timer dropped: %1$s</string>
     <string name="load_failed">Your data could not be opened</string>
     <string name="load_failed_text">Nothing has been deleted. Check that the phone has free space and try again.</string>
-    <string name="goals_later">Goals come with the next test build.</string>
+    <string name="since_today">since today</string>
+    <string name="since">since %1$s</string>
+    <string name="way_begun">A start has been made.</string>
+    <string name="way_sum_months">The sum at the end of each month, %1$s</string>
+    <string name="way_sum_years">The sum at the end of each year, %1$s</string>
+    <string name="way_months">By month</string>
+    <string name="way_years">By year</string>
+    <string name="way_and_partly">%1$s, %2$d partly.</string>
+    <string name="more_by_start">%1$s more than at the start.</string>
+    <string name="more_times_start">%1$s more than at the start.</string>
+    <string name="almost">almost %1$s</string>
+    <string name="in_times_part">%1$s times</string>
+    <string name="best_now">%1$s, and it is not over yet</string>
+    <string name="was_and_now">Then and now</string>
+    <string name="milestones">Milestones</string>
+    <string name="milestone_first">The first milestone</string>
+    <string name="milestone_next">Next: %1$s</string>
+    <string name="milestone_left">%1$s left</string>
+    <string name="milestone_start">The first time</string>
+    <string name="milestone_circle">The first full circle</string>
+    <string name="records">Your records</string>
+    <string name="best_month">The best month</string>
+    <string name="best_week">The best week</string>
+    <string name="best_longest">The longest time</string>
+    <string name="best_most">The most at one time</string>
+    <string name="records_later">Records and a comparison appear after at least a month.</string>
+    <string name="all_records">All entries</string>
+    <string name="all_records_note">Tap an entry to correct it.</string>
+    <string name="typed_by_hand">Typed by hand, %1$s</string>
+    <string name="had_before">Had before</string>
+    <string name="partly">partly</string>
+    <string name="stages_passed">Stages passed</string>
+    <string name="what_helped">What it took</string>
+    <string name="helped_time">%1$s logged</string>
+    <string name="more_than_half">More than half is behind you.</string>
+    <string name="already_done">Already done</string>
+    <string name="plain_time">%1$s.</string>
+    <string name="plain_week">The best week: %1$s.</string>
+    <string name="of_plain">of %1$s</string>
+    <string name="lines_times">How many times done</string>
+    <string name="way_empty">Nothing done yet. Mark the first task and the history begins.</string>
+    <string name="areas_tab">Areas of life</string>
+    <string name="goals_all">All goals</string>
+    <string name="goals_none">no goals</string>
+    <string name="goals_reached_row">Reached: %1$d</string>
+    <string name="goals_reached_title">Reached</string>
+    <string name="reached_on_row">reached %1$s</string>
+    <string name="not_reached">not reached yet</string>
+    <string name="on_pause">paused</string>
+    <string name="goals_empty">No goals yet</string>
+    <string name="goals_empty_text">You can create a goal on its own and link tasks later.</string>
+    <string name="goal_create">Create a goal</string>
+    <string name="area_empty">No goals here yet</string>
+    <string name="area_empty_text">%1$s You can start with one goal.</string>
+    <string name="area_today">Tasks for today</string>
+    <string name="area_loose">Tasks without a goal</string>
+    <string name="area_new_goal">A new goal in this area</string>
+    <string name="goal_left">%1$s left</string>
+    <string name="goal_deadline">due %1$s</string>
+    <string name="goal_no_deadline">no deadline</string>
+    <string name="goal_until">by %1$s</string>
+    <string name="goal_not_yet">Not reached yet</string>
+    <string name="goal_is_reached">Goal reached</string>
+    <string name="goal_deeds">Tasks of this goal</string>
+    <string name="goal_source">Where it counts from</string>
+    <string name="goal_source_note">Every ticked line adds 1. A partly done one does not count.</string>
+    <string name="goal_times_note">Only what is fully done counts. Partly done tasks took place too, they are counted next to it.</string>
+    <string name="goal_partly_more">%1$d more partly</string>
+    <string name="goal_done">Done</string>
+    <string name="goal_partly">Partly done</string>
+    <string name="goal_new_deed">A new task for this goal</string>
+    <string name="goal_link">Link existing tasks</string>
+    <string name="goal_in_other">already in the goal “%1$s”</string>
+    <string name="goal_link_empty">Nothing to link yet: there are no tasks.</string>
+    <string name="goal_add">Add</string>
+    <string name="goal_add_unit">Add, %1$s</string>
+    <string name="goal_write">Save</string>
+    <string name="goal_minus">If you took money back, type the sum with a minus.</string>
+    <string name="by_weeks">By week</string>
+    <string name="by_weeks_unit">By week, %1$s</string>
+    <string name="latest">Latest</string>
+    <string name="whole_history">All history</string>
+    <string name="stages_note">Every stage is an ordinary task: with a date, steps and time. When all are done, the goal is reached.</string>
+    <string name="stage_done_on">done %1$s</string>
+    <string name="goal_no_deeds">What tasks make up this goal?</string>
+    <string name="goal_no_deeds_text">Split it into tasks or link the ones you already have.</string>
+    <string name="goal_pick">Pick existing ones</string>
+    <string name="goal_pause">Pause</string>
+    <string name="goal_mark_reached">Mark as reached</string>
+    <string name="goal_mark_open">Not reached yet</string>
+    <string name="goal_paused">The goal is paused since %1$s</string>
+    <string name="goal_paused_text">The tasks go on, but they add nothing for now.</string>
+    <string name="reached_times">%1$s in %2$s</string>
+    <string name="reached_dates">from %1$s to %2$s</string>
+    <string name="goal_next">Set the next goal</string>
+    <string name="goal_free_one">Keep “%1$s” without a goal</string>
+    <string name="goal_free_all">Keep the tasks without a goal</string>
+    <string name="goal_free_note">The tasks and all their history stay.</string>
+    <string name="notice_reached">Goal reached: %1$s</string>
+    <string name="goal_wish">What do you want to reach</string>
+    <string name="goal_name">Name of the goal</string>
+    <string name="goal_count">What to count</string>
+    <string name="goal_edit">Edit goal</string>
+    <string name="goal_delete">Delete goal</string>
+    <string name="goal_save_link">Create and link</string>
+    <string name="goal_for_deed">The task you are creating is linked to this goal at once.</string>
+    <string name="goal_for_list">The list is linked to this goal at once.</string>
+    <string name="goal_for_edit">The task is linked to this goal at once.</string>
+    <string name="goal_hours">How many hours</string>
+    <string name="goal_times">How many times</string>
+    <string name="goal_amount">How much</string>
+    <string name="goal_unit">In what</string>
+    <string name="goal_unit_hint">pcs</string>
+    <string name="goal_had">Already</string>
+    <string name="goal_amount_in">How much, %1$s</string>
+    <string name="goal_had_in">Already, %1$s</string>
+    <string name="goal_deadline_row">Deadline</string>
+    <string name="stats_done_week">done in 7 days</string>
+    <string name="stats_done_month">done in 30 days</string>
+    <string name="stats_done_year">done in a year</string>
+    <string name="stats_done_since">done since %1$s</string>
+    <string name="stats_time">%1$s went to what you chose yourself.</string>
+    <string name="stats_more_week">%1$d more than in the 7 days before.</string>
+    <string name="stats_more_month">%1$d more than in the 30 days before.</string>
+    <string name="stats_year_times">%1$s: %2$s more than %3$s: %4$d against %5$d.</string>
+    <string name="stats_year_more">%1$s: %2$d more than %3$s.</string>
+    <string name="proud_title">Something to be proud of</string>
+    <string name="reached_on">%1$s</string>
+    <string name="reached_last">The last one on %1$s</string>
+    <string name="proud_passed">Already %1$s, %2$s</string>
+    <string name="proud_best">The best month: %1$s</string>
+    <string name="proud_near">%1$s, %3$s left to %2$s</string>
+    <string name="proud_grew_week">Already %1$s, %2$s of them in these 7 days</string>
+    <string name="proud_grew_month">Already %1$s, %2$s of them in these 30 days</string>
+    <string name="proud_grew_year">Already %1$s, %2$s of them in a year</string>
+    <string name="balance">Balance of life areas</string>
+    <string name="balance_unit">tasks</string>
+    <string name="no_area">No area</string>
+    <string name="and_between"> and </string>
+    <string name="balance_most">Most: %1$s.</string>
+    <string name="balance_least">Least: %1$s.</string>
+    <string name="balance_empty">Empty so far: %1$s. You can start with one task.</string>
+    <string name="stats_deeds">Tasks</string>
+    <string name="stats_partly">Partly</string>
+    <string name="stats_time_title">Time</string>
+    <string name="stats_note">Tap a row to see its history.</string>
+    <string name="stats_empty">Nothing to show yet</string>
+    <string name="stats_empty_text">Mark the first task, and this page will show what is done and where the time went.</string>
+    <string name="open_today">Open Today</string>
+    <string name="chart_partly">%1$s: done %2$d, partly %3$d</string>
+    <string name="hours_short">h</string>
+    <string name="goal_count_fixed">There are entries already, so what is counted stays the same.</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d stage</item>
         <item quantity="other">%1$d stages</item>
@@ -417,6 +568,46 @@
     <plurals name="of_steps_plain">
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
+    </plurals>
+    <plurals name="long_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="long_hours">
+        <item quantity="one">%1$s hour</item>
+        <item quantity="other">%1$s hours</item>
+    </plurals>
+    <plurals name="long_stages">
+        <item quantity="one">%1$d stage</item>
+        <item quantity="other">%1$d stages</item>
+    </plurals>
+    <plurals name="way_whole_days">
+        <item quantity="one">That is %1$d full day if you add it all up.</item>
+        <item quantity="other">That is %1$d full days if you add it all up.</item>
+    </plurals>
+    <plurals name="way_in_full">
+        <item quantity="one">%1$d time in full</item>
+        <item quantity="other">%1$d times in full</item>
+    </plurals>
+    <plurals name="in_times">
+        <item quantity="one">%1$s time</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
+    <plurals name="helped_deeds">
+        <item quantity="one">%1$d task done</item>
+        <item quantity="other">%1$d tasks done</item>
+    </plurals>
+    <plurals name="goals_count">
+        <item quantity="one">%1$d goal</item>
+        <item quantity="other">%1$d goals</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d day with something done</item>
+        <item quantity="other">%1$d days with something done</item>
+    </plurals>
+    <plurals name="goals_reached">
+        <item quantity="one">%1$d goal reached</item>
+        <item quantity="other">%1$d goals reached</item>
     </plurals>
     <string-array name="on_weekday">
         <item>on Mondays</item>
@@ -551,5 +742,68 @@
         <item>Day</item>
         <item>Week</item>
         <item>Month</item>
+    </string-array>
+    <string-array name="area_wishes">
+        <item>What do you want for your health?</item>
+        <item>What do you want for your money?</item>
+        <item>What do you want for your career?</item>
+        <item>What do you want for your relationships?</item>
+        <item>What do you want for your family?</item>
+        <item>What do you want for your education?</item>
+        <item>What do you want for your growth?</item>
+        <item>What do you want for your lifestyle?</item>
+    </string-array>
+    <string-array name="goal_metrics">
+        <item>Time</item>
+        <item>Times</item>
+        <item>Amount</item>
+        <item>Money</item>
+        <item>Stages</item>
+        <item>Not counted</item>
+    </string-array>
+    <string-array name="goal_metric_notes">
+        <item>Hours and minutes: from the timer or typed</item>
+        <item>Every “done” adds 1</item>
+        <item>Your own number in any unit</item>
+        <item>Every entry adds a sum</item>
+        <item>Several stages to go through</item>
+        <item>You mark it yourself when you get there</item>
+    </string-array>
+    <string-array name="goal_deadline_kinds">
+        <item>No deadline</item>
+        <item>By a date</item>
+    </string-array>
+    <string-array name="periods">
+        <item>7 days</item>
+        <item>30 days</item>
+        <item>Year</item>
+    </string-array>
+    <string-array name="month_since">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="month_in">
+        <item>in January</item>
+        <item>in February</item>
+        <item>in March</item>
+        <item>in April</item>
+        <item>in May</item>
+        <item>in June</item>
+        <item>in July</item>
+        <item>in August</item>
+        <item>in September</item>
+        <item>in October</item>
+        <item>in November</item>
+        <item>in December</item>
     </string-array>
 </resources>

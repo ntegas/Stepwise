@@ -4,8 +4,10 @@ import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.DayOrder
 import com.stepwise.domain.model.Goal
+import com.stepwise.domain.model.GoalEntry
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Keys
+import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.Move
 import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.drop
@@ -84,7 +86,14 @@ class Editing(
         keepLines: Boolean = false,
     ): List<Change> {
         val lines = data.childrenWithArchived(item.id)
-        val freed = if (keepLines) lines.map { put(it.copy(parentId = null)) } else emptyList()
+        val freed =
+            if (keepLines) {
+                lines.map {
+                    put(it.copy(parentId = null, goalId = it.goalId ?: item.goalId))
+                }
+            } else {
+                emptyList()
+            }
         val branch = if (keepLines) listOf(item) else branch(item)
         val ids = branch.map { it.id }.toSet()
         val attached =
@@ -164,6 +173,66 @@ class Editing(
             )
         }
 
+    fun nextGoalPosition(): Double = (data.goals.values.maxOfOrNull { it.position } ?: -1.0) + 1
+
+    /** Saves a goal with what the person already had. [helpers] are linked, [stages] become deeds without a date. */
+    fun saveGoal(
+        goal: Goal,
+        start: Double?,
+        stages: List<String> = emptyList(),
+        helpers: Set<String> = emptySet(),
+    ): List<Change> {
+        val old = data.goalEntries[Gain.startId(goal.id)]
+        val had = start?.takeIf { it != 0.0 && goal.metric in COUNTED }
+        val entry =
+            if (had == null) {
+                listOfNotNull(old?.let(::drop))
+            } else {
+                listOf(put(GoalEntry(Gain.startId(goal.id), goal.id, old?.day ?: goal.createdOn, had)))
+            }
+        val lines =
+            if (goal.metric == Metric.STAGES) {
+                add(stages.joinToString("\n"), null) { it.copy(goalId = goal.id) }
+            } else {
+                emptyList()
+            }
+        val time =
+            if (goal.metric == Metric.TIME &&
+                data.goals[goal.id]?.metric == Metric.NONE
+            ) {
+                earlierTime(goal)
+            } else {
+                emptyList()
+            }
+        return listOf(put(goal)) + entry + time + lines.map(::put) + link(helpers.mapNotNull(data.items::get), goal.id)
+    }
+
+    /** A goal without a count that starts to count hours gets those its deeds have taken already. */
+    private fun earlierTime(goal: Goal): List<Change> {
+        val progress = Progress(data)
+        return data.entries.values
+            .filter { it.goalId == null && progress.isPart(it.itemId, goal) }
+            .map { put(it.copy(goalId = goal.id)) }
+    }
+
+    /** Kilometres can't turn into euros: once something is counted, what is counted stays. */
+    fun canRecount(goal: Goal): Boolean = goal.metric == Metric.NONE || Progress(data).of(goal).gains.isEmpty()
+
+    /** A number typed straight into the goal; null takes the entry away. */
+    fun goalAmount(
+        goal: Goal,
+        amount: Double?,
+        entryId: String? = null,
+    ): List<Change> {
+        val old = entryId?.let(data.goalEntries::get)
+        return when {
+            amount == null -> listOfNotNull(old?.let(::drop))
+            old == null && amount == 0.0 -> emptyList()
+            old != null -> listOf(put(old.copy(amount = amount)))
+            else -> listOf(put(GoalEntry(newId(), goal.id, today, amount)))
+        }
+    }
+
     fun startSession(list: Item): Session = Session(newId(), list.id, today)
 
     /** Takes a started list out of Today together with its marks. */
@@ -220,6 +289,7 @@ class Editing(
     private fun hasHistory(item: Item): Boolean = branch(item).any { data.marksOf(it.id).isNotEmpty() }
 
     companion object {
+        private val COUNTED = setOf(Metric.TIME, Metric.TIMES, Metric.AMOUNT, Metric.MONEY)
         private val BULLET = Regex("""^\s*(?:(?:[-–—•*·]+(?=\s)|\d{1,4}[.)](?=\s)|\[[ xXхХ]?]|[☐☑✓✔])\s*)+(?=\S)""")
 
         fun linesOf(text: String): List<String> =

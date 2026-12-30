@@ -126,6 +126,15 @@ data class Session(
 
 enum class Metric { TIME, TIMES, AMOUNT, MONEY, STAGES, NONE }
 
+/** How something is counted: the only thing the words about it depend on. */
+data class Measure(
+    val metric: Metric,
+    val unit: String = "",
+) {
+    /** Half a time or half a stage does not exist. */
+    val isWhole: Boolean get() = metric == Metric.TIMES || metric == Metric.STAGES || metric == Metric.NONE
+}
+
 @Serializable
 @SerialName("goal")
 data class Goal(
@@ -147,6 +156,7 @@ data class Goal(
 ) : Record {
     val isLive: Boolean get() = deletedOn == null && archivedOn == null
     val accepts: Boolean get() = isLive && pausedOn == null
+    val measure: Measure get() = Measure(metric, unit)
 }
 
 /** A number added to a goal by hand, not through a deed. Can be negative for money taken back. */

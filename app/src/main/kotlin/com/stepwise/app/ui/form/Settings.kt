@@ -30,6 +30,7 @@ import com.stepwise.app.ui.parts.MonthPicker
 import com.stepwise.app.ui.parts.NumberBox
 import com.stepwise.app.ui.parts.TimeBox
 import com.stepwise.app.ui.scene
+import com.stepwise.domain.engine.Progress
 import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.engine.plusMonths
 import com.stepwise.domain.model.Area
@@ -424,6 +425,7 @@ fun GoalPanel(
 ) = Column {
     val scene = scene
     val words = FormWords(scene.words, scene.moment.today)
+    val progress = Progress(scene.data)
     onNew?.let { create ->
         Button(
             scene.text(R.string.goal_new),
@@ -439,7 +441,7 @@ fun GoalPanel(
     val goals =
         scene.data.goals.values
             .filter {
-                (it.accepts && it.reachedOn == null) || it.id == goalId
+                (it.accepts && progress.of(it).reachedOn == null) || it.id == goalId
             }.sortedBy { it.position }
     goals.forEach { goal ->
         val isOn = goal.id == goalId

@@ -357,7 +357,158 @@
     <string name="notice_dropped">Таймер сброшен: %1$s</string>
     <string name="load_failed">Не получилось открыть ваши данные</string>
     <string name="load_failed_text">Ничего не удалено. Проверьте, есть ли на телефоне свободное место, и попробуйте ещё раз.</string>
-    <string name="goals_later">Цели будут в следующем установочном файле.</string>
+    <string name="since_today">с сегодняшнего дня</string>
+    <string name="since">с %1$s</string>
+    <string name="way_begun">Начало положено.</string>
+    <string name="way_sum_months">Сумма в конце каждого месяца, %1$s</string>
+    <string name="way_sum_years">Сумма в конце каждого года, %1$s</string>
+    <string name="way_months">По месяцам</string>
+    <string name="way_years">По годам</string>
+    <string name="way_and_partly">%1$s, %2$d частично.</string>
+    <string name="more_by_start">На %1$s больше, чем в начале.</string>
+    <string name="more_times_start">%1$s больше, чем в начале.</string>
+    <string name="almost">почти %1$s</string>
+    <string name="in_times_part">в %1$s раза</string>
+    <string name="best_now">%1$s, и он ещё не закончился</string>
+    <string name="was_and_now">Было и стало</string>
+    <string name="milestones">Вехи</string>
+    <string name="milestone_first">Первая веха</string>
+    <string name="milestone_next">Дальше: %1$s</string>
+    <string name="milestone_left">осталось %1$s</string>
+    <string name="milestone_start">Первый раз</string>
+    <string name="milestone_circle">Первый полный круг</string>
+    <string name="records">Ваши рекорды</string>
+    <string name="best_month">Лучший месяц</string>
+    <string name="best_week">Лучшая неделя</string>
+    <string name="best_longest">Самый долгий раз</string>
+    <string name="best_most">Больше всего за раз</string>
+    <string name="records_later">Рекорды и сравнение появятся, когда накопится хотя бы месяц.</string>
+    <string name="all_records">Все записи</string>
+    <string name="all_records_note">Нажмите на запись, чтобы её исправить.</string>
+    <string name="typed_by_hand">Вручную, %1$s</string>
+    <string name="had_before">Уже было</string>
+    <string name="partly">частично</string>
+    <string name="stages_passed">Пройденные этапы</string>
+    <string name="what_helped">Что помогло</string>
+    <string name="helped_time">Записано %1$s</string>
+    <string name="more_than_half">Больше половины позади.</string>
+    <string name="already_done">Уже сделано</string>
+    <string name="plain_time">%1$s.</string>
+    <string name="plain_week">Лучшая неделя: %1$s.</string>
+    <string name="of_plain">из %1$s</string>
+    <string name="lines_times">Сколько раз сделано</string>
+    <string name="way_empty">Пока ничего не сделано. Отметьте первое дело, и история начнётся.</string>
+    <string name="areas_tab">Сферы жизни</string>
+    <string name="goals_all">Все цели</string>
+    <string name="goals_none">целей нет</string>
+    <string name="goals_reached_row">Достигнутые: %1$d</string>
+    <string name="goals_reached_title">Достигнутые</string>
+    <string name="reached_on_row">достигнута %1$s</string>
+    <string name="not_reached">ещё не достигнута</string>
+    <string name="on_pause">на паузе</string>
+    <string name="goals_empty">Пока нет целей</string>
+    <string name="goals_empty_text">Цель можно создать саму по себе, а дела привязать потом.</string>
+    <string name="goal_create">Создать цель</string>
+    <string name="area_empty">Здесь пока нет целей</string>
+    <string name="area_empty_text">%1$s Можно начать с одной цели.</string>
+    <string name="area_today">Дела на сегодня</string>
+    <string name="area_loose">Дела без цели</string>
+    <string name="area_new_goal">Новая цель в этой сфере</string>
+    <string name="goal_left">Осталось %1$s</string>
+    <string name="goal_deadline">срок %1$s</string>
+    <string name="goal_no_deadline">без срока</string>
+    <string name="goal_until">до %1$s</string>
+    <string name="goal_not_yet">Ещё не достигнута</string>
+    <string name="goal_is_reached">Цель достигнута</string>
+    <string name="goal_deeds">Дела этой цели</string>
+    <string name="goal_source">Откуда считается</string>
+    <string name="goal_source_note">Каждая отмеченная строка прибавляет 1. Частично сделанная не считается.</string>
+    <string name="goal_times_note">В счёт идут сделанные полностью. Частичные тоже состоялись, они считаются рядом.</string>
+    <string name="goal_partly_more">ещё %1$d частично</string>
+    <string name="goal_done">Сделано</string>
+    <string name="goal_partly">Сделано частично</string>
+    <string name="goal_new_deed">Новое дело для этой цели</string>
+    <string name="goal_link">Привязать готовые дела</string>
+    <string name="goal_in_other">уже в цели «%1$s»</string>
+    <string name="goal_link_empty">Пока нечего привязывать: дел ещё нет.</string>
+    <string name="goal_add">Прибавить</string>
+    <string name="goal_add_unit">Прибавить, %1$s</string>
+    <string name="goal_write">Записать</string>
+    <string name="goal_minus">Если взяли деньги обратно, впишите сумму с минусом.</string>
+    <string name="by_weeks">По неделям</string>
+    <string name="by_weeks_unit">По неделям, %1$s</string>
+    <string name="latest">Последнее</string>
+    <string name="whole_history">Вся история</string>
+    <string name="stages_note">Каждый этап — обычное дело: со сроком, шагами и временем. Когда закроете все, цель достигнута.</string>
+    <string name="stage_done_on">сделано %1$s</string>
+    <string name="goal_no_deeds">Из каких дел состоит цель?</string>
+    <string name="goal_no_deeds_text">Разбейте её на дела или привяжите те, что уже есть.</string>
+    <string name="goal_pick">Выбрать из готовых</string>
+    <string name="goal_pause">Поставить на паузу</string>
+    <string name="goal_mark_reached">Отметить достигнутой</string>
+    <string name="goal_mark_open">Ещё не достигнута</string>
+    <string name="goal_paused">Цель на паузе с %1$s</string>
+    <string name="goal_paused_text">Дела продолжают идти, но пока ничего не прибавляют.</string>
+    <string name="reached_times">%1$s за %2$s</string>
+    <string name="reached_dates">с %1$s по %2$s</string>
+    <string name="goal_next">Поставить следующую цель</string>
+    <string name="goal_free_one">Оставить «%1$s» без цели</string>
+    <string name="goal_free_all">Оставить дела без цели</string>
+    <string name="goal_free_note">Дела и вся их история сохранятся.</string>
+    <string name="notice_reached">Цель достигнута: %1$s</string>
+    <string name="goal_wish">Чего хотите достичь</string>
+    <string name="goal_name">Название цели</string>
+    <string name="goal_count">Что считать</string>
+    <string name="goal_edit">Изменить цель</string>
+    <string name="goal_delete">Удалить цель</string>
+    <string name="goal_save_link">Создать и связать</string>
+    <string name="goal_for_deed">Дело, которое вы создаёте, сразу свяжется с этой целью.</string>
+    <string name="goal_for_list">Список сразу свяжется с этой целью.</string>
+    <string name="goal_for_edit">Дело сразу свяжется с этой целью.</string>
+    <string name="goal_hours">Сколько часов</string>
+    <string name="goal_times">Сколько раз</string>
+    <string name="goal_amount">Сколько</string>
+    <string name="goal_unit">В чём</string>
+    <string name="goal_unit_hint">шт</string>
+    <string name="goal_had">Уже есть</string>
+    <string name="goal_amount_in">Сколько, %1$s</string>
+    <string name="goal_had_in">Уже есть, %1$s</string>
+    <string name="goal_deadline_row">Срок</string>
+    <string name="stats_done_week">вы сделали за 7 дней</string>
+    <string name="stats_done_month">вы сделали за 30 дней</string>
+    <string name="stats_done_year">вы сделали за год</string>
+    <string name="stats_done_since">вы сделали с %1$s</string>
+    <string name="stats_time">%1$s ушло на то, что вы сами выбрали.</string>
+    <string name="stats_more_week">На %1$d больше, чем за 7 дней до этого.</string>
+    <string name="stats_more_month">На %1$d больше, чем за 30 дней до этого.</string>
+    <string name="stats_year_times">%1$s %2$s больше, чем %3$s: %4$d против %5$d.</string>
+    <string name="stats_year_more">%1$s на %2$d больше, чем %3$s.</string>
+    <string name="proud_title">Чем можно гордиться</string>
+    <string name="reached_on">%1$s</string>
+    <string name="reached_last">Последняя %1$s</string>
+    <string name="proud_passed">Уже %1$s, %2$s</string>
+    <string name="proud_best">Лучший месяц: %1$s</string>
+    <string name="proud_near">%1$s, до %2$s осталось %3$s</string>
+    <string name="proud_grew_week">Уже %1$s, из них %2$s за эти 7 дней</string>
+    <string name="proud_grew_month">Уже %1$s, из них %2$s за эти 30 дней</string>
+    <string name="proud_grew_year">Уже %1$s, из них %2$s за год</string>
+    <string name="balance">Баланс по сферам</string>
+    <string name="balance_unit">дел</string>
+    <string name="no_area">Без сферы</string>
+    <string name="and_between"> и </string>
+    <string name="balance_most">Больше всего: %1$s.</string>
+    <string name="balance_least">Меньше всего: %1$s.</string>
+    <string name="balance_empty">Пока пусто: %1$s. Начать можно с одного дела.</string>
+    <string name="stats_deeds">Дела</string>
+    <string name="stats_partly">Частично</string>
+    <string name="stats_time_title">Время</string>
+    <string name="stats_note">Нажмите на строку, чтобы увидеть подробную историю.</string>
+    <string name="stats_empty">Пока нечего показать</string>
+    <string name="stats_empty_text">Отметьте первое дело, и здесь появится, сколько сделано и на что ушло время.</string>
+    <string name="open_today">Открыть «Сегодня»</string>
+    <string name="chart_partly">%1$s: сделано %2$d, частично %3$d</string>
+    <string name="hours_short">ч</string>
+    <string name="goal_count_fixed">Здесь уже есть записи, поэтому способ счёта не меняется.</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d этапа</item>
         <item quantity="few">%1$d этапов</item>
@@ -447,6 +598,66 @@
         <item quantity="few">%1$d шага</item>
         <item quantity="many">%1$d шагов</item>
         <item quantity="other">%1$d шага</item>
+    </plurals>
+    <plurals name="long_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="long_hours">
+        <item quantity="one">%1$s час</item>
+        <item quantity="few">%1$s часа</item>
+        <item quantity="many">%1$s часов</item>
+        <item quantity="other">%1$s часа</item>
+    </plurals>
+    <plurals name="long_stages">
+        <item quantity="one">%1$d этап</item>
+        <item quantity="few">%1$d этапа</item>
+        <item quantity="many">%1$d этапов</item>
+        <item quantity="other">%1$d этапа</item>
+    </plurals>
+    <plurals name="way_whole_days">
+        <item quantity="one">Это %1$d полный день, если сложить всё подряд.</item>
+        <item quantity="few">Это %1$d полных дня, если сложить всё подряд.</item>
+        <item quantity="many">Это %1$d полных дней, если сложить всё подряд.</item>
+        <item quantity="other">Это %1$d полных дня, если сложить всё подряд.</item>
+    </plurals>
+    <plurals name="way_in_full">
+        <item quantity="one">%1$d раз полностью</item>
+        <item quantity="few">%1$d раза полностью</item>
+        <item quantity="many">%1$d раз полностью</item>
+        <item quantity="other">%1$d раза полностью</item>
+    </plurals>
+    <plurals name="in_times">
+        <item quantity="one">в %1$s раз</item>
+        <item quantity="few">в %1$s раза</item>
+        <item quantity="many">в %1$s раз</item>
+        <item quantity="other">в %1$s раза</item>
+    </plurals>
+    <plurals name="helped_deeds">
+        <item quantity="one">Сделано %1$d дело</item>
+        <item quantity="few">Сделано %1$d дела</item>
+        <item quantity="many">Сделано %1$d дел</item>
+        <item quantity="other">Сделано %1$d дела</item>
+    </plurals>
+    <plurals name="goals_count">
+        <item quantity="one">%1$d цель</item>
+        <item quantity="few">%1$d цели</item>
+        <item quantity="many">%1$d целей</item>
+        <item quantity="other">%1$d цели</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d день, в который вы что-то сделали</item>
+        <item quantity="few">%1$d дня, в которые вы что-то сделали</item>
+        <item quantity="many">%1$d дней, в которые вы что-то сделали</item>
+        <item quantity="other">%1$d дня, в которые вы что-то сделали</item>
+    </plurals>
+    <plurals name="goals_reached">
+        <item quantity="one">%1$d цель достигнута</item>
+        <item quantity="few">%1$d цели достигнуты</item>
+        <item quantity="many">%1$d целей достигнуты</item>
+        <item quantity="other">%1$d цели достигнуты</item>
     </plurals>
     <string-array name="on_weekday">
         <item>по понедельникам</item>
@@ -581,5 +792,68 @@
         <item>День</item>
         <item>Неделя</item>
         <item>Месяц</item>
+    </string-array>
+    <string-array name="area_wishes">
+        <item>Чего вы хотите для здоровья?</item>
+        <item>Чего вы хотите для финансов?</item>
+        <item>Чего вы хотите для карьеры?</item>
+        <item>Чего вы хотите для отношений?</item>
+        <item>Чего вы хотите для семьи?</item>
+        <item>Чего вы хотите для образования?</item>
+        <item>Чего вы хотите для личностного развития?</item>
+        <item>Чего вы хотите для образа жизни?</item>
+    </string-array>
+    <string-array name="goal_metrics">
+        <item>Время</item>
+        <item>Сколько раз</item>
+        <item>Количество</item>
+        <item>Деньги</item>
+        <item>Этапы</item>
+        <item>Без счёта</item>
+    </string-array>
+    <string-array name="goal_metric_notes">
+        <item>Часы и минуты: с таймера или вписанные вручную</item>
+        <item>Каждое «сделано» прибавляет 1</item>
+        <item>Своё число в любых единицах</item>
+        <item>Каждая запись прибавляет сумму</item>
+        <item>Несколько этапов, которые нужно пройти</item>
+        <item>Сами отметите, когда достигнете</item>
+    </string-array>
+    <string-array name="goal_deadline_kinds">
+        <item>Без срока</item>
+        <item>До даты</item>
+    </string-array>
+    <string-array name="periods">
+        <item>7 дней</item>
+        <item>30 дней</item>
+        <item>Год</item>
+    </string-array>
+    <string-array name="month_since">
+        <item>января</item>
+        <item>февраля</item>
+        <item>марта</item>
+        <item>апреля</item>
+        <item>мая</item>
+        <item>июня</item>
+        <item>июля</item>
+        <item>августа</item>
+        <item>сентября</item>
+        <item>октября</item>
+        <item>ноября</item>
+        <item>декабря</item>
+    </string-array>
+    <string-array name="month_in">
+        <item>в январе</item>
+        <item>в феврале</item>
+        <item>в марте</item>
+        <item>в апреле</item>
+        <item>в мае</item>
+        <item>в июне</item>
+        <item>в июле</item>
+        <item>в августе</item>
+        <item>в сентябре</item>
+        <item>в октябре</item>
+        <item>в ноябре</item>
+        <item>в декабре</item>
     </string-array>
 </resources>

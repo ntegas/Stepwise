@@ -38,6 +38,11 @@ data class Palette(
     val heroLight = Color(0xFF8FE0CC)
     val heroSecond = Color(0xFFCFE6DF)
     val heroBar = Color(0xFF3F8573)
+    val heroSome = Color(0xFF5FAF9B)
+    val heroEmpty = Color(0xFF1B6353)
+
+    /** "Частично" next to the accent in a chart. */
+    val barLight = if (isDark) Color(0xFF35695D) else Color(0xFF8CC4B5)
     val strip = if (isDark) Color(0xFF2F2F31) else Color(0xFF15211C)
     val onStrip = Color(0xFFFFFFFE)
     val stripAccent = Color(0xFF5CC7AE)

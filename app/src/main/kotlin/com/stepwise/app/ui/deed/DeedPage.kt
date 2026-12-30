@@ -34,6 +34,7 @@ import com.stepwise.app.design.LinkRow
 import com.stepwise.app.design.Note
 import com.stepwise.app.design.Ring
 import com.stepwise.app.design.Section
+import com.stepwise.app.design.SectionLink
 import com.stepwise.app.design.Title
 import com.stepwise.app.design.Toggle
 import com.stepwise.app.design.Txt
@@ -334,7 +335,7 @@ private const val SHOWN = 3
 private fun DeedPast(item: Item) {
     val scene = scene
     val marks = remember(scene.data, item.id) { scene.data.marksOf(item.id).sortedByDescending { it.day } }
-    if (marks.size < 2) return
+    if (marks.isEmpty()) return
     val seconds = remember(scene.data, item.id) { secondsByMark(scene.moment, item) }
     val total = seconds.values.sum()
     val month =
@@ -349,7 +350,9 @@ private fun DeedPast(item: Item) {
         }
         Stat(marks.size.toString(), scene.words.count(R.plurals.stat_marks, marks.size), Modifier.weight(1f))
     }
-    Section(scene.text(R.string.history))
+    Section(scene.text(R.string.history)) {
+        SectionLink(scene.text(R.string.history_all)) { scene.go.history(item) }
+    }
     Card {
         marks.take(SHOWN).forEachIndexed { index, mark ->
             if (index > 0) Divider()

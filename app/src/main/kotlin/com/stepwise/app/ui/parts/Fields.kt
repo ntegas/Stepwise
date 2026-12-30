@@ -133,6 +133,7 @@ private fun BigField(
     modifier: Modifier,
     keyboard: KeyboardType,
     onFocus: (Boolean) -> Unit,
+    onCard: Boolean = true,
     onChange: (TextFieldValue) -> Unit,
 ) {
     val focus = LocalFocusManager.current
@@ -150,7 +151,7 @@ private fun BigField(
                 Modifier
                     .clip(
                         RoundedCornerShape(16.dp),
-                    ).background(colors.back)
+                    ).background(if (onCard) colors.back else colors.card)
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -232,6 +233,7 @@ fun NumberBox(
     isWhole: Boolean = false,
     isSigned: Boolean = false,
     hint: String = "0",
+    onCard: Boolean = true,
     onChange: (Double?) -> Unit,
 ) {
     var text by remember { mutableStateOf(selected(plainNumber(value))) }
@@ -248,13 +250,31 @@ fun NumberBox(
     BigField(label, text, hint, modifier, keyboard, { on ->
         if (on && !isFocused) text = text.copy(selection = TextRange(0, text.text.length))
         isFocused = on
-    }) { next ->
+    }, onCard) { next ->
         val clean = cleanNumber(next.text, isWhole, isSigned)
         text = if (clean == next.text) next else selected(clean)
         val number = parseNumber(clean)
         if (number != value && (number != null || clean.isEmpty())) onChange(number)
     }
 }
+
+/** A short word in the same large field: the person's own unit. */
+@Composable
+fun WordBox(
+    label: String,
+    value: String,
+    hint: String,
+    modifier: Modifier = Modifier,
+    onChange: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(selected(value)) }
+    BigField(label, text, hint, modifier, KeyboardType.Text, {}, onCard = false) { next ->
+        text = next.copy(text = next.text.take(MAX_UNIT))
+        onChange(text.text)
+    }
+}
+
+private const val MAX_UNIT = 16
 
 private fun selected(text: String) = TextFieldValue(text, TextRange(text.length))
 
@@ -310,6 +330,7 @@ fun PillField(
     value: Double?,
     unit: String,
     isWhole: Boolean = false,
+    isUnitFirst: Boolean = false,
     onChange: (Double?) -> Unit,
 ) {
     var text by remember { mutableStateOf(selected(plainNumber(value))) }
@@ -353,11 +374,16 @@ fun PillField(
                 Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 Alignment.CenterVertically,
             ) {
+                if (isUnitFirst) Txt(unit, size = 15, weight = W600, color = colors.accent)
                 Box(Modifier.widthIn(min = 24.dp, max = 72.dp), Alignment.CenterEnd) {
                     if (text.text.isEmpty()) Txt("＋", size = 15, weight = W600, color = colors.accent)
                     Box(Modifier.width(IntrinsicSize.Min)) { field() }
                 }
-                if (unit.isNotEmpty()) Txt(unit, size = 15, weight = W600, color = colors.accent, maxLines = 1)
+                if (unit.isNotEmpty() &&
+                    !isUnitFirst
+                ) {
+                    Txt(unit, size = 15, weight = W600, color = colors.accent, maxLines = 1)
+                }
             }
         },
     )

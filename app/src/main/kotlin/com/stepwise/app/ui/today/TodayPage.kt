@@ -20,6 +20,7 @@ import com.stepwise.app.design.Card
 import com.stepwise.app.design.Divider
 import com.stepwise.app.design.Empty
 import com.stepwise.app.design.Icon
+import com.stepwise.app.design.IconButton
 import com.stepwise.app.design.Note
 import com.stepwise.app.design.Section
 import com.stepwise.app.design.Title
@@ -87,7 +88,8 @@ private fun TodayHead(plan: DayPlan) {
             Title(scene.text(R.string.today_title))
             Txt(scene.words.dayAndDate(plan.day, plan.day), Modifier.padding(top = 3.dp), 15, color = colors.second)
         }
-        // Statistics, search and settings take their places here as they are built.
+        // Search and settings take their places here as they are built.
+        IconButton(Icon.Stats, scene.text(R.string.statistics)) { scene.go.to(Route.Statistics) }
     }
     val total = plan.counted.size
     if (total > 0) {

@@ -17,5 +17,12 @@ Newest first. What was decided and checked, and why.
   fixed; those of the engines are kept as tests in `ReviewTest`, those of the pages in `FlowsTest`. Rules that came of it: a
   new date wins over an earlier move; a deed without a day shows in Today on the day it is marked; correcting a past day offers
   "Вернуть"; actions are saved one after another; what was reached for a goal stays when its deed is deleted.
+- Goals and statistics. A goal is reached when the person says so or on the day its target is met; taking the last bit back
+  opens it again. Milestones of a count are whole. Then-and-now and records appear only after a month, and only growth is
+  shown. The year is the last 12 months. A deed is told in hours when at least half of its marks have time.
+- Our default, told to the owner: what a goal counts can be changed until it has entries (kilometres can't become euros). A
+  goal without a count may start counting at any time and takes its earlier hours and marks with it.
+- A unit of up to three letters stands by the number ("120 км"); a longer word is written only with the target, as the person
+  typed it ("33 из 100 слов"), because it would be wrong after other numbers.
 - Open question to the owner: leaving "Изменить" without "Сохранить" loses the changes, as drawn.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

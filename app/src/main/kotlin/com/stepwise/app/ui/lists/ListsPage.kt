@@ -218,7 +218,7 @@ private fun changingNote(
         }.joinToString(" · ")
 }
 
-private fun listNote(
+fun listNote(
     scene: Scene,
     list: Item,
 ): String {

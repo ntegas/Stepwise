@@ -3,6 +3,7 @@ package com.stepwise.app
 import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.model.Change
+import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Record
@@ -126,6 +127,40 @@ class Actions(
         val owner = ownerId?.let(after.data.items::get)?.takeIf { !it.isList && it.deletedOn == null } ?: return changes
         return changes + after.marking.settle(after.planner.rootOf(owner), today)
     }
+
+    fun saveGoal(
+        goal: Goal,
+        start: Double?,
+        stages: List<String> = emptyList(),
+        helpers: Set<String> = emptySet(),
+    ) = model.act {
+        val isNew = data.goals[goal.id] == null
+        editing.saveGoal(if (isNew) goal.copy(position = editing.nextGoalPosition()) else goal, start, stages, helpers)
+    }
+
+    fun changeGoal(
+        id: String,
+        notice: Notice? = null,
+        edit: Goal.() -> Goal,
+    ) = model.act(notice) { listOfNotNull(data.goals[id]?.edit()?.let(::put)) }
+
+    fun deleteGoal(goal: Goal) =
+        model.act(
+            Notice(R.string.notice_deleted, goal.title),
+        ) { data.goals[goal.id]?.let(editing::deleteGoal).orEmpty() }
+
+    fun goalAmount(
+        goal: Goal,
+        amount: Double?,
+        entryId: String? = null,
+        notice: Notice? = null,
+    ) = model.act(notice) { editing.goalAmount(goal, amount, entryId) }
+
+    /** Links deeds to a goal, or lets them go when [goalId] is null. */
+    fun link(
+        ids: Set<String>,
+        goalId: String?,
+    ) = model.act { editing.link(ids.mapNotNull(data.items::get), goalId) }
 
     fun restore(item: Item) = model.act { data.items[item.id]?.let(editing::restore).orEmpty() }
 

@@ -120,7 +120,10 @@ private const val DIM = 0.68f
  */
 enum class RowMode { DAY, STEP, TOP_STEP, LIST, PLAIN }
 
-/** A row of a day: the circle, the name, and everything that can be done about it without leaving the page. */
+/**
+ * A row of a day: the circle, the name, and everything that can be done about it without leaving the page.
+ * [given] is what the deed has already given a goal, on the page of that goal.
+ */
 @Composable
 fun DeedRow(
     root: Line,
@@ -131,6 +134,7 @@ fun DeedRow(
     isLate: Boolean = false,
     mode: RowMode = if (root.id == line.id) RowMode.DAY else RowMode.STEP,
     under: Under? = null,
+    given: String? = null,
 ) {
     val scene = scene
     val at = RowRef(root.item.id, root.key, line.id, day)
@@ -148,6 +152,10 @@ fun DeedRow(
             if (hasNoteButton(line, isPart)) {
                 val label = scene.text(R.string.note_of, line.item.title)
                 IconButton(Icon.Note, label, color = colors.accent) { rows.toggle("note:${line.id}") }
+            }
+            if (given != null) {
+                Txt(given, Modifier.padding(horizontal = 6.dp), 15, W500, colors.second, maxLines = 1)
+                if (line.item.timer != null && !line.isDone) TimerPill(line, at)
             }
             if (mode == RowMode.PLAIN) return@RowBody
             RowNumber(line, at)

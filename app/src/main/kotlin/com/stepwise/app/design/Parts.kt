@@ -1,5 +1,6 @@
 package com.stepwise.app.design
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -154,6 +155,15 @@ fun Section(
     right()
 }
 
+/** "Вся история" on the right of a section. */
+@Composable
+fun SectionLink(
+    text: String,
+    onTap: () -> Unit,
+) = Box(Modifier.heightIn(min = 44.dp).tap(onTap = onTap), Alignment.Center) {
+    Txt(text, size = 15, weight = W600, color = colors.accent)
+}
+
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
@@ -218,12 +228,21 @@ fun Button(
             ButtonKind.WARN -> Color.Transparent to colors.warn
         }
     val isSmall = height < 50.dp
+    // The page still takes taps while it slides away, and a second "Сохранить" would save twice.
+    val last = remember { longArrayOf(-SECOND_TAP_MS) }
+    val once = {
+        val now = SystemClock.uptimeMillis()
+        if (now - last[0] >= SECOND_TAP_MS) {
+            last[0] = now
+            onTap()
+        }
+    }
     Row(
         modifier
             .heightIn(min = height)
             .clip(RoundedCornerShape(if (isSmall) 14.dp else 16.dp))
             .background(if (enabled) back else colors.track)
-            .tap(enabled = enabled, onTap = onTap)
+            .tap(enabled = enabled, onTap = once)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically,
@@ -233,6 +252,8 @@ fun Button(
         Txt(text, size = if (isSmall) 15 else 17, weight = W600, color = tint, align = TextAlign.Center)
     }
 }
+
+private const val SECOND_TAP_MS = 400L
 
 /** The circle of a deed. Half full means partly done. */
 @Composable
@@ -443,6 +464,7 @@ fun Option(
     first: Boolean = false,
     note: String = "",
     box: Boolean = false,
+    isStrong: Boolean = false,
     onTap: () -> Unit,
     inner: (@Composable () -> Unit)? = null,
 ) = Column {
@@ -458,7 +480,7 @@ fun Option(
     ) {
         Dot(on, box)
         Column(Modifier.weight(1f)) {
-            Txt(text)
+            Txt(text, weight = if (isStrong) W600 else W400)
             if (note.isNotEmpty()) Note(note, Modifier.padding(top = 2.dp))
         }
     }

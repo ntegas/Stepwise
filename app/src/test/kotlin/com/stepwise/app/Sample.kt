@@ -88,7 +88,38 @@ object Sample {
                 target = 10_000.0,
                 position = 3.0,
             ),
-            Goal("job", "Сменить работу", start, Area.CAREER, metric = Metric.STAGES, position = 4.0),
+            Goal(
+                "job",
+                "Сменить работу",
+                start,
+                Area.CAREER,
+                metric = Metric.STAGES,
+                deadline = LocalDate(2027, 6, 30),
+                position = 4.0,
+            ),
+            Goal("health", "Пройти обследование", start, Area.HEALTH, deadline = LocalDate(2027, 3, 1), position = 5.0),
+            Goal(
+                "vocabulary",
+                "Выучить 100 слов",
+                LocalDate(2026, 12, 20),
+                Area.EDUCATION,
+                metric = Metric.AMOUNT,
+                target = 100.0,
+                unit = "слов",
+                position = 6.0,
+            ),
+            Goal("guitar", "Играть на гитаре", today, metric = Metric.TIME, position = 7.0),
+            Goal("ten", "Пробежать 10 км", start, Area.HEALTH, reachedOn = LocalDate(2026, 10, 12), position = 8.0),
+            Goal(
+                "box50",
+                "50 часов бокса",
+                LocalDate(2025, 9, 1),
+                Area.HEALTH,
+                metric = Metric.TIME,
+                target = 50.0,
+                reachedOn = LocalDate(2026, 3, 2),
+                position = 9.0,
+            ),
         )
 
     private val plan: List<Record> =
@@ -242,9 +273,28 @@ object Sample {
             }
 
     private val words: List<Record> =
-        listOf(list("words", "Английские слова", 12.0).copy(show = ListShow.Parts(10))) +
+        listOf(
+            list("words", "Английские слова", 12.0).copy(
+                show = ListShow.Parts(10),
+                goalId = "vocabulary",
+                goalAmount = 1.0,
+            ),
+        ) +
             List(100) { deed("word$it", "word ${it + 1} — слово", parentId = "words", position = it.toDouble()) } +
-            List(33) { mark("word$it", Keys.ONCE, if (it < 30) today.plusDays(-1) else today) }
+            List(33) {
+                mark(
+                    "word$it",
+                    Keys.ONCE,
+                    if (it <
+                        30
+                    ) {
+                        today.plusDays(-1)
+                    } else {
+                        today
+                    },
+                    goalId = "vocabulary",
+                ).copy(amount = 1.0)
+            }
 
     private val hallDays = listOf("back" to "Спина", "chest" to "Грудь", "legs" to "Ноги", "arms" to "Плечи")
 
@@ -285,5 +335,27 @@ object Sample {
                     List(if (isPart) 3 else 4) { mark("$id$it", date.toString(), date, unit = false) }
             }
 
-    val all: List<Record> = goals + plan + lists + done + past + voice + words + hall
+    private val stages: List<Record> =
+        listOf("Обновить резюме", "Собрать портфолио", "Написать знакомым", "Откликнуться на 10 мест", "Собеседования")
+            .mapIndexed { at, title ->
+                deed("stage$at", title, position = at.toDouble()) { copy(goalId = "job") }
+            } +
+            listOf(LocalDate(2026, 11, 2), LocalDate(2026, 12, 20)).mapIndexed { at, day ->
+                mark("stage$at", Keys.ONCE, day, goalId = "job")
+            }
+
+    /** Money put aside every month, lessons since September and a run every week. */
+    private val added: List<Record> =
+        listOf(6 to 1000, 7 to 500, 8 to 600, 9 to 500, 10 to 400, 11 to 200, 12 to 200).map { (month, sum) ->
+            GoalEntry("s$month", "save", LocalDate(2026, month, 1), sum.toDouble())
+        } +
+            generateSequence(LocalDate(2026, 11, 17)) { it.plusDays(1) }
+                .takeWhile { it < today }
+                .map { mark("english", it.toString(), it, goalId = "eng120") } +
+            listOf(28 to 11, 5 to 12, 12 to 12, 19 to 12, 26 to 12).map { (day, month) ->
+                val date = LocalDate(2026, month, day)
+                mark("jog", date.toString(), date, goalId = "run300").copy(amount = 5.0)
+            }
+
+    val all: List<Record> = goals + plan + lists + done + past + voice + words + hall + stages + added
 }

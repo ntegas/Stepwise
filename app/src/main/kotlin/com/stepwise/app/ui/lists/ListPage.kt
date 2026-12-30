@@ -1,5 +1,6 @@
 package com.stepwise.app.ui.lists
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Tab
 import com.stepwise.app.ui.form.Draft
 import com.stepwise.app.ui.form.Gone
+import com.stepwise.app.ui.goals.NewGoalForm
 import com.stepwise.app.ui.parts.AddBar
 import com.stepwise.app.ui.parts.DeedRow
 import com.stepwise.app.ui.parts.DragList
@@ -107,7 +109,7 @@ private fun ListHead(list: Item) {
                 NameField(text, Modifier.padding(14.dp), scene.text(R.string.list_name), onChange = onType)
             }
             if (list.show == ListShow.Hidden) {
-                ListSettings(list, first = false) { next ->
+                ListSettings(list, first = false, onNewGoal = { scene.go.to(Route.GoalFor(list.id)) }) { next ->
                     scene.actions.change(list.id) {
                         copy(show = next.show, goalId = next.goalId, goalAmount = next.goalAmount)
                     }
@@ -158,7 +160,7 @@ private fun Lines(list: Item) {
     val isAnytime = list.show == ListShow.Anytime
     val settings: @Composable () -> Unit = {
         Card(Modifier.padding(bottom = 12.dp)) {
-            ListSettings(list) { next ->
+            ListSettings(list, onNewGoal = { scene.go.to(Route.GoalFor(list.id)) }) { next ->
                 scene.actions.change(list.id) {
                     copy(show = next.show, goalId = next.goalId, goalAmount = next.goalAmount)
                 }
@@ -350,6 +352,17 @@ fun NewListForm(
     var settings by rememberSaveable(stateSaver = Draft.ITEM_SAVER) {
         mutableStateOf(Item(id, "", scene.moment.today, ItemKind.LIST, goalId = goalId))
     }
+    var isGoal by rememberSaveable { mutableStateOf(false) }
+    if (isGoal) {
+        val close = { isGoal = false }
+        BackHandler(onBack = close)
+        val top: @Composable () -> Unit = { Head(scene.text(R.string.new_goal), close, scene.text(R.string.back)) }
+        NewGoalForm(top, note = scene.text(R.string.goal_for_list), button = R.string.goal_save_link) { goal ->
+            settings = settings.copy(goalId = goal.id, goalAmount = null)
+            close()
+        }
+        return
+    }
     val save = {
         val position = scene.moment.editing.nextPosition(null)
         val list = settings.copy(title = name.trim(), position = position)
@@ -370,7 +383,7 @@ fun NewListForm(
         head()
         NameField(name, Modifier.padding(top = 18.dp), hint = scene.text(R.string.list_name)) { name = it }
         LinesEditor(lines)
-        Card(Modifier.padding(top = 14.dp)) { ListSettings(settings) { settings = it } }
+        Card(Modifier.padding(top = 14.dp)) { ListSettings(settings, onNewGoal = { isGoal = true }) { settings = it } }
     }
 }
 

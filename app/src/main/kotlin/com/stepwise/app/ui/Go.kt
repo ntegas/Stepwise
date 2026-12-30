@@ -86,6 +86,38 @@ sealed interface Route {
     ) : Route
 
     @Serializable
+    data class GoalPage(
+        val goalId: String,
+    ) : Route
+
+    @Serializable
+    data class EditGoal(
+        val goalId: String,
+    ) : Route
+
+    /** A new goal for a deed or a list that exists already. */
+    @Serializable
+    data class GoalFor(
+        val itemId: String,
+    ) : Route
+
+    @Serializable
+    data class AreaPage(
+        val area: String,
+    ) : Route
+
+    @Serializable data object GoalsReached : Route
+
+    /** The way of a goal, or of a deed when [itemId] is given. */
+    @Serializable
+    data class History(
+        val goalId: String? = null,
+        val itemId: String? = null,
+    ) : Route
+
+    @Serializable data object Statistics : Route
+
+    @Serializable
     data class Run(
         val rootId: String,
         val rootKey: String,
@@ -95,6 +127,9 @@ sealed interface Route {
 
     companion object {
         const val NEW = "new"
+
+        /** The new deed starts without a date. */
+        const val NO_DAY = "none"
     }
 }
 
@@ -124,6 +159,7 @@ class Go(
             when {
                 entry.destination.hasRoute(Route.Deed::class) -> entry.toRoute<Route.Deed>().itemId
                 entry.destination.hasRoute(Route.Circle::class) -> entry.toRoute<Route.Circle>().itemId
+                entry.destination.hasRoute(Route.GoalPage::class) -> entry.toRoute<Route.GoalPage>().goalId
                 entry.destination.hasRoute(Route.CircleDay::class) -> entry.toRoute<Route.CircleDay>().itemId
                 else -> null
             }
@@ -163,6 +199,14 @@ class Go(
         data.parent(item)?.schedule?.repeat is Repeat.Circle -> to(Route.CircleDay(item.id))
         else -> deed(item.id, at)
     }
+
+    /** The history that fits the item: a list and a circle keep it on their own page. */
+    fun history(item: Item) =
+        when {
+            item.isList -> to(Route.ItemList(item.id, tab = 1))
+            item.schedule.repeat is Repeat.Circle -> to(Route.Circle(item.id, tab = 2))
+            else -> to(Route.History(itemId = item.id))
+        }
 
     fun run(at: RowRef) = to(Route.Run(at.rootId, at.rootKey, at.lineId, at.day.toString()))
 }

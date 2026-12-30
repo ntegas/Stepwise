@@ -25,6 +25,8 @@ Every surface uses the same path, so a deed marked in the widget and in the app 
 | `Timers`, `Tick` | Running timers; what time does by itself |
 | `TimeSpent` | How long something took, each minute once |
 | `Progress` | Every number about a goal, milestones |
+| `Past`, `Way` | The history of a deed or a list; growth, comparison and records of any row of gains |
+| `Stats` | "Статистика": deeds, spheres, time, what to be proud of |
 | `Editing` | Adding, moving, copying, deleting, ordering |
 | `Backup` | The saved copy |
 

@@ -5,6 +5,7 @@ import com.stepwise.app.R
 import com.stepwise.domain.model.Area
 import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.Measure
 import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.Settings
@@ -21,7 +22,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 private const val TENTHS = 10.0
@@ -156,7 +159,13 @@ class Words(
 
     /** Large sums: "72 ч", and minutes only while there is less than an hour. */
     fun hoursOrMinutes(seconds: Long): String =
-        if (seconds >= HOUR) get(R.string.unit_hours, hours(seconds / HOUR.toDouble())) else duration(seconds)
+        if (seconds >= HOUR ||
+            seconds == 0L
+        ) {
+            get(R.string.unit_hours, hours(seconds / HOUR.toDouble()))
+        } else {
+            duration(seconds)
+        }
 
     /** "24:10", "1:05:00" */
     fun clock(seconds: Long): String {
@@ -183,19 +192,102 @@ class Words(
     fun value(
         goal: Goal,
         value: Double,
+    ): String = value(goal.measure, value)
+
+    fun value(
+        measure: Measure,
+        value: Double,
     ): String =
-        when (goal.metric) {
+        when (measure.metric) {
             Metric.TIME -> hoursOrMinutes((value * HOUR).roundToLong())
             Metric.MONEY -> money(value)
-            Metric.AMOUNT -> listOf(number(value), goal.unit).filter { it.isNotBlank() }.joinToString(" ")
+            Metric.AMOUNT -> listOf(number(value), measure.unit).filter { it.isNotBlank() }.joinToString(" ")
             else -> number(value)
         }
 
     /** The same with a sign, for what one deed added. */
     fun gain(
+        measure: Measure,
+        value: Double,
+    ): String = if (value < 0) "−" + exact(measure, -value) else "+" + exact(measure, value)
+
+    /** Small times to the minute, "1 ч 20 мин"; from ten hours on the minutes only distract. */
+    fun exact(
+        measure: Measure,
+        value: Double,
+    ): String {
+        if (!measure.isUnitShort) return number(value)
+        val seconds = (value * HOUR).roundToLong()
+        val isLong = measure.metric != Metric.TIME || seconds >= TEN * HOUR
+        return if (isLong) {
+            value(measure, value)
+        } else {
+            duration(
+                if (seconds >=
+                    MINUTE
+                ) {
+                    seconds / MINUTE * MINUTE
+                } else {
+                    seconds
+                },
+            )
+        }
+    }
+
+    /**
+     * "км" stands at any number. A longer word ("слов") was typed to go with the target and would be wrong after
+     * many others, so it is written only there: "33 из 100 слов".
+     */
+    private val Measure.isUnitShort: Boolean get() = metric != Metric.AMOUNT || unit.length <= SHORT_UNIT
+
+    /** What is left to the target; together with [value] it makes exactly the target. */
+    fun left(
+        measure: Measure,
+        value: Double,
+    ): String =
+        if (measure.metric == Metric.TIME && value >= TEN) {
+            get(R.string.unit_hours, number(ceil(value * TENTHS - ROUNDING) / TENTHS))
+        } else {
+            exact(measure, value)
+        }
+
+    /** "72 ч" and "100"; "33" and "100 слов" */
+    fun numberAndTarget(
         goal: Goal,
         value: Double,
-    ): String = if (value < 0) "−" + value(goal, -value) else "+" + value(goal, value)
+        target: Double,
+    ): Pair<String, String> {
+        val measure = goal.measure
+        return when {
+            goal.metric == Metric.STAGES -> number(value) to count(R.plurals.of_stages, target.toInt())
+            goal.metric == Metric.MONEY -> money(value) to money(target)
+            measure.isUnitShort -> value(measure, value) to number(target)
+            else -> number(value) to value(measure, target)
+        }
+    }
+
+    /** With the whole word, for a headline: "72 часа", "8 раз", "3 этапа", "14 дел". */
+    fun long(
+        measure: Measure,
+        value: Double,
+    ): String {
+        val whole = value.roundToInt()
+        val seconds = (value * HOUR).roundToLong()
+        return when (measure.metric) {
+            Metric.TIME ->
+                when {
+                    seconds < MINUTE -> duration(seconds)
+                    seconds < HOUR -> count(R.plurals.long_minutes, (seconds / MINUTE).toInt())
+                    seconds % HOUR < MINUTE || seconds >= TEN * HOUR ->
+                        floor(value + ROUNDING).let { count(R.plurals.long_hours, it.toInt(), number(it)) }
+                    else -> exact(measure, value)
+                }
+            Metric.TIMES -> count(R.plurals.times, whole, number(value))
+            Metric.STAGES -> count(R.plurals.long_stages, whole)
+            Metric.NONE -> count(R.plurals.deeds, whole)
+            else -> value(measure, value)
+        }
+    }
 
     /** "72 из 100 ч": the number and its target with the unit once. */
     fun ofTarget(
@@ -264,6 +356,9 @@ class Words(
         const val HOUR = 3600L
         const val MINUTE = 60L
         const val BIG = 1000.0
+        const val TEN = 10L
+        const val SHORT_UNIT = 3
+        const val ROUNDING = 1e-6
         const val HALF_YEAR = 180
         const val SHOWN_DATES = 3
         const val MONTH_LETTERS = 3

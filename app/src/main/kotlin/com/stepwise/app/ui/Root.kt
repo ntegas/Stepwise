@@ -35,7 +35,12 @@ import com.stepwise.app.ui.deed.DeedPage
 import com.stepwise.app.ui.deed.RunPage
 import com.stepwise.app.ui.form.CreatePage
 import com.stepwise.app.ui.form.EditPage
+import com.stepwise.app.ui.goals.AreaPage
+import com.stepwise.app.ui.goals.EditGoalPage
+import com.stepwise.app.ui.goals.GoalForPage
+import com.stepwise.app.ui.goals.GoalPage
 import com.stepwise.app.ui.goals.GoalsPage
+import com.stepwise.app.ui.goals.GoalsReachedPage
 import com.stepwise.app.ui.lists.AllDeedsPage
 import com.stepwise.app.ui.lists.CircleDayPage
 import com.stepwise.app.ui.lists.CirclePage
@@ -43,7 +48,9 @@ import com.stepwise.app.ui.lists.ListPage
 import com.stepwise.app.ui.lists.ListsPage
 import com.stepwise.app.ui.lists.PickDeedsPage
 import com.stepwise.app.ui.lists.UndatedPage
+import com.stepwise.app.ui.past.HistoryPage
 import com.stepwise.app.ui.past.PastPage
+import com.stepwise.app.ui.stats.StatsPage
 import com.stepwise.app.ui.today.TodayPage
 
 /** The whole app: a page and the panel with the four tabs under it. */
@@ -94,6 +101,13 @@ private fun NavGraphBuilder.pages() {
     composable<Route.Calendar> { CalendarPage() }
     composable<Route.Lists> { ListsPage() }
     composable<Route.Goals> { GoalsPage() }
+    composable<Route.GoalPage> { GoalPage(it.toRoute()) }
+    composable<Route.EditGoal> { EditGoalPage(it.toRoute()) }
+    composable<Route.GoalFor> { GoalForPage(it.toRoute()) }
+    composable<Route.AreaPage> { AreaPage(it.toRoute()) }
+    composable<Route.GoalsReached> { GoalsReachedPage() }
+    composable<Route.History> { HistoryPage(it.toRoute()) }
+    composable<Route.Statistics> { StatsPage() }
     composable<Route.Create> { CreatePage(it.toRoute()) }
     composable<Route.Edit> { EditPage(it.toRoute()) }
     composable<Route.Deed> { DeedPage(it.toRoute()) }

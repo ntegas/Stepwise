@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +38,7 @@ import com.stepwise.app.design.Title
 import com.stepwise.app.design.Txt
 import com.stepwise.app.design.W500
 import com.stepwise.app.design.colors
+import com.stepwise.app.design.tap
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.clockOf
@@ -154,7 +157,8 @@ fun GoalCard(line: Line) {
     val goal = line.item.goalId?.let(scene.data.goals::get) ?: return
     val progress = Progress(scene.data).of(goal)
     if (goal.metric == Metric.NONE || progress.target == null) return
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+    val open = Modifier.clip(RoundedCornerShape(18.dp)).tap { scene.go.to(Route.GoalPage(goal.id)) }
+    Card(open, PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icon.Goal, color = colors.accent)
             Column(Modifier.weight(1f)) {
