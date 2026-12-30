@@ -35,6 +35,7 @@ import com.stepwise.app.ui.deed.DeedPage
 import com.stepwise.app.ui.deed.RunPage
 import com.stepwise.app.ui.form.CreatePage
 import com.stepwise.app.ui.form.EditPage
+import com.stepwise.app.ui.goals.GoalsPage
 import com.stepwise.app.ui.lists.AllDeedsPage
 import com.stepwise.app.ui.lists.CircleDayPage
 import com.stepwise.app.ui.lists.CirclePage
@@ -92,7 +93,7 @@ private fun NavGraphBuilder.pages() {
     composable<Route.Today> { TodayPage() }
     composable<Route.Calendar> { CalendarPage() }
     composable<Route.Lists> { ListsPage() }
-    composable<Route.Goals> { TodayPage() }
+    composable<Route.Goals> { GoalsPage() }
     composable<Route.Create> { CreatePage(it.toRoute()) }
     composable<Route.Edit> { EditPage(it.toRoute()) }
     composable<Route.Deed> { DeedPage(it.toRoute()) }

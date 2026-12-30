@@ -23,6 +23,7 @@ import com.stepwise.app.newId
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
+import com.stepwise.app.ui.goals.GoalsLater
 import com.stepwise.app.ui.lists.NewListForm
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.model.Area
@@ -47,6 +48,11 @@ fun CreatePage(route: Route.Create) {
     sides.SaveableStateProvider(kind) {
         if (kind == 1) {
             NewListForm(head, route.goalId)
+        } else if (kind == 2) {
+            Page {
+                head()
+                GoalsLater()
+            }
         } else {
             DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
                 val position = scene.moment.editing.nextPosition(draft.root.parentId)
