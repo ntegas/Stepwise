@@ -6,6 +6,9 @@
     <string name="archive_error">Could not load the archive. Reopen it to try again.</string>
     <string name="archive_empty">Nothing archived yet. Items you archive will appear here.</string>
     <string name="archive_kind_empty">Nothing archived here yet.</string>
+    <string name="archive_restore">Restore</string>
+    <string name="archive_restore_failed">Could not restore this item.</string>
+    <string name="archive_restore_succeeded">Restored. Back in its list.</string>
     <string name="goals_area_intro">Choose an area to see its goals and actions.</string>
     <string name="goals_area_first">Start with a suggested area or name your own.</string>
     <string name="goals_title">Goals</string>

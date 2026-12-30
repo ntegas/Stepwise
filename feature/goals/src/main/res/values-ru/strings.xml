@@ -6,6 +6,9 @@
     <string name="archive_error">Не удалось загрузить архив. Откройте его ещё раз.</string>
     <string name="archive_empty">Здесь появятся записи, которые вы отправите в архив.</string>
     <string name="archive_kind_empty">Здесь пока нет архивных записей.</string>
+    <string name="archive_restore">Вернуть</string>
+    <string name="archive_restore_failed">Не удалось вернуть запись.</string>
+    <string name="archive_restore_succeeded">Возвращено — снова в своём списке.</string>
     <string name="goals_area_intro">Выберите сферу, чтобы увидеть её цели и действия.</string>
     <string name="goals_area_first">Выберите готовую сферу жизни или назовите свою.</string>
     <string name="goals_title">Цели</string>

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 
 /**
@@ -35,6 +36,13 @@ fun StepwiseGroupedList(
  * One row inside a [StepwiseGroupedList] — a leading label, an optional trailing value, and
  * an optional chevron for rows that navigate elsewhere. [isLast] skips the row's own bottom
  * divider so the group doesn't double up with [StepwiseGroupedList]'s own card edge.
+ *
+ * [trailingAction] is for a row that needs its own separate tap target alongside [onClick]'s
+ * navigation (e.g. a "Restore" button on an archive row) — a nested clickable inside the row's
+ * own clickable `Row` is consumed by the inner one first, so both targets stay independently
+ * tappable. [showChevron] still defaults purely off [onClick], not [trailingAction]: the row's
+ * label area keeps navigating regardless of [trailingAction], so the chevron - the one existing
+ * cue that it does - must keep showing too, or the row looks like it stopped navigating.
  */
 @Composable
 fun StepwiseListRow(
@@ -42,6 +50,7 @@ fun StepwiseListRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     trailingValue: String? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
     showChevron: Boolean = onClick != null,
     isLast: Boolean = false,
 ) {
@@ -55,7 +64,13 @@ fun StepwiseListRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Row(
                 modifier = Modifier.padding(start = StepwiseSpacing.small),
                 verticalAlignment = Alignment.CenterVertically,
@@ -67,6 +82,7 @@ fun StepwiseListRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                trailingAction?.invoke()
                 if (showChevron) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

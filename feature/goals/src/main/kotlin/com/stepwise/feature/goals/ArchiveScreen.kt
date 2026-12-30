@@ -7,8 +7,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -20,9 +24,11 @@ import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePageHeader
 import com.stepwise.core.designsystem.component.StepwisePanelRow
 import com.stepwise.core.designsystem.component.StepwiseSectionLabel
+import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTopBarAction
 import com.stepwise.core.designsystem.theme.StepwiseDesign
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun ArchiveRoute(
@@ -32,6 +38,16 @@ fun ArchiveRoute(
     viewModel: ArchiveViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val restoringKeys by viewModel.restoringKeys.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val restoreFailedMessage = stringResource(R.string.archive_restore_failed)
+    val restoreSucceededMessage = stringResource(R.string.archive_restore_succeeded)
+    LaunchedEffect(viewModel, restoreFailedMessage) {
+        viewModel.restoreFailed.collectLatest { snackbarHostState.showSnackbar(restoreFailedMessage) }
+    }
+    LaunchedEffect(viewModel, restoreSucceededMessage) {
+        viewModel.restoreSucceeded.collectLatest { snackbarHostState.showSnackbar(restoreSucceededMessage) }
+    }
     Scaffold(
         topBar = {
             StepwisePageHeader(
@@ -44,6 +60,7 @@ fun ArchiveRoute(
                     ),
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (val current = state) {
@@ -53,7 +70,7 @@ fun ArchiveRoute(
                 if (current.rows.isEmpty()) {
                     StepwiseEmptyState(stringResource(R.string.archive_empty), modifier)
                 } else {
-                    ArchiveList(current.rows, onOpen, focusKind, modifier)
+                    ArchiveList(current.rows, onOpen, viewModel::restore, restoringKeys, focusKind, modifier)
                 }
             }
         }
@@ -64,6 +81,8 @@ fun ArchiveRoute(
 private fun ArchiveList(
     rows: List<ArchiveEntry>,
     onOpen: (ArchiveKind, String) -> Unit,
+    onRestore: (ArchiveKind, String) -> Unit,
+    restoringKeys: Set<String>,
     focusKind: ArchiveKind?,
     modifier: Modifier,
 ) {
@@ -100,6 +119,13 @@ private fun ArchiveList(
                     StepwiseListRow(
                         label = row.title,
                         onClick = { onOpen(kind, row.id) },
+                        trailingAction = {
+                            StepwiseTextButton(
+                                text = stringResource(R.string.archive_restore),
+                                onClick = { onRestore(kind, row.id) },
+                                enabled = "$kind:${row.id}" !in restoringKeys,
+                            )
+                        },
                         isLast = true,
                     )
                 }
