@@ -14,4 +14,4 @@ Updated with every stage. "Checked" says how.
 
 Not checked yet: anything on a real phone or an emulator. Pictures for the comparison come from `ScreensTest`,
 `ListScreensTest`, `GoalScreensTest`, `GoalFormTest`, `HistoryScreensTest`,
-`SettingsScreensTest` and `WidgetTest` (`app/build/screens`).
+`SettingsScreensTest`, `RareScreensTest` and `WidgetTest` (`app/build/screens`).

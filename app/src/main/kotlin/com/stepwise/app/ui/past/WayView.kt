@@ -138,8 +138,14 @@ fun Milestones(
     Section(scene.text(if (passed.isEmpty()) R.string.milestone_first else R.string.milestones))
     Card {
         passed.forEachIndexed { at, stone ->
-            val isFirst = measure.metric == Metric.TIMES && stone.value == 1.0
-            val name = if (isFirst) scene.text(R.string.milestone_start) else words.title(measure, stone.value)
+            val first =
+                when (measure.metric) {
+                    Metric.TIMES -> R.string.milestone_start
+                    Metric.NONE -> R.string.milestone_deed
+                    else -> null
+                }
+            val name =
+                first?.takeIf { stone.value == 1.0 }?.let { scene.text(it) } ?: words.title(measure, stone.value)
             StoneRow(name, stone.reachedOn?.let { scene.words.date(it, scene.moment.today) }.orEmpty(), at == 0)
         }
         next?.let {

@@ -34,5 +34,8 @@ Newest first. What was decided and checked, and why.
   for apps with timers and calendars and asks to explain it at publishing; without it alarms may come minutes later.
 - The widget also shows "Скоро срок" at the bottom, as Today does: otherwise it would say "На сегодня дел нет" next to a deadline.
   It uses the font of the phone, because a widget cannot bring its own.
+- The last look through the drawn screens (`RareScreensTest`) found three differences: no search on the calendar, the deeds of a
+  goal without a count were folded away in its history, and a deed that marked itself showed its minutes twice. All are fixed.
+  A timed deed with steps has no mark buttons after the timer is stopped, unlike the drawing: its steps decide.
 - The phone asks for the permission to notify once, when there is something to tell for the first time.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

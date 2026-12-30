@@ -55,6 +55,7 @@ import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Progress
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.engine.TimeSpent
+import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.TimeSource
 import com.stepwise.domain.model.TimerSpec
@@ -69,6 +70,14 @@ private const val MINUTE = 60L
 private const val HOUR = 3600L
 private val LONGER = listOf(0, 15, 30, 60)
 
+private fun Data.hasMarkedItself(
+    line: Line,
+    at: RowRef,
+): Boolean =
+    line.time?.autoMark == true &&
+        line.isDone &&
+        entriesOfUnit(at.rootId, at.rootKey).any { it.itemId == line.item.id && it.source != TimeSource.TIMER }
+
 /** A deed with a slot: how it goes right now, or that it has marked itself. */
 @Composable
 fun SlotCard(
@@ -80,14 +89,7 @@ fun SlotCard(
     val end = Tick.slotEnd(at.day, line, scene.moment.zone) ?: return
     val start = LocalDateTime(at.day, slot.start).toInstant(scene.moment.zone)
     val now = scene.moment.now
-    val isMarkedByItself =
-        slot.autoMark &&
-            line.isDone &&
-            scene.data.entriesOfUnit(at.rootId, at.rootKey).any {
-                it.itemId == line.item.id &&
-                    it.source != TimeSource.TIMER
-            }
-    if (isMarkedByItself) {
+    if (scene.data.hasMarkedItself(line, at)) {
         Card(padding = PaddingValues(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ring(line.state, 28.dp)
@@ -234,7 +236,9 @@ fun Extras(
     val scene = scene
     val item = line.item
     val goal = item.goalId?.let(scene.data.goals::get)
-    val hasTime = item.timer == TimerSpec.Up || line.time != null || goal?.metric == Metric.TIME
+    val canCount = item.timer == TimerSpec.Up || line.time != null || goal?.metric == Metric.TIME
+    // A deed that has marked itself has its minutes on top already.
+    val hasTime = canCount && !scene.data.hasMarkedItself(line, at)
     // A note that is being cleared keeps its field until the page is left.
     val hasNote = rememberSaveable(item.id) { item.note.isNotBlank() } || item.note.isNotBlank()
     if (!hasTime && !hasNote) return

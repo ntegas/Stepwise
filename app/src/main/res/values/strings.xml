@@ -376,6 +376,7 @@
     <string name="milestone_next">Next: %1$s</string>
     <string name="milestone_left">%1$s left</string>
     <string name="milestone_start">The first time</string>
+    <string name="milestone_deed">The first task</string>
     <string name="milestone_circle">The first full circle</string>
     <string name="records">Your records</string>
     <string name="best_month">The best month</string>

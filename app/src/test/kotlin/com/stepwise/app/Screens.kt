@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -59,6 +60,10 @@ abstract class Screens {
     }
 
     protected fun tap(text: String) = screen.onNodeWithText(text).performClick()
+
+    /** Saving takes a moment, and the page follows it. */
+    protected fun await(text: String) =
+        screen.waitUntil { screen.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     protected fun type(
         field: String,

@@ -110,7 +110,12 @@ private fun GoalHistory(goal: Goal) {
         Metric.NONE -> PlainHistory(progress, way)
         else -> WayParts(way, goal.measure)
     }
-    AllRecords { GainRows(progress.gains, goal.measure) }
+    if (goal.metric == Metric.NONE) {
+        Section(scene.text(R.string.already_done))
+        GainRows(progress.gains, goal.measure)
+    } else {
+        AllRecords { GainRows(progress.gains, goal.measure) }
+    }
 }
 
 @Composable

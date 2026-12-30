@@ -83,7 +83,9 @@ fun CalendarPage() {
     }
     val pick = { next: LocalDate -> picked = next.toString() }
     Page {
-        TabHead(scene.text(R.string.tab_calendar))
+        TabHead(scene.text(R.string.tab_calendar)) {
+            IconButton(Icon.Search, scene.text(R.string.search)) { scene.go.to(Route.Search) }
+        }
         Segments(scene.words.array(R.array.calendar_modes).toList(), mode) { mode = it }
         when (mode) {
             DAY -> {
