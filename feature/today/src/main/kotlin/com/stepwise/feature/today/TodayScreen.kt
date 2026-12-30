@@ -100,6 +100,13 @@ fun TodayRoute(
     val isEditingOrder by viewModel.isEditingOrder.collectAsStateWithLifecycle()
     val orderMode by viewModel.orderMode.collectAsStateWithLifecycle()
     val viewedDate by viewModel.viewedDate.collectAsStateWithLifecycle()
+    // Read once per TodayRoute recomposition rather than as two independent viewModel.today
+    // getter calls (TodayTopBar's and TodayScreen's own) - viewModel.today is a plain getter,
+    // not a Flow/State, so two separate reads in the same composition pass could theoretically
+    // observe different values if a midnight rollover lands between them (unconfirmed as the
+    // CI #578 root cause - see DEVELOPMENT_LOG.md's 2026-12-30 retrospective - but a real
+    // single-source-of-truth gap regardless, found while investigating it).
+    val today = viewModel.today
     val state = rawState.withRoutineProgress(routineTargets, routineProgress)
     var showJumpToDate by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -113,7 +120,7 @@ fun TodayRoute(
             TodayTopBar(
                 state = state,
                 viewedDate = viewedDate,
-                today = viewModel.today,
+                today = today,
                 onSettingsClick = onSettingsClick,
                 onSearchClick = onSearchClick,
                 viewModel = viewModel,
@@ -127,7 +134,7 @@ fun TodayRoute(
             pendingItemKeys = pendingItemKeys,
             onCycleMark = viewModel::onCycleMark,
             onChecklistMark = viewModel::onChecklistMark,
-            today = viewModel.today,
+            today = today,
             viewedDate = viewedDate,
             modifier = Modifier.padding(padding),
             routineTargets = routineTargets,
@@ -148,7 +155,7 @@ fun TodayRoute(
             onDragReordered = viewModel::onDragReordered,
         )
     }
-    TodayDialogs(viewModel, rescheduleItem, viewedDate, showJumpToDate) { showJumpToDate = false }
+    TodayDialogs(viewModel, rescheduleItem, viewedDate, today, showJumpToDate) { showJumpToDate = false }
 }
 
 @Composable

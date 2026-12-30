@@ -352,11 +352,12 @@ internal fun TodayDialogs(
     viewModel: TodayViewModel,
     rescheduleItem: TodayItem?,
     viewedDate: LocalDate,
+    today: LocalDate,
     showJumpToDate: Boolean,
     onDismissJumpToDate: () -> Unit,
 ) {
     rescheduleItem?.let {
-        OverdueDateDialog(it, viewModel.today, viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
+        OverdueDateDialog(it, today, viewModel::onRescheduleDismissed, viewModel::onRescheduleDateSelected)
     }
     if (showJumpToDate) {
         TodayJumpToDateDialog(
