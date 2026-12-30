@@ -51,10 +51,12 @@ class LineWords(
 ) {
     private val today: LocalDate = now.toLocalDateTime(zone).date
 
+    /** [isStill] leaves out what changes from minute to minute: the widget is drawn again only after a change. */
     fun under(
         line: Line,
         isStep: Boolean = false,
         day: LocalDate = today,
+        isStill: Boolean = false,
     ): Under {
         val planned = line.planned
         val isLate = !isStep && planned != null && planned < today && !line.isDone && line.kind == LineKind.DEED
@@ -63,7 +65,7 @@ class LineWords(
             listOfNotNull(
                 line.owner?.takeIf { line.kind == LineKind.CIRCLE_DAY }?.title,
                 steps(line),
-                slot(line, day),
+                slot(line, day.takeIf { !isStill }),
                 deadline(line).takeIf { !isStep },
                 words.repeat(line.item).takeIf {
                     it.isNotEmpty() &&
@@ -100,7 +102,7 @@ class LineWords(
 
     private fun slot(
         line: Line,
-        day: LocalDate,
+        day: LocalDate?,
     ): String? {
         val time = line.time ?: return null
         return listOfNotNull(words.slot(time), progressOf(line).takeIf { day == today }).joinToString(SEPARATOR)

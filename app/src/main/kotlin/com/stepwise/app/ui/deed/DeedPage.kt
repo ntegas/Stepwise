@@ -95,7 +95,7 @@ fun DeedPage(route: Route.Deed) {
             } else if (item.timer != null) {
                 CountUp(line, at)
             }
-            Extras(line, at)
+            Extras(line, at, route.isTime)
             if (isPlain(item, line)) SettingChips(item)
             if (line.steps.isEmpty() && item.archivedOn == null) {
                 MarkButtons(line.state) { scene.actions.set(at, it) }

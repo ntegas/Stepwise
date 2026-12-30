@@ -1,10 +1,14 @@
 package com.stepwise.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.toRoute
 import com.stepwise.app.RowRef
+import com.stepwise.app.phone.Door
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Repeat
@@ -47,6 +51,8 @@ sealed interface Route {
         val rootKey: String? = null,
         val key: String? = null,
         val day: String? = null,
+        /** The row for typing the time is open at once. */
+        val isTime: Boolean = false,
     ) : Route
 
     @Serializable
@@ -179,6 +185,33 @@ class Go(
     /** ＋ on the calendar creates for the day that is open there. */
     var createDay: String? = null
 
+    /** The row of Today whose calendar has to open, asked for by a notification. */
+    var moving by mutableStateOf<String?>(null)
+
+    /** Goes where a notification or the widget leads. What is not there any more leads to Today. */
+    fun enter(
+        door: Door,
+        data: Data,
+    ) {
+        tab(Tab.TODAY)
+        val at =
+            when (door) {
+                Door.Today -> null
+                Door.Create -> return create()
+                is Door.Open -> door.at
+                is Door.Run -> door.at
+                is Door.Move -> door.at
+                is Door.Partly -> door.at
+            } ?: return
+        val item = data.items[at.lineId.substringBefore('|')]?.takeIf { it.deletedOn == null } ?: return
+        when {
+            door is Door.Move -> moving = at.lineId
+            door is Door.Run && data.runs[at.lineId]?.target == null -> run(at)
+            door is Door.Open && door.isTime -> deed(item.id, at, isTime = true)
+            else -> open(data, item, at)
+        }
+    }
+
     fun create() = to(Route.Create(day = createDay))
 
     fun to(route: Route) = nav.navigate(route) { launchSingleTop = true }
@@ -196,7 +229,8 @@ class Go(
     fun deed(
         itemId: String,
         at: RowRef? = null,
-    ) = to(Route.Deed(itemId, at?.rootId, at?.rootKey, at?.lineId, at?.day?.toString()))
+        isTime: Boolean = false,
+    ) = to(Route.Deed(itemId, at?.rootId, at?.rootKey, at?.lineId, at?.day?.toString(), isTime))
 
     /** The page that fits the item: a list, a circle, one of its days, or an ordinary deed. */
     fun open(

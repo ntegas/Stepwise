@@ -19,6 +19,7 @@ import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.TimeEntry
 import com.stepwise.domain.model.TimeSlot
 import com.stepwise.domain.model.TimeSource
+import com.stepwise.domain.model.TimerRun
 import com.stepwise.domain.model.TimerSpec
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -26,6 +27,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** The person from the design: the same deeds, lists and goals as on the approved screens. */
@@ -356,6 +358,19 @@ object Sample {
                 val date = LocalDate(2026, month, day)
                 mark("jog", date.toString(), date, goalId = "run300").copy(amount = 5.0)
             }
+
+    /** The plank of the morning, 14 seconds after its start. */
+    val plankRun =
+        TimerRun(
+            itemId = "plank",
+            key = today.toString(),
+            unitId = "morning",
+            unitKey = today.toString(),
+            day = today,
+            target = 40,
+            runningSince = at(13, 20) - 14.seconds,
+            confirmedAt = at(13, 20) - 14.seconds,
+        )
 
     val all: List<Record> = goals + plan + lists + done + past + voice + words + hall + stages + added
 }

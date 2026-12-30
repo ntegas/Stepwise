@@ -229,6 +229,7 @@ fun Countdown(
 fun Extras(
     line: Line,
     at: RowRef,
+    isTime: Boolean = false,
 ) {
     val scene = scene
     val item = line.item
@@ -237,7 +238,7 @@ fun Extras(
     // A note that is being cleared keeps its field until the page is left.
     val hasNote = rememberSaveable(item.id) { item.note.isNotBlank() } || item.note.isNotBlank()
     if (!hasTime && !hasNote) return
-    var opened by rememberSaveable { mutableStateOf("") }
+    var opened by rememberSaveable { mutableStateOf(if (isTime) "time" else "") }
     Card {
         if (hasTime) {
             val spent = TimeSpent(scene.data).ofLine(line)

@@ -578,6 +578,31 @@
     <string name="first_label">Дело</string>
     <string name="first_hint">Например, позвонить в банк</string>
     <string name="first_skip">Пропустить</string>
+    <string name="channel_remind">Напоминания и вопросы</string>
+    <string name="channel_end">Конец таймера</string>
+    <string name="channel_quiet">Идущие таймеры и отметки</string>
+    <string name="note_in_hour">%1$s через час</string>
+    <string name="note_starts">%1$s: пора начинать</string>
+    <string name="note_open">Открыть</string>
+    <string name="note_move">Перенести</string>
+    <string name="note_ask">%1$s: сделано?</string>
+    <string name="note_ask_text">%1$s закончилось. Запишется %2$s</string>
+    <string name="note_marked">%1$s: отмечено</string>
+    <string name="note_marked_text">Записано %1$s</string>
+    <string name="note_fix">Исправить</string>
+    <string name="note_runs">Идёт: %1$s</string>
+    <string name="note_paused">На паузе: %1$s</string>
+    <string name="note_long">%1$s: таймер идёт уже %2$s</string>
+    <string name="note_long_text">Ещё занимаетесь? Если не ответить, через час таймер остановится сам.</string>
+    <string name="note_yes">Да, идёт</string>
+    <string name="note_stop">Остановить</string>
+    <string name="note_ended_text">Отмечено, записано %1$s</string>
+    <string name="note_ended_open">Время вышло</string>
+    <string name="set_remind_off">В телефоне уведомления для Stepwise выключены.</string>
+    <string name="set_remind_on">Включить в телефоне</string>
+    <string name="widget_text">Дела на сегодня: отмечать и запускать таймеры можно прямо здесь.</string>
+    <string name="widget_empty">На сегодня дел нет</string>
+    <string name="widget_done">Готово</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d этапа</item>
         <item quantity="few">%1$d этапов</item>
@@ -739,6 +764,12 @@
         <item quantity="few">%1$d отметки в истории</item>
         <item quantity="many">%1$d отметок в истории</item>
         <item quantity="other">%1$d отметки в истории</item>
+    </plurals>
+    <plurals name="note_in_minutes">
+        <item quantity="one">%1$s через %2$d минуту</item>
+        <item quantity="few">%1$s через %2$d минуты</item>
+        <item quantity="many">%1$s через %2$d минут</item>
+        <item quantity="other">%1$s через %2$d минуты</item>
     </plurals>
     <string-array name="on_weekday">
         <item>по понедельникам</item>

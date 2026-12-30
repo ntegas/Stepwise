@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepwise.app.R
-import com.stepwise.app.RowRef
 import com.stepwise.app.design.Icon
 import com.stepwise.app.design.TABULAR
 import com.stepwise.app.design.Txt
@@ -45,6 +44,7 @@ import com.stepwise.app.design.W500
 import com.stepwise.app.design.W600
 import com.stepwise.app.design.colors
 import com.stepwise.app.design.tap
+import com.stepwise.app.refOf
 import com.stepwise.domain.model.TimerRun
 import kotlinx.coroutines.delay
 import kotlin.time.Instant
@@ -232,8 +232,6 @@ private fun StripIcon(
 ) = Box(Modifier.size(46.dp).tap(onTap = onTap).semantics { contentDescription = label }, Alignment.Center) {
     Icon(icon, size = 20.dp, color = colors.onStrip)
 }
-
-fun refOf(run: TimerRun) = RowRef(run.unitId, run.unitKey, run.id, run.day)
 
 fun openRun(
     scene: Scene,

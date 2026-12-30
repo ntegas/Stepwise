@@ -1,5 +1,6 @@
 package com.stepwise.app
 
+import com.stepwise.app.phone.Door
 import com.stepwise.data.Store
 import com.stepwise.domain.engine.Editing
 import com.stepwise.domain.engine.Line
@@ -11,6 +12,7 @@ import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.TimerRun
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -22,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -46,6 +49,7 @@ class Moment(
 fun newId(): String = Uuid.random().toString()
 
 /** Names one line of one row of one day, for a tap that is carried out a moment later. */
+@Serializable
 data class RowRef(
     val rootId: String,
     val rootKey: String,
@@ -59,6 +63,8 @@ fun refOf(
     day: LocalDate,
 ) = RowRef(root.item.id, root.key, line.id, day)
 
+fun refOf(run: TimerRun) = RowRef(run.unitId, run.unitKey, run.id, run.day)
+
 /** "Удалено: Бокс · Вернуть" */
 data class Notice(
     val text: Int,
@@ -70,6 +76,8 @@ data class Notice(
 data class Ended(
     val run: TimerRun,
     val name: String,
+    /** It ended while the app was closed: the notification has sounded already. */
+    val isPast: Boolean = false,
 )
 
 /** What is common to all pages. Lives as long as the process; pages only show it and call [Actions]. */
@@ -104,6 +112,21 @@ class AppModel(
 
     @Volatile private var tickedMinute = 0L
 
+    @Volatile var isOnScreen = false
+
+    private val doorState = MutableStateFlow<Door?>(null)
+
+    /** The place a notification or the widget asked for; the pages go there and call [entered]. */
+    val door: StateFlow<Door?> = doorState.asStateFlow()
+
+    fun enter(door: Door) {
+        doorState.value = door
+    }
+
+    fun entered() {
+        doorState.value = null
+    }
+
     /** Actions wait for each other, so what was typed last is also saved last. */
     private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
@@ -126,22 +149,45 @@ class AppModel(
         if (failedState.value == null) guarded({ failedState.value = null }) { tick() }
     }
 
-    private suspend fun tick() {
+    /** For the widget, which is drawn without any page. */
+    suspend fun load() = guarded({ start() }) { store.load() }
+
+    /** Does what time has brought while the app was closed and names the countdowns that ended. */
+    suspend fun wake(): List<Ended> {
+        var ended = emptyList<Ended>()
+        guarded({ start() }) {
+            store.load()
+            ended = tick()
+        }
+        return ended
+    }
+
+    /** Waits until everything asked for so far has been saved. */
+    suspend fun settled() {
+        val done = CompletableDeferred<Unit>()
+        queue.trySend { done.complete(Unit) }
+        done.await()
+    }
+
+    private suspend fun tick(): List<Ended> {
         val at = clock()
-        val before = store.data.value ?: return
+        val before = store.data.value ?: return emptyList()
         val isNewMinute = at.epochSeconds / MINUTE != tickedMinute
         val isOver = before.runs.values.any { run -> endOf(run)?.let { it <= at } == true }
         if (isNewMinute || before.runs.values.any { it.runningSince != null }) nowState.value = at
-        if (!isNewMinute && !isOver) return
+        if (!isNewMinute && !isOver) return emptyList()
         withContext(Dispatchers.Default) { store.update { Tick(it, at, zone()).changes() } }
         tickedMinute = at.epochSeconds / MINUTE
         val left =
             store.data.value
                 ?.runs
                 .orEmpty()
-        before.runs.values
-            .firstOrNull { run -> run.id !in left && Timers.endsAt(run)?.let { it <= at } == true }
-            ?.let { run -> endedState.value = Ended(run, before.items[run.itemId]?.title.orEmpty()) }
+        val ended =
+            before.runs.values
+                .filter { run -> run.id !in left && Timers.endsAt(run)?.let { it <= at } == true }
+                .map { run -> Ended(run, before.items[run.itemId]?.title.orEmpty(), isPast = !isOnScreen) }
+        ended.firstOrNull()?.let { endedState.value = it }
+        return ended
     }
 
     private fun endOf(run: TimerRun): Instant? = listOfNotNull(Timers.endsAt(run), Timers.stopsAt(run)).minOrNull()

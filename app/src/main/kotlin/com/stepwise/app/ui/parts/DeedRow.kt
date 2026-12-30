@@ -88,6 +88,10 @@ class RowsState(
         opened = if (opened == "menu:$lineId" || opened == "move:$lineId") "" else "menu:$lineId"
     }
 
+    fun moveOnly(lineId: String) {
+        opened = "move:$lineId"
+    }
+
     fun close() {
         opened = ""
     }

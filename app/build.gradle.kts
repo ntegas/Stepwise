@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.glance.appwidget)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)

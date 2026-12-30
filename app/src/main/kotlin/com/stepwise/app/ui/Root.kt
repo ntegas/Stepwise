@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
@@ -91,6 +93,11 @@ fun Root(
                     enterTransition = { EnterTransition.None },
                     exitTransition = { ExitTransition.None },
                 ) { pages() }
+                val door by model.door.collectAsStateWithLifecycle()
+                LaunchedEffect(door) {
+                    door?.let { go.enter(it, data) }
+                    model.entered()
+                }
             }
             if (WindowInsets.isImeVisible) {
                 Box(Modifier.imePadding())

@@ -578,6 +578,31 @@
     <string name="first_label">Task</string>
     <string name="first_hint">For example, call the bank</string>
     <string name="first_skip">Skip</string>
+    <string name="channel_remind">Reminders and questions</string>
+    <string name="channel_end">End of a timer</string>
+    <string name="channel_quiet">Running timers and marks</string>
+    <string name="note_in_hour">%1$s in an hour</string>
+    <string name="note_starts">%1$s: time to start</string>
+    <string name="note_open">Open</string>
+    <string name="note_move">Move</string>
+    <string name="note_ask">%1$s: done?</string>
+    <string name="note_ask_text">%1$s is over. %2$s will be saved</string>
+    <string name="note_marked">%1$s: marked</string>
+    <string name="note_marked_text">Saved %1$s</string>
+    <string name="note_fix">Correct</string>
+    <string name="note_runs">Running: %1$s</string>
+    <string name="note_paused">Paused: %1$s</string>
+    <string name="note_long">%1$s: the timer has been running for %2$s</string>
+    <string name="note_long_text">Still at it? Without an answer the timer stops by itself in an hour.</string>
+    <string name="note_yes">Yes, still going</string>
+    <string name="note_stop">Stop</string>
+    <string name="note_ended_text">Marked, %1$s saved</string>
+    <string name="note_ended_open">The time is up</string>
+    <string name="set_remind_off">Notifications for Stepwise are turned off on the phone.</string>
+    <string name="set_remind_on">Turn on in the phone</string>
+    <string name="widget_text">Tasks for today: mark them and start timers right here.</string>
+    <string name="widget_empty">Nothing for today</string>
+    <string name="widget_done">Done</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d stage</item>
         <item quantity="other">%1$d stages</item>
@@ -685,6 +710,10 @@
     <plurals name="copy_marks">
         <item quantity="one">%1$d mark in the history</item>
         <item quantity="other">%1$d marks in the history</item>
+    </plurals>
+    <plurals name="note_in_minutes">
+        <item quantity="one">%1$s in %2$d minute</item>
+        <item quantity="other">%1$s in %2$d minutes</item>
     </plurals>
     <string-array name="on_weekday">
         <item>on Mondays</item>

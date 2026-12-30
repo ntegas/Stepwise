@@ -92,6 +92,25 @@ class Actions(
             }
         }
 
+    /** For a button outside of the app, which can be tapped twice: a timer that runs already stays as it is. */
+    fun startTimer(at: RowRef) =
+        on(at) { root, line -> if (line.id in data.runs) emptyList() else timers.start(root, line, at.day, now) }
+
+    fun setRun(
+        runId: String,
+        isOn: Boolean,
+    ) = model.act {
+        val run = data.runs[runId]
+        when {
+            run == null || (run.runningSince != null) == isOn -> emptyList()
+            isOn -> timers.resume(run, now)
+            else -> timers.pause(run, now)
+        }
+    }
+
+    /** "Да, идёт" */
+    fun confirm(runId: String) = model.act { data.runs[runId]?.let { timers.confirm(it, now) }.orEmpty() }
+
     fun finish(runId: String) =
         model.act(cheer = runId) {
             val run = data.runs[runId]
