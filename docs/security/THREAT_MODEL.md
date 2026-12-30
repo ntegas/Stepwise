@@ -1,5 +1,8 @@
 # THREAT_MODEL.md
 
+> Written for the app before 30 December 2026. The sections on accounts, sync and deletion are a starting point for the
+> account stage (`ROADMAP.md`, stage 7) and are rewritten there; names of old classes no longer exist.
+
 Lightweight threat modeling is required before implementing each security-critical subsystem listed below (`SECURITY_ARCHITECTURE.md`), per rule: define assets, actors, trust boundaries, entry points, abuse cases, and mitigations, at minimum. Each subsystem's threat model is written when that subsystem is actually designed, not invented ahead of it. **Auth** and **Supabase/RLS** were written at DEV-007 (`ROADMAP.md`), since that task designs both together — Supabase's RLS boundary only means anything in terms of who `auth.uid()` resolves to, so the two can't be threat-modeled independently of each other. **Sync** is written at DEV-008, the task that actually designs the outbox/conflict-resolution pipeline. The rest remain scaffolded below until their own phase.
 
 ## Auth

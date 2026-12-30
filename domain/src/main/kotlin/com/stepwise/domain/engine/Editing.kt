@@ -1,0 +1,186 @@
+package com.stepwise.domain.engine
+
+import com.stepwise.domain.model.Change
+import com.stepwise.domain.model.Data
+import com.stepwise.domain.model.DayOrder
+import com.stepwise.domain.model.Goal
+import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.Keys
+import com.stepwise.domain.model.Move
+import com.stepwise.domain.model.Record
+import com.stepwise.domain.model.Session
+import com.stepwise.domain.model.drop
+import com.stepwise.domain.model.put
+import kotlinx.datetime.LocalDate
+
+/** Changes to the deeds, lists and goals themselves. Undo is [Data.undoOf] of what these return. */
+class Editing(
+    private val data: Data,
+    private val today: LocalDate,
+    private val newId: () -> String,
+) {
+    /** One line of [text] is one deed: blank lines and numbers or dashes in front are left out. */
+    fun add(
+        text: String,
+        parentId: String?,
+        template: (Item) -> Item = { it },
+    ): List<Item> {
+        val start = nextPosition(parentId)
+        return linesOf(text).mapIndexed { at, title ->
+            template(Item(id = newId(), title = title, createdOn = today, parentId = parentId, position = start + at))
+        }
+    }
+
+    fun nextPosition(parentId: String?): Double = (siblings(parentId).maxOfOrNull { it.position } ?: -1.0) + 1
+
+    private fun siblings(parentId: String?): List<Item> =
+        if (parentId == null) data.children(null) else data.childrenWithArchived(parentId)
+
+    /** Moves one occurrence; a deed that comes once simply gets the new date. */
+    fun move(
+        line: Line,
+        toDay: LocalDate,
+        shift: Boolean = false,
+    ): List<Change> {
+        val item = line.item
+        val isOnce = line.key == Keys.ONCE
+        val order = data.orders[toDay.toString()]?.let { it.copy(ids = it.ids - line.id) }
+        val change: Record =
+            if (isOnce && item.schedule.due == null) {
+                item.copy(schedule = item.schedule.copy(date = toDay))
+            } else {
+                Move(item.id, line.key, toDay, shift)
+            }
+        return listOfNotNull(put(change), order?.let(::put))
+    }
+
+    fun schedule(
+        items: List<Item>,
+        day: LocalDate,
+    ): List<Change> = items.map { put(it.copy(schedule = it.schedule.copy(date = day, due = null))) }
+
+    /** Deletes the whole branch. What has history stays as a tombstone, so goals keep what was earned. */
+    fun delete(
+        item: Item,
+        keepLines: Boolean = false,
+    ): List<Change> {
+        val lines = data.childrenWithArchived(item.id)
+        val freed = if (keepLines) lines.map { put(it.copy(parentId = null)) } else emptyList()
+        val branch = if (keepLines) listOf(item) else branch(item)
+        val ids = branch.map { it.id }.toSet()
+        val attached =
+            data.items.values
+                .filter { it.attachedListId in ids }
+                .map { put(it.copy(attachedListId = null)) }
+        val runs =
+            data.runs.values
+                .filter { it.itemId in ids || it.unitId in ids }
+                .map(::drop)
+        val moves =
+            data.moves.values
+                .filter { it.itemId in ids }
+                .map(::drop)
+        return freed + attached + runs + moves +
+            branch.map { if (hasHistory(it)) put(it.copy(deletedOn = today)) else drop(it) }
+    }
+
+    fun archive(item: Item): List<Change> =
+        data.runs.values
+            .filter { it.unitId == item.id }
+            .map(::drop) + put(item.copy(archivedOn = today))
+
+    fun restore(item: Item): List<Change> = listOf(put(item.copy(archivedOn = null)))
+
+    /** A copy with everything inside and no history. */
+    fun copy(
+        item: Item,
+        title: String,
+    ): List<Item> {
+        val ids = branch(item).associate { it.id to newId() }
+        return branch(item).map { old ->
+            val isTop = old.id == item.id
+            old.copy(
+                id = ids.getValue(old.id),
+                title = if (isTop) title else old.title,
+                parentId = if (isTop) old.parentId else ids[old.parentId],
+                position = if (isTop) nextPosition(old.parentId) else old.position,
+                createdOn = today,
+                archivedOn = null,
+            )
+        }
+    }
+
+    fun deleteGoal(goal: Goal): List<Change> {
+        val links =
+            data.items.values.filter { it.goalId == goal.id }.map {
+                put(
+                    it.copy(
+                        goalId = null,
+                        goalAmount = null,
+                        area =
+                            it.area ?: goal.area,
+                    ),
+                )
+            }
+        val used =
+            data.marks.values.any { it.goalId == goal.id } || data.goalEntries.values.any { it.goalId == goal.id }
+        return links + if (used) put(goal.copy(deletedOn = today)) else drop(goal)
+    }
+
+    /** Links deeds to a goal from today; what was done before stays where it was. */
+    fun link(
+        items: List<Item>,
+        goalId: String?,
+    ): List<Change> =
+        items.map {
+            put(
+                it.copy(
+                    goalId = goalId,
+                    goalAmount =
+                        it.goalAmount.takeIf { _ ->
+                            it.goalId ==
+                                goalId
+                        },
+                ),
+            )
+        }
+
+    fun startSession(list: Item): Session = Session(newId(), list.id, today)
+
+    /** Takes a started list out of Today together with its marks. */
+    fun dropSession(session: Session): List<Change> =
+        data.marks.values
+            .filter { it.key == session.key }
+            .map(::drop) +
+            data.entries.values
+                .filter { it.key == session.key }
+                .map(::drop) +
+            data.runs.values
+                .filter { it.key == session.key }
+                .map(::drop) + drop(session)
+
+    fun orderDay(
+        day: LocalDate,
+        ids: List<String>,
+    ): List<Change> = listOf(put(DayOrder(day, ids)))
+
+    /** Gives [items] the order they stand in; only the ones that changed place are written. */
+    fun reorder(items: List<Item>): List<Change> =
+        items.mapIndexedNotNull { at, item ->
+            put(item.copy(position = at.toDouble())).takeIf {
+                item.position !=
+                    at.toDouble()
+            }
+        }
+
+    private fun branch(item: Item): List<Item> = listOf(item) + data.childrenWithArchived(item.id).flatMap(::branch)
+
+    private fun hasHistory(item: Item): Boolean = branch(item).any { data.marksOf(it.id).isNotEmpty() }
+
+    companion object {
+        private val BULLET = Regex("""^\s*(?:[-–—•*·]+\s+|\d{1,4}[.)]\s+|\[[ xX]?]\s*)""")
+
+        fun linesOf(text: String): List<String> =
+            text.lines().map { it.replaceFirst(BULLET, "").trim() }.filter { it.isNotEmpty() }
+    }
+}

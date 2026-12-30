@@ -1,5 +1,0 @@
-<resources>
-    <string name="search_cancel">Cancel</string>
-    <string name="search_due">Due %1$s</string>
-    <string name="search_no_date">No date</string>
-</resources>

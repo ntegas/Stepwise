@@ -2,6 +2,9 @@
 
 This formalizes the process already used across this project's architecture work (Phase 1.5 concept reconciliation, the Android Architecture Specification's consistency audit, the Widget addition, the centralization-rules pass). It is binding on all future work, human or AI. See also `/docs/security/AI_CODE_SECURITY.md` for the security-specific extension of this standard (rules 28, 33–36 of the Security/Transaction/Concurrency standard).
 
+> Rules below often explain themselves with cases from the app before the redesign (DEV-…, FB-…, FIX-… tasks, old documents).
+> The rules are in force; the named files and tasks are in git history up to `d53daa6`.
+
 ## 0. Read this file first
 
 This file is read in full before starting any task in this repository — analysis, documentation, or code, no exceptions for tasks that look small or routine. The point is to catch a mistake before it's made by having the relevant rule already in view, not to re-derive it afterward from a retrospective. If a task is already in progress when this file is updated with a new rule, the new rule applies from that point forward in the same task.
