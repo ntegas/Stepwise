@@ -41,10 +41,10 @@ class Marking(
         line: Line,
         day: LocalDate,
     ): List<Change> =
-        when {
-            line in root.review -> review(line, remembered = line.state != MarkState.DONE)
-            line.steps.isEmpty() -> set(root, line, nextState(line.state), day)
-            else -> set(root, line, if (line.isDone) null else MarkState.DONE, day)
+        if (line in root.review) {
+            review(line, remembered = line.state != MarkState.DONE)
+        } else {
+            set(root, line, afterTap(line), day)
         }
 
     fun set(
@@ -306,6 +306,14 @@ class Marking(
     ): List<Pair<Line, List<Line>>> = listOf(line to above) + line.steps.flatMap { allLines(it, above + line) }
 
     companion object {
+        /** What one tap on the circle leads to, on a page and in the widget alike. */
+        fun afterTap(line: Line): MarkState? =
+            when {
+                line.steps.isEmpty() -> nextState(line.state)
+                line.isDone -> null
+                else -> MarkState.DONE
+            }
+
         fun pathTo(
             root: Line,
             id: String,

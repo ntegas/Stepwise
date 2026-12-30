@@ -43,6 +43,16 @@ sealed interface Door {
         val at: RowRef,
     ) : Door
 
+    val row: RowRef?
+        get() =
+            when (this) {
+                Today, Create -> null
+                is Open -> at
+                is Run -> at
+                is Move -> at
+                is Partly -> at
+            }
+
     companion object {
         fun open(
             context: Context,
@@ -73,9 +83,10 @@ class DoorActivity : Activity() {
         bodyOf<Door>(intent)?.let { door ->
             if (door is Door.Partly) {
                 app.model.actions.set(door.at, MarkState.PARTIAL)
-                app.phone.dismiss(door.at)
                 app.model.enter(Door.Open(door.at, isTime = true))
             } else {
+                // A button does not take its notification away by itself.
+                door.row?.let(app.phone::dismiss)
                 app.model.enter(door)
             }
         }

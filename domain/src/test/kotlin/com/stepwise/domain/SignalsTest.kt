@@ -3,8 +3,11 @@ package com.stepwise.domain
 import com.stepwise.domain.engine.Signal
 import com.stepwise.domain.engine.SignalKind
 import com.stepwise.domain.engine.Signals
+import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.ListShow
+import com.stepwise.domain.model.MarkState
+import com.stepwise.domain.model.Pulse
 import com.stepwise.domain.model.Remind
 import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.Schedule
@@ -76,8 +79,42 @@ class SignalsTest {
         )
         world.deed("Урок", Schedule(world.today, time = slot(9, 10, autoMark = true)))
         assertTrue(told(world.at(9), world.at(10)).isEmpty())
+        val tick = Tick(world.data, world.at(10), world.zone)
+        world.apply(tick.changes())
+        assertEquals(listOf("Урок"), tick.marked.map { it.line.item.title })
+        assertTrue(Tick(world.data, world.at(10, 1), world.zone).also { it.changes() }.marked.isEmpty())
+    }
+
+    @Test
+    fun `a step marks itself and a deed marked by hand is not told about`() {
+        world.put(Pulse(world.at(8)))
+        val morning = world.deed("Утро", Schedule(world.today, repeat = Repeat.EveryDays(1)))
+        world.deed("Зарядка", Schedule(time = slot(9, 10, autoMark = true)), parent = morning)
+        world.deed("Кофе", parent = morning)
+        world.deed("Урок", Schedule(world.today, time = slot(9, 10, autoMark = true)))
+        world.tap("Урок")
+        val tick = Tick(world.data, world.at(10), world.zone)
+        world.apply(tick.changes())
+        assertEquals(listOf("Зарядка"), tick.marked.map { it.line.item.title })
+        assertEquals(MarkState.PARTIAL, world.state("Утро"))
+    }
+
+    @Test
+    fun `a clock moved forward and back does not stop the marking`() {
+        world.put(Pulse(world.at(8, day = world.today.plusDays(365))))
+        world.deed("Урок", Schedule(world.today, time = slot(9, 10, autoMark = true)))
+        world.tick(world.at(9, 30))
         world.tick(world.at(10))
-        assertEquals(listOf(SignalKind.MARKED to "Урок"), told(world.at(9), world.at(10)))
+        assertEquals(MarkState.DONE, world.state("Урок"))
+    }
+
+    @Test
+    fun `a deed by a day does not mark itself earlier`() {
+        world.put(Pulse(world.at(8)))
+        val due = world.today.plusDays(2)
+        world.deed("Отчёт", Schedule(due = due, time = slot(9, 10, autoMark = true)))
+        world.tick(world.at(10))
+        assertTrue(world.data.marks.isEmpty())
     }
 
     @Test

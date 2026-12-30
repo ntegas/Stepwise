@@ -28,9 +28,19 @@ Every surface uses the same path, so a deed marked in the widget and in the app 
 | `Past`, `Way` | The history of a deed or a list; growth, comparison and records of any row of gains |
 | `Stats` | "Статистика": deeds, spheres, time, what to be proud of |
 | `Editing` | Adding, moving, copying, deleting, ordering |
-| `Backup` | The saved copy |
+| `Signals` | What the phone has to tell and when to wake up next |
+| `Search` | Finding by a part of a name |
+| `Backup`, `Sound` | The saved copy; which records of a file from outside are safe to take |
 
 Engines get the date, the time zone and new ids from outside and never read a clock themselves.
+
+## Outside the pages
+
+`Phone` keeps one alarm, for the nearest moment at which something happens (`Signals.next`, midnight at the latest). After
+every change of `Data` and after every alarm, restart or new time it carries out `Tick`, tells what became due, takes away
+notifications that no longer matter, draws the widget again and sets the alarm anew. A button outside of the app (`Act`) names
+the state it leads to, so an old or doubled tap changes nothing. The way in from notifications and the widget is
+`DoorActivity`, which is not exported; `MainActivity` reads nothing from its intent.
 
 ## Why memory holds everything
 

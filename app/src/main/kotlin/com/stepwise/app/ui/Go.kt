@@ -194,15 +194,8 @@ class Go(
         data: Data,
     ) {
         tab(Tab.TODAY)
-        val at =
-            when (door) {
-                Door.Today -> null
-                Door.Create -> return create()
-                is Door.Open -> door.at
-                is Door.Run -> door.at
-                is Door.Move -> door.at
-                is Door.Partly -> door.at
-            } ?: return
+        if (door == Door.Create) return create()
+        val at = door.row ?: return
         val item = data.items[at.lineId.substringBefore('|')]?.takeIf { it.deletedOn == null } ?: return
         when {
             door is Door.Move -> moving = at.lineId

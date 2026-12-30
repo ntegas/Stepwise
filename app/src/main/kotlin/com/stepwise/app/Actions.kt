@@ -94,7 +94,10 @@ class Actions(
 
     /** For a button outside of the app, which can be tapped twice: a timer that runs already stays as it is. */
     fun startTimer(at: RowRef) =
-        on(at) { root, line -> if (line.id in data.runs) emptyList() else timers.start(root, line, at.day, now) }
+        on(at) { root, line ->
+            val isRight = line.id !in data.runs && data.isActive(line.item)
+            if (isRight) timers.start(root, line, at.day, now) else emptyList()
+        }
 
     fun setRun(
         runId: String,
@@ -115,7 +118,11 @@ class Actions(
         model.act(cheer = runId) {
             val run = data.runs[runId]
             val root = run?.let { Tick.rootOf(data, it) }
-            if (run == null || root == null) emptyList() else timers.finish(run, root, now)
+            when {
+                run == null -> emptyList()
+                root == null -> timers.discard(run)
+                else -> timers.finish(run, root, now)
+            }
         }
 
     fun discard(
@@ -197,7 +204,8 @@ class Actions(
         goalId: String?,
     ) = model.act { editing.link(ids.mapNotNull(data.items::get), goalId) }
 
-    fun restore(item: Item) = model.act { data.items[item.id]?.let(editing::restore).orEmpty() }
+    fun restore(item: Item) =
+        model.act(Notice(R.string.notice_restored, item.title)) { data.items[item.id]?.let(editing::restore).orEmpty() }
 
     fun archive(item: Item) =
         model.act(Notice(R.string.notice_archived, item.title)) { data.items[item.id]?.let(editing::archive).orEmpty() }

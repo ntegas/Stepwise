@@ -586,7 +586,7 @@
     <string name="note_open">Открыть</string>
     <string name="note_move">Перенести</string>
     <string name="note_ask">%1$s: сделано?</string>
-    <string name="note_ask_text">%1$s закончилось. Запишется %2$s</string>
+    <string name="note_ask_text">Время %1$s вышло. Запишется %2$s</string>
     <string name="note_marked">%1$s: отмечено</string>
     <string name="note_marked_text">Записано %1$s</string>
     <string name="note_fix">Исправить</string>
@@ -603,6 +603,12 @@
     <string name="widget_text">Дела на сегодня: отмечать и запускать таймеры можно прямо здесь.</string>
     <string name="widget_empty">На сегодня дел нет</string>
     <string name="widget_done">Готово</string>
+    <string name="note_stopped">%1$s: таймер остановлен</string>
+    <string name="remind_off">Напоминания выключены, поэтому уведомление не придёт.</string>
+    <string name="remind_turn_on">Включить напоминания</string>
+    <string name="search_elsewhere">Здесь такого нет, но есть в других разделах.</string>
+    <string name="search_show_all">Показать всё</string>
+    <string name="notice_restored">Вернулось: %1$s</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d этапа</item>
         <item quantity="few">%1$d этапов</item>

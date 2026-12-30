@@ -193,14 +193,13 @@ private fun isChanging(
     item: Item,
 ): Boolean = item.schedule.repeat is Repeat.Circle || scene.data.children(item.id).any { it.schedule.repeat != null }
 
-/** "по кругу · завтра «Спина»" */
-
 /** The line under a list or a circle wherever it is named. */
 fun bigNote(
     scene: Scene,
     item: Item,
 ): String = if (item.isList) listNote(scene, item) else circleNote(scene, item)
 
+/** "по кругу · завтра «Спина»" */
 private fun circleNote(
     scene: Scene,
     item: Item,

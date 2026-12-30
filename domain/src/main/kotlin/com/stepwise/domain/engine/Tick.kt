@@ -2,6 +2,7 @@ package com.stepwise.domain.engine
 
 import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Data
+import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Pulse
 import com.stepwise.domain.model.TimerRun
@@ -26,6 +27,10 @@ class Tick(
     private val zone: TimeZone,
 ) {
     private val today: LocalDate = now.toLocalDateTime(zone).date
+    private val told = mutableListOf<Signal>()
+
+    /** The deeds [changes] has marked by themselves. */
+    val marked: List<Signal> get() = told
 
     fun changes(): List<Change> {
         var state = data
@@ -67,7 +72,8 @@ class Tick(
      * person may have taken its mark away, or switched the marking on only later.
      */
     private fun markSlots(from: Data): List<Change> {
-        val last = from.pulse?.at ?: (now - 1.days)
+        // After the clock was moved back the last run lies ahead and would stop the marking for as long.
+        val last = from.pulse?.at?.let { minOf(it, now) } ?: (now - 1.days)
         val first = maxOf(last.toLocalDateTime(zone).date.plusDays(-1), today.plusDays(-MAX_DAYS))
         var state = from
         val all = mutableListOf<Change>()
@@ -78,26 +84,29 @@ class Tick(
                     isOver(day, line, last)
                 }
             hasEnded = hasEnded || ended.isNotEmpty()
-            for ((root, line) in ended.filter { (_, line) -> line.state == null }) {
+            for ((oldRoot, oldLine) in ended) {
+                // A deed marked a moment ago may have marked this step already.
+                val root = Planner(state, day).line(oldRoot.item, oldRoot.key, day)
+                val line = root.find(oldLine.id)?.takeIf { it.state == null } ?: continue
                 val changes = Marking(state, day, zone).set(root, line, MarkState.DONE, day)
                 all += changes
                 state = state.apply(changes)
+                told += Signal(SignalKind.MARKED, now, root, line, day)
             }
         }
-        val isStale = from.pulse == null || now - last >= PULSE
+        val isStale = from.pulse == null || from.pulse.at > now || now - last >= PULSE
         return if (hasEnded || isStale) all + put(Pulse(now)) else all
     }
 
-    /** A list shown whole is one row, but each of its lines has its own time. */
-    private fun answering(root: Line): List<Pair<Line, Line>> =
-        if (root.kind == LineKind.LIST) root.steps.map { root to it } else listOf(root to root)
+    /** Each line of a list and each step has its own time. */
+    private fun answering(root: Line): List<Pair<Line, Line>> = root.withSteps().map { root to it }
 
     private fun isOver(
         day: LocalDate,
         line: Line,
         last: Instant,
     ): Boolean {
-        val end = slotEnd(day, line, zone).takeIf { line.time?.autoMark == true }
+        val end = slotEnd(day, line, zone).takeIf { line.time?.autoMark == true && isDay(data, line, day) }
         return end != null && end > last && end <= now
     }
 
@@ -121,6 +130,22 @@ class Tick(
             if (whole?.find(run.id) != null) return whole
             // The line has left its row meanwhile, for example it was marked after midnight.
             return data.items[run.itemId]?.takeIf { it.deletedOn == null }?.let { planner.line(it, run.key, run.day) }
+        }
+
+        /** A deed "by" a day or in a list shown whole stands in Today earlier, but its time comes on its own day. */
+        fun isDay(
+            data: Data,
+            line: Line,
+            day: LocalDate,
+        ): Boolean {
+            val schedule = line.item.schedule
+            val own =
+                when {
+                    line.key == Keys.ONCE -> data.move(line.item.id, line.key)?.toDay ?: schedule.date ?: schedule.due
+                    schedule.due != null -> line.planned
+                    else -> null
+                }
+            return own == null || own == day
         }
 
         fun slotEnd(

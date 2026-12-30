@@ -17,17 +17,18 @@ import com.stepwise.app.design.LightPalette
 import com.stepwise.app.refOf
 import com.stepwise.app.text.LineWords
 import com.stepwise.app.text.Words
+import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.LineKind
 import com.stepwise.domain.engine.Signal
 import com.stepwise.domain.engine.SignalKind
 import com.stepwise.domain.engine.Signals
+import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.engine.TimeSpent
 import com.stepwise.domain.engine.Timers
 import com.stepwise.domain.engine.seconds
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.TimerRun
-import kotlinx.datetime.TimeZone
 import kotlin.math.ceil
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -66,19 +67,23 @@ class Notifier(
 
     fun tell(
         signal: Signal,
-        now: Instant,
-        data: Data,
-        words: Words,
-        zone: TimeZone,
+        teller: Teller,
     ) {
+        val words = teller.words
         val at = refOf(signal.root, signal.line, signal.day)
         val name = signal.line.item.title
         val open = Door.intent(context, Door.Open(at))
         when (signal.kind) {
             SignalKind.REMIND -> {
-                val start = Signals.startOf(signal.line, signal.day, zone)
-                val under = LineWords(words, data, now, zone).under(signal.line, day = signal.day, isStill = true).text
-                val note = note(REMIND, remindTitle(words, name, start, now), under, open)
+                val start = Signals.startOf(signal.line, signal.day, teller.zone)
+                val under =
+                    LineWords(
+                        words,
+                        teller.data,
+                        teller.now,
+                        teller.zone,
+                    ).under(signal.line, day = signal.day, isStill = true).text
+                val note = note(REMIND, remindTitle(words, name, start, teller.now), under, open)
                 note.addAction(0, words.get(R.string.note_open), open)
                 if (canMove(signal)) {
                     note.addAction(0, words.get(R.string.note_move), Door.intent(context, Door.Move(at)))
@@ -95,14 +100,41 @@ class Notifier(
                 note.addAction(0, words.get(R.string.mark_todo), act(Act.Dismiss(at)))
                 post(REMIND + at.lineId, note)
             }
-            SignalKind.MARKED -> {
-                val spent = words.duration(TimeSpent(data).ofLine(signal.line))
-                val text = words.get(R.string.note_marked_text, spent)
-                val note = note(QUIET, words.get(R.string.note_marked, name), text, open)
-                note.addAction(0, words.get(R.string.note_fix), Door.intent(context, Door.Open(at, isTime = true)))
-                post(QUIET + at.lineId, note)
-            }
+            SignalKind.MARKED -> tellMarked(signal, teller)
         }
+    }
+
+    fun tellMarked(
+        signal: Signal,
+        teller: Teller,
+    ) {
+        val title = teller.words.get(R.string.note_marked, signal.line.item.title)
+        saved(refOf(signal.root, signal.line, signal.day), signal.line, title, teller)
+    }
+
+    /** Nobody answered, so the timer has stopped by itself; the time can be corrected right from here. */
+    fun tellStopped(
+        run: TimerRun,
+        name: String,
+        teller: Teller,
+    ) {
+        val line = Tick.rootOf(teller.data, run)?.find(run.id) ?: return
+        saved(refOf(run), line, teller.words.get(R.string.note_stopped, name), teller)
+    }
+
+    private fun saved(
+        at: RowRef,
+        line: Line,
+        title: String,
+        teller: Teller,
+    ) {
+        val spent = TimeSpent(teller.data).ofLine(line)
+        val text = if (spent > 0) teller.words.get(R.string.note_marked_text, teller.words.duration(spent)) else ""
+        val open = Door.intent(context, Door.Open(at))
+        val note = note(QUIET, title, text, open)
+        val fix = if (spent > 0) Door.intent(context, Door.Open(at, isTime = true)) else open
+        note.addAction(0, teller.words.get(R.string.note_fix), fix)
+        post(QUIET + at.lineId, note)
     }
 
     /** Only a deed of its own can go to another day. */
@@ -127,9 +159,9 @@ class Notifier(
     /** A countdown ended while the app was closed. */
     fun tellEnd(
         ended: Ended,
-        data: Data,
-        words: Words,
+        teller: Teller,
     ) {
+        val (data, words) = teller.data to teller.words
         val at = refOf(ended.run)
         val isMarked = data.mark(ended.run.itemId, ended.run.key)?.state == MarkState.DONE
         val target = words.duration(checkNotNull(ended.run.target))
@@ -141,11 +173,9 @@ class Notifier(
     }
 
     /** Every running timer has its own line; after three hours it asks instead. */
-    fun showRuns(
-        data: Data,
-        now: Instant,
-        words: Words,
-    ) {
+    fun showRuns(teller: Teller) {
+        val (data, words) = teller.data to teller.words
+        val now = teller.now
         val wanted =
             data.runs.values
                 .filter { it.itemId in data.items }
@@ -157,8 +187,8 @@ class Notifier(
             if (shown[tag] == state) continue
             // A question has to be heard even when the quiet line is already there.
             if (isAsking) cancel(tag)
-            post(tag, if (isAsking) question(data, run, now, words) else running(data, run, now, words))
-            shown[tag] = state
+            val isPosted = post(tag, if (isAsking) question(data, run, now, words) else running(data, run, now, words))
+            if (isPosted) shown[tag] = state
         }
     }
 
@@ -205,14 +235,9 @@ class Notifier(
         return note
     }
 
-    /** A deed answered in the app or in the widget is not asked about any more. */
-    fun clearAnswered(data: Data) {
-        activeTags().filter { it.startsWith(REMIND) }.forEach { tag ->
-            val (itemId, key) = tag.removePrefix(REMIND).split("|", limit = 2).also { if (it.size < 2) return@forEach }
-            val item = data.items[itemId]
-            if (item == null || !item.isLive || data.mark(itemId, key) != null) cancel(tag)
-        }
-    }
+    /** Takes away what was answered, moved or deleted meanwhile, wherever that was done. */
+    fun keepOnly(lineIds: Set<String>) =
+        activeTags().filter { it.startsWith(REMIND) && it.removePrefix(REMIND) !in lineIds }.forEach(::cancel)
 
     fun dismiss(at: RowRef) = cancel(REMIND + at.lineId)
 
@@ -247,8 +272,10 @@ class Notifier(
     private fun post(
         tag: String,
         note: NotificationCompat.Builder,
-    ) {
-        if (manager.areNotificationsEnabled()) manager.notify(tag, ID, note.build())
+    ): Boolean {
+        val isAllowed = manager.areNotificationsEnabled()
+        if (isAllowed) manager.notify(tag, ID, note.build())
+        return isAllowed
     }
 
     private companion object {

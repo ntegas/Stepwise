@@ -6,6 +6,7 @@ import com.stepwise.domain.engine.Editing
 import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.engine.Planner
+import com.stepwise.domain.engine.Signal
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.engine.Timers
 import com.stepwise.domain.model.Change
@@ -25,6 +26,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -42,7 +44,18 @@ class Moment(
     val timers = Timers(marking)
     val editing = Editing(data, today, ::newId)
 
-    fun root(at: RowRef): Line? = data.items[at.rootId]?.let { planner.line(it, at.rootKey, at.day) }
+    /** A row of yesterday holds only what was marked, so a line that is not in it any more answers for itself. */
+    fun root(at: RowRef): Line? {
+        val whole = data.items[at.rootId]?.let { planner.line(it, at.rootKey, at.day) }
+        if (whole?.find(at.lineId) != null) return whole
+        return ownLine(at) ?: whole
+    }
+
+    private fun ownLine(at: RowRef): Line? {
+        val key = at.lineId.substringAfter('|', "")
+        val item = data.items[at.lineId.substringBefore('|')]?.takeIf { it.isLive && key.isNotEmpty() }
+        return item?.takeIf { planner.isKeyOf(it, key) }?.let { planner.line(it, key, at.day) }
+    }
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -72,13 +85,30 @@ data class Notice(
     val undo: List<Change> = emptyList(),
 )
 
-/** A countdown that has just reached zero while the app was open. */
+/** A countdown that has just reached zero. */
 data class Ended(
     val run: TimerRun,
     val name: String,
     /** It ended while the app was closed: the notification has sounded already. */
     val isPast: Boolean = false,
 )
+
+/** What time has done by itself and the person may not have seen. */
+sealed interface News {
+    data class CountdownOver(
+        val ended: Ended,
+    ) : News
+
+    /** Nobody answered whether the timer still runs. */
+    data class TimerStopped(
+        val run: TimerRun,
+        val name: String,
+    ) : News
+
+    data class Marked(
+        val signal: Signal,
+    ) : News
+}
 
 /** What is common to all pages. Lives as long as the process; pages only show it and call [Actions]. */
 class AppModel(
@@ -114,6 +144,8 @@ class AppModel(
 
     @Volatile var isOnScreen = false
 
+    private val news = ConcurrentLinkedQueue<News>()
+
     private val doorState = MutableStateFlow<Door?>(null)
 
     /** The place a notification or the widget asked for; the pages go there and call [entered]. */
@@ -136,10 +168,7 @@ class AppModel(
 
     fun start() {
         scope.launch {
-            guarded({ start() }) {
-                store.load()
-                tick()
-            }
+            load()
         }
     }
 
@@ -152,15 +181,15 @@ class AppModel(
     /** For the widget, which is drawn without any page. */
     suspend fun load() = guarded({ start() }) { store.load() }
 
-    /** Does what time has brought while the app was closed and names the countdowns that ended. */
-    suspend fun wake(): List<Ended> {
-        var ended = emptyList<Ended>()
+    /** Does what time has brought while the app was closed. */
+    suspend fun wake() =
         guarded({ start() }) {
             store.load()
-            ended = tick()
+            tick()
         }
-        return ended
-    }
+
+    /** Everything that happened by itself since the last call. */
+    fun takeNews(): List<News> = generateSequence { news.poll() }.toList()
 
     /** Waits until everything asked for so far has been saved. */
     suspend fun settled() {
@@ -169,25 +198,41 @@ class AppModel(
         done.await()
     }
 
-    private suspend fun tick(): List<Ended> {
+    private suspend fun tick() {
         val at = clock()
-        val before = store.data.value ?: return emptyList()
+        val before = store.data.value ?: return
         val isNewMinute = at.epochSeconds / MINUTE != tickedMinute
         val isOver = before.runs.values.any { run -> endOf(run)?.let { it <= at } == true }
         if (isNewMinute || before.runs.values.any { it.runningSince != null }) nowState.value = at
-        if (!isNewMinute && !isOver) return emptyList()
-        withContext(Dispatchers.Default) { store.update { Tick(it, at, zone()).changes() } }
+        if (!isNewMinute && !isOver) return
+        withContext(Dispatchers.Default) {
+            var tick: Tick? = null
+            var from = before
+            store.update {
+                from = it
+                Tick(it, at, zone()).also { made -> tick = made }.changes()
+            }
+            tell(from, at, tick?.marked.orEmpty())
+        }
         tickedMinute = at.epochSeconds / MINUTE
-        val left =
-            store.data.value
-                ?.runs
-                .orEmpty()
-        val ended =
-            before.runs.values
-                .filter { run -> run.id !in left && Timers.endsAt(run)?.let { it <= at } == true }
-                .map { run -> Ended(run, before.items[run.itemId]?.title.orEmpty(), isPast = !isOnScreen) }
-        ended.firstOrNull()?.let { endedState.value = it }
-        return ended
+    }
+
+    private fun tell(
+        before: Data,
+        at: Instant,
+        marked: List<Signal>,
+    ) {
+        news += marked.map { News.Marked(it) }
+        for (run in before.runs.values.filter { run -> endOf(run)?.let { it <= at } == true }) {
+            val name = before.items[run.itemId]?.title ?: continue
+            if (Timers.endsAt(run)?.let { it <= at } == true) {
+                val ended = Ended(run, name, isPast = !isOnScreen)
+                endedState.value = ended
+                news += News.CountdownOver(ended)
+            } else {
+                news += News.TimerStopped(run, name)
+            }
+        }
     }
 
     private fun endOf(run: TimerRun): Instant? = listOfNotNull(Timers.endsAt(run), Timers.stopsAt(run)).minOrNull()

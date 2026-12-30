@@ -88,7 +88,9 @@ fun SearchPage() {
         }
         val kinds = scene.words.array(R.array.search_kinds)
         Chips(kinds.toList(), { it == kind }, Modifier.padding(top = 12.dp), onCard = false) { kind = it }
-        if (deeds.isEmpty() && lists.isEmpty() && goals.isEmpty()) Nothing(question)
+        if (deeds.isEmpty() && lists.isEmpty() && goals.isEmpty()) {
+            if (found.isEmpty) Nothing(question) else Elsewhere { kind = 0 }
+        }
         Group(kinds[DEEDS], deeds, question) { item ->
             val icon = if (scene.data.parent(item)?.isList == false) Icon.Steps else Icon.Check
             Hit(icon, item.title, placeOf(scene, item)) { scene.go.open(scene.data, item) }
@@ -128,6 +130,15 @@ private fun placeOf(
                 .inList(item, scene.moment.planner)
                 .text
                 .ifEmpty { scene.text(R.string.without_date) }
+    }
+}
+
+/** The chosen kind has nothing, the others do. */
+@Composable
+private fun Elsewhere(onAll: () -> Unit) {
+    val scene = scene
+    Empty(Icon.Search, scene.text(R.string.search_none), scene.text(R.string.search_elsewhere), top = 60) {
+        Button(scene.text(R.string.search_show_all), onTap = onAll)
     }
 }
 

@@ -62,7 +62,7 @@ class CopyFile(
         }
 
     private companion object {
-        const val MAX_BYTES = 64 * 1024 * 1024
+        const val MAX_BYTES = 16 * 1024 * 1024
         const val PART = 64 * 1024
     }
 }

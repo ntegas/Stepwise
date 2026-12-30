@@ -1,7 +1,6 @@
 package com.stepwise.domain.engine
 
 import com.stepwise.domain.model.Data
-import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.Remind
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -44,14 +43,10 @@ class Signals(
     ): List<Signal> =
         around(now)
             .filter { it.at > after && it.at <= now }
-            .filter { signal ->
-                when (signal.kind) {
-                    SignalKind.REMIND -> signal.line.state == null
-                    // A running timer will mark the deed itself.
-                    SignalKind.ASK -> signal.line.state == null && signal.line.id !in data.runs
-                    SignalKind.MARKED -> signal.line.isDone
-                }
-            }.sortedBy { it.at }
+            // What marks itself is told by [Tick]. A running timer will mark the deed, so nothing is asked.
+            .filter { it.kind != SignalKind.MARKED && it.line.state == null }
+            .filter { it.kind != SignalKind.ASK || it.line.id !in data.runs }
+            .sortedBy { it.at }
 
     /** The nearest moment at which something happens by itself; midnight at the latest. */
     fun next(now: Instant): Instant {
@@ -71,19 +66,17 @@ class Signals(
         return listOf(today, today.plusDays(1), today.plusDays(-1))
             .flatMap { day ->
                 Planner(data, minOf(day, today)).plan(day).lines.flatMap { root ->
-                    linesOf(root).flatMap { signalsOf(root, it, day) }
+                    root.withSteps().flatMap { signalsOf(root, it, day) }
                 }
             }.distinctBy { it.kind to it.line.id }
     }
-
-    private fun linesOf(line: Line): List<Line> = listOf(line) + line.steps.flatMap(::linesOf)
 
     private fun signalsOf(
         root: Line,
         line: Line,
         day: LocalDate,
     ): List<Signal> {
-        if (dayOf(line)?.let { it != day } == true) return emptyList()
+        if (!Tick.isDay(data, line, day)) return emptyList()
         val end =
             Tick.slotEnd(day, line, zone)?.let { end ->
                 val time = checkNotNull(line.time)
@@ -91,16 +84,6 @@ class Signals(
                 kind?.let { Signal(it, end, root, line, day) }
             }
         return listOfNotNull(remindAt(line, day)?.let { Signal(SignalKind.REMIND, it, root, line, day) }, end)
-    }
-
-    /** A deed "by" a day or in a list shown whole stands in Today before its day, but speaks only on it. */
-    private fun dayOf(line: Line): LocalDate? {
-        val schedule = line.item.schedule
-        return when {
-            line.key == Keys.ONCE -> data.move(line.item.id, line.key)?.toDay ?: schedule.date ?: schedule.due
-            schedule.due != null -> line.planned
-            else -> null
-        }
     }
 
     private fun remindAt(

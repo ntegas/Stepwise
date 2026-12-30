@@ -88,10 +88,14 @@ class MainActivity : ComponentActivity() {
     @androidx.compose.runtime.Composable
     private fun AskPermission() {
         val data = scene.data
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+        val launcher =
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                // The timer that was the reason to ask gets its line at once.
+                lifecycleScope.launch { (application as App).phone.wake() }
+            }
         val hasReason =
-            data.settings.remind &&
-                (data.runs.isNotEmpty() || data.items.values.any { it.isLive && it.schedule.speaks })
+            data.runs.isNotEmpty() ||
+                (data.settings.remind && data.items.values.any { it.isLive && it.schedule.speaks })
         LaunchedEffect(hasReason) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !hasReason) return@LaunchedEffect
             val kept = getSharedPreferences("phone", MODE_PRIVATE)

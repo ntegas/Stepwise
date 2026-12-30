@@ -1,24 +1,15 @@
 package com.stepwise.app.ui.settings
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.stepwise.app.R
-import com.stepwise.app.design.Button
-import com.stepwise.app.design.ButtonKind
 import com.stepwise.app.design.Card
 import com.stepwise.app.design.Head
 import com.stepwise.app.design.Icon
@@ -28,11 +19,10 @@ import com.stepwise.app.design.Option
 import com.stepwise.app.design.Section
 import com.stepwise.app.design.SettingRow
 import com.stepwise.app.design.Toggle
-import com.stepwise.app.design.Txt
-import com.stepwise.app.design.colors
 import com.stepwise.app.text.FormWords
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
+import com.stepwise.app.ui.parts.TurnedOff
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.model.ThemeMode
 import kotlinx.datetime.DayOfWeek
@@ -52,7 +42,7 @@ fun SettingsPage() =
             Toggle(scene.text(R.string.set_remind), settings.remind, icon = Icon.Bell, side = 14.dp) {
                 actions.settings { copy(remind = it) }
             }
-            if (settings.remind) TurnedOff()
+            if (settings.remind) TurnedOff(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
         }
         Card(Modifier.padding(top = 12.dp)) {
             LinkRow(Icon.Info, scene.text(R.string.how), first = true) { scene.go.to(Route.HowTo) }
@@ -107,25 +97,6 @@ fun SettingsPage() =
             LoadCopy(opened == "load") { turn("load") }
         }
     }
-
-/** The phone itself can keep the app silent; then the switch above does nothing until it is allowed there. */
-@Composable
-private fun TurnedOff() {
-    val context = LocalContext.current
-    var isOff by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        isOff = !NotificationManagerCompat.from(context).areNotificationsEnabled()
-        onPauseOrDispose {}
-    }
-    if (!isOff) return
-    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-        Txt(scene.text(R.string.set_remind_off), Modifier.padding(bottom = 10.dp), 15, color = colors.warn)
-        Button(scene.text(R.string.set_remind_on), Modifier.fillMaxWidth(), ButtonKind.SOFT, height = 48.dp) {
-            val page = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            context.startActivity(page.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-        }
-    }
-}
 
 @Composable
 private fun Choice(

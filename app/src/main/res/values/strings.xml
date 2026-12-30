@@ -586,7 +586,7 @@
     <string name="note_open">Open</string>
     <string name="note_move">Move</string>
     <string name="note_ask">%1$s: done?</string>
-    <string name="note_ask_text">%1$s is over. %2$s will be saved</string>
+    <string name="note_ask_text">The time %1$s is over. %2$s will be saved</string>
     <string name="note_marked">%1$s: marked</string>
     <string name="note_marked_text">Saved %1$s</string>
     <string name="note_fix">Correct</string>
@@ -603,6 +603,12 @@
     <string name="widget_text">Tasks for today: mark them and start timers right here.</string>
     <string name="widget_empty">Nothing for today</string>
     <string name="widget_done">Done</string>
+    <string name="note_stopped">%1$s: the timer was stopped</string>
+    <string name="remind_off">Reminders are turned off, so no notification will come.</string>
+    <string name="remind_turn_on">Turn reminders on</string>
+    <string name="search_elsewhere">Nothing here, but there is something in other sections.</string>
+    <string name="search_show_all">Show all</string>
+    <string name="notice_restored">Restored: %1$s</string>
     <plurals name="of_stages">
         <item quantity="one">%1$d stage</item>
         <item quantity="other">%1$d stages</item>

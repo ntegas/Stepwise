@@ -16,7 +16,9 @@ import com.stepwise.app.phone.WakeReceiver
 import com.stepwise.data.Store
 import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.ItemKind
 import com.stepwise.domain.model.Keys
+import com.stepwise.domain.model.ListShow
 import com.stepwise.domain.model.Mark
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Pulse
@@ -119,7 +121,7 @@ class PhoneTest {
         wakeAt(Sample.at(20, 0))
         val note = notes.allNotifications.single()
         assertEquals("Бокс: сделано?", title(note))
-        assertEquals("19:00–20:00 закончилось. Запишется 1 ч", text(note))
+        assertEquals("Время 19:00–20:00 вышло. Запишется 1 ч", text(note))
         assertEquals(listOf("Сделано", "Частично", "Не сделано"), buttons(note))
         val at = RowRef("box", Keys.ONCE, Mark.idOf("box", Keys.ONCE), today)
         runBlocking { phone.carryOut(Act.Mark(at, MarkState.DONE)) }
@@ -193,7 +195,9 @@ class PhoneTest {
         wakeAt(start + 7.hours + 10.minutes)
         assertTrue(data.runs.isEmpty())
         assertEquals(7 * 3600L, data.entries.values.sumOf { it.seconds })
-        assertTrue(titles().isEmpty())
+        val stopped = notes.allNotifications.single()
+        assertEquals("Работа: таймер остановлен", title(stopped))
+        assertEquals("Записано 7 ч", text(stopped))
     }
 
     @Test
@@ -214,6 +218,58 @@ class PhoneTest {
         begin(boxing(), Item("a", "Врач", today, schedule = Schedule(today, remind = Remind.At(LocalTime(13, 0)))))
         wakeAt(Sample.at(12, 0, today.plusDays(2)))
         assertTrue(titles().isEmpty())
+    }
+
+    @Test
+    fun aReminderThatWasDueBeforeTheDeedExistedIsNotTold() {
+        begin()
+        now = Sample.at(18, 45)
+        model.actions.save(listOf(boxing()))
+        runBlocking { model.settled() }
+        wakeAt(Sample.at(18, 46))
+        assertTrue(titles().isEmpty())
+        assertEquals(Sample.at(20, 0).toEpochMilliseconds(), alarmAt())
+    }
+
+    @Test
+    fun aMovedDeedTakesItsReminderAway() {
+        begin(boxing())
+        wakeAt(Sample.at(18, 30))
+        assertEquals(1, titles().size)
+        model.actions.move(RowRef("box", Keys.ONCE, "box|once", today), today.plusDays(1))
+        runBlocking { model.settled() }
+        wakeAt(Sample.at(18, 31))
+        assertTrue(titles().isEmpty())
+    }
+
+    @Test
+    fun aLineOfAListIsAnsweredTheNextMorning() {
+        val list = Item("home", "Дом", today, ItemKind.LIST, show = ListShow.All)
+        begin(list, boxing(remind = null).copy(parentId = "home"))
+        wakeAt(Sample.at(20, 0))
+        assertEquals(listOf("Бокс: сделано?"), titles())
+        val at = RowRef("home", today.toString(), "box|once", today)
+        now = Sample.at(8, 0, today.plusDays(1))
+        runBlocking { phone.carryOut(Act.Mark(at, MarkState.DONE)) }
+        assertEquals(today, data.mark("box", Keys.ONCE)?.day)
+        assertTrue(titles().isEmpty())
+    }
+
+    @Test
+    fun whenTheCountdownEndsOnScreenThePhoneStaysSilent() {
+        begin(Item("plank", "Планка", today, schedule = Schedule(today), timer = TimerSpec.Down(40)))
+        model.isOnScreen = true
+        runBlocking { phone.carryOut(Act.Start(RowRef("plank", Keys.ONCE, "plank|once", today))) }
+        wakeAt(now + 40.seconds)
+        assertTrue(titles().isEmpty())
+        assertFalse(checkNotNull(model.ended.value).isPast)
+    }
+
+    @Test
+    fun aTimerOfADeletedDeedIsNotStarted() {
+        begin(boxing().copy(deletedOn = today, timer = TimerSpec.Up))
+        runBlocking { phone.carryOut(Act.Start(RowRef("box", Keys.ONCE, "box|once", today))) }
+        assertTrue(data.runs.isEmpty())
     }
 
     @Test

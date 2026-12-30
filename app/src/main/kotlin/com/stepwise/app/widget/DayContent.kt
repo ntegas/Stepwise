@@ -60,7 +60,7 @@ import com.stepwise.app.text.LineWords
 import com.stepwise.app.text.Words
 import com.stepwise.app.text.isShort
 import com.stepwise.domain.engine.Line
-import com.stepwise.domain.engine.nextState
+import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.ThemeMode
 import com.stepwise.domain.model.TimerRun
@@ -116,7 +116,7 @@ internal fun DayContent(
     val night = LocalContext.current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
     val scene = WidgetScene(moment, words, turned, night == Configuration.UI_MODE_NIGHT_YES)
     val plan = moment.planner.plan(moment.today)
-    val rows = plan.counted.flatMapIndexed { at, root -> rowsOf(scene, root, root, at == 0) }
+    val rows = (plan.counted + plan.soon).flatMapIndexed { at, root -> rowsOf(scene, root, root, at == 0) }
     CompositionLocalProvider(LocalWidget provides scene) {
         Column(
             GlanceModifier
@@ -315,7 +315,7 @@ private fun DeedRow(row: WidgetRow) {
             Box(
                 GlanceModifier
                     .size(48.dp)
-                    .clickable(act(Act.Mark(at, nextState(line.state))))
+                    .clickable(act(Act.Mark(at, Marking.afterTap(line))))
                     .semantics { contentDescription = label },
                 Alignment.Center,
             ) { Ring(line.state, if (row.isStep) 22.dp else 26.dp) }

@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.stepwise.app.R
+import com.stepwise.app.RowRef
 import com.stepwise.app.design.Button
 import com.stepwise.app.design.ButtonKind
 import com.stepwise.app.design.Chips
@@ -36,10 +37,13 @@ import com.stepwise.app.design.Title
 import com.stepwise.app.design.Txt
 import com.stepwise.app.design.colors
 import com.stepwise.app.newId
+import com.stepwise.app.phone.Door
 import com.stepwise.app.ui.parts.NameField
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.Keys
+import com.stepwise.domain.model.Mark
 import com.stepwise.domain.model.Schedule
 
 /** The first start: what the app is for and the first deed. It never comes back. */
@@ -102,7 +106,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.FirstDeed(onBack: () 
         val today = scene.moment.today
         val date = listOf(today, today.plusDays(1), null)[day]
         val schedule = Schedule(date, showBefore = scene.data.settings.showBefore)
-        scene.actions.welcome(Item(newId(), title.trim(), today, schedule = schedule))
+        val item = Item(newId(), title.trim(), today, schedule = schedule)
+        scene.actions.welcome(item)
+        // Today does not show a deed for another day, so its own page tells where it is.
+        if (day != 0) scene.model.enter(Door.Open(RowRef(item.id, Keys.ONCE, Mark.idOf(item.id, Keys.ONCE), today)))
     }
     Button(scene.text(R.string.first_skip), Modifier.fillMaxWidth().padding(vertical = 6.dp), ButtonKind.GHOST) {
         scene.actions.welcome(null)

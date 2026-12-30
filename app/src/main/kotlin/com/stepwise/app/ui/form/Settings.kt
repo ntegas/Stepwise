@@ -29,6 +29,7 @@ import com.stepwise.app.ui.parts.How
 import com.stepwise.app.ui.parts.MonthPicker
 import com.stepwise.app.ui.parts.NumberBox
 import com.stepwise.app.ui.parts.TimeBox
+import com.stepwise.app.ui.parts.TurnedOff
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.Progress
 import com.stepwise.domain.engine.plusDays
@@ -560,6 +561,7 @@ fun RemindPanel(
         }
     }
     Under(scene.text(R.string.remind_note))
+    if (remind != null) TurnedOff(Modifier.padding(top = 12.dp))
 }
 
 private val MORNING = LocalTime(9, 0)

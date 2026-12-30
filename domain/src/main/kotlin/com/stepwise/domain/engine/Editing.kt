@@ -29,7 +29,16 @@ class Editing(
     ): List<Item> {
         val start = nextPosition(parentId)
         return linesOf(text).mapIndexed { at, title ->
-            template(Item(id = newId(), title = title, createdOn = today, parentId = parentId, position = start + at))
+            template(
+                Item(
+                    id = newId(),
+                    title = title.take(MAX_TITLE),
+                    createdOn = today,
+                    parentId = parentId,
+                    position =
+                        start + at,
+                ),
+            )
         }
     }
 
@@ -117,7 +126,10 @@ class Editing(
             .filter { it.unitId == item.id }
             .map(::drop) + put(item.copy(archivedOn = today))
 
-    fun restore(item: Item): List<Change> = listOf(put(item.copy(archivedOn = null)))
+    /** What holds the item comes back with it, otherwise it would stay out of sight. */
+    fun restore(item: Item): List<Change> =
+        (listOf(item) + data.ancestors(item).filter { it.archivedOn != null && it.deletedOn == null })
+            .map { put(it.copy(archivedOn = null)) }
 
     /** A copy with everything inside and no history. */
     fun copy(
@@ -289,6 +301,7 @@ class Editing(
     private fun hasHistory(item: Item): Boolean = branch(item).any { data.marksOf(it.id).isNotEmpty() }
 
     companion object {
+        private const val MAX_TITLE = 1000
         private val COUNTED = setOf(Metric.TIME, Metric.TIMES, Metric.AMOUNT, Metric.MONEY)
         private val BULLET = Regex("""^\s*(?:(?:[-–—•*·]+(?=\s)|\d{1,4}[.)](?=\s)|\[[ xXхХ]?]|[☐☑✓✔])\s*)+(?=\S)""")
 

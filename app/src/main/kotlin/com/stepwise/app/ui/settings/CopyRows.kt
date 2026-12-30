@@ -148,9 +148,13 @@ fun LoadCopy(
                 ready != null ->
                     Ready(ready, choose) {
                         val changes = Backup.merge(scene.data, ready)
-                        added = textOf(scene.words, changes)
                         file = null
                         scene.actions.load(ready)
+                        scope.launch {
+                            scene.model.settled()
+                            // The strip above the panel says when the phone could not save.
+                            if (scene.model.failed.value == null) added = textOf(scene.words, changes) else file = ready
+                        }
                     }
                 else -> {
                     Txt(

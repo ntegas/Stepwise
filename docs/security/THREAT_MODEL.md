@@ -122,60 +122,30 @@ resolved below). Covers the outbox/push pipeline added this task
   own correctness (the version round-trip, the allowlist) as defense in depth on top of that
   server-side enforcement rather than a replacement for it.
 
-## Import/Export
+## The copy file
 
-Written at DEV-030 (`ROADMAP.md`, `ADR-021`) — covers `ExportUserDataUseCase`/`ExportJsonMapper.kt`/
-`SettingsViewModel.onExportDataClick`/`shareExportJson`. "Import" does not exist as a real
-surface in this app at all (§58/`ADR-021` — Export only, no restore-from-file flow), so this
-section's own originally-scoped "malformed import files" case is disclosed as not applicable
-rather than silently dropped from the heading.
+Level S2. Code: `Backup`, `Sound` (:domain), `CopyFile`, `CopyRows` (:app). Reviewed 30 December 2026.
 
-- **Assets**: every row of the exporting user's own data, aggregated into one JSON file at the
-  moment export runs; that exported file itself, once written to app-private cache storage and
-  handed to a `FileProvider` `Uri`, is a second copy of all of it that now exists outside the
-  backend's RLS boundary, for as long as it lives on disk and in whatever app the user shared it
-  to.
-- **Actors**: the legitimate owner, exporting their own data (the only principal
-  `ExportUserDataUseCase` is ever invoked for — it takes a `UserId` the ViewModel already resolved
-  from `AuthRepository.observeUserId()`, never a client-supplied one); whatever app the user
-  explicitly picks in the Android share sheet, which receives the file only because the OS's own
-  `ACTION_SEND` chooser was invoked with one scoped, time-limited read grant
-  (`ARCHITECTURE.md` §21's "secure export" rule).
-- **Trust boundaries**: no new client ⇄ backend boundary — every row exported is read through the
-  same repository/RLS-backed path every other screen already uses. The one new boundary is local:
-  the exported file on disk ⇄ whatever app the user picked, mediated entirely by Android's
-  `FileProvider`/`Uri`-permission model (`AndroidManifest.xml`'s `android:grantUriPermissions`),
-  not by anything this app's own code enforces at read time.
-- **Entry points**: `ExportUserDataUseCase.execute(userId)` (every repository it reads from already
-  enforces its own ownership-scoped read — no raw/bypassing query exists here);
-  `SettingsViewModel.onExportDataClick()` → `shareExportJson` (the one and only place a file is
-  written to disk and handed to an `Intent`).
-- **Abuse cases**:
-  - *The exported file's `Uri` reaches an app the user didn't intend* → closed structurally, not
-    just by convention: `FLAG_GRANT_READ_URI_PERMISSION` plus a scoped `FileProvider` `cache-path`
-    (never public external storage, never a bare `file://` `Uri`) means the grant exists only for
-    whichever single chooser target the user explicitly picked, not every installed app on the
-    device; the provider itself is `android:exported="false"`.
-  - *A different user's data appears in an export because `userId` was resolved incorrectly* →
-    `userId` is read once from `AuthRepository.observeUserId()`, the same single source of truth
-    every other screen already trusts; `ExportUserDataUseCase` never accepts a client-chosen id,
-    and every repository it calls scopes by that same id (RLS on the backend, an equivalent
-    `WHERE user_id = ?` locally) — no new trust decision introduced by Export.
-  - *The export silently omits data because one step failed partway through* →
-    `ExportUserDataUseCase.execute` returns `AppResult.Failure` on any single repository call's
-    failure (`ExportStepFailed`'s own mechanism) rather than returning a partial, silently-short
-    tree — "export failed" and "export is missing some Goals' Milestones" are never confused.
-  - *A stale export file lingers in app-private cache storage after being shared, readable by
-    anything that later gets code-level access to this app's own UID* → accepted residual risk,
-    the same shape the Auth section's own rooted-device entry already names for the refresh
-    token — not newly introduced by Export, and no mitigation exists for a private-storage file
-    that doesn't already apply equally to every other file this app keeps there. Tracked as
-    **VERIFICATION DEBT**, not fixed silently: no cache-cleanup step (deleting the file some time
-    after sharing, or on next app start) is implemented this task.
-- **Mitigations**: see each abuse case; the general pattern matches Supabase/RLS — exported data
-  never bypasses the ownership-scoped read path, and the one new local boundary (an on-disk file
-  plus a share `Intent`) is closed by Android's own `FileProvider` scoped-grant mechanism, the
-  documented way to share a private file at all.
+| Threat | Answer | Test |
+| --- | --- | --- |
+| A record that crashes or hangs every start: circular parents, absurd dates, keys, counts | `Sound.check` takes only what the app could have made; `Backup.merge` lets go of circular or missing parents | `BackupTest` |
+| A text too large for one database row | Length limits in `Sound` and in the fields | `BackupTest` |
+| A huge file | Reading stops at 16 MB | by reading the code |
+| A file overwrites what is on the phone | Only missing records are added; settings only while the own ones are untouched | `BackupTest` |
+| A copy read by somebody else | The person chooses the place; it is not encrypted, which the page does not hide: "в файле будет всё" | accepted |
+| Data leaves by itself | `allowBackup=false` and `data_extraction.xml` for transfer to another phone | lint |
+
+## Notifications, alarms and the widget
+
+Level S2. Code: `phone/*`, `widget/*` (:app), `Signals`, `Tick` (:domain). Reviewed 30 December 2026.
+
+| Threat | Answer | Test |
+| --- | --- | --- |
+| Another app marks deeds or opens pages with a made-up intent | `ActReceiver`, `WakeReceiver`, `DoorActivity` are not exported; `MainActivity` reads nothing from its intent | `PhoneTest` |
+| A changed or replayed `PendingIntent` | All are explicit and immutable; an `Act` names the state it leads to | `PhoneTest` |
+| An old button for a deleted or moved deed | The row is looked for in the present data; nothing is found, nothing changes | `PhoneTest` |
+| Names of deeds on a locked phone | `VISIBILITY_PRIVATE`: the phone's own setting decides. The widget is for the home screen only | by reading the code |
+| The exported widget receiver | Handles only the widget events of the system and draws from the data | by reading the code |
 
 ## Account deletion
 
@@ -278,10 +248,6 @@ Function, `SupabaseAccountDeletionClient`, `AuthRepository.deleteAccount`, and
 ## Remaining threat models (one section each, to be filled in its own phase)
 
 4. **Billing** — entitlement verification, purchase-token spoofing, RTDN webhook trust.
-5. **Widget external actions** — forged/stale/replayed intents, privacy exposure on the home screen (`ARCHITECTURE.md` §19.11, §19.16 in `SECURITY_ARCHITECTURE.md`). **Still unfilled** — disclosed as carried-forward VERIFICATION DEBT at DEV-028's own closeout, not newly discovered here.
-6. **Notifications** — action spoofing, deep-link entity ownership. **Still unfilled** — disclosed as carried-forward VERIFICATION DEBT at DEV-027's own closeout (`PROJECT_STATE.md`), not newly discovered here.
-9. **Backup/restore** — what Android Backup may copy, restore-path integrity.
-10. **Composition/Routine/Programme writes** (`CompositionRepository.saveNextRevision`, `ShiftRoutineScheduleUseCase`, `GetCompositionPeriodHistoryUseCase`) — cross-user placement/foreign-source abuse, revision-replay/optimistic-concurrency bypass, reporting-attribution spoofing across a reschedule. **Still unfilled** — disclosed as carried-forward VERIFICATION DEBT at this FB-W08/W09 batch's own closeout (`PROJECT_STATE.md`), not newly discovered here: the adversarial/security review panel for this batch independently verified the concrete mechanisms (`isOwnedPlacement` ownership check, `expectedEffectiveOn` concurrency guard, per-calendar-date display attribution per ADR-024) hold up under direct inspection and dedicated tests (see `CompositionRepositoryTest`, `ShiftRoutineScheduleUseCaseTest`), but a full dedicated threat-model section for this subsystem (assets/actors/trust boundaries/entry points/abuse cases in the format below) has not yet been written.
 
 ## Format for each, once written
 

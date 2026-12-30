@@ -25,4 +25,14 @@ Newest first. What was decided and checked, and why.
 - A unit of up to three letters stands by the number ("120 км"); a longer word is written only with the target, as the person
   typed it ("33 из 100 слов"), because it would be wrong after other numbers.
 - Open question to the owner: leaving "Изменить" without "Сохранить" loses the changes, as drawn.
+- Settings, search, archive, first start, copy, notifications, widget. Three reviewers (security, misuse, a person's way) found
+  about 25 mistakes; they are fixed and the worst are kept as tests (`BackupTest`, `SignalsTest`, `PhoneTest`). Rules that came
+  of it: a file is checked record by record and strange ones are left out, because one bad date saved to the database would stop
+  the app at every start; what was deleted on the phone comes back from a copy; settings of a copy are taken only while the own
+  ones are untouched; a tap in the widget gives exactly what a tap in the app gives.
+- `USE_EXACT_ALARM` is there because a countdown of 40 seconds must end on time while the app is closed. Google Play allows it
+  for apps with timers and calendars and asks to explain it at publishing; without it alarms may come minutes later.
+- The widget also shows "Скоро срок" at the bottom, as Today does: otherwise it would say "На сегодня дел нет" next to a deadline.
+  It uses the font of the phone, because a widget cannot bring its own.
+- The phone asks for the permission to notify once, when there is something to tell for the first time.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

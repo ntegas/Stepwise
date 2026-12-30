@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,6 +70,7 @@ import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.TimerSpec
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 
 /** Which row shows its actions, calendar or note, one at a time, and which rows have their steps folded. */
@@ -498,6 +503,8 @@ private fun RowActions(
     Fold(rows.opened == move) { MoveUnder(line, at, rows) }
 }
 
+private const val UNFOLDED_MS = 300L
+
 @Composable
 private fun MoveUnder(
     line: Line,
@@ -507,7 +514,13 @@ private fun MoveUnder(
     val scene = scene
     val isCircle = line.kind == LineKind.CIRCLE_DAY
     var shift by rememberSaveable { mutableStateOf(true) }
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp)) {
+    val here = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        // The calendar unfolds first; before that it has no height to scroll to.
+        delay(UNFOLDED_MS)
+        here.bringIntoView()
+    }
+    Column(Modifier.bringIntoViewRequester(here).padding(start = 12.dp, end = 12.dp, bottom = 14.dp)) {
         MonthPicker(scene.moment.today, { false }, first = scene.moment.today) { day ->
             rows.close()
             scene.actions.move(at, day, isCircle && shift)

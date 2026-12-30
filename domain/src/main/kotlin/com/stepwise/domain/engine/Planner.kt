@@ -39,6 +39,8 @@ data class Line(
         return if (end == null) usual else usual?.copy(end = end)
     }
 
+    fun withSteps(): List<Line> = listOf(this) + steps.flatMap { it.withSteps() }
+
     fun find(id: String): Line? = if (this.id == id) this else (steps + review).firstNotNullOfOrNull { it.find(id) }
 
     fun findItem(itemId: String): Line? =
