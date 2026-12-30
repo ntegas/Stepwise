@@ -1533,7 +1533,11 @@ tap_label 'Collect paint'
 tap_label 'Call plumber'
 wait_for_label 'Selected: 2/3' > /dev/null
 tap_label 'Schedule for today'
-wait_for_label Today > /dev/null
+# NAVIGATION_FIX_PROMPTS.md Block 5 part A: scheduling no longer auto-navigates to Today - the
+# still-undated 'Compare prices' staying visible here proves we're still on this list, not on
+# Today's agenda, so the user's own tap on the toast's action is what actually opens Today.
+wait_for_label 'Compare prices' > /dev/null
+tap_label 'Open Today'
 wait_for_label 'Call plumber' true > /dev/null
 wait_for_label 'Collect paint' true > /dev/null
 assert_label_absent 'Compare prices'

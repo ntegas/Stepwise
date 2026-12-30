@@ -19,6 +19,10 @@ object StepwiseMotion {
     const val PROGRESS_BAR_MS = 400
     const val TOAST_AUTO_DISMISS_MS = 3600
 
+    // A toast carrying a tappable action needs longer than a read-only one - reading the message,
+    // deciding, and reaching the action button takes more time than just reading a confirmation.
+    const val ACTIONABLE_TOAST_AUTO_DISMISS_MS = 7000
+
     val StandardEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val EmphasizedEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }

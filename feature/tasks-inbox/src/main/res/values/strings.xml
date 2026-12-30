@@ -30,6 +30,8 @@
     <string name="task_list_select">Select actions</string>
     <string name="task_list_today">Schedule for today</string>
     <string name="task_list_schedule_failed">Couldn’t schedule these actions. Check the selection and try again.</string>
+    <string name="task_list_scheduled_today">Scheduled for today</string>
+    <string name="task_list_open_today">Open Today</string>
     <string name="task_list_row_detail">%1$s · %2$s</string>
     <string name="task_repeat_days">Repeat</string>
     <string name="task_repeat_step_schedule">Different days for each step</string>

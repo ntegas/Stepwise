@@ -25,3 +25,14 @@ internal class ListOrganizationActions(
     val moveToGroup: (String?) -> Unit,
     val togglePin: () -> Unit,
 )
+
+internal fun listOrganizationActions(
+    model: TaskListsViewModel,
+    editGroup: (String?) -> Unit,
+): ListOrganizationActions =
+    ListOrganizationActions(
+        editGroup = editGroup,
+        removeGroup = model::removeGroup,
+        moveToGroup = model::moveToGroup,
+        togglePin = model::togglePin,
+    )

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -29,9 +30,11 @@ import com.stepwise.core.designsystem.component.StepwiseLoadingState
 import com.stepwise.core.designsystem.component.StepwisePanel
 import com.stepwise.core.designsystem.component.StepwiseTextButton
 import com.stepwise.core.designsystem.component.StepwiseTextField
+import com.stepwise.core.designsystem.component.StepwiseToast
 import com.stepwise.core.designsystem.theme.StepwiseSpacing
 import com.stepwise.core.model.Project
 import com.stepwise.core.model.ProjectId
+import com.stepwise.core.model.TaskId
 
 @Composable
 internal fun AddListItemDialog(
@@ -59,6 +62,13 @@ internal fun AddListItemDialog(
     )
 }
 
+/**
+ * NAVIGATION_FIX_PROMPTS.md Block 5, part A: scheduling Inbox/List tasks to Today used to
+ * navigate to the Today tab automatically - the user never chose to leave this screen. [scheduled]
+ * now only exits selection mode; whether to actually go look at Today is the user's own call,
+ * offered as an explicit action on the confirmation [StepwiseToast] rather than a silent
+ * auto-navigate.
+ */
 @Composable
 internal fun TaskListsSaveEffect(
     save: ListSaveState,
@@ -89,6 +99,41 @@ internal fun TaskListsBody(
         TaskListsState.Unavailable ->
             StepwiseErrorState(message = stringResource(R.string.task_lists_error), modifier = modifier)
         is TaskListsState.Content -> content(state, modifier)
+    }
+}
+
+@Composable
+internal fun TaskListsScaffoldBody(
+    modifier: Modifier,
+    state: TaskListsState,
+    save: ListSaveState,
+    selecting: Boolean,
+    model: TaskListsViewModel,
+    onInbox: () -> Unit,
+    onList: (ProjectId) -> Unit,
+    onTask: (TaskId) -> Unit,
+    onAdd: () -> Unit,
+    onSelect: () -> Unit,
+    organizationActions: ListOrganizationActions,
+    scheduledToast: String?,
+    onDismissToast: () -> Unit,
+    onOpenToday: () -> Unit,
+) {
+    Box(modifier.fillMaxSize()) {
+        TaskListsBody(state, Modifier) { current, bodyModifier ->
+            if (selecting) {
+                ListTaskSelection(current, save, model::scheduleToday, bodyModifier)
+            } else {
+                TaskListsContent(current, onInbox, onList, onTask, onAdd, onSelect, bodyModifier, organizationActions)
+            }
+        }
+        StepwiseToast(
+            message = scheduledToast,
+            onDismiss = onDismissToast,
+            actionLabel = stringResource(R.string.task_list_open_today),
+            onAction = onOpenToday,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(StepwiseSpacing.medium),
+        )
     }
 }
 

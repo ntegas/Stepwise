@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,9 +73,11 @@ fun TaskListsRoute(
     var adding by rememberSaveable { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
     var groupEditor by rememberSaveable { mutableStateOf<String?>(null) }
+    var scheduledToast by remember { mutableStateOf<String?>(null) }
+    val scheduledMessage = stringResource(R.string.task_list_scheduled_today)
     TaskListsSaveEffect(save, model, { adding = false }, onList) {
         selecting = false
-        onToday()
+        scheduledToast = scheduledMessage
     }
     val backFromSelection = {
         if (save != ListSaveState.SAVING) {
@@ -86,38 +89,34 @@ fun TaskListsRoute(
     val back = if (selecting) backFromSelection else onBack
     val content = state as? TaskListsState.Content
     val title = content?.selected?.title ?: sectionTitle ?: stringResource(R.string.task_lists_title)
-    val organizationActions =
-        ListOrganizationActions(
-            editGroup = { groupEditor = it.orEmpty() },
-            removeGroup = model::removeGroup,
-            moveToGroup = model::moveToGroup,
-            togglePin = model::togglePin,
-        )
+    val organizationActions = listOrganizationActions(model) { groupEditor = it.orEmpty() }
     val onCopyList = content?.selected?.let { selected -> copyListAction(selected.title, content.tasks) }
-    Scaffold(topBar = {
-        Column {
-            TaskListsBar(title, back.takeIf { sectionTitle == null }, content, onSearch, onCopyList) {
-                adding = true
+    Scaffold(
+        topBar = {
+            Column {
+                TaskListsBar(title, back.takeIf { sectionTitle == null }, content, onSearch, onCopyList) {
+                    adding = true
+                }
+                modeSelector()
             }
-            modeSelector()
-        }
-    }) { padding ->
-        TaskListsBody(state, Modifier.padding(padding)) { current, modifier ->
-            if (selecting) {
-                ListTaskSelection(current, save, model::scheduleToday, modifier)
-            } else {
-                TaskListsContent(
-                    current,
-                    onInbox,
-                    onList,
-                    onTask,
-                    { adding = true },
-                    { selecting = true },
-                    modifier,
-                    organizationActions,
-                )
-            }
-        }
+        },
+    ) { padding ->
+        TaskListsScaffoldBody(
+            Modifier.padding(padding),
+            state,
+            save,
+            selecting,
+            model,
+            onInbox,
+            onList,
+            onTask,
+            { adding = true },
+            { selecting = true },
+            organizationActions,
+            scheduledToast,
+            { scheduledToast = null },
+            onToday,
+        )
     }
     TaskListsDialogs(content, groupEditor, adding, save, model, { adding = false }, { groupEditor = null })
 }
@@ -212,7 +211,7 @@ private fun TaskListsBar(
 }
 
 @Composable
-private fun TaskListsContent(
+internal fun TaskListsContent(
     content: TaskListsState.Content,
     onInbox: () -> Unit,
     onList: (ProjectId) -> Unit,
@@ -302,7 +301,7 @@ private fun LazyListScope.listRows(
 }
 
 @Composable
-private fun ListTaskSelection(
+internal fun ListTaskSelection(
     content: TaskListsState.Content,
     save: ListSaveState,
     onSchedule: (Set<TaskId>) -> Unit,
