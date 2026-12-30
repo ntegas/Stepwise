@@ -2,6 +2,9 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ["Composable"]
+  MatchingDeclarationName:
+    # A file with a page or its parts is named after them, not after the one class it may hold.
+    active: false
 
 complexity:
   LongParameterList:

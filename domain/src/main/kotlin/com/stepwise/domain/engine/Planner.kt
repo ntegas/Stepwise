@@ -10,6 +10,7 @@ import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.TimeSlot
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 enum class LineKind { DEED, CIRCLE_DAY, LIST, SESSION }
 
@@ -26,13 +27,21 @@ data class Line(
     val owner: Item? = null,
     /** The day it was meant for: the date, the deadline, or the day it was moved to. */
     val planned: LocalDate? = null,
+    /** The planned time was made longer or shorter this once. */
+    val end: LocalTime? = null,
 ) {
     val id: String get() = Mark.idOf(item.id, key)
     val isDone: Boolean get() = state == MarkState.DONE
     val stepsDone: Int get() = steps.count { it.isDone }
-    val time: TimeSlot? get() = item.schedule.time ?: owner?.takeIf { kind == LineKind.CIRCLE_DAY }?.schedule?.time
+    val time: TimeSlot? get() {
+        val usual = item.schedule.time ?: owner?.takeIf { kind == LineKind.CIRCLE_DAY }?.schedule?.time
+        return if (end == null) usual else usual?.copy(end = end)
+    }
 
     fun find(id: String): Line? = if (this.id == id) this else (steps + review).firstNotNullOfOrNull { it.find(id) }
+
+    fun findItem(itemId: String): Line? =
+        if (item.id == itemId) this else steps.firstNotNullOfOrNull { it.findItem(itemId) }
 }
 
 data class DayPlan(
@@ -54,6 +63,8 @@ class Planner(
     private val data: Data,
     val today: LocalDate,
 ) {
+    private val queue = Queue(today)
+
     fun plan(day: LocalDate): DayPlan {
         if (day < today) return DayPlan(day, emptyList(), order(day, past(day)), emptyList())
         val deeds = roots().flatMap { deedLines(it, day) }
@@ -78,6 +89,7 @@ class Planner(
         val line =
             when {
                 session != null && session.listId == item.id -> sessionLine(item, session)
+                item.isList && day < today -> return pastList(item, day)
                 item.isList -> listLine(item, day) ?: Line(item, key, LineKind.LIST, stateOf(item, key))
                 isCircleDay(item) -> circleLine(CircleDay(item, key, day), day)
                 else -> deedLine(item, key, day, Keys.dateOf(key) ?: onceDay(item))
@@ -94,6 +106,21 @@ class Planner(
             item.schedule.due != null -> Keys.day(openDue(item) ?: today)
             else -> Keys.day(nextRepeat(item, today)?.key ?: today)
         }
+    }
+
+    /**
+     * The whole row in which the item is answered now: the deed that holds a step, today's part of a list, or an
+     * open session. When the item is not in any of them, it answers for itself.
+     */
+    fun rootOf(item: Item): Line {
+        val chain = (sequenceOf(item) + data.ancestors(item)).takeWhile { !it.isList }.toList()
+        val top = chain.firstOrNull(::isCircleDay) ?: chain.lastOrNull() ?: item
+        val list = data.parent(top)?.takeIf { it.isList && data.isActive(it) }
+        val session = list?.let(::openSession)?.let { sessionLine(list, it) }
+        val portion = list?.let { listLine(it, today) }
+        val whole = if (top.id == item.id) null else line(top, currentKey(top), today)
+        return listOfNotNull(session, portion, whole).firstOrNull { it.findItem(item.id) != null }
+            ?: line(item, currentKey(item), today)
     }
 
     /** The nearest day from [from] on which the item comes, or null when it has no day. */
@@ -303,6 +330,7 @@ class Planner(
             steps = steps,
             owner = data.parent(item)?.takeIf { it.isList },
             planned = planned,
+            end = data.move(item.id, key)?.end,
         )
     }
 
@@ -393,14 +421,14 @@ class Planner(
             if (today.dayOfWeek in
                 show.days
             ) {
-                marks.filterValues(::isWaiting).keys.take(show.count)
+                marks.filterValues(queue::isWaiting).keys.take(show.count)
             } else {
                 emptyList()
             }
-        val back = show.relearnAfter?.let { after -> marks.filterValues { comesBack(it, after) }.keys }.orEmpty()
+        val back = show.relearnAfter?.let { after -> marks.filterValues { queue.comesBack(it, after) }.keys }.orEmpty()
         if (waiting.isEmpty() && back.isEmpty()) return null
-        val lines = waiting.map { plainLine(it, Keys.ONCE).copy(state = wordState(marks[it]), owner = list) }
-        val review = back.map { Line(it, Keys.ONCE, LineKind.DEED, reviewState(marks[it]), owner = list) }
+        val lines = waiting.map { plainLine(it, Keys.ONCE).copy(state = queue.state(marks[it]), owner = list) }
+        val review = back.map { Line(it, Keys.ONCE, LineKind.DEED, queue.reviewState(marks[it]), owner = list) }
         return listOfLines(list, lines).copy(review = review)
     }
 
@@ -413,31 +441,6 @@ class Planner(
         val state = if (steps.isEmpty()) stateOf(item, key) else sumOf(steps, item, key)
         return Line(item, key, LineKind.DEED, state, steps)
     }
-
-    /** A forgotten line returns to the queue from the next day. */
-    private fun isWaiting(mark: Mark?): Boolean =
-        when {
-            mark == null || mark.state == MarkState.PARTIAL -> true
-            mark.review == Review.FORGOTTEN -> mark.reviewedOn != today
-            else -> mark.learned() == today
-        }
-
-    private fun wordState(mark: Mark?): MarkState? =
-        when {
-            mark == null || mark.review == Review.FORGOTTEN -> null
-            mark.state == MarkState.DONE || mark.day == today -> mark.state
-            else -> null
-        }
-
-    private fun comesBack(
-        mark: Mark?,
-        after: Int,
-    ): Boolean =
-        mark != null &&
-            mark.state == MarkState.DONE &&
-            (mark.reviewedOn == today || mark.review == null && mark.learned().plusDays(after) <= today)
-
-    private fun reviewState(mark: Mark?): MarkState? = MarkState.DONE.takeIf { mark?.review == Review.REMEMBERED }
 
     private fun listOfLines(
         list: Item,
@@ -472,12 +475,50 @@ class Planner(
         return Line(list, session.key, LineKind.SESSION, state, steps, planned = session.day)
     }
 
-    // The past shows only what was done
+    // The past shows what was done, and one-off deeds that still wait since that day
 
-    private fun past(day: LocalDate): List<Line> =
-        data.marks.values.filter { it.day == day && it.unit }.mapNotNull { mark ->
-            data.items[mark.itemId]?.let { line(it, mark.key, day).copy(planned = day) }
-        }
+    private fun past(day: LocalDate): List<Line> {
+        val marked =
+            data.marks.values.filter { it.day == day && it.unit }.mapNotNull { mark ->
+                data.items[mark.itemId]?.let {
+                    it to
+                        mark.key
+                }
+            }
+        val (ofLists, own) = marked.partition { (item, _) -> shownList(item) != null }
+        val lists = ofLists.mapNotNull { (item, _) -> shownList(item) }.distinctBy { it.id }.map { pastList(it, day) }
+        val waiting =
+            roots()
+                .filter {
+                    it.schedule.repeat == null &&
+                        shownList(it) == null &&
+                        onceDay(it) == day &&
+                        data.mark(it.id, Keys.ONCE) == null
+                }.map { deedLine(it, Keys.ONCE, day, day) }
+        return own.map { (item, key) -> line(item, key, day).copy(planned = day) } + lists + waiting
+    }
+
+    /** The list that stands on a day as one row with its lines inside. */
+    private fun shownList(item: Item): Item? =
+        data.parent(item)?.takeIf { it.isList && (it.show is ListShow.Parts || it.show == ListShow.All) }
+
+    /** What was done of a list on a past day, as one row. */
+    private fun pastList(
+        list: Item,
+        day: LocalDate,
+    ): Line {
+        val lines =
+            data
+                .childrenWithArchived(list.id)
+                .flatMap { item ->
+                    data
+                        .marksOf(
+                            item.id,
+                        ).filter { it.day == day }
+                        .map { Line(item, it.key, LineKind.DEED, it.state, owner = list) }
+                }
+        return listOfLines(list, lines).copy(key = Keys.day(day), planned = day)
+    }
 
     // Order
 
@@ -514,7 +555,3 @@ class Planner(
         const val MONTH = 31
     }
 }
-
-private typealias Review = com.stepwise.domain.model.Review
-
-private fun Mark.learned(): LocalDate = learnedOn ?: day

@@ -37,4 +37,4 @@ over `Data`. See `ADR/ADR-001-one-deed-one-store.md` for the limits of this choi
 
 ## Flavors
 
-`dev` (`com.stepwise.app.local`) has no internet permission at all. `staging` and `prod` get it only with the account stage.
+`dev` (`com.stepwise.app.next`) has no internet permission at all. `staging` and `prod` get it only with the account stage.

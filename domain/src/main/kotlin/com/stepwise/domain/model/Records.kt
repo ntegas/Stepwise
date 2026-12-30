@@ -2,6 +2,7 @@ package com.stepwise.domain.model
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -96,6 +97,8 @@ data class Move(
     val key: String,
     val toDay: LocalDate,
     val shift: Boolean = false,
+    /** A new end of the planned time, for this occurrence only. */
+    val end: LocalTime? = null,
 ) : Record {
     override val id: String get() = Mark.idOf(itemId, key)
 }

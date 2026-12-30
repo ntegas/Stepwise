@@ -34,7 +34,7 @@ jobs:
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           apk=(app/build/outputs/apk/dev/debug/*.apk)
           "$aapt" dump badging "${apk[0]}" > "$RUNNER_TEMP/badging"
-          grep -q "^package: name='com.stepwise.app.local'" "$RUNNER_TEMP/badging"
+          grep -q "^package: name='com.stepwise.app.next'" "$RUNNER_TEMP/badging"
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/badging"; then exit 1; fi
 
       - name: Upload the installable app

@@ -8,7 +8,7 @@ Source of truth: `domain/src/main/kotlin/com/stepwise/domain/model`. Each record
 | `Mark` | The answer for one occurrence. No mark means not done. Keeps the goal and the amount it gave at that moment. |
 | `TimeEntry` | Time spent: from a timer, a slot, or typed. |
 | `TimerRun` | A started timer. |
-| `Move` | One occurrence moved to another day. |
+| `Move` | One occurrence changed this once: moved to another day (`toDay`), or its time made longer (`end`). |
 | `DayOrder` | The person's order of one day. |
 | `Session` | One start of a list "whenever I want". |
 | `Goal`, `GoalEntry` | A goal; a number typed straight into it. |

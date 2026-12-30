@@ -1,0 +1,187 @@
+package com.stepwise.app
+
+import com.stepwise.domain.engine.Line
+import com.stepwise.domain.engine.Marking
+import com.stepwise.domain.engine.Tick
+import com.stepwise.domain.model.Change
+import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.MarkState
+import com.stepwise.domain.model.Record
+import com.stepwise.domain.model.put
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toInstant
+
+/** Everything a person can do, for the app, the widget and the notifications alike. */
+class Actions(
+    private val model: AppModel,
+) {
+    private fun on(
+        at: RowRef,
+        cheer: Boolean = false,
+        decide: Moment.(root: Line, line: Line) -> List<Change>,
+    ) = model.act(cheer = at.lineId.takeIf { cheer }) {
+        val root = root(at)
+        val line = root?.find(at.lineId)
+        if (root == null || line == null) emptyList() else decide(root, line)
+    }
+
+    fun tap(at: RowRef) = on(at, cheer = true) { root, line -> marking.tap(root, line, at.day) }
+
+    fun set(
+        at: RowRef,
+        state: MarkState?,
+    ) = on(at, cheer = true) { root, line -> marking.set(root, line, state, at.day) }
+
+    fun forgot(at: RowRef) = on(at) { _, line -> marking.review(line, remembered = false) }
+
+    fun amount(
+        at: RowRef,
+        amount: Double?,
+    ) = on(at, cheer = true) { _, line -> marking.amount(line, amount) }
+
+    fun time(
+        at: RowRef,
+        seconds: Long,
+    ) = on(at) { root, line -> marking.time(root, line, seconds, at.day, ::newId) }
+
+    fun move(
+        at: RowRef,
+        toDay: LocalDate,
+        shift: Boolean = false,
+    ) = model.act(Notice(R.string.notice_moved, "")) {
+        root(at)?.find(at.lineId)?.let { editing.move(it, toDay, shift) }.orEmpty()
+    }
+
+    fun order(
+        day: LocalDate,
+        ids: List<String>,
+    ) = model.act { editing.orderDay(day, ids) }
+
+    // Timers
+
+    /** Starts, pauses or continues, whatever fits now. */
+    fun toggleTimer(at: RowRef) {
+        model.dismissEnded()
+        model.act {
+            val run = data.runs[at.lineId]
+            val root = root(at)
+            val line = root?.find(at.lineId)
+            when {
+                run != null -> if (run.runningSince == null) timers.resume(run, now) else timers.pause(run, now)
+                root != null && line != null -> timers.start(root, line, at.day, now)
+                else -> emptyList()
+            }
+        }
+    }
+
+    fun toggleRun(runId: String) =
+        model.act {
+            val run = data.runs[runId]
+            when {
+                run == null -> emptyList()
+                run.runningSince == null -> timers.resume(run, now)
+                else -> timers.pause(run, now)
+            }
+        }
+
+    fun finish(runId: String) =
+        model.act(cheer = runId) {
+            val run = data.runs[runId]
+            val root = run?.let { Tick.rootOf(data, it) }
+            if (run == null || root == null) emptyList() else timers.finish(run, root, now)
+        }
+
+    fun discard(runId: String) = model.act { data.runs[runId]?.let(timers::discard).orEmpty() }
+
+    // Deeds, lists, goals
+
+    fun save(records: List<Record>) = model.act { records.map(::put) }
+
+    fun change(
+        id: String,
+        edit: Item.() -> Item,
+    ) = model.act { listOfNotNull(data.items[id]?.edit()?.let(::put)) }
+
+    fun delete(
+        item: Item,
+        keepLines: Boolean = false,
+    ) = model.act(Notice(R.string.notice_deleted, item.title)) {
+        data.items[item.id]?.let { editing.delete(it, keepLines) }.orEmpty()
+    }
+
+    fun archive(item: Item) =
+        model.act(Notice(R.string.notice_archived, item.title)) { data.items[item.id]?.let(editing::archive).orEmpty() }
+
+    fun schedule(
+        ids: Set<String>,
+        day: LocalDate,
+    ) = model.act { editing.schedule(ids.mapNotNull(data.items::get), day) }
+
+    /** Each line of [text] becomes a line of the list; "Вернуть" takes a long paste back. */
+    fun addLines(
+        text: String,
+        listId: String?,
+    ) = model.act { editing.add(text, listId).map(::put) }
+
+    fun startSession(list: Item) =
+        model.act { if (planner.openSession(list) == null) listOf(put(editing.startSession(list))) else emptyList() }
+
+    fun arrange(ids: List<String>) = model.act { editing.arrange(ids) }
+
+    fun leaveToday(
+        sessionId: String,
+        name: String,
+    ) = model.act(Notice(R.string.notice_left, name)) { data.sessions[sessionId]?.let(editing::dropSession).orEmpty() }
+
+    fun extend(
+        at: RowRef,
+        end: LocalTime,
+    ) = on(at) { _, line -> editing.extend(line, at.day, end) }
+
+    /** The planned time ends now: the deed is done and only the time that really passed is written. */
+    fun finishSlot(at: RowRef) =
+        on(at, cheer = true) { root, line ->
+            val start = line.time?.let { LocalDateTime(at.day, it.start).toInstant(zone) } ?: now
+            val done = marking.set(root, line, MarkState.DONE, at.day)
+            val after = Moment(data.apply(done), now, zone)
+            val row = after.root(at)
+            val again = row?.find(at.lineId)
+            val seconds = (now - start).inWholeSeconds.coerceAtLeast(0)
+            done +
+                if (row == null ||
+                    again == null
+                ) {
+                    emptyList()
+                } else {
+                    after.marking.time(row, again, seconds, at.day, ::newId)
+                }
+        }
+
+    /** Saves what the form holds and removes what was taken out of it. */
+    fun saveBranch(
+        items: List<Item>,
+        removed: Set<String>,
+    ) = model.act {
+        val gone = removed.mapNotNull(data.items::get).flatMap { editing.delete(it) }
+        gone + items.filter { data.items[it.id] != it }.map(::put)
+    }
+
+    /** Finds the row for an item seen on a list or on its own page. */
+    fun refOf(
+        moment: Moment,
+        item: Item,
+    ): RowRef {
+        val root = moment.planner.rootOf(item)
+        val line = root.findItem(item.id) ?: root
+        return refOf(root, line, moment.today)
+    }
+
+    companion object {
+        fun isStep(
+            root: Line,
+            lineId: String,
+        ): Boolean = (Marking.pathTo(root, lineId)?.size ?: 0) > 1
+    }
+}

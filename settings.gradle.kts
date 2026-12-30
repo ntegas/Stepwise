@@ -20,4 +20,4 @@ rootProject.name = "stepwise-android"
 // ARCHITECTURE.md describes what belongs where.
 include(":domain")
 include(":data")
-//include(":app")
+include(":app")

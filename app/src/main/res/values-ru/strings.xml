@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Stepwise</string>
+    <string name="today">сегодня</string>
+    <string name="tomorrow">завтра</string>
+    <string name="yesterday">вчера</string>
+    <string name="format_date">d MMMM</string>
+    <string name="format_date_year">d MMMM yyyy</string>
+    <string name="format_money">%1$s%2$s</string>
+    <string name="unit_hours">%1$s ч</string>
+    <string name="unit_minutes">%1$s мин</string>
+    <string name="unit_seconds">%1$s сек</string>
+    <string name="min_short">мин</string>
+    <string name="of_target">%1$s из %2$s</string>
+    <string name="repeat_daily">каждый день</string>
+    <string name="repeat_weekdays">по дням недели</string>
+    <string name="repeat_dates">по датам</string>
+    <string name="repeat_monthly">каждый месяц, %1$s числа</string>
+    <string name="repeat_circle">по кругу</string>
+    <string name="tab_today">Сегодня</string>
+    <string name="tab_calendar">Календарь</string>
+    <string name="tab_lists">Списки</string>
+    <string name="tab_goals">Цели</string>
+    <string name="tabs">Разделы</string>
+    <string name="new_deed">Новое дело</string>
+    <string name="new_list">Новый список</string>
+    <string name="new_goal">Новая цель</string>
+    <string name="back">Назад</string>
+    <string name="statistics">Статистика</string>
+    <string name="search">Поиск</string>
+    <string name="settings">Настройки</string>
+    <string name="undo">Вернуть</string>
+    <string name="close">Закрыть</string>
+    <string name="more">Ещё</string>
+    <string name="done">Готово</string>
+    <string name="save">Сохранить</string>
+    <string name="none">Нет</string>
+    <string name="add">Добавить</string>
+    <string name="notice_deleted">Удалено: %1$s</string>
+    <string name="notice_archived">В архиве: %1$s</string>
+    <string name="notice_moved">Перенесено</string>
+    <string name="failed_title">Не получилось сохранить</string>
+    <string name="failed_text">Последнее изменение не записалось. Проверьте, есть ли место в телефоне.</string>
+    <string name="failed_retry">Ещё раз</string>
+    <string name="today_title">Сегодня</string>
+    <string name="of_count">%1$d из %2$d</string>
+    <string name="today_overdue">Не сделано</string>
+    <string name="today_overdue_yesterday">Не сделано вчера</string>
+    <string name="today_plan">План на день</string>
+    <string name="today_soon">Скоро срок</string>
+    <string name="today_review">Повторить выученное</string>
+    <string name="today_review_note">Помните — отметьте, и строка уйдёт насовсем. Забыли — она снова встанет в очередь. Цель от этого не меняется.</string>
+    <string name="forgot">Забыл</string>
+    <string name="forgot_back">вернётся завтра</string>
+    <string name="today_empty">На сегодня дел нет</string>
+    <string name="today_empty_text">Добавьте дело или поставьте дату тому, что уже есть в списках.</string>
+    <string name="add_deed">Добавить дело</string>
+    <string name="open_lists">Открыть списки</string>
+    <string name="state_todo">не сделано</string>
+    <string name="state_done">сделано</string>
+    <string name="state_partial">сделано частично</string>
+    <string name="steps_of">%1$d из %2$s</string>
+    <string name="was_for">Было на %1$s</string>
+    <string name="due_was">Срок был %1$s</string>
+    <string name="due_on">%1$s, %2$s</string>
+    <string name="due_today">сегодня срок</string>
+    <string name="from_list">из списка «%1$s»</string>
+    <string name="auto_marked">отметилось само</string>
+    <string name="going">идёт, %1$s</string>
+    <string name="time_over">время вышло</string>
+    <string name="anytime">когда захочу</string>
+    <string name="steps_show">Показать шаги: %1$s</string>
+    <string name="steps_hide">Свернуть шаги: %1$s</string>
+    <string name="note_of">Заметка: %1$s</string>
+    <string name="more_of">Ещё: %1$s</string>
+    <string name="timer_start">Старт</string>
+    <string name="timer_start_of">Запустить таймер: %1$s</string>
+    <string name="timer_pause_of">Пауза: %1$s</string>
+    <string name="timer_resume_of">Продолжить: %1$s</string>
+    <string name="amount_of">%1$s: сколько, %2$s</string>
+    <string name="how_much">сколько</string>
+    <string name="act_move">Перенести</string>
+    <string name="act_edit">Изменить</string>
+    <string name="act_delete">Удалить</string>
+    <string name="act_leave">Убрать из «Сегодня»</string>
+    <string name="move_hint">Нажмите на день, и дело перейдёт туда.</string>
+    <string name="move_circle_hint">Все неотмеченные упражнения перейдут вместе.</string>
+    <string name="move_shift">Сдвинуть и следующие дни</string>
+    <string name="move_shift_note">Остальные дни и отдых тоже сдвинутся</string>
+    <string name="prev_month">Предыдущий месяц</string>
+    <string name="next_month">Следующий месяц</string>
+    <string name="runs_title">Идут сейчас</string>
+    <string name="runs_show">Показать все таймеры</string>
+    <string name="runs_hide">Свернуть таймеры</string>
+    <string name="runs_open">Открыть таймер: %1$s</string>
+    <string name="timer_again">Ещё раз</string>
+    <string name="timer_ended">%1$s: сделано</string>
+    <string name="move_up">Выше</string>
+    <string name="move_down">Ниже</string>
+    <string name="cheer_already">Уже %1$s</string>
+    <string name="cheer_already_big">Уже %1$s!</string>
+    <string name="cheer_left">До %1$s осталось %2$s.</string>
+    <string name="cheer_first">В первый раз было %1$s.</string>
+    <string name="cheer_10">Десятая часть цели позади.</string>
+    <string name="cheer_25">Четверть цели позади.</string>
+    <string name="cheer_50">Половина цели позади.</string>
+    <string name="cheer_75">Три четверти цели позади.</string>
+    <string name="cheer_100">Вы дошли до цели.</string>
+    <string name="notice_left">Убрано: %1$s</string>
+    <string name="how">Как это работает</string>
+    <string name="mark_todo">Не сделано</string>
+    <string name="mark_partial">Частично</string>
+    <string name="mark_done">Сделано</string>
+    <string name="create">Создать</string>
+    <string name="edit_deed">Изменить дело</string>
+    <string name="step_in">Шаг в «%1$s»</string>
+    <string name="name">Название</string>
+    <string name="name_hint">Что нужно сделать</string>
+    <string name="row_when">Когда</string>
+    <string name="row_time">Время</string>
+    <string name="row_repeat">Повтор</string>
+    <string name="row_timer">Таймер</string>
+    <string name="row_goal">Помогает цели</string>
+    <string name="row_area">Сфера жизни</string>
+    <string name="row_list">Добавить в список</string>
+    <string name="row_remind">Напомнить</string>
+    <string name="row_note">Заметка</string>
+    <string name="when_day">В этот день</string>
+    <string name="when_due">До даты</string>
+    <string name="when_none">Без даты</string>
+    <string name="when_from">с %1$s</string>
+    <string name="when_until">до %1$s</string>
+    <string name="when_day_note">Дело появится в «Сегодня» в этот день. Если есть повтор, он начнётся с него.</string>
+    <string name="when_none_note">Дело будет ждать в списках. Дату можно поставить в любой момент.</string>
+    <string name="show_in_today">Показать в «Сегодня»</string>
+    <string name="time_start">Начало</string>
+    <string name="time_end">Конец</string>
+    <string name="auto_mark">Отмечать автоматически</string>
+    <string name="auto_mark_note">Когда время выйдет, дело отметится само</string>
+    <string name="ask_done">Спросить, сделано ли</string>
+    <string name="ask_done_note">Уведомлением, когда время выйдет</string>
+    <string name="repeat_none">Нет</string>
+    <string name="repeat_opt_daily">Каждый день</string>
+    <string name="repeat_opt_every">Раз в несколько дней</string>
+    <string name="repeat_opt_weekdays">По дням недели</string>
+    <string name="repeat_opt_dates">По датам</string>
+    <string name="repeat_opt_circle">По кругу</string>
+    <string name="repeat_circle_note">Шаги идут по очереди, потом отдых</string>
+    <string name="other">Другое</string>
+    <string name="every_label">Раз в сколько дней</string>
+    <string name="dates_hint">Можно выбрать несколько дат</string>
+    <string name="monthly">Каждый месяц</string>
+    <string name="dates_none">Выберите одну или несколько дат.</string>
+    <string name="dates_monthly">%1$s числа каждого месяца.</string>
+    <string name="dates_short_month">Если такого числа в месяце нет, дело придёт в последний день.</string>
+    <string name="dates_only">Только %1$s.</string>
+    <string name="and">%1$s и %2$s</string>
+    <string name="rest_after">Потом дней отдыха</string>
+    <string name="rest_between">Дней отдыха между кругами</string>
+    <string name="rest_label">Дней отдыха</string>
+    <string name="until">Повторять до</string>
+    <string name="until_times">Сколько раз</string>
+    <string name="timer_none">Без таймера</string>
+    <string name="timer_down">Обратный отсчёт</string>
+    <string name="timer_down_note">Например, планка 40 секунд. В конце сигнал</string>
+    <string name="timer_up">Считать вперёд</string>
+    <string name="timer_up_note">Копит время, пока не остановите</string>
+    <string name="timer_down_value">обратный, %1$s</string>
+    <string name="timer_up_value">считать вперёд</string>
+    <string name="minutes">Минуты</string>
+    <string name="seconds">Секунды</string>
+    <string name="hours">Часы</string>
+    <string name="mark_at_end">Отметить сделанным в конце</string>
+    <string name="timer_note">Кнопка запуска появится в строке дела. Время можно и вписать самому.</string>
+    <string name="goal_new">Создать новую цель</string>
+    <string name="goal_none">Без цели</string>
+    <string name="goal_by_time">Время: прибавит, сколько длилось дело</string>
+    <string name="goal_by_times">Сколько раз: каждое «сделано» прибавит 1</string>
+    <string name="goal_by_amount">Количество, %1$s</string>
+    <string name="goal_by_amount_plain">Количество</string>
+    <string name="goal_by_money">Деньги</string>
+    <string name="goal_by_stages">Этапы: дело станет одним из них</string>
+    <string name="goal_by_none">Без счёта</string>
+    <string name="usual_amount">Обычно за раз, %1$s</string>
+    <string name="usual_note">«Сделано» прибавит это число. Его видно в строке дела, там же можно исправить. Если оставить пустым, впишете после отметки.</string>
+    <string name="area_none">Без сферы</string>
+    <string name="area_note">Нужна для баланса в статистике. Можно не выбирать.</string>
+    <string name="area_from_goal">Взята из цели</string>
+    <string name="area_from_goal_note">Если сменить сферу у цели, она сменится и здесь.</string>
+    <string name="list_none">Без списка</string>
+    <string name="list_new">Создать список</string>
+    <string name="remind_none">Не напоминать</string>
+    <string name="remind_start">В момент начала</string>
+    <string name="remind_30">За 30 минут</string>
+    <string name="remind_60">За час</string>
+    <string name="remind_other">Другое время</string>
+    <string name="remind_at">Во сколько</string>
+    <string name="remind_note">Телефон один раз спросит разрешение на уведомления.</string>
+    <string name="remind_start_value">в начале</string>
+    <string name="remind_30_value">за 30 мин</string>
+    <string name="remind_60_value">за час</string>
+    <string name="remind_at_value">в %1$s</string>
+    <string name="note_hint">Объяснение, адрес, ссылка, что не забыть</string>
+    <string name="steps">Шаги</string>
+    <string name="add_step">Добавить шаг</string>
+    <string name="attach_list">Прикрепить готовый список</string>
+    <string name="attach_none">Не прикреплять</string>
+    <string name="attach_note">Список окажется внутри дела. Отметите строку здесь, и она отметится в списке.</string>
+    <string name="each_time">каждый раз</string>
+    <string name="step_note">Шаг — это тоже дело. С повтором он появится внутри «%1$s» только в свои дни.</string>
+    <string name="delete_step">Удалить шаг</string>
+    <string name="delete_deed">Удалить дело</string>
+    <string name="edit_note">Изменения действуют с сегодняшнего дня. Прошлые отметки и время останутся как были.</string>
+    <string name="make_copy">Сделать копию</string>
+    <string name="copy_name">%1$s (копия)</string>
+    <string name="pause_repeat">Приостановить повтор</string>
+    <string name="to_archive">Убрать в архив</string>
+    <string name="to_restore">Вернуть из архива</string>
+    <string name="fact_ask">%1$s, потом спросить</string>
+    <string name="fact_auto">%1$s, отмечается автоматически</string>
+    <string name="fact_remind_start">Напомнить в момент начала</string>
+    <string name="fact_remind_30">Напомнить за 30 минут</string>
+    <string name="fact_remind_60">Напомнить за час</string>
+    <string name="fact_remind_at">Напомнить в %1$s</string>
+    <string name="fact_step">Шаг в деле «%1$s»</string>
+    <string name="fact_list">Список «%1$s»</string>
+    <string name="fact_due">До %1$s</string>
+    <string name="fact_due_left">До %1$s · осталось %2$s</string>
+    <string name="start">Старт</string>
+    <string name="pause">Пауза</string>
+    <string name="resume">Продолжить</string>
+    <string name="finish">Закончить</string>
+    <string name="open_timer">Идёт: %1$s</string>
+    <string name="timer_free">Можно закрыть приложение: время продолжит идти.</string>
+    <string name="timer_drop">Сбросить без записи</string>
+    <string name="timer_plan">план %1$s</string>
+    <string name="timer_of">из %1$s</string>
+    <string name="timer_counts">считает вперёд</string>
+    <string name="saved">Записано</string>
+    <string name="saved_goal">Время уже добавлено к цели «%1$s».</string>
+    <string name="saved_note">Число можно исправить прямо здесь.</string>
+    <string name="type_time">Вписать время</string>
+    <string name="type_time_note">Запишется на сегодня и прибавится к цели. Другой день можно исправить в истории.</string>
+    <string name="steps_today">Шаги на сегодня</string>
+    <string name="steps_other">Не сегодня</string>
+    <string name="steps_rule">Когда отметите последний шаг, «%1$s» отметится целиком. Пока сделаны не все, оно сделано частично.</string>
+    <string name="mark_all">Отметить всё</string>
+    <string name="do_today">Сделать сегодня</string>
+    <string name="history">История</string>
+    <string name="history_all">Вся</string>
+    <string name="stat_month">в этом месяце</string>
+    <string name="stat_total">всего</string>
+    <string name="slot_now">Идёт с %1$s до %2$s</string>
+    <string name="slot_passed">Прошло %1$s, осталось %2$s</string>
+    <string name="slot_extend">Продлить</string>
+    <string name="slot_finish">Закончить сейчас</string>
+    <string name="auto_at">Отметилось само в %1$s</string>
+    <string name="auto_fix">Время можно исправить</string>
+    <string name="auto_minutes">Записано, минут</string>
+    <string name="chip_goal">К цели</string>
+    <string name="chip_steps">Шаги</string>
+    <string name="gone">Этого дела больше нет</string>
+    <string name="timer_over">%1$s: время вышло</string>
+    <string name="sec_short">сек</string>
+    <string name="usual_plain">Обычно за раз</string>
+    <string name="undated">Без даты</string>
+    <string name="undated_text">Дела, которым вы ещё не выбрали день.</string>
+    <string name="undated_empty">У всех дел есть день</string>
+    <string name="all_deeds">Все дела</string>
+    <string name="filter_empty">Таких дел нет</string>
+    <string name="my_lists">Мои списки</string>
+    <string name="changing">Меняются по дням</string>
+    <string name="list_done">%1$d из %2$d сделано</string>
+    <string name="list_done_short">%1$d из %2$d</string>
+    <string name="list_no_lines">пока пусто</string>
+    <string name="per_day">по %1$d в день</string>
+    <string name="sessions_partial">%1$s, ещё %2$d частично</string>
+    <string name="sessions_line">Сделано %1$s</string>
+    <string name="sessions_last">%1$s · последний раз %2$s</string>
+    <string name="sessions_none">ещё не было</string>
+    <string name="session_now">Идёт сегодня: %1$d из %2$d</string>
+    <string name="lists_empty">Пока нет списков</string>
+    <string name="lists_empty_text">Список собирает любые дела вместе: покупки, дом, поездка. Цель для этого не нужна.</string>
+    <string name="list_empty">В списке пока пусто</string>
+    <string name="list_empty_text">Напишите первое дело внизу. Дату, повтор и шаги можно добавить позже.</string>
+    <string name="done_section">Сделано</string>
+    <string name="show_more">Показать ещё %1$d</string>
+    <string name="list_name">Название списка</string>
+    <string name="pick_today">Выбрать дела на сегодня</string>
+    <string name="delete_with">Удалить список с делами</string>
+    <string name="delete_keep">Удалить список, дела оставить</string>
+    <string name="show_row">Показывать в «Сегодня»</string>
+    <string name="show_hidden">Не показывать</string>
+    <string name="show_hidden_note">Обычный список: покупки, фильмы</string>
+    <string name="show_all">Весь список сразу</string>
+    <string name="show_all_note">Например, сборы в поездку</string>
+    <string name="show_all_value">весь список</string>
+    <string name="show_parts">По частям</string>
+    <string name="show_parts_note">Например, 100 слов по 10 в день</string>
+    <string name="show_anytime">Когда захочу</string>
+    <string name="show_anytime_note">Например, тренировка голоса. Начинаете кнопкой, отметки каждый раз новые</string>
+    <string name="parts_count">По сколько в день</string>
+    <string name="parts_days">По каким дням</string>
+    <string name="parts_count_label">Сколько в день</string>
+    <string name="relearn">Повторять выученное</string>
+    <string name="relearn_note">Строка вернётся один раз, через неделю</string>
+    <string name="lines">Дела</string>
+    <string name="lines_count">Дела: %1$d</string>
+    <string name="lines_rule">Одна строка — одно дело. Можно вставить сразу много.</string>
+    <string name="lines_added">Добавлено: %1$d</string>
+    <string name="lines_undo">Отменить</string>
+    <string name="line_remove">Убрать: %1$s</string>
+    <string name="line_edit">Изменить: %1$s</string>
+    <string name="list_create">Создать список</string>
+    <string name="stages">Этапы</string>
+    <string name="stages_count">Этапы: %1$d</string>
+    <string name="stages_rule">Одна строка — один этап. Можно вставить сразу много.</string>
+    <string name="add_stage">Добавить этап</string>
+    <string name="give_date">Поставить дату</string>
+    <string name="begin">Начать</string>
+    <string name="go_on">Продолжить</string>
+    <string name="tab_list">Список</string>
+    <string name="gym_days">Дни</string>
+    <string name="gym_next">Ближайшие</string>
+    <string name="add_day">Добавить день</string>
+    <string name="rest">отдых</string>
+    <string name="gym_shift">Если тренировка не сделана, она переходит на завтра, и весь круг сдвигается на день.</string>
+    <string name="gym_coming">%1$s: «%2$s».</string>
+    <string name="and_more">%1$s и ещё %2$d</string>
+    <string name="circle_steps_note">Каждый шаг станет отдельным днём, у него свой список внутри.</string>
+    <string name="day_line">%1$s · день %2$d из %3$d</string>
+    <string name="day_next">%1$s · следующий раз %2$s</string>
+    <string name="add_exercise">Добавить упражнение</string>
+    <string name="day_note">Этот список только для этого дня. Такое же упражнение в другом дне не изменится.</string>
+    <string name="delete_day">Удалить день</string>
+    <string name="day_history">История этого дня</string>
+    <string name="day_empty">Добавьте упражнения этого дня.</string>
+    <string name="by_hours">По часам</string>
+    <string name="day_free">На этот день дел нет</string>
+    <string name="day_free_text">Новое дело сразу получит эту дату.</string>
+    <string name="add_on">Добавить на %1$s</string>
+    <string name="prev_day">Предыдущий день</string>
+    <string name="next_day">Следующий день</string>
+    <string name="prev_week">Предыдущая неделя</string>
+    <string name="next_week">Следующая неделя</string>
+    <string name="due_short">срок</string>
+    <string name="nothing">Дел нет</string>
+    <string name="past_note">Отметки можно исправить и сейчас. Цель и история пересчитаются.</string>
+    <string name="past_empty">Здесь появится всё, что вы сделаете.</string>
+    <string name="other_day">Другой день</string>
+    <string name="without_date">без даты</string>
+    <string name="pick_deeds">Выбрать дела</string>
+    <string name="which_day">На какой день</string>
+    <plurals name="of_stages">
+        <item quantity="one">%1$d этапа</item>
+        <item quantity="few">%1$d этапов</item>
+        <item quantity="many">%1$d этапов</item>
+        <item quantity="other">%1$d этапов</item>
+    </plurals>
+    <plurals name="repeat_every">
+        <item quantity="one">раз в %1$d день</item>
+        <item quantity="few">раз в %1$d дня</item>
+        <item quantity="many">раз в %1$d дней</item>
+        <item quantity="other">раз в %1$d дня</item>
+    </plurals>
+    <plurals name="dates">
+        <item quantity="one">%1$d дата</item>
+        <item quantity="few">%1$d даты</item>
+        <item quantity="many">%1$d дат</item>
+        <item quantity="other">%1$d даты</item>
+    </plurals>
+    <plurals name="of_steps">
+        <item quantity="one">%1$d шага</item>
+        <item quantity="few">%1$d шагов</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шагов</item>
+    </plurals>
+    <plurals name="times">
+        <item quantity="one">%1$s раз</item>
+        <item quantity="few">%1$s раза</item>
+        <item quantity="many">%1$s раз</item>
+        <item quantity="other">%1$s раза</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="deeds">
+        <item quantity="one">%1$d дело</item>
+        <item quantity="few">%1$d дела</item>
+        <item quantity="many">%1$d дел</item>
+        <item quantity="other">%1$d дела</item>
+    </plurals>
+    <plurals name="left_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="stat_marks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">отметка</item>
+        <item quantity="few">отметки</item>
+        <item quantity="many">отметок</item>
+        <item quantity="other">отметки</item>
+    </plurals>
+    <plurals name="of_exercises">
+        <item quantity="one">%1$d упражнение</item>
+        <item quantity="few">%1$d упражнения</item>
+        <item quantity="many">%1$d упражнений</item>
+        <item quantity="other">%1$d упражнения</item>
+    </plurals>
+    <plurals name="undated_note">
+        <item quantity="one">%1$d дело ждёт своего дня</item>
+        <item quantity="few">%1$d дела ждут своего дня</item>
+        <item quantity="many">%1$d дел ждут своего дня</item>
+        <item quantity="other">%1$d дела ждут своего дня</item>
+    </plurals>
+    <plurals name="sessions_done">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d раза</item>
+        <item quantity="many">%1$d раз</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
+    <plurals name="circle_days">
+        <item quantity="one">%1$d день занятий</item>
+        <item quantity="few">%1$d дня занятий</item>
+        <item quantity="many">%1$d дней занятий</item>
+        <item quantity="other">%1$d дня занятий</item>
+    </plurals>
+    <plurals name="rest_days">
+        <item quantity="one">%1$d день отдыха</item>
+        <item quantity="few">%1$d дня отдыха</item>
+        <item quantity="many">%1$d дней отдыха</item>
+        <item quantity="other">%1$d дня отдыха</item>
+    </plurals>
+    <plurals name="of_steps_plain">
+        <item quantity="one">%1$d шаг</item>
+        <item quantity="few">%1$d шага</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шага</item>
+    </plurals>
+    <string-array name="on_weekday">
+        <item>по понедельникам</item>
+        <item>по вторникам</item>
+        <item>по средам</item>
+        <item>по четвергам</item>
+        <item>по пятницам</item>
+        <item>по субботам</item>
+        <item>по воскресеньям</item>
+    </string-array>
+    <string-array name="until_weekday">
+        <item>до понедельника</item>
+        <item>до вторника</item>
+        <item>до среды</item>
+        <item>до четверга</item>
+        <item>до пятницы</item>
+        <item>до субботы</item>
+        <item>до воскресенья</item>
+    </string-array>
+    <string-array name="areas">
+        <item>Здоровье</item>
+        <item>Финансы</item>
+        <item>Карьера</item>
+        <item>Отношения</item>
+        <item>Семья</item>
+        <item>Образование</item>
+        <item>Личностное развитие</item>
+        <item>Образ жизни</item>
+    </string-array>
+    <string-array name="show_before">
+        <item>Сразу</item>
+        <item>За неделю</item>
+        <item>За 3 дня</item>
+        <item>За день</item>
+        <item>В день срока</item>
+    </string-array>
+    <string-array name="time_kinds">
+        <item>Нет</item>
+        <item>Во сколько</item>
+        <item>С … до …</item>
+    </string-array>
+    <string-array name="until_kinds">
+        <item>Всегда</item>
+        <item>До даты</item>
+        <item>Число раз</item>
+    </string-array>
+    <string-array name="fact_show">
+        <item>В «Сегодня» сразу</item>
+        <item>В «Сегодня» за неделю до срока</item>
+        <item>В «Сегодня» за 3 дня до срока</item>
+        <item>В «Сегодня» за день до срока</item>
+        <item>В «Сегодня» в день срока</item>
+    </string-array>
+    <string-array name="info_lines">
+        <item>Одна строка — одно дело. Впишите дело и нажмите ＋ или Enter.</item>
+        <item>купить хлеб\nпозвонить маме>2 дела</item>
+        <item>Всё, что в одной строке, остаётся одним делом, даже с запятыми.</item>
+        <item>хлеб, молоко, сыр>1 дело</item>
+        <item>Можно вставить готовый текст из заметок: каждая его строка станет делом. Любую строку можно исправить, а вставку отменить.</item>
+    </string-array>
+    <string-array name="info_stages">
+        <item>Одна строка — один этап. Впишите этап и нажмите ＋ или Enter.</item>
+        <item>обновить резюме\nпройти собеседование>2 этапа</item>
+        <item>Всё, что в одной строке, остаётся одним этапом, даже с запятыми.</item>
+    </string-array>
+    <string-array name="info_show">
+        <item>Обычный список лежит во вкладке «Списки» и не мешает плану на день.</item>
+        <item>«Весь список сразу» показывает все его дела.</item>
+        <item>«По частям» каждый день берёт следующие дела по порядку.</item>
+        <item>100 слов, по 10 в день>10 слов сегодня</item>
+        <item>Отмеченное больше не появится, неотмеченное вернётся завтра. Если пропустить день, дела не накопятся.</item>
+        <item>«Когда захочу» — список на все времена, без дат. Нажмите «Начать», и он появится в «Сегодня». После занятия отметки очистятся, а результат останется в истории.</item>
+        <item>тренировка голоса>занятие, когда есть время</item>
+    </string-array>
+    <string-array name="info_goal">
+        <item>Выберите, что должно расти. Если считать нечего, оставьте «Без счёта».</item>
+        <item>Время>часы работы</item>
+        <item>Сколько раз>тренировки</item>
+        <item>Количество>слова, страницы, км</item>
+        <item>Деньги>накопления</item>
+        <item>Этапы>шаги к новой работе</item>
+        <item>Цель растёт сама, когда вы отмечаете связанные с ней дела.</item>
+    </string-array>
+    <string-array name="info_link">
+        <item>Свяжите дело или список с целью, и каждая отметка «сделано» будет её двигать.</item>
+        <item>Приложение не угадывает по названию. Что прибавить, решает счёт, который вы выбрали в цели.</item>
+        <item>Время>сколько длилось дело</item>
+        <item>Сколько раз>+1</item>
+        <item>Количество, деньги>число, которое укажете</item>
+        <item>«Сделано частично» прибавит только записанное время или число. Где считается «сколько раз», частичные видны рядом отдельным числом. Если снять отметку, цель вернётся назад.</item>
+        <item>Без цели дело работает как обычно.</item>
+    </string-array>
+    <string-array name="info_timer">
+        <item>Обратный отсчёт идёт до нуля и подаёт сигнал.</item>
+        <item>планка>40 секунд</item>
+        <item>Счёт вперёд копит время, пока вы не остановите его.</item>
+        <item>работа над проектом>часы к цели</item>
+        <item>Таймер запускается кнопкой ▶ в строке дела.</item>
+        <item>Таймеры не мешают друг другу: планка внутри бокса не останавливает бокс.</item>
+        <item>Все идущие таймеры видны внизу экрана, в виджете и в уведомлении телефона.</item>
+        <item>Если таймер идёт больше 3 часов, телефон спросит, занимаетесь ли вы ещё. Без ответа он через час остановится сам, время можно исправить.</item>
+    </string-array>
+    <string-array name="info_time">
+        <item>«Во сколько» — только начало дела.</item>
+        <item>позвонить в банк>10:00</item>
+        <item>«С … до …» — начало и конец. Когда отметите дело, это время запишется.</item>
+        <item>английский, 13:00–14:00>записан 1 час</item>
+        <item>Когда время выйдет, придёт уведомление. Ответить можно прямо в нём или позже в «Сегодня».</item>
+        <item>Отметка «сделано» остаётся за вами, если не включить «Отмечать автоматически».</item>
+    </string-array>
+    <string-array name="info_lists">
+        <item>Список собирает дела вместе. Одно дело можно положить в список.</item>
+        <item>молоко>строка в «Покупках»</item>
+        <item>И наоборот: готовый список можно прикрепить к делу.</item>
+        <item>сходить в супермаркет>внутри «Покупки»</item>
+        <item>Отметка ставится один раз и видна в обоих местах.</item>
+    </string-array>
+    <string-array name="info_repeat">
+        <item>«По кругу» нужен делу, у которого шаги идут по очереди: день за днём, потом отдых. Дни недели не важны.</item>
+        <item>Спина, Грудь, Ноги, Плечи>потом 2 дня отдыха</item>
+        <item>Если день пропущен, круг сдвигается, и ничего не выпадает.</item>
+        <item>Остальные повторы идут по своим дням и не сдвигаются.</item>
+        <item>Отметка закрывает дело только на этот день. В следующий раз оно придёт снова.</item>
+    </string-array>
+    <string-array name="deed_filters">
+        <item>Все</item>
+        <item>С повтором</item>
+        <item>С целью</item>
+        <item>Без даты</item>
+    </string-array>
+    <string-array name="calendar_modes">
+        <item>День</item>
+        <item>Неделя</item>
+        <item>Месяц</item>
+    </string-array>
+</resources>

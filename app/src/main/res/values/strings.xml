@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Stepwise</string>
+    <string name="today">today</string>
+    <string name="tomorrow">tomorrow</string>
+    <string name="yesterday">yesterday</string>
+    <string name="format_date">MMMM d</string>
+    <string name="format_date_year">MMMM d, yyyy</string>
+    <string name="format_money">%1$s%2$s</string>
+    <string name="unit_hours">%1$s h</string>
+    <string name="unit_minutes">%1$s min</string>
+    <string name="unit_seconds">%1$s sec</string>
+    <string name="min_short">min</string>
+    <string name="of_target">%1$s of %2$s</string>
+    <string name="repeat_daily">every day</string>
+    <string name="repeat_weekdays">on weekdays</string>
+    <string name="repeat_dates">on dates</string>
+    <string name="repeat_monthly">every month on day %1$s</string>
+    <string name="repeat_circle">in a circle</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_lists">Lists</string>
+    <string name="tab_goals">Goals</string>
+    <string name="tabs">Sections</string>
+    <string name="new_deed">New task</string>
+    <string name="new_list">New list</string>
+    <string name="new_goal">New goal</string>
+    <string name="back">Back</string>
+    <string name="statistics">Statistics</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="undo">Undo</string>
+    <string name="close">Close</string>
+    <string name="more">More</string>
+    <string name="done">Done</string>
+    <string name="save">Save</string>
+    <string name="none">None</string>
+    <string name="add">Add</string>
+    <string name="notice_deleted">Deleted: %1$s</string>
+    <string name="notice_archived">Archived: %1$s</string>
+    <string name="notice_moved">Moved</string>
+    <string name="failed_title">Could not save</string>
+    <string name="failed_text">The last change was not written. Check that the phone has free space.</string>
+    <string name="failed_retry">Try again</string>
+    <string name="today_title">Today</string>
+    <string name="of_count">%1$d of %2$d</string>
+    <string name="today_overdue">Not done yet</string>
+    <string name="today_overdue_yesterday">Not done yesterday</string>
+    <string name="today_plan">Plan for the day</string>
+    <string name="today_soon">Due soon</string>
+    <string name="today_review">Remember what you learned</string>
+    <string name="today_review_note">Tick what you remember and it is gone for good. What you forgot joins the queue again. The goal does not change.</string>
+    <string name="forgot">Forgot</string>
+    <string name="forgot_back">comes back tomorrow</string>
+    <string name="today_empty">Nothing for today</string>
+    <string name="today_empty_text">Add a task or give a day to something from your lists.</string>
+    <string name="add_deed">Add a task</string>
+    <string name="open_lists">Open lists</string>
+    <string name="state_todo">not done</string>
+    <string name="state_done">done</string>
+    <string name="state_partial">partly done</string>
+    <string name="steps_of">%1$d of %2$s</string>
+    <string name="was_for">Was for %1$s</string>
+    <string name="due_was">Was due %1$s</string>
+    <string name="due_on">%1$s, %2$s</string>
+    <string name="due_today">due today</string>
+    <string name="from_list">from “%1$s”</string>
+    <string name="auto_marked">marked itself</string>
+    <string name="going">now, %1$s in</string>
+    <string name="time_over">time is up</string>
+    <string name="anytime">whenever I want</string>
+    <string name="steps_show">Show steps: %1$s</string>
+    <string name="steps_hide">Hide steps: %1$s</string>
+    <string name="note_of">Note: %1$s</string>
+    <string name="more_of">More: %1$s</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_start_of">Start the timer: %1$s</string>
+    <string name="timer_pause_of">Pause: %1$s</string>
+    <string name="timer_resume_of">Continue: %1$s</string>
+    <string name="amount_of">%1$s: how much, %2$s</string>
+    <string name="how_much">how much</string>
+    <string name="act_move">Move</string>
+    <string name="act_edit">Edit</string>
+    <string name="act_delete">Delete</string>
+    <string name="act_leave">Remove from Today</string>
+    <string name="move_hint">Tap a day and the task moves there.</string>
+    <string name="move_circle_hint">Everything not ticked yet moves together.</string>
+    <string name="move_shift">Shift the following days too</string>
+    <string name="move_shift_note">The other days and the rest move too</string>
+    <string name="prev_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="runs_title">Running now</string>
+    <string name="runs_show">Show all timers</string>
+    <string name="runs_hide">Hide timers</string>
+    <string name="runs_open">Open the timer: %1$s</string>
+    <string name="timer_again">Again</string>
+    <string name="timer_ended">%1$s: done</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="cheer_already">Already %1$s</string>
+    <string name="cheer_already_big">Already %1$s!</string>
+    <string name="cheer_left">%2$s left to %1$s.</string>
+    <string name="cheer_first">The first time it was %1$s.</string>
+    <string name="cheer_10">A tenth of the goal is behind you.</string>
+    <string name="cheer_25">A quarter of the goal is behind you.</string>
+    <string name="cheer_50">Half of the goal is behind you.</string>
+    <string name="cheer_75">Three quarters of the goal are behind you.</string>
+    <string name="cheer_100">You have reached the goal.</string>
+    <string name="notice_left">Removed: %1$s</string>
+    <string name="how">How it works</string>
+    <string name="mark_todo">Not done</string>
+    <string name="mark_partial">Partly</string>
+    <string name="mark_done">Done</string>
+    <string name="create">Create</string>
+    <string name="edit_deed">Edit task</string>
+    <string name="step_in">Step in “%1$s”</string>
+    <string name="name">Name</string>
+    <string name="name_hint">What needs to be done</string>
+    <string name="row_when">When</string>
+    <string name="row_time">Time</string>
+    <string name="row_repeat">Repeat</string>
+    <string name="row_timer">Timer</string>
+    <string name="row_goal">Helps a goal</string>
+    <string name="row_area">Area of life</string>
+    <string name="row_list">Add to a list</string>
+    <string name="row_remind">Remind me</string>
+    <string name="row_note">Note</string>
+    <string name="when_day">On this day</string>
+    <string name="when_due">By a date</string>
+    <string name="when_none">No date</string>
+    <string name="when_from">from %1$s</string>
+    <string name="when_until">by %1$s</string>
+    <string name="when_day_note">The task shows up in Today on this day. If it repeats, the repeat starts from it.</string>
+    <string name="when_none_note">The task waits in your lists. You can give it a date at any time.</string>
+    <string name="show_in_today">Show in Today</string>
+    <string name="time_start">Start</string>
+    <string name="time_end">End</string>
+    <string name="auto_mark">Mark automatically</string>
+    <string name="auto_mark_note">When the time is up, the task marks itself</string>
+    <string name="ask_done">Ask if it is done</string>
+    <string name="ask_done_note">With a notification when the time is up</string>
+    <string name="repeat_none">None</string>
+    <string name="repeat_opt_daily">Every day</string>
+    <string name="repeat_opt_every">Every few days</string>
+    <string name="repeat_opt_weekdays">On weekdays</string>
+    <string name="repeat_opt_dates">On dates</string>
+    <string name="repeat_opt_circle">In a circle</string>
+    <string name="repeat_circle_note">Steps take turns, then rest</string>
+    <string name="other">Other</string>
+    <string name="every_label">Every how many days</string>
+    <string name="dates_hint">You can pick several dates</string>
+    <string name="monthly">Every month</string>
+    <string name="dates_none">Pick one or more dates.</string>
+    <string name="dates_monthly">On day %1$s of every month.</string>
+    <string name="dates_short_month">If a month has no such day, the task comes on its last day.</string>
+    <string name="dates_only">Only %1$s.</string>
+    <string name="and">%1$s and %2$s</string>
+    <string name="rest_after">Then days of rest</string>
+    <string name="rest_between">Days of rest between circles</string>
+    <string name="rest_label">Days of rest</string>
+    <string name="until">Repeat until</string>
+    <string name="until_times">How many times</string>
+    <string name="timer_none">No timer</string>
+    <string name="timer_down">Countdown</string>
+    <string name="timer_down_note">For example, a 40-second plank. It beeps at the end</string>
+    <string name="timer_up">Count up</string>
+    <string name="timer_up_note">Adds up time until you stop it</string>
+    <string name="timer_down_value">countdown, %1$s</string>
+    <string name="timer_up_value">count up</string>
+    <string name="minutes">Minutes</string>
+    <string name="seconds">Seconds</string>
+    <string name="hours">Hours</string>
+    <string name="mark_at_end">Mark as done at the end</string>
+    <string name="timer_note">The start button appears in the task row. You can also type the time yourself.</string>
+    <string name="goal_new">Create a new goal</string>
+    <string name="goal_none">No goal</string>
+    <string name="goal_by_time">Time: adds how long the task took</string>
+    <string name="goal_by_times">Times: every “done” adds 1</string>
+    <string name="goal_by_amount">Amount, %1$s</string>
+    <string name="goal_by_amount_plain">Amount</string>
+    <string name="goal_by_money">Money</string>
+    <string name="goal_by_stages">Stages: the task becomes one of them</string>
+    <string name="goal_by_none">Not counted</string>
+    <string name="usual_amount">Usually at a time, %1$s</string>
+    <string name="usual_note">“Done” adds this number. It shows in the task row, where you can correct it. Leave it empty to type it after marking.</string>
+    <string name="area_none">No area</string>
+    <string name="area_note">Used for the balance in statistics. You can leave it out.</string>
+    <string name="area_from_goal">Taken from the goal</string>
+    <string name="area_from_goal_note">If you change the area of the goal, it changes here too.</string>
+    <string name="list_none">No list</string>
+    <string name="list_new">Create a list</string>
+    <string name="remind_none">No reminder</string>
+    <string name="remind_start">At the start</string>
+    <string name="remind_30">30 minutes before</string>
+    <string name="remind_60">An hour before</string>
+    <string name="remind_other">Another time</string>
+    <string name="remind_at">At</string>
+    <string name="remind_note">The phone asks once for permission to send notifications.</string>
+    <string name="remind_start_value">at the start</string>
+    <string name="remind_30_value">30 min before</string>
+    <string name="remind_60_value">an hour before</string>
+    <string name="remind_at_value">at %1$s</string>
+    <string name="note_hint">An explanation, an address, a link, what not to forget</string>
+    <string name="steps">Steps</string>
+    <string name="add_step">Add a step</string>
+    <string name="attach_list">Attach a list</string>
+    <string name="attach_none">Do not attach</string>
+    <string name="attach_note">The list appears inside the task. Tick a line here and it is ticked in the list too.</string>
+    <string name="each_time">every time</string>
+    <string name="step_note">A step is a task too. With a repeat it shows up inside “%1$s” only on its own days.</string>
+    <string name="delete_step">Delete the step</string>
+    <string name="delete_deed">Delete the task</string>
+    <string name="edit_note">Changes apply from today. Past marks and time stay as they were.</string>
+    <string name="make_copy">Make a copy</string>
+    <string name="copy_name">%1$s (copy)</string>
+    <string name="pause_repeat">Pause the repeat</string>
+    <string name="to_archive">Archive</string>
+    <string name="to_restore">Bring back from the archive</string>
+    <string name="fact_ask">%1$s, then ask</string>
+    <string name="fact_auto">%1$s, marks itself</string>
+    <string name="fact_remind_start">Remind at the start</string>
+    <string name="fact_remind_30">Remind 30 minutes before</string>
+    <string name="fact_remind_60">Remind an hour before</string>
+    <string name="fact_remind_at">Remind at %1$s</string>
+    <string name="fact_step">A step of “%1$s”</string>
+    <string name="fact_list">List “%1$s”</string>
+    <string name="fact_due">By %1$s</string>
+    <string name="fact_due_left">By %1$s · %2$s left</string>
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Continue</string>
+    <string name="finish">Finish</string>
+    <string name="open_timer">Running: %1$s</string>
+    <string name="timer_free">You can close the app: the time keeps running.</string>
+    <string name="timer_drop">Discard without saving</string>
+    <string name="timer_plan">plan %1$s</string>
+    <string name="timer_of">of %1$s</string>
+    <string name="timer_counts">counting up</string>
+    <string name="saved">Saved</string>
+    <string name="saved_goal">The time is already added to the goal “%1$s”.</string>
+    <string name="saved_note">You can correct the number right here.</string>
+    <string name="type_time">Type the time</string>
+    <string name="type_time_note">It is saved for today and added to the goal. Another day can be corrected in the history.</string>
+    <string name="steps_today">Steps for today</string>
+    <string name="steps_other">Not today</string>
+    <string name="steps_rule">When you tick the last step, “%1$s” is done. Until then it is partly done.</string>
+    <string name="mark_all">Mark everything</string>
+    <string name="do_today">Do it today</string>
+    <string name="history">History</string>
+    <string name="history_all">All</string>
+    <string name="stat_month">this month</string>
+    <string name="stat_total">in total</string>
+    <string name="slot_now">Runs from %1$s to %2$s</string>
+    <string name="slot_passed">%1$s passed, %2$s left</string>
+    <string name="slot_extend">Make longer</string>
+    <string name="slot_finish">Finish now</string>
+    <string name="auto_at">Marked itself at %1$s</string>
+    <string name="auto_fix">You can correct the time</string>
+    <string name="auto_minutes">Saved, minutes</string>
+    <string name="chip_goal">To a goal</string>
+    <string name="chip_steps">Steps</string>
+    <string name="gone">This task is gone</string>
+    <string name="timer_over">%1$s: time is up</string>
+    <string name="sec_short">sec</string>
+    <string name="usual_plain">Usually at a time</string>
+    <string name="undated">No date</string>
+    <string name="undated_text">Tasks you have not given a day yet.</string>
+    <string name="undated_empty">Every task has a day</string>
+    <string name="all_deeds">All tasks</string>
+    <string name="filter_empty">No such tasks</string>
+    <string name="my_lists">My lists</string>
+    <string name="changing">Different every day</string>
+    <string name="list_done">%1$d of %2$d done</string>
+    <string name="list_done_short">%1$d of %2$d</string>
+    <string name="list_no_lines">empty</string>
+    <string name="per_day">%1$d a day</string>
+    <string name="sessions_partial">%1$s, %2$d more partly</string>
+    <string name="sessions_line">Done %1$s</string>
+    <string name="sessions_last">%1$s · last time %2$s</string>
+    <string name="sessions_none">not done yet</string>
+    <string name="session_now">In progress today: %1$d of %2$d</string>
+    <string name="lists_empty">No lists yet</string>
+    <string name="lists_empty_text">A list keeps any tasks together: shopping, home, a trip. It needs no goal.</string>
+    <string name="list_empty">The list is empty</string>
+    <string name="list_empty_text">Type the first task below. You can add a date, a repeat and steps later.</string>
+    <string name="done_section">Done</string>
+    <string name="show_more">Show %1$d more</string>
+    <string name="list_name">List name</string>
+    <string name="pick_today">Pick tasks for today</string>
+    <string name="delete_with">Delete the list and its tasks</string>
+    <string name="delete_keep">Delete the list, keep the tasks</string>
+    <string name="show_row">Show in Today</string>
+    <string name="show_hidden">Do not show</string>
+    <string name="show_hidden_note">An ordinary list: shopping, films</string>
+    <string name="show_all">The whole list</string>
+    <string name="show_all_note">For example, packing for a trip</string>
+    <string name="show_all_value">whole list</string>
+    <string name="show_parts">In parts</string>
+    <string name="show_parts_note">For example, 100 words, 10 a day</string>
+    <string name="show_anytime">Whenever I want</string>
+    <string name="show_anytime_note">For example, voice training. You start it with a button and the marks are new every time</string>
+    <string name="parts_count">How many a day</string>
+    <string name="parts_days">On which days</string>
+    <string name="parts_count_label">How many a day</string>
+    <string name="relearn">Bring back what I learned</string>
+    <string name="relearn_note">A line comes back once, a week later</string>
+    <string name="lines">Tasks</string>
+    <string name="lines_count">Tasks: %1$d</string>
+    <string name="lines_rule">One line is one task. You can paste many at once.</string>
+    <string name="lines_added">Added: %1$d</string>
+    <string name="lines_undo">Undo</string>
+    <string name="line_remove">Remove: %1$s</string>
+    <string name="line_edit">Edit: %1$s</string>
+    <string name="list_create">Create the list</string>
+    <string name="stages">Stages</string>
+    <string name="stages_count">Stages: %1$d</string>
+    <string name="stages_rule">One line is one stage. You can paste many at once.</string>
+    <string name="add_stage">Add a stage</string>
+    <string name="give_date">Give a date</string>
+    <string name="begin">Start</string>
+    <string name="go_on">Continue</string>
+    <string name="tab_list">List</string>
+    <string name="gym_days">Days</string>
+    <string name="gym_next">Coming up</string>
+    <string name="add_day">Add a day</string>
+    <string name="rest">rest</string>
+    <string name="gym_shift">If a training is not done, it moves to tomorrow and the whole circle shifts by a day.</string>
+    <string name="gym_coming">%1$s: “%2$s”.</string>
+    <string name="and_more">%1$s and %2$d more</string>
+    <string name="circle_steps_note">Every step becomes a separate day with its own list inside.</string>
+    <string name="day_line">%1$s · day %2$d of %3$d</string>
+    <string name="day_next">%1$s · next time %2$s</string>
+    <string name="add_exercise">Add an exercise</string>
+    <string name="day_note">This list is only for this day. The same exercise on another day does not change.</string>
+    <string name="delete_day">Delete the day</string>
+    <string name="day_history">History of this day</string>
+    <string name="day_empty">Add the exercises of this day.</string>
+    <string name="by_hours">By the hour</string>
+    <string name="day_free">Nothing on this day</string>
+    <string name="day_free_text">A new task gets this date right away.</string>
+    <string name="add_on">Add on %1$s</string>
+    <string name="prev_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="prev_week">Previous week</string>
+    <string name="next_week">Next week</string>
+    <string name="due_short">due</string>
+    <string name="nothing">Nothing</string>
+    <string name="past_note">You can still correct the marks. The goal and the history are counted again.</string>
+    <string name="past_empty">Everything you do appears here.</string>
+    <string name="other_day">Another day</string>
+    <string name="without_date">no date</string>
+    <string name="pick_deeds">Pick tasks</string>
+    <string name="which_day">For which day</string>
+    <plurals name="of_stages">
+        <item quantity="one">%1$d stage</item>
+        <item quantity="other">%1$d stages</item>
+    </plurals>
+    <plurals name="repeat_every" tools:ignore="ImpliedQuantity">
+        <item quantity="one">every day</item>
+        <item quantity="other">every %1$d days</item>
+    </plurals>
+    <plurals name="dates">
+        <item quantity="one">%1$d date</item>
+        <item quantity="other">%1$d dates</item>
+    </plurals>
+    <plurals name="of_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <plurals name="times">
+        <item quantity="one">%1$s time</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="deeds">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <plurals name="left_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="stat_marks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">mark</item>
+        <item quantity="other">marks</item>
+    </plurals>
+    <plurals name="of_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="undated_note">
+        <item quantity="one">%1$d task waits for its day</item>
+        <item quantity="other">%1$d tasks wait for their day</item>
+    </plurals>
+    <plurals name="sessions_done">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <plurals name="circle_days">
+        <item quantity="one">%1$d training day</item>
+        <item quantity="other">%1$d training days</item>
+    </plurals>
+    <plurals name="rest_days">
+        <item quantity="one">%1$d day of rest</item>
+        <item quantity="other">%1$d days of rest</item>
+    </plurals>
+    <plurals name="of_steps_plain">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string-array name="on_weekday">
+        <item>on Mondays</item>
+        <item>on Tuesdays</item>
+        <item>on Wednesdays</item>
+        <item>on Thursdays</item>
+        <item>on Fridays</item>
+        <item>on Saturdays</item>
+        <item>on Sundays</item>
+    </string-array>
+    <string-array name="until_weekday">
+        <item>by Monday</item>
+        <item>by Tuesday</item>
+        <item>by Wednesday</item>
+        <item>by Thursday</item>
+        <item>by Friday</item>
+        <item>by Saturday</item>
+        <item>by Sunday</item>
+    </string-array>
+    <string-array name="areas">
+        <item>Health</item>
+        <item>Money</item>
+        <item>Career</item>
+        <item>Relationships</item>
+        <item>Family</item>
+        <item>Education</item>
+        <item>Personal growth</item>
+        <item>Lifestyle</item>
+    </string-array>
+    <string-array name="show_before">
+        <item>At once</item>
+        <item>A week before</item>
+        <item>3 days before</item>
+        <item>A day before</item>
+        <item>On the day</item>
+    </string-array>
+    <string-array name="time_kinds">
+        <item>None</item>
+        <item>At</item>
+        <item>From … to …</item>
+    </string-array>
+    <string-array name="until_kinds">
+        <item>Always</item>
+        <item>A date</item>
+        <item>Number of times</item>
+    </string-array>
+    <string-array name="fact_show">
+        <item>In Today at once</item>
+        <item>In Today a week before</item>
+        <item>In Today 3 days before</item>
+        <item>In Today a day before</item>
+        <item>In Today on the day</item>
+    </string-array>
+    <string-array name="info_lines">
+        <item>One line is one task. Type a task and press ＋ or Enter.</item>
+        <item>buy bread\ncall mum>2 tasks</item>
+        <item>Everything on one line stays one task, even with commas.</item>
+        <item>bread, milk, cheese>1 task</item>
+        <item>You can paste a ready text from your notes: every line becomes a task. You can correct any line or undo the paste.</item>
+    </string-array>
+    <string-array name="info_stages">
+        <item>One line is one stage. Type a stage and press ＋ or Enter.</item>
+        <item>update the CV\npass the interview>2 stages</item>
+        <item>Everything on one line stays one stage, even with commas.</item>
+    </string-array>
+    <string-array name="info_show">
+        <item>An ordinary list stays in Lists and does not crowd the day.</item>
+        <item>“The whole list” shows all its tasks.</item>
+        <item>“In parts” takes the next tasks in order every day.</item>
+        <item>100 words, 10 a day>10 words today</item>
+        <item>What you tick never comes back, what you do not tick returns tomorrow. If you miss a day, nothing piles up.</item>
+        <item>“Whenever I want” is a list for all times, with no dates. Press Start and it appears in Today. After the session the marks are cleared and the result stays in the history.</item>
+        <item>voice training>a session when there is time</item>
+    </string-array>
+    <string-array name="info_goal">
+        <item>Choose what should grow. If there is nothing to count, leave “Not counted”.</item>
+        <item>Time>hours of work</item>
+        <item>Times>workouts</item>
+        <item>Amount>words, pages, km</item>
+        <item>Money>savings</item>
+        <item>Stages>steps to a new job</item>
+        <item>The goal grows by itself when you mark the tasks linked to it.</item>
+    </string-array>
+    <string-array name="info_link">
+        <item>Link a task or a list to a goal, and every “done” moves it.</item>
+        <item>The app does not guess from the name. What is added depends on the measure you chose in the goal.</item>
+        <item>Time>how long the task took</item>
+        <item>Times>+1</item>
+        <item>Amount, money>the number you give</item>
+        <item>“Partly done” adds only the saved time or number. Where times are counted, partly done ones are shown next to it as a separate number. If you take a mark away, the goal goes back.</item>
+        <item>Without a goal the task works as usual.</item>
+    </string-array>
+    <string-array name="info_timer">
+        <item>A countdown runs to zero and beeps.</item>
+        <item>plank>40 seconds</item>
+        <item>Counting up adds time until you stop it.</item>
+        <item>work on a project>hours to a goal</item>
+        <item>A timer starts with the ▶ button in the task row.</item>
+        <item>Timers do not get in each other’s way: a plank inside boxing does not stop the boxing.</item>
+        <item>All running timers are shown at the bottom of the screen, in the widget and in a notification.</item>
+        <item>If a timer runs for more than 3 hours, the phone asks if you are still at it. Without an answer it stops by itself an hour later, and you can correct the time.</item>
+    </string-array>
+    <string-array name="info_time">
+        <item>“At” is only the start of a task.</item>
+        <item>call the bank>10:00</item>
+        <item>“From … to …” is the start and the end. When you mark the task, this time is saved.</item>
+        <item>English, 13:00–14:00>1 hour saved</item>
+        <item>When the time is up, you get a notification. You can answer right there or later in Today.</item>
+        <item>Marking it done is up to you, unless you turn on “Mark automatically”.</item>
+    </string-array>
+    <string-array name="info_lists">
+        <item>A list keeps tasks together. You can put one task into a list.</item>
+        <item>milk>a line in “Shopping”</item>
+        <item>And the other way round: a ready list can be attached to a task.</item>
+        <item>go to the supermarket>“Shopping” inside</item>
+        <item>You tick once and see it in both places.</item>
+    </string-array>
+    <string-array name="info_repeat">
+        <item>“In a circle” is for a task whose steps take turns: day after day, then rest. Weekdays do not matter.</item>
+        <item>Back, Chest, Legs, Shoulders>then 2 days of rest</item>
+        <item>If a day is missed, the circle shifts and nothing is lost.</item>
+        <item>Other repeats keep to their days and do not shift.</item>
+        <item>A mark closes the task only for that day. Next time it comes again.</item>
+    </string-array>
+    <string-array name="deed_filters">
+        <item>All</item>
+        <item>Repeating</item>
+        <item>With a goal</item>
+        <item>No date</item>
+    </string-array>
+    <string-array name="calendar_modes">
+        <item>Day</item>
+        <item>Week</item>
+        <item>Month</item>
+    </string-array>
+</resources>

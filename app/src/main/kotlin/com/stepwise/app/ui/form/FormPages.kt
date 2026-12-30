@@ -1,0 +1,195 @@
+package com.stepwise.app.ui.form
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.stepwise.app.R
+import com.stepwise.app.design.Button
+import com.stepwise.app.design.Head
+import com.stepwise.app.design.Note
+import com.stepwise.app.design.Segments
+import com.stepwise.app.newId
+import com.stepwise.app.ui.Page
+import com.stepwise.app.ui.Route
+import com.stepwise.app.ui.Scene
+import com.stepwise.app.ui.lists.NewListForm
+import com.stepwise.app.ui.scene
+import com.stepwise.domain.model.Area
+import com.stepwise.domain.model.Item
+import com.stepwise.domain.model.Schedule
+import kotlinx.datetime.LocalDate
+
+/** "Создать": one page for a deed, a list and a goal. */
+@Composable
+fun CreatePage(route: Route.Create) {
+    val scene = scene
+    var kind by rememberSaveable { mutableStateOf(route.kind) }
+    val head: @Composable () -> Unit = {
+        Head(scene.text(R.string.create), { scene.go.back() }, scene.text(R.string.back))
+        Segments(listOf(R.string.new_deed, R.string.new_list, R.string.new_goal).map { scene.text(it) }, kind) {
+            kind =
+                it
+        }
+    }
+    if (kind == 1) return NewListForm(head, route.goalId)
+    DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
+        val position = scene.moment.editing.nextPosition(draft.root.parentId)
+        scene.actions.saveBranch(draft.put(draft.root.copy(position = position)).items, draft.removed)
+        scene.go.back()
+    }
+}
+
+private fun blank(
+    scene: Scene,
+    route: Route.Create,
+): Draft {
+    val today = scene.moment.today
+    val goal = route.goalId?.let(scene.data.goals::get)
+    val isLine = route.listId != null
+    val item =
+        Item(
+            id = newId(),
+            title = route.title,
+            createdOn = today,
+            parentId = route.listId,
+            goalId = goal?.id,
+            area = route.area?.let(Area::valueOf),
+            schedule =
+                Schedule(
+                    date = route.day?.let(LocalDate::parse) ?: today.takeIf { !isLine },
+                    showBefore = scene.data.settings.showBefore,
+                ),
+        )
+    return Draft(item.id, listOf(item))
+}
+
+@Composable
+fun EditPage(route: Route.Edit) {
+    val scene = scene
+    val item = scene.data.items[route.itemId]
+    if (item == null || item.deletedOn != null) return Gone()
+    val parent = scene.data.parent(item)?.takeIf { !it.isList }
+    val title = parent?.let { scene.text(R.string.step_in, it.title) } ?: scene.text(R.string.edit_deed)
+    val head: @Composable () -> Unit = { Head(title, { scene.go.back() }, scene.text(R.string.back)) }
+    val foot: @Composable () -> Unit = {
+        Note(scene.text(R.string.edit_note), Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp))
+        DeleteButton(if (parent == null) R.string.delete_deed else R.string.delete_step) {
+            scene.actions.delete(item)
+            scene.go.back()
+        }
+    }
+    DraftPage(
+        Draft.of(scene.data, item),
+        head,
+        foot,
+        scene.text(R.string.save),
+        route.row?.let(SettingKey::valueOf),
+        route.step,
+    ) { draft ->
+        val root = draft.root
+        val isMoved = root.parentId != item.parentId
+        val placed = if (isMoved) root.copy(position = scene.moment.editing.nextPosition(root.parentId)) else root
+        scene.actions.saveBranch(draft.put(placed).items, draft.removed)
+        scene.go.back()
+    }
+}
+
+private val PATH = listSaver<List<String>, String>({ it }, { it.toList() })
+
+private fun firstPath(
+    draft: Draft,
+    openStep: String?,
+): List<String> =
+    when (openStep) {
+        null -> emptyList()
+        Route.NEW -> listOf(draft.children(draft.rootId).last().id)
+        else -> listOf(openStep)
+    }
+
+/** The draft of a deed; a step opens in place of it and returns to it, because nothing is stored yet. */
+@Composable
+private fun DraftPage(
+    start: Draft,
+    head: @Composable () -> Unit,
+    foot: (@Composable () -> Unit)?,
+    saveText: String,
+    openRow: SettingKey? = null,
+    openStep: String? = null,
+    onSave: (Draft) -> Unit,
+) {
+    val scene = scene
+    var draft by rememberSaveable(stateSaver = Draft.SAVER) {
+        mutableStateOf(
+            if (openStep ==
+                Route.NEW
+            ) {
+                start.put(newStep(start.root, start.children(start.rootId), scene.moment.today))
+            } else {
+                start
+            },
+        )
+    }
+    var path by rememberSaveable(stateSaver = PATH) { mutableStateOf(firstPath(draft, openStep)) }
+    val stepId = path.lastOrNull()?.takeIf(draft::has)
+    val shownId = stepId ?: draft.rootId
+    val leave = {
+        // A step without a name was opened by mistake.
+        stepId?.takeIf { draft.item(it).title.isBlank() }?.let { draft = draft.remove(it) }
+        path = path.dropLast(1)
+    }
+    BackHandler(stepId != null) { leave() }
+    key(shownId) {
+        val button: @Composable () -> Unit = {
+            if (stepId == null) {
+                Button(
+                    saveText,
+                    Modifier.fillMaxWidth(),
+                    enabled = draft.root.title.isNotBlank(),
+                ) { onSave(draft.cleaned()) }
+            } else {
+                Button(scene.text(R.string.done), Modifier.fillMaxWidth()) { leave() }
+            }
+        }
+        Page(rememberScrollState(), foot = button) {
+            val parent = stepId?.let { draft.item(it).parentId }?.let(draft::item)
+            if (parent ==
+                null
+            ) {
+                head()
+            } else {
+                Head(scene.text(R.string.step_in, parent.title), { leave() }, scene.text(R.string.back))
+            }
+            DeedForm(draft, shownId, openRow.takeIf { stepId == null }, null, { path = path + it }) { draft = it }
+            if (stepId == null) {
+                foot?.invoke()
+            } else {
+                Note(
+                    scene.text(R.string.step_note, parent?.title.orEmpty()),
+                    Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp),
+                )
+                DeleteButton(R.string.delete_step) {
+                    draft = draft.remove(stepId)
+                    path = path.dropLast(1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Gone() =
+    Page {
+        val scene = scene
+        Head("", { scene.go.back() }, scene.text(R.string.back))
+        Note(scene.text(R.string.gone))
+    }

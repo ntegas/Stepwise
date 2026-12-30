@@ -12,6 +12,7 @@ import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.drop
 import com.stepwise.domain.model.put
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /** Changes to the deeds, lists and goals themselves. Undo is [Data.undoOf] of what these return. */
 class Editing(
@@ -164,6 +165,29 @@ class Editing(
         ids: List<String>,
     ): List<Change> = listOf(put(DayOrder(day, ids)))
 
+    /** Puts the items a person sees into a new order; the ones out of sight keep their places between them. */
+    fun arrange(ids: List<String>): List<Change> {
+        val parentId = ids.firstOrNull()?.let(data.items::get)?.parentId
+        val all = siblings(parentId)
+        val known = all.map { it.id }.toSet()
+        val queue = ids.filter { it in known }.iterator()
+        val seen = ids.toSet()
+        return reorder(all.map { if (it.id in seen) data.items.getValue(queue.next()) else it })
+    }
+
+    /** Ends the planned time of this occurrence at another moment. */
+    fun extend(
+        line: Line,
+        day: LocalDate,
+        end: LocalTime,
+    ): List<Change> =
+        listOf(
+            put(
+                data.move(line.item.id, line.key)?.copy(end = end)
+                    ?: Move(line.item.id, line.key, line.planned ?: day, end = end),
+            ),
+        )
+
     /** Gives [items] the order they stand in; only the ones that changed place are written. */
     fun reorder(items: List<Item>): List<Change> =
         items.mapIndexedNotNull { at, item ->
@@ -178,7 +202,7 @@ class Editing(
     private fun hasHistory(item: Item): Boolean = branch(item).any { data.marksOf(it.id).isNotEmpty() }
 
     companion object {
-        private val BULLET = Regex("""^\s*(?:[-–—•*·]+\s+|\d{1,4}[.)]\s+|\[[ xX]?]\s*)""")
+        private val BULLET = Regex("""^\s*(?:(?:[-–—•*·]+(?=\s)|\d{1,4}[.)](?=\s)|\[[ xXхХ]?]|[☐☑✓✔])\s*)+(?=\S)""")
 
         fun linesOf(text: String): List<String> =
             text.lines().map { it.replaceFirst(BULLET, "").trim() }.filter { it.isNotEmpty() }

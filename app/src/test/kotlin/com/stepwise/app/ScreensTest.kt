@@ -1,0 +1,98 @@
+package com.stepwise.app
+
+import com.stepwise.app.ui.Route
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+
+/** "Сегодня", creating a deed, its page and running timers. */
+class ScreensTest : Screens() {
+    @Test
+    fun today() {
+        open()
+        shoot("Main")
+        tapIcon("Ещё: Отчёт для работы")
+        shoot("Actions")
+        tap("Перенести")
+        shoot("Move")
+    }
+
+    @Test
+    fun runningTimers() {
+        val model = open()
+        tapIcon("Запустить таймер: Бокс")
+        tapIcon("Запустить таймер: Планка")
+        screen.waitUntil {
+            model.data.value
+                ?.runs
+                ?.size == 2
+        }
+        now += kotlin.time.Duration.parse("26s")
+        runBlocking { model.beat() }
+        shoot("TodayTimer")
+        tap("Бокс 0:26 · Планка 0:14")
+        shoot("RunOpen")
+    }
+
+    @Test
+    fun create() {
+        open(Route.Create())
+        shoot("NewTask")
+        tap("Время")
+        tap("С … до …")
+        shoot("TimeSheet")
+        tap("Время")
+        tap("Повтор")
+        tap("По дням недели")
+        shoot("RepeatSheet")
+        tap("По датам")
+        shoot("RepeatDates")
+        tap("Повтор")
+        tap("Помогает цели")
+        tap("Пробежать 300 км")
+        shoot("GoalLinkNum")
+    }
+
+    @Test
+    fun deeds() {
+        open(Route.Deed("box"))
+        shoot("Task")
+    }
+
+    @Test
+    fun editing() {
+        open(Route.Edit("box"))
+        shoot("EditTask")
+        tap("Работа на мешке")
+        shoot("StepEdit")
+    }
+
+    @Test
+    fun morning() {
+        open(Route.Deed("morning"))
+        shoot("TaskSteps")
+    }
+
+    @Test
+    fun plank() {
+        open(Route.Deed("plank"))
+        shoot("TaskPlank")
+    }
+
+    @Test
+    fun simple() {
+        open(Route.Deed("gift"))
+        shoot("TaskPlain")
+    }
+
+    @Test
+    fun report() {
+        open(Route.Deed("report"))
+        shoot("TaskReport")
+    }
+
+    @Test
+    fun nothingYet() {
+        open(records = listOf(Sample.goals.first()))
+        shoot("TodayEmpty")
+    }
+}
