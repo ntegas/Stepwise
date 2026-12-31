@@ -241,20 +241,33 @@ class AppModel(
         notice: Notice? = null,
         cheer: String? = null,
         decide: Moment.() -> List<Change>,
+    ) = actTelling({ notice }, cheer, decide)
+
+    /** [notice] is chosen by what was there before the change. */
+    fun actTelling(
+        notice: Moment.() -> Notice?,
+        cheer: String? = null,
+        decide: Moment.() -> List<Change>,
     ) {
-        queue.trySend { guarded({ act(notice, cheer, decide) }) { save(notice, cheer, decide) } }
+        queue.trySend { guarded({ actTelling(notice, cheer, decide) }) { save(notice, cheer, decide) } }
     }
 
     private suspend fun save(
-        notice: Notice?,
+        notice: Moment.() -> Notice?,
         cheer: String?,
         decide: Moment.() -> List<Change>,
     ) {
         val at = clock()
-        val undo = store.update { Moment(it, at, zone()).decide() }
+        var said: Notice? = null
+        val undo =
+            store.update {
+                val before = Moment(it, at, zone())
+                said = before.notice()
+                before.decide()
+            }
         nowState.value = at
         cheeredState.value = cheer
-        if (undo.isNotEmpty()) noticeState.value = notice?.copy(undo = undo)
+        if (undo.isNotEmpty()) noticeState.value = said?.copy(undo = undo)
         failedState.value = null
     }
 

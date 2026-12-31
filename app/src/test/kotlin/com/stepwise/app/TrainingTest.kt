@@ -179,6 +179,32 @@ class TrainingTest {
     }
 
     @Test
+    fun tapOnTheWholeCanBeTakenBack() {
+        load()
+        now = Sample.at(18, 0, monday)
+        runBlocking { model.beat() }
+        repeat(2) {
+            model.actions.tap(ref(training(), training().steps[it]))
+            settle()
+        }
+        assertNull(model.notice.value)
+        model.actions.tap(ref(training(), training()))
+        settle()
+        assertEquals(15, training().stepsDone)
+        model.undo()
+        settle()
+        assertEquals(2, training().stepsDone)
+        repeat(2) {
+            model.actions.tap(ref(training(), training()))
+            settle()
+        }
+        assertEquals(0, training().stepsDone)
+        model.undo()
+        settle()
+        assertEquals(15, training().stepsDone)
+    }
+
+    @Test
     fun movedForOneWeekOnly() {
         load()
         now = Sample.at(9, 0, monday)

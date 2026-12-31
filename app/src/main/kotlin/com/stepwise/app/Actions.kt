@@ -23,16 +23,23 @@ class Actions(
     private fun on(
         at: RowRef,
         cheer: Boolean = false,
-        notice: Notice? = null,
+        notice: Moment.() -> Notice? = { null },
         decide: Moment.(root: Line, line: Line) -> List<Change>,
-    ) = model.act(notice, at.lineId.takeIf { cheer }) {
+    ) = model.actTelling(notice, at.lineId.takeIf { cheer }) {
         val root = root(at)
         val line = root?.find(at.lineId)
         if (root == null || line == null) emptyList() else decide(root, line)
     }
 
-    /** A corrected mark can take its row off a past day, so the way back is offered right there. */
-    private fun corrected(at: RowRef): Notice? = Notice(R.string.notice_mark, "").takeIf { at.day < model.today }
+    /**
+     * The way back is offered right there where a tap can lose something: a corrected mark can take its row off
+     * a past day, and one tap on a deed replaces the marks of all its steps.
+     */
+    private fun corrected(at: RowRef): Moment.() -> Notice? =
+        {
+            val steps = root(at)?.find(at.lineId)?.steps.orEmpty()
+            Notice(R.string.notice_mark, "").takeIf { at.day < today || steps.any { it.state != null } }
+        }
 
     fun tap(at: RowRef) =
         on(at, cheer = true, corrected(at)) { root, line ->
