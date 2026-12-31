@@ -62,7 +62,9 @@ class Circle(
         sequence {
             val spent = used.toMutableSet()
             var index = passed?.let { (it.index + 1) % steps.size } ?: 0
-            var day = maxOf(passed?.let { dayAfter(it) } ?: Recurrence.startOf(item), today)
+            // A start put later than the last training holds the circle until then.
+            val start = Recurrence.startOf(item)
+            var day = maxOf(passed?.let { dayAfter(it) } ?: start, start, today)
             while (day <= until && isAllowed(day)) {
                 val step = steps[index]
                 val move = pending.firstOrNull { (at, it) -> at.id == step.id && it !in spent }?.second

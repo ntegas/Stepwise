@@ -63,4 +63,7 @@ Newest first. What was decided and checked, and why.
   deed; steps opened or closed by hand stay so when a mark changes.
 - "Убрать" of a started list "Когда захочу" erased its marks. Now what was done stays in the history and only an untouched start is
   forgotten. Chosen by Claude on 2026-12-31, not by the owner; it can be changed.
+- The owner's four trainings had been put in as four deeds on weekdays; they need a circle, where moving one moves all that follow.
+  The owner chose four in a row and then two days of rest, which the circle already does. A new start date or repeat forgets the days moved before and not marked yet; otherwise a moved day stayed at its old date.
+  The start date stands on the page of the circle too.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

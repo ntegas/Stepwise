@@ -144,11 +144,9 @@ private fun CircleDays(item: Item) {
     ) {
         scene.go.to(Route.Edit(item.id, step = Route.NEW))
     }
-    val rows = listOf(SettingKey.REPEAT, SettingKey.TIME, SettingKey.GOAL, SettingKey.AREA)
+    val rows = listOf(SettingKey.WHEN, SettingKey.REPEAT, SettingKey.TIME, SettingKey.GOAL, SettingKey.AREA)
     SettingRows(item, days, rows, isRoot = true, openRow = null, onNewGoal = null) { next ->
-        scene.actions.change(item.id) {
-            copy(schedule = next.schedule, goalId = next.goalId, goalAmount = next.goalAmount, area = next.area)
-        }
+        scene.actions.saveBranch(listOf(next), emptySet())
     }
     val next = remember(scene, item) { Circle(scene.data, item, scene.moment.today).next() } ?: return
     val near = scene.words.capital(scene.words.near(next.day, scene.moment.today))

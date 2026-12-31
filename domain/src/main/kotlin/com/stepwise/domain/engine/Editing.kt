@@ -83,8 +83,21 @@ class Editing(
                 val old = data.items[item.id]?.schedule
                 old != null && (old.date != item.schedule.date || old.due != item.schedule.due)
             }
-        return gone + changed.map(::put) + redated.flatMap(::forgetMove)
+        val replanned = changed.filter { isReplanned(it) }.flatMap(::forgetPlaces)
+        return gone + changed.map(::put) + redated.flatMap(::forgetMove) + replanned
     }
+
+    private fun isReplanned(item: Item): Boolean {
+        val old = data.items[item.id]?.schedule
+        return old?.repeat != null && (old.date != item.schedule.date || old.repeat != item.schedule.repeat)
+    }
+
+    /** A new start or repeat is a new plan: days that were moved and not marked stand where it puts them. */
+    private fun forgetPlaces(item: Item): List<Change> =
+        (listOf(item) + data.children(item.id))
+            .flatMap { data.movesOf(it.id) }
+            .filter { data.mark(it.itemId, it.key) == null && it.key != Keys.ONCE }
+            .map(::drop)
 
     /** The date of a deed that comes once is its own; an earlier move or a longer time no longer matters. */
     private fun forgetMove(item: Item): List<Change> = listOfNotNull(data.move(item.id, Keys.ONCE)?.let(::drop))

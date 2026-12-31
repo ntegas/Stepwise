@@ -78,6 +78,19 @@ class CircleTest {
     }
 
     @Test
+    fun `a new start puts moved days back into the plan and holds the circle`() {
+        w.apply(w.editing.move(w.row("Спина"), day(1, 2, 2027), shift = true))
+        val later = gym.copy(schedule = gym.schedule.copy(date = day(12, 31)))
+        w.apply(w.editing.save(listOf(later), emptySet()))
+        assertEquals(listOf("-", "Спина", "Грудь"), ahead(3))
+        w.today = day(12, 31)
+        w.tap("Спина")
+        w.apply(w.editing.save(listOf(later.copy(schedule = later.schedule.copy(date = day(1, 3, 2027)))), emptySet()))
+        w.today = day(1, 1, 2027)
+        assertEquals(listOf("-", "-", "Грудь"), ahead(3))
+    }
+
+    @Test
     fun `moving with the following days shifts them too`() {
         w.apply(w.editing.move(w.row("Спина"), day(1, 1, 2027), shift = true))
         assertEquals(listOf("-", "-", "Спина", "Грудь", "Ноги"), ahead(5))
