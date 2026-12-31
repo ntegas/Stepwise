@@ -278,7 +278,7 @@ private fun MoveDay(
     var shift by rememberSaveable { mutableStateOf(true) }
     SettingRow(Icon.Calendar, scene.text(R.string.act_move), "", isOpen, first = true, onTap = { isOpen = !isOpen }) {
         Column {
-            MonthPicker(scene.moment.today, { false }, first = scene.moment.today) { to ->
+            MonthPicker(maxOf(next.day, scene.moment.today), { false }, first = scene.moment.today) { to ->
                 val at = RowRef(next.step.id, next.key, Mark.idOf(next.step.id, next.key), scene.moment.today)
                 scene.actions.move(at, to, shift)
                 onDone()

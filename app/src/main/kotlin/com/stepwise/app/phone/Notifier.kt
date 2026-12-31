@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -46,6 +48,14 @@ private const val PAUSE = 200L
 private const val MINUTE = 60.0
 private const val HOUR = 60
 
+private val THREE_TIMES = longArrayOf(0, BUZZ, PAUSE, BUZZ, PAUSE, BUZZ)
+
+/** The end of a timer while the app is open feels the same as the notification of a closed one. */
+fun buzz(context: Context) {
+    val vibrator = context.getSystemService(Vibrator::class.java) ?: return
+    if (vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(THREE_TIMES, -1))
+}
+
 /** Shows and takes away notifications. One tag is one thing to tell, so a repeated wake never doubles it. */
 class Notifier(
     private val context: Context,
@@ -60,7 +70,7 @@ class Notifier(
         val end = NotificationChannel(END, words.get(R.string.channel_end), NotificationManager.IMPORTANCE_HIGH)
         end.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), sound)
         end.enableVibration(true)
-        end.vibrationPattern = longArrayOf(0, BUZZ, PAUSE, BUZZ, PAUSE, BUZZ)
+        end.vibrationPattern = THREE_TIMES
         manager.deleteNotificationChannel(OLD_END)
         val high = NotificationManager.IMPORTANCE_HIGH
         val low = NotificationManager.IMPORTANCE_LOW

@@ -103,14 +103,19 @@ class RowsState(
         opened = ""
     }
 
-    /** Steps are open while the deed is not done; a tap turns that around. */
-    fun isOpen(line: Line): Boolean = (line.isDone || isFolded) == (line.id in turned)
+    /** Steps are open while the deed is not done; what the person opened or closed stays so after any mark. */
+    fun isOpen(line: Line): Boolean =
+        OPEN + line.id in turned || CLOSED + line.id !in turned && !line.isDone && !isFolded
 
     fun turn(line: Line) {
-        turned = if (line.id in turned) turned - line.id else turned + line.id
+        val next = if (isOpen(line)) CLOSED else OPEN
+        turned = turned - (OPEN + line.id) - (CLOSED + line.id) + (next + line.id)
     }
 
     companion object {
+        private const val OPEN = "open:"
+        private const val CLOSED = "closed:"
+
         fun saver(isFolded: Boolean) =
             Saver<RowsState, ArrayList<String>>(
                 { arrayListOf(it.opened).apply { addAll(it.turned) } },
@@ -566,7 +571,7 @@ private fun MoveUnder(
         here.bringIntoView()
     }
     Column(Modifier.bringIntoViewRequester(here).padding(start = 12.dp, end = 12.dp, bottom = 14.dp)) {
-        MonthPicker(scene.moment.today, { false }, first = scene.moment.today) { day ->
+        MonthPicker(maxOf(line.planned ?: at.day, scene.moment.today), { false }, first = scene.moment.today) { day ->
             rows.close()
             scene.actions.move(at, day, isCircle && shift)
         }

@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.stepwise.app.design.colors
+import com.stepwise.app.phone.buzz
 import com.stepwise.app.ui.Root
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.model.Schedule
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
                 false
             ) {
                 RingtoneManager.getRingtone(applicationContext, sound)?.play()
+                buzz(applicationContext)
             }
         }
     }

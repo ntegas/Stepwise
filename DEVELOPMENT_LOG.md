@@ -59,4 +59,6 @@ Newest first. What was decided and checked, and why.
 - The owner did not find where to write a note for a step, not even in its form. Proposed on 2026-12-31: "Заметка" is always on
   the page of a deed, stands first in the form of a step, and a short first line ("3×10") stays under the name while the rest
   unfolds.
+- From the phone on 2.2.7: the end of a timer vibrates with the app open too; the calendar of "Перенести" opens at the month of the
+  deed; steps opened or closed by hand stay so when a mark changes.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.
