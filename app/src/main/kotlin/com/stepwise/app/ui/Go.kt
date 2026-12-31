@@ -185,6 +185,9 @@ class Go(
     /** ＋ on the calendar creates for the day that is open there. */
     var createDay: String? = null
 
+    /** The coming day that is open on the main page; null is today. */
+    var shownDay by mutableStateOf<String?>(null)
+
     /** The row of Today whose calendar has to open, asked for by a notification. */
     var moving by mutableStateOf<String?>(null)
 
@@ -194,7 +197,7 @@ class Go(
         data: Data,
     ) {
         tab(Tab.TODAY)
-        if (door == Door.Create) return create()
+        if (door is Door.Create) return to(Route.Create(day = door.day))
         val at = door.row ?: return
         val item = data.items[at.lineId.substringBefore('|')]?.takeIf { it.deletedOn == null } ?: return
         when {
@@ -211,6 +214,7 @@ class Go(
 
     fun tab(tab: Tab) {
         onTab(tab)
+        if (tab == Tab.TODAY) shownDay = null
         // The second tap on a tab returns from any page inside it to its first one.
         if (nav.popBackStack(tab.route, inclusive = false)) return
         nav.navigate(tab.route) {

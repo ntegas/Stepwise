@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -112,17 +113,21 @@ fun CalendarPage() {
     }
 }
 
+/** The arrow back is absent where there is nowhere to go. */
 @Composable
-private fun Stepper(
+internal fun Stepper(
     name: String,
     previous: Int,
     next: Int,
+    hasPrevious: Boolean = true,
     onStep: (Int) -> Unit,
 ) = Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    IconButton(Icon.Prev, scene.text(previous)) { onStep(-1) }
+    if (hasPrevious) IconButton(Icon.Prev, scene.text(previous)) { onStep(-1) } else Spacer(Modifier.width(ARROW))
     Txt(name, Modifier.weight(1f), weight = W600, align = TextAlign.Center)
     IconButton(Icon.Next, scene.text(next)) { onStep(1) }
 }
+
+private val ARROW = 48.dp
 
 /** What stands on this very day. A deed that is late stays on the day it was meant for. */
 @Composable
@@ -181,7 +186,7 @@ private fun Rows(
 }
 
 @Composable
-private fun DayFree(day: LocalDate) {
+internal fun DayFree(day: LocalDate) {
     val scene = scene
     val isPast = day < scene.moment.today
     Empty(

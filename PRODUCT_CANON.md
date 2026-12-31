@@ -52,7 +52,9 @@ differ, the owner's document wins and this file is corrected.
 - Settings unfold under their own row and save at once; one is open at a time; a tap elsewhere closes nothing.
 - Bottom panel and back arrow on every page except the first launch and sign-in.
 - Works without an account. Saved copy: import only adds what is missing.
-- One large widget that is enough for a day without opening the app.
+- One widget that is enough for a day without opening the app, from two rows to the whole screen: the deeds of a day on one line
+  that fills as they are done, steps inside, and the coming days one after another. Coming days are there to look at.
+- The main page turns from today to the coming days, with the arrows or a swipe, and names each with its date.
 - Dark theme is neutral grey; green is only an accent.
 
 ## Not in the app

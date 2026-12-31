@@ -68,4 +68,10 @@ Newest first. What was decided and checked, and why.
   The start date stands on the page of the circle too.
 - "Ближайшие" of a circle fell apart with long names of days: the date and the name shared one line. The date stands above the name
   now. `RoutineTest` makes a circle by hand, as a person does, on a narrow phone and with long names.
+- The widget looked like notes to the owner. After four rounds of drawings they chose the simplest: "Сегодня" and the next days, a bar,
+  the deeds on one line (source `widget-simple.html`, kept with the project files). They refused a ring, tiles, scenery, goals and
+  "На завтра" in the widget: only what the app does already. They asked for three heights and for turning the days in the widget and on
+  the main page. Chosen by Claude: the first deed with something left inside stands open; in the lowest widget what is not done stands
+  first; a turned widget shows today again on the next day; coming days cannot be marked in the widget; past days stay in the calendar.
+- Each row of the widget is drawn alone in `WidgetTest`, measured as a list of the home screen measures it.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

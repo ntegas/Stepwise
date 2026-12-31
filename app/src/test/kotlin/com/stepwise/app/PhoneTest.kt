@@ -304,7 +304,7 @@ class PhoneTest {
         assertFalse(
             manager.getActivityInfo(android.content.ComponentName(context, DoorActivity::class.java), 0).exported,
         )
-        val pending = Door.intent(context, Door.Create)
+        val pending = Door.intent(context, Door.Create())
         assertTrue(shadowOf(pending).isImmutable)
         assertNotNull(Intent(context, DoorActivity::class.java).component)
     }

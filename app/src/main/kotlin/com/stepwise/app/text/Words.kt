@@ -103,6 +103,17 @@ class Words(
             else -> date(day, today)
         }
 
+    /** The name of a day and its date under it: "Завтра" and "Пятница, 1 января", "Суббота" and "2 января". */
+    fun dayTitle(
+        day: LocalDate,
+        today: LocalDate,
+    ): Pair<String, String> =
+        when (today.daysUntil(day)) {
+            0 -> capital(get(R.string.today)) to dayAndDate(day, today)
+            1 -> capital(get(R.string.tomorrow)) to dayAndDate(day, today)
+            else -> capital(weekday(day.dayOfWeek)) to date(day, today)
+        }
+
     fun month(day: LocalDate): String = capital(standalone("LLLL yyyy", day))
 
     fun monthName(day: LocalDate): String = capital(standalone("LLLL", day))

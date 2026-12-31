@@ -19,7 +19,9 @@ sealed interface Door {
     data object Today : Door
 
     @Serializable
-    data object Create : Door
+    data class Create(
+        val day: String? = null,
+    ) : Door
 
     @Serializable
     data class Open(
@@ -46,7 +48,7 @@ sealed interface Door {
     val row: RowRef?
         get() =
             when (this) {
-                Today, Create -> null
+                Today, is Create -> null
                 is Open -> at
                 is Run -> at
                 is Move -> at

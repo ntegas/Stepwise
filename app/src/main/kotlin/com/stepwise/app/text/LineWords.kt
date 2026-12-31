@@ -28,6 +28,7 @@ data class Under(
 )
 
 private const val SHORT = 24
+private const val AMOUNT = 8
 
 /** Parts of a goal that have words of their own. */
 private val SHARES =
@@ -95,6 +96,33 @@ class LineWords(
         val note = firstLine(line.item.note).takeIf { isStep }
         return Under((parts + listOfNotNull(note)).joinToString(SEPARATOR), goalOf(line)?.title)
     }
+
+    /** One short line for the widget: what comes next inside, or why the deed stands here. */
+    fun brief(
+        line: Line,
+        day: LocalDate,
+        isOpen: Boolean,
+    ): Under {
+        line.planned?.takeIf { it < today && !line.isDone && line.kind == LineKind.DEED }?.let {
+            return Under(lateness(line.item, it), isWarning = true)
+        }
+        val inside =
+            when {
+                line.steps.isEmpty() -> state(line.state).takeIf { line.state == MarkState.PARTIAL } ?: deadline(line)
+                line.isDone -> state(line.state)
+                isOpen -> words.get(R.string.of_count, line.stepsDone, line.steps.size)
+                day > today -> words.count(R.plurals.of_steps_plain, line.steps.size)
+                else ->
+                    line.steps
+                        .firstOrNull { !it.isDone }
+                        ?.item
+                        ?.title
+            }
+        return Under(inside.orEmpty())
+    }
+
+    /** "3×10" of a step, when it is short enough to stand at the end of the row. */
+    fun amount(line: Line): String = firstLine(line.item.note)?.takeIf { it.length <= AMOUNT }.orEmpty()
 
     private fun goalOf(line: Line): Goal? {
         val id = line.item.goalId ?: line.owner?.goalId?.takeIf { line.kind == LineKind.CIRCLE_DAY }
