@@ -256,7 +256,15 @@ class Actions(
     fun leaveToday(
         sessionId: String,
         name: String,
-    ) = model.act(Notice(R.string.notice_left, name)) { data.sessions[sessionId]?.let(editing::dropSession).orEmpty() }
+    ) = model.act(Notice(R.string.notice_left, name)) {
+        val session = data.sessions[sessionId]
+        val closing =
+            data.runs.values.filter { it.key == session?.key }.flatMap { run ->
+                Tick.rootOf(data, run)?.let { timers.finish(run, it, now) } ?: timers.discard(run)
+            }
+        val after = Moment(data.apply(closing), now, zone)
+        if (session == null) emptyList() else closing + after.editing.leaveSession(session)
+    }
 
     fun extend(
         at: RowRef,

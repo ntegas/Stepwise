@@ -519,10 +519,12 @@ class Planner(
 
     /** The session started today and not finished yet. */
     fun openSession(list: Item): Session? =
-        data.sessions.values.firstOrNull { it.listId == list.id && it.day == today && !sessionLine(list, it).isDone }
+        data.sessions.values.firstOrNull {
+            it.listId == list.id && it.day == today && !it.isLeft && !sessionLine(list, it).isDone
+        }
 
     private fun sessions(day: LocalDate): List<Line> =
-        data.sessions.values.filter { it.day == day }.mapNotNull { session ->
+        data.sessions.values.filter { it.day == day && !it.isLeft }.mapNotNull { session ->
             data.items[session.listId]?.takeIf { data.isActive(it) }?.let { sessionLine(it, session) }
         }
 

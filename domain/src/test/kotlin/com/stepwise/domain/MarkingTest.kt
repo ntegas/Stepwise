@@ -3,6 +3,7 @@ package com.stepwise.domain
 import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.engine.Progress
 import com.stepwise.domain.engine.TimeSpent
+import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.ItemKind
 import com.stepwise.domain.model.ListShow
@@ -261,6 +262,32 @@ class MarkingTest {
         )
         w.today = day(12, 31)
         assertEquals(emptyList(), w.titles())
+    }
+
+    @Test
+    fun `a started list taken out of the day keeps what was done`() {
+        val voice = w.deed("Голос") { copy(kind = ItemKind.LIST, show = ListShow.Anytime) }
+        w.deed("Зевок", parent = voice)
+        w.deed("Мычание", parent = voice)
+        val untouched = w.editing.startSession(voice)
+        w.put(untouched)
+        w.apply(w.editing.leaveSession(untouched))
+        assertEquals(0, w.data.sessions.size)
+        val begun = w.editing.startSession(voice)
+        w.put(begun)
+        w.tapStep("Голос", "Зевок")
+        w.apply(w.editing.leaveSession(begun))
+        assertEquals(emptyList(), w.titles())
+        assertNull(w.planner.openSession(voice))
+        assertEquals(MarkState.PARTIAL, w.data.mark(voice.id, begun.key)?.state)
+        w.today = w.today.plusDays(1)
+        assertEquals(
+            listOf("Голос"),
+            w.planner
+                .plan(w.today.plusDays(-1))
+                .lines
+                .map { it.item.title },
+        )
     }
 
     @Test

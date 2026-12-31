@@ -10,7 +10,7 @@ Source of truth: `domain/src/main/kotlin/com/stepwise/domain/model`. Each record
 | `TimerRun` | A started timer. |
 | `Move` | One occurrence changed this once: moved to another day (`toDay`), or its time made longer (`end`). |
 | `DayOrder` | The person's order of one day. |
-| `Session` | One start of a list "whenever I want". |
+| `Session` | One start of a list "whenever I want". `isLeft`: taken out of Today, kept for the history. |
 | `Goal`, `GoalEntry` | A goal; a number typed straight into it. |
 | `Settings`, `Pulse` | Settings; when the app last marked deeds by itself. |
 

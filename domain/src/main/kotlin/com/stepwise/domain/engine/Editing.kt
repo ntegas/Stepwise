@@ -247,17 +247,9 @@ class Editing(
 
     fun startSession(list: Item): Session = Session(newId(), list.id, today)
 
-    /** Takes a started list out of Today together with its marks. */
-    fun dropSession(session: Session): List<Change> =
-        data.marks.values
-            .filter { it.key == session.key }
-            .map(::drop) +
-            data.entries.values
-                .filter { it.key == session.key }
-                .map(::drop) +
-            data.runs.values
-                .filter { it.key == session.key }
-                .map(::drop) + drop(session)
+    /** Takes a started list out of Today. What was done of it stays in the history; an untouched start is forgotten. */
+    fun leaveSession(session: Session): List<Change> =
+        listOf(if (data.marks.values.any { it.key == session.key }) put(session.copy(isLeft = true)) else drop(session))
 
     fun orderDay(
         day: LocalDate,

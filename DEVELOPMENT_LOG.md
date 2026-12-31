@@ -61,4 +61,6 @@ Newest first. What was decided and checked, and why.
   unfolds.
 - From the phone on 2.2.7: the end of a timer vibrates with the app open too; the calendar of "Перенести" opens at the month of the
   deed; steps opened or closed by hand stay so when a mark changes.
+- "Убрать" of a started list "Когда захочу" erased its marks. Now what was done stays in the history and only an untouched start is
+  forgotten. Chosen by Claude on 2026-12-31, not by the owner; it can be changed.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

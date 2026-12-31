@@ -122,6 +122,8 @@ data class Session(
     override val id: String,
     val listId: String,
     val day: LocalDate,
+    /** Taken out of Today with something marked: it stands in the history and nowhere else. */
+    val isLeft: Boolean = false,
 ) : Record {
     val key: String get() = Keys.session(id)
 }
