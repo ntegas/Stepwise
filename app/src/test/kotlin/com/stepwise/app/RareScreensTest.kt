@@ -1,8 +1,10 @@
 package com.stepwise.app
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.stepwise.app.ui.Route
@@ -234,5 +236,17 @@ class RareScreensTest : Screens() {
             tap(kind)
             shoot(name)
         }
+    }
+
+    @Test
+    fun placeInTheForm() {
+        open(Route.Create())
+        type("Название", "Бокс")
+        repeat(6) { at ->
+            screen.onNodeWithText("Добавить шаг").performScrollTo().performClick()
+            type("Название", "Шаг $at")
+            tap("Готово")
+        }
+        screen.onNodeWithText("Добавить шаг").assertIsDisplayed()
     }
 }

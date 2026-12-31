@@ -6,9 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -215,6 +220,13 @@ private fun Steps(
     val attached = item.attachedListId?.let(scene.data.items::get)
     val isCircle = item.schedule.repeat is Repeat.Circle
     var isAttaching by rememberSaveable { mutableStateOf(false) }
+    // The new step has pushed "Добавить шаг" down: it stays in sight, so that steps are added one after another.
+    var known by rememberSaveable { mutableIntStateOf(steps.size) }
+    val adding = remember { BringIntoViewRequester() }
+    LaunchedEffect(steps.size) {
+        if (steps.size > known) adding.bringIntoView()
+        known = steps.size
+    }
     Section(scene.text(R.string.steps))
     Card {
         DragList(steps, { it.id }, { onDraft(draft.order(it)) }) { step, isFirst ->
@@ -245,6 +257,7 @@ private fun Steps(
         if (steps.isNotEmpty()) Divider()
         Row(
             Modifier
+                .bringIntoViewRequester(adding)
                 .fillMaxWidth()
                 .heightIn(min = 54.dp)
                 .tap {

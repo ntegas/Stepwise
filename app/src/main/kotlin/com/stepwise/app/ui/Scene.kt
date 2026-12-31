@@ -105,13 +105,22 @@ private fun LoadFailed(model: AppModel) {
     }
 }
 
+private const val ENGLISH = "en"
+private val LANGUAGES = setOf("ru", ENGLISH)
+
+/**
+ * The texts, dates and times are always in one language. A phone may speak one the app does not: then it is the next
+ * language of the phone that the app knows, and English when there is none.
+ */
 fun localized(
     context: Context,
     configuration: Configuration,
     language: String?,
 ): Context {
-    if (language == null) return context
-    val own = Configuration(configuration)
-    own.setLocale(Locale.forLanguageTag(language))
-    return context.createConfigurationContext(own)
+    val phone = configuration.locales
+    val own =
+        language?.let(Locale::forLanguageTag)
+            ?: (0 until phone.size()).map(phone::get).firstOrNull { it.language in LANGUAGES }
+            ?: Locale.forLanguageTag(ENGLISH)
+    return context.createConfigurationContext(Configuration(configuration).apply { setLocale(own) })
 }

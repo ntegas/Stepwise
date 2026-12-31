@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -158,6 +157,8 @@ private fun DraftPage(
             },
         )
     }
+    // Coming back from a step finds the page where it was left, not at its beginning.
+    val places = rememberSaveableStateHolder()
     // A goal created on the way is stored at once, because it can live without the deed.
     var goalFor by rememberSaveable { mutableStateOf<String?>(null) }
     val whose = goalFor
@@ -195,7 +196,7 @@ private fun DraftPage(
     val back = { if (isAlone) scene.go.back() else leave() }
     if (whose != null) return
     BackHandler(stepId != null) { back() }
-    key(shownId) {
+    places.SaveableStateProvider(shownId) {
         val button: @Composable () -> Unit = {
             if (stepId == null) {
                 Button(
