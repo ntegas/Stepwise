@@ -261,9 +261,9 @@ class RareScreensTest : Screens() {
         }
         tapIcon("Ещё: Планка")
         shoot("RowTapStep")
-        screen.onNodeWithText("Перенести").assertDoesNotExist()
         tapIcon("Ещё: Оформить страховку")
         shoot("RowTap")
+        // The word is on the row of a late deed, and only there.
         screen.onNodeWithText("Перенести").assertIsDisplayed()
         tap("Подробнее")
         await("Частично")

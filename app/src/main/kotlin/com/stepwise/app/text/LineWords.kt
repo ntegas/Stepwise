@@ -57,14 +57,15 @@ class LineWords(
         isStep: Boolean = false,
         day: LocalDate = today,
         isStill: Boolean = false,
+        hasSteps: Boolean = true,
     ): Under {
         val planned = line.planned
         val isLate = !isStep && planned != null && planned < today && !line.isDone && line.kind == LineKind.DEED
-        if (isLate) return Under(lateness(line, planned), isWarning = true)
+        if (isLate) return Under(lateness(line.item, planned), isWarning = true)
         val parts =
             listOfNotNull(
                 line.owner?.takeIf { line.kind == LineKind.CIRCLE_DAY }?.title,
-                steps(line),
+                steps(line).takeIf { hasSteps },
                 slot(line, day.takeIf { !isStill }),
                 deadline(line).takeIf { !isStep },
                 words.repeat(line.item).takeIf {
@@ -85,14 +86,16 @@ class LineWords(
     }
 
     private fun lateness(
-        line: Line,
+        item: Item,
         planned: LocalDate,
     ): String {
-        val id = if (line.item.schedule.due != null) R.string.due_was else R.string.was_for
-        return words.get(id, words.onDay(planned, today))
+        if (item.schedule.due != null) return words.get(R.string.due_was, words.onDay(planned, today))
+        val weekday = words.array(R.array.for_weekday)[planned.dayOfWeek.ordinal]
+        return words.get(R.string.was_for, "$weekday, ${words.date(planned, today)}")
     }
 
-    private fun steps(line: Line): String? {
+    /** "0 из 2 шагов". */
+    fun steps(line: Line): String? {
         if (line.steps.isEmpty()) return null
         val isPlain = line.kind != LineKind.DEED
         val total = line.steps.size
@@ -138,21 +141,7 @@ class LineWords(
         if (done != null) return Under(words.near(done.day, today))
         val planned = planner.nextDay(item, today)
         val isLate = repeat == null && planned != null && planned < today
-        if (isLate) {
-            return Under(
-                words.get(
-                    if (item.schedule.due !=
-                        null
-                    ) {
-                        R.string.due_was
-                    } else {
-                        R.string.was_for
-                    },
-                    words.onDay(planned, today),
-                ),
-                isWarning = true,
-            )
-        }
+        if (isLate) return Under(lateness(item, planned), isWarning = true)
         val due = item.schedule.due?.let { planned ?: it }
         val inside = data.children(item.id).size
         val parts =

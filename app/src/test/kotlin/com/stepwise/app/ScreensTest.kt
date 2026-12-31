@@ -1,5 +1,8 @@
 package com.stepwise.app
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
 import com.stepwise.app.ui.Route
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -12,7 +15,7 @@ class ScreensTest : Screens() {
         shoot("Main")
         tapIcon("Ещё: Отчёт для работы")
         shoot("Actions")
-        tap("Перенести")
+        screen.onAllNodesWithText("Перенести").onLast().performClick()
         shoot("Move")
     }
 

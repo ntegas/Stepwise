@@ -734,6 +734,15 @@
         <item>on Saturdays</item>
         <item>on Sundays</item>
     </string-array>
+    <string-array name="for_weekday">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
     <string-array name="until_weekday">
         <item>by Monday</item>
         <item>by Tuesday</item>

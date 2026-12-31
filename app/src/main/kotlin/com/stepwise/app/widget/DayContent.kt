@@ -319,10 +319,10 @@ private fun DeedRow(row: WidgetRow) {
                     .semantics { contentDescription = label },
                 Alignment.Center,
             ) { Ring(line.state, if (row.isStep) 22.dp else 26.dp) }
-            Column(
-                GlanceModifier.defaultWeight().padding(vertical = 6.dp).clickable(go(Door.Open(at))),
-                Alignment.CenterVertically,
-            ) { Name(row) }
+            Column(GlanceModifier.defaultWeight().padding(vertical = 6.dp), Alignment.CenterVertically) {
+                Column(GlanceModifier.fillMaxWidth().clickable(go(Door.Open(at)))) { Name(row) }
+                NoteLink(row)
+            }
             Buttons(row, at)
         }
     }
@@ -344,6 +344,21 @@ private fun Name(row: WidgetRow) {
     }
 }
 
+/** A short note of a step is written under its name already; a longer one unfolds. */
+@Composable
+private fun NoteLink(row: WidgetRow) {
+    val note = row.line.item.note
+    if (note.isBlank() || (row.isStep && isShort(note))) return
+    val label = widget.words.get(R.string.note_of, row.line.item.title)
+    Label(
+        widget.words.get(R.string.row_note),
+        GlanceModifier.padding(vertical = 8.dp).clickable(turn(row.noteId)).semantics { contentDescription = label },
+        size = 14,
+        weight = FontWeight.Medium,
+        color = widget.color { accent },
+    )
+}
+
 @Composable
 private fun Buttons(
     row: WidgetRow,
@@ -352,11 +367,6 @@ private fun Buttons(
     val scene = widget
     val line = row.line
     val name = line.item.title
-    val note = line.item.note
-    // A short note of a step is written under its name already.
-    if (note.isNotBlank() && !(row.isStep && isShort(note))) {
-        Tap(R.drawable.w_note, scene.words.get(R.string.note_of, name), turn(row.noteId), 22.dp)
-    }
     if (line.item.timer != null && !line.isDone) TimerPill(line, at)
     if (line.steps.isNotEmpty()) {
         val isOpen = scene.isOpen(line)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -151,39 +152,42 @@ fun DeedRow(
     val isPart = mode == RowMode.STEP || mode == RowMode.TOP_STEP
     val isStep = mode == RowMode.STEP
     val isPlain = mode == RowMode.PLAIN
-    val hasNote = hasNoteButton(line, isPart)
+    val note = "note:${line.id}"
+    val move = "move:${line.id}"
+    val hasNote = hasLongNote(line, isPart)
     val hasFold = line.steps.isNotEmpty() && !isPlain
     val hasPill = if (isPlain) given != null && line.item.timer != null && !line.isDone else hasNumber(scene, line)
-    // The name needs room: what does not fit beside it goes under it.
-    val isPillBelow = hasPill && listOf(hasNote, hasFold, isLate, given != null).any { it }
-    val pill: @Composable () -> Unit = { if (isPlain) TimerPill(line, at) else RowNumber(line, at) }
+    // On the right stand only the number or the timer and "⋮", which is always the last and always there.
+    // Everything else is written in words under the name.
+    val links =
+        buildList<@Composable () -> Unit> {
+            if (hasFold) add { StepsLink(line, rows) }
+            if (isLate) {
+                add { Link(scene.text(R.string.act_move), line, rows.opened == move) { rows.toggle(move) } }
+            }
+            if (hasNote) {
+                add { Link(scene.text(R.string.row_note), line, rows.opened == note) { rows.toggle(note) } }
+            }
+            if (isPlain && hasPill) add { TimerPill(line, at) }
+        }
     Column {
         if (!isFirst && !isStep) Divider()
         RowBody(
             line = line,
-            under = under ?: scene.lineWords.under(line, isPart, day),
+            under = under ?: scene.lineWords.under(line, isPart, day, hasSteps = !hasFold),
             isStep = isStep,
             onMark = { scene.actions.tap(at) },
-            below = if (isPillBelow) ({ pill() }) else null,
+            links = links,
         ) {
-            if (hasNote) {
-                val label = scene.text(R.string.note_of, line.item.title)
-                IconButton(Icon.Note, label, color = colors.accent) { rows.toggle("note:${line.id}") }
-            }
             if (given != null) Txt(given, Modifier.padding(horizontal = 6.dp), 15, W500, colors.second, maxLines = 1)
-            if (hasPill && !isPillBelow) pill()
-            if (isLate) {
-                val label = "${scene.text(R.string.act_move)}: ${line.item.title}"
-                IconButton(Icon.Calendar, label, color = colors.accent) { rows.toggle("move:${line.id}") }
-            }
+            if (hasPill && !isPlain) RowNumber(line, at)
             IconButton(Icon.More, scene.text(R.string.more_of, line.item.title), color = colors.second) {
                 rows.menu(line.id)
             }
-            if (hasFold) FoldButton(line, rows)
         }
-        Fold(rows.opened == "note:${line.id}") { NoteUnder(line.item.note) }
+        Fold(rows.opened == note) { NoteUnder(line.item.note) }
         if (!isPart) CheerUnder(line)
-        RowActions(line, at, rows, isLate, canMove = !isPart && mode != RowMode.PLAIN)
+        RowActions(line, at, rows, isLate, canMove = !isPart && !isPlain && !isLate)
         if (line.steps.isNotEmpty() && mode != RowMode.PLAIN) {
             Fold(rows.isOpen(line)) {
                 Column(Modifier.padding(bottom = 6.dp)) {
@@ -198,7 +202,8 @@ fun DeedRow(
     }
 }
 
-private fun hasNoteButton(
+/** A short note of a step is written under its name already. */
+private fun hasLongNote(
     line: Line,
     isPart: Boolean,
 ): Boolean = line.item.note.isNotBlank() && !(isPart && isShort(line.item.note))
@@ -209,9 +214,9 @@ fun RowBody(
     under: Under,
     isStep: Boolean,
     onMark: () -> Unit,
-    below: (@Composable () -> Unit)? = null,
+    links: List<@Composable () -> Unit> = emptyList(),
     right: @Composable RowScope.() -> Unit,
-) = Row(
+) = Column(
     Modifier
         .fillMaxWidth()
         .heightIn(min = if (isStep) 52.dp else 64.dp)
@@ -219,26 +224,27 @@ fun RowBody(
             start = if (isStep) 38.dp else 6.dp,
             end = 8.dp,
             top = if (isStep) 4.dp else 9.dp,
-            bottom = if (isStep) 4.dp else 9.dp,
+            bottom = if (isStep || links.isNotEmpty()) 4.dp else 9.dp,
         ),
-    Arrangement.spacedBy(4.dp),
-    Alignment.CenterVertically,
+    Arrangement.Center,
 ) {
     val label = "${line.item.title}: ${scene.lineWords.state(line.state)}"
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).tap(onTap = onMark).semantics {
-            contentDescription = label
-        },
-        Alignment.Center,
-    ) {
-        Ring(line.state, if (isStep) 22.dp else 26.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).tap(onTap = onMark).semantics {
+                contentDescription = label
+            },
+            Alignment.Center,
+        ) {
+            Ring(line.state, if (isStep) 22.dp else 26.dp)
+        }
+        // The whole row marks, not only the circle: a tap never leads away from the page.
+        RowName(line.item.title, under, isStep, line.isDone, Modifier.weight(1f), onMark)
+        right()
     }
-    // The whole row marks, not only the circle: a tap never leads away from the page.
-    Column(Modifier.weight(1f)) {
-        RowName(line.item.title, under, isStep, line.isDone, Modifier.fillMaxWidth(), onMark)
-        below?.let { Box(Modifier.padding(top = 2.dp, bottom = 6.dp)) { it() } }
+    if (links.isNotEmpty()) {
+        FlowRow(Modifier.padding(start = 48.dp), Arrangement.spacedBy(20.dp)) { links.forEach { it() } }
     }
-    right()
 }
 
 @Composable
@@ -385,23 +391,31 @@ private fun TimerPill(
 }
 
 @Composable
-private fun FoldButton(
+private fun StepsLink(
     line: Line,
     rows: RowsState,
 ) {
     val isOpen = rows.isOpen(line)
     val label = scene.text(if (isOpen) R.string.steps_hide else R.string.steps_show, line.item.title)
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .tap { rows.turn(line) }
-            .semantics { contentDescription = label },
-        Alignment.Center,
-    ) {
-        com.stepwise.app.design
-            .Chevron(isOpen, 22.dp)
-    }
+    Link(scene.lineWords.steps(line).orEmpty(), line, isOpen, label) { rows.turn(line) }
+}
+
+/** What unfolds right under the row, in words. */
+@Composable
+private fun Link(
+    text: String,
+    line: Line,
+    isOpen: Boolean,
+    label: String = "$text: ${line.item.title}",
+    onTap: () -> Unit,
+) = Row(
+    Modifier.heightIn(min = 40.dp).tap(onTap = onTap).semantics { contentDescription = label },
+    Arrangement.spacedBy(3.dp),
+    Alignment.CenterVertically,
+) {
+    Txt(text, size = 15, weight = W600, color = colors.accent, maxLines = 1)
+    com.stepwise.app.design
+        .Chevron(isOpen, 18.dp, colors.accent)
 }
 
 @Composable
@@ -495,7 +509,7 @@ private fun RowActions(
                 }
                 return@buildList
             }
-            // What is done stays on its day.
+            // What is done stays on its day; a late deed has the word on its row.
             if (canMove && !line.isDone) {
                 add {
                     ActionButton(Icon.Calendar, scene.text(R.string.act_move), it) {

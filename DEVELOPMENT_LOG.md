@@ -45,4 +45,7 @@ Newest first. What was decided and checked, and why.
 - The owner found it unpleasant that a tap beside the circle leads to another page, and chose from three ways: the whole row marks,
   as the circle does. So every row, a step too, has "⋮" with "Подробнее", "Перенести", "Изменить", "Удалить". A timer button goes
   under the name where the row has other buttons. It differs from the drawn screens, which are older.
+- The owner found the rows untidy: "⋮" at different places or missing, and a sheet icon nobody explained. One rule for every row
+  now: on the right only the number or the timer and "⋮", always the last; steps, "Заметка" and "Перенести" (of a late deed) are
+  written in words under the name and unfold there. The sheet icon is gone from the rows and the widget.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

@@ -285,7 +285,7 @@ fun UndatedPage() {
             deeds.take(limit).forEachIndexed { at, item ->
                 val line = scene.moment.planner.line(item, Keys.ONCE, scene.moment.today)
                 val place = scene.data.parent(item)?.title ?: item.area?.let(scene.words::area).orEmpty()
-                DeedRow(line, line, scene.moment.today, rows, at == 0, isLate = true, under = Under(place))
+                DeedRow(line, line, scene.moment.today, rows, at == 0, under = Under(place))
             }
         }
         More(deeds.size - limit) { limit += PORTION }
