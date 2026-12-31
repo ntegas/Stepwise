@@ -249,4 +249,23 @@ class RareScreensTest : Screens() {
         }
         screen.onNodeWithText("Добавить шаг").assertIsDisplayed()
     }
+
+    @Test
+    fun tapBesideTheCircle() {
+        val model = open()
+        tap("Отчёт для работы")
+        screen.waitUntil {
+            model.data.value!!
+                .marks.values
+                .any { it.itemId == "report" }
+        }
+        tapIcon("Ещё: Планка")
+        shoot("RowTapStep")
+        screen.onNodeWithText("Перенести").assertDoesNotExist()
+        tapIcon("Ещё: Оформить страховку")
+        shoot("RowTap")
+        screen.onNodeWithText("Перенести").assertIsDisplayed()
+        tap("Подробнее")
+        await("Частично")
+    }
 }

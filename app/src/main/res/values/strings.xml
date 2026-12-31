@@ -79,6 +79,7 @@
     <string name="timer_resume_of">Continue: %1$s</string>
     <string name="amount_of">%1$s: how much, %2$s</string>
     <string name="how_much">how much</string>
+    <string name="act_open">Details</string>
     <string name="act_move">Move</string>
     <string name="act_edit">Edit</string>
     <string name="act_delete">Delete</string>
@@ -554,7 +555,7 @@
     <string name="copy_bad">This file is not from Stepwise or it is damaged. Your data has not changed.</string>
     <string name="how_marks">How to mark and move tasks</string>
     <string name="how_tap1">One tap</string>
-    <string name="how_tap1_text">Done</string>
+    <string name="how_tap1_text">Done. Anywhere on the row</string>
     <string name="how_tap2">Second tap</string>
     <string name="how_tap2_text">Partly done</string>
     <string name="how_tap3">Third tap</string>

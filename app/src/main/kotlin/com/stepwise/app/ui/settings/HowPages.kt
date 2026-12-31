@@ -166,5 +166,5 @@ private fun Sample(
             .semantics { contentDescription = label },
         Alignment.Center,
     ) { Ring(state) }
-    RowName(name, Under(""), isStep = false, isDone = state == MarkState.DONE, onOpen = null)
+    RowName(name, Under(""), isStep = false, isDone = state == MarkState.DONE, Modifier.weight(1f), onMark)
 }

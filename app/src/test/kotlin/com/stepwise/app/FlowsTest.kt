@@ -69,8 +69,8 @@ class FlowsTest : Screens() {
     fun deletedFromTheForm() {
         val model = open(Route.Lists)
         tap("Без даты")
-        tap("Хлеб")
-        tapIcon("Изменить")
+        tapIcon("Ещё: Хлеб")
+        tap("Изменить")
         screen.onNodeWithText("Удалить дело").performScrollTo().performClick()
         wait { "bread" !in model.data.value!!.items }
         screen.onNodeWithText("Починить кран").assertExists()

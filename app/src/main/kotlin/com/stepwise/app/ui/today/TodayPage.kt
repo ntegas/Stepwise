@@ -128,7 +128,7 @@ private fun Reviews(
             val isForgotten = scene.data.mark(line.item.id, line.key)?.review == Review.FORGOTTEN
             if (at > 0) Divider()
             val under = Under(if (isForgotten) scene.text(R.string.forgot_back) else "")
-            RowBody(line, under, isStep = false, onMark = { scene.actions.tap(ref) }, onOpen = null) {
+            RowBody(line, under, isStep = false, onMark = { scene.actions.tap(ref) }) {
                 if (!line.isDone && !isForgotten) {
                     Button(
                         scene.text(R.string.forgot),

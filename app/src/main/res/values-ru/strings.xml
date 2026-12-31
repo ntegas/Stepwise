@@ -79,6 +79,7 @@
     <string name="timer_resume_of">Продолжить: %1$s</string>
     <string name="amount_of">%1$s: сколько, %2$s</string>
     <string name="how_much">сколько</string>
+    <string name="act_open">Подробнее</string>
     <string name="act_move">Перенести</string>
     <string name="act_edit">Изменить</string>
     <string name="act_delete">Удалить</string>
@@ -554,7 +555,7 @@
     <string name="copy_bad">Этот файл не из Stepwise или он повреждён. Ваши данные не изменились.</string>
     <string name="how_marks">Как отмечать и двигать дела</string>
     <string name="how_tap1">Один тап</string>
-    <string name="how_tap1_text">Сделано</string>
+    <string name="how_tap1_text">Сделано. Нажимать можно на всю строку</string>
     <string name="how_tap2">Второй тап</string>
     <string name="how_tap2_text">Сделано частично</string>
     <string name="how_tap3">Третий тап</string>

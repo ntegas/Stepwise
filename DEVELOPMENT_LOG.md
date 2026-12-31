@@ -42,4 +42,7 @@ Newest first. What was decided and checked, and why.
   of the phone the app knows, or English. The form of a deed keeps its place after a step is added.
 - The owner agreed: what was begun in "Создать" and left is kept and continued at the next ＋ (`Unfinished`). It is not a record,
   so it is neither counted nor copied to a file. "Начать заново" was added, because otherwise it could only be erased by hand.
+- The owner found it unpleasant that a tap beside the circle leads to another page, and chose from three ways: the whole row marks,
+  as the circle does. So every row, a step too, has "⋮" with "Подробнее", "Перенести", "Изменить", "Удалить". A timer button goes
+  under the name where the row has other buttons. It differs from the drawn screens, which are older.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

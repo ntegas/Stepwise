@@ -60,6 +60,7 @@ import com.stepwise.app.design.tap
 import com.stepwise.app.text.Under
 import com.stepwise.app.text.isShort
 import com.stepwise.app.ui.Route
+import com.stepwise.app.ui.Scene
 import com.stepwise.app.ui.clockOf
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.Cheer
@@ -149,6 +150,13 @@ fun DeedRow(
     val at = RowRef(root.item.id, root.key, line.id, day)
     val isPart = mode == RowMode.STEP || mode == RowMode.TOP_STEP
     val isStep = mode == RowMode.STEP
+    val isPlain = mode == RowMode.PLAIN
+    val hasNote = hasNoteButton(line, isPart)
+    val hasFold = line.steps.isNotEmpty() && !isPlain
+    val hasPill = if (isPlain) given != null && line.item.timer != null && !line.isDone else hasNumber(scene, line)
+    // The name needs room: what does not fit beside it goes under it.
+    val isPillBelow = hasPill && listOf(hasNote, hasFold, isLate, given != null).any { it }
+    val pill: @Composable () -> Unit = { if (isPlain) TimerPill(line, at) else RowNumber(line, at) }
     Column {
         if (!isFirst && !isStep) Divider()
         RowBody(
@@ -156,40 +164,26 @@ fun DeedRow(
             under = under ?: scene.lineWords.under(line, isPart, day),
             isStep = isStep,
             onMark = { scene.actions.tap(at) },
-            onOpen = { scene.go.open(scene.data, line.item, at) },
+            below = if (isPillBelow) ({ pill() }) else null,
         ) {
-            if (hasNoteButton(line, isPart)) {
+            if (hasNote) {
                 val label = scene.text(R.string.note_of, line.item.title)
                 IconButton(Icon.Note, label, color = colors.accent) { rows.toggle("note:${line.id}") }
             }
-            if (given != null) {
-                Txt(given, Modifier.padding(horizontal = 6.dp), 15, W500, colors.second, maxLines = 1)
-                if (line.item.timer != null && !line.isDone) TimerPill(line, at)
+            if (given != null) Txt(given, Modifier.padding(horizontal = 6.dp), 15, W500, colors.second, maxLines = 1)
+            if (hasPill && !isPillBelow) pill()
+            if (isLate) {
+                val label = "${scene.text(R.string.act_move)}: ${line.item.title}"
+                IconButton(Icon.Calendar, label, color = colors.accent) { rows.toggle("move:${line.id}") }
             }
-            if (mode == RowMode.PLAIN) return@RowBody
-            RowNumber(line, at)
-            if (!isPart) {
-                if (isLate) {
-                    IconButton(
-                        Icon.Calendar,
-                        "${scene.text(R.string.act_move)}: ${line.item.title}",
-                        color = colors.accent,
-                    ) {
-                        rows.toggle("move:${line.id}")
-                    }
-                } else if (mode == RowMode.LIST || hasMenu(line)) {
-                    IconButton(Icon.More, scene.text(R.string.more_of, line.item.title), color = colors.second) {
-                        rows.menu(line.id)
-                    }
-                }
+            IconButton(Icon.More, scene.text(R.string.more_of, line.item.title), color = colors.second) {
+                rows.menu(line.id)
             }
-            if (line.steps.isNotEmpty()) FoldButton(line, rows)
+            if (hasFold) FoldButton(line, rows)
         }
         Fold(rows.opened == "note:${line.id}") { NoteUnder(line.item.note) }
-        if (!isPart) {
-            CheerUnder(line)
-            RowActions(line, at, rows, isLate)
-        }
+        if (!isPart) CheerUnder(line)
+        RowActions(line, at, rows, isLate, canMove = !isPart && mode != RowMode.PLAIN)
         if (line.steps.isNotEmpty() && mode != RowMode.PLAIN) {
             Fold(rows.isOpen(line)) {
                 Column(Modifier.padding(bottom = 6.dp)) {
@@ -204,23 +198,10 @@ fun DeedRow(
     }
 }
 
-/** With a timer and steps there is no room left for the name: then the note is on the page of the deed. */
 private fun hasNoteButton(
     line: Line,
     isPart: Boolean,
-): Boolean {
-    val note = line.item.note
-    val isShown = isPart && isShort(note)
-    return note.isNotBlank() && !isShown && (line.steps.isEmpty() || line.item.timer == null)
-}
-
-/** The menu would crowd a row with a timer or with steps: there everything is one tap away, on the page of the deed. */
-private fun hasMenu(line: Line): Boolean =
-    when (line.kind) {
-        LineKind.CIRCLE_DAY, LineKind.SESSION -> true
-        LineKind.LIST -> false
-        LineKind.DEED -> line.steps.isEmpty() && (line.item.timer == null || line.state != null)
-    }
+): Boolean = line.item.note.isNotBlank() && !(isPart && isShort(line.item.note))
 
 @Composable
 fun RowBody(
@@ -228,7 +209,7 @@ fun RowBody(
     under: Under,
     isStep: Boolean,
     onMark: () -> Unit,
-    onOpen: (() -> Unit)?,
+    below: (@Composable () -> Unit)? = null,
     right: @Composable RowScope.() -> Unit,
 ) = Row(
     Modifier
@@ -252,7 +233,11 @@ fun RowBody(
     ) {
         Ring(line.state, if (isStep) 22.dp else 26.dp)
     }
-    RowName(line.item.title, under, isStep, line.isDone, Modifier.weight(1f), onOpen)
+    // The whole row marks, not only the circle: a tap never leads away from the page.
+    Column(Modifier.weight(1f)) {
+        RowName(line.item.title, under, isStep, line.isDone, Modifier.fillMaxWidth(), onMark)
+        below?.let { Box(Modifier.padding(top = 2.dp, bottom = 6.dp)) { it() } }
+    }
     right()
 }
 
@@ -291,6 +276,37 @@ fun RowName(
     }
 }
 
+private fun numberUnit(
+    scene: Scene,
+    line: Line,
+): String? {
+    val goal =
+        scene.data
+            .mark(line.item.id, line.key)
+            ?.goalId
+            ?.let(scene.data.goals::get) ?: return null
+    if (line.state == null || line.item.isList || line.owner != null) return null
+    return when (goal.metric) {
+        Metric.MONEY -> scene.data.settings.currency
+        Metric.AMOUNT -> goal.unit
+        else -> null
+    }
+}
+
+private fun hasTime(
+    scene: Scene,
+    line: Line,
+): Boolean = line.state != null && line.steps.isEmpty() && TimeSpent(scene.data).ofLine(line) > 0
+
+private fun hasNumber(
+    scene: Scene,
+    line: Line,
+): Boolean =
+    scene.data.runs[line.id] != null ||
+        numberUnit(scene, line) != null ||
+        hasTime(scene, line) ||
+        (line.item.timer != null && !line.isDone)
+
 /** What the deed gives or takes: its number, its time or the button of its timer. */
 @Composable
 private fun RowNumber(
@@ -298,22 +314,14 @@ private fun RowNumber(
     at: RowRef,
 ) {
     val scene = scene
-    val name = line.item.title
-    val run = scene.data.runs[line.id]
-    val mark = scene.data.mark(line.item.id, line.key)
-    val goal = mark?.goalId?.let(scene.data.goals::get)
-    val isNumber =
-        goal != null &&
-            (goal.metric == Metric.AMOUNT || goal.metric == Metric.MONEY) &&
-            !line.item.isList &&
-            line.owner == null
+    val unit = numberUnit(scene, line)
     when {
-        run != null -> TimerPill(line, at)
-        line.state != null && isNumber -> {
-            val unit = if (goal.metric == Metric.MONEY) scene.data.settings.currency else goal.unit
-            PillField(name, mark.amount, unit) { scene.actions.amount(at, it) }
+        scene.data.runs[line.id] != null -> TimerPill(line, at)
+        unit != null -> {
+            val amount = scene.data.mark(line.item.id, line.key)?.amount
+            PillField(line.item.title, amount, unit) { scene.actions.amount(at, it) }
         }
-        line.state != null && line.steps.isEmpty() && TimeSpent(scene.data).ofLine(line) > 0 -> TimePill(line, at)
+        hasTime(scene, line) -> TimePill(line, at)
         line.item.timer != null && !line.isDone -> TimerPill(line, at)
     }
 }
@@ -466,43 +474,63 @@ private fun RowActions(
     at: RowRef,
     rows: RowsState,
     isLate: Boolean,
+    canMove: Boolean,
 ) {
     val scene = scene
     val menu = "menu:${line.id}"
     val move = "move:${line.id}"
-    if (!isLate) {
-        Fold(rows.opened == menu || rows.opened == move) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                Arrangement.spacedBy(8.dp),
-            ) {
-                val edit = {
-                    scene.go.to(if (line.item.isList) Route.ItemList(line.item.id) else Route.Edit(line.item.id))
+    val buttons =
+        buildList<@Composable (Modifier) -> Unit> {
+            add {
+                ActionButton(Icon.Info, scene.text(R.string.act_open), it) {
+                    scene.go.open(scene.data, line.item, at)
                 }
-                if (line.kind == LineKind.SESSION) {
-                    ActionButton(Icon.Edit, scene.text(R.string.act_edit), Modifier.weight(1f)) { edit() }
-                    ActionButton(Icon.Close, scene.text(R.string.act_leave), Modifier.weight(1f)) {
-                        Keys.sessionId(line.key)?.let { scene.actions.leaveToday(it, line.item.title) }
-                    }
-                } else {
-                    // What is done stays on its day.
-                    if (!line.isDone) {
-                        ActionButton(Icon.Calendar, scene.text(R.string.act_move), Modifier.weight(1f)) {
-                            rows.toggle(if (rows.opened == move) menu else move)
-                        }
-                    }
-                    ActionButton(Icon.Edit, scene.text(R.string.act_edit), Modifier.weight(1f)) { edit() }
-                    ActionButton(Icon.Trash, scene.text(R.string.act_delete), Modifier.weight(1f), isWarning = true) {
-                        rows.close()
-                        scene.actions.delete(line.item)
+            }
+            if (line.kind == LineKind.LIST) return@buildList
+            if (line.kind == LineKind.SESSION) {
+                add {
+                    ActionButton(Icon.Close, scene.text(R.string.act_leave), it) {
+                        Keys.sessionId(line.key)?.let { id -> scene.actions.leaveToday(id, line.item.title) }
                     }
                 }
+                return@buildList
+            }
+            // What is done stays on its day.
+            if (canMove && !line.isDone) {
+                add {
+                    ActionButton(Icon.Calendar, scene.text(R.string.act_move), it) {
+                        rows.toggle(if (rows.opened == move) menu else move)
+                    }
+                }
+            }
+            add {
+                ActionButton(Icon.Edit, scene.text(R.string.act_edit), it) {
+                    scene.go.to(Route.Edit(line.item.id))
+                }
+            }
+            add {
+                ActionButton(Icon.Trash, scene.text(R.string.act_delete), it, isWarning = true) {
+                    rows.close()
+                    scene.actions.delete(line.item)
+                }
+            }
+        }
+    // The calendar button of a late deed opens the calendar alone.
+    Fold(rows.opened == menu || (rows.opened == move && !isLate)) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            Arrangement.spacedBy(8.dp),
+        ) {
+            // Four words do not fit side by side.
+            buttons.chunked(if (buttons.size > MOST_IN_ROW) 2 else MOST_IN_ROW).forEach { part ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { part.forEach { it(Modifier.weight(1f)) } }
             }
         }
     }
     Fold(rows.opened == move) { MoveUnder(line, at, rows) }
 }
 
+private const val MOST_IN_ROW = 3
 private const val UNFOLDED_MS = 300L
 
 @Composable
