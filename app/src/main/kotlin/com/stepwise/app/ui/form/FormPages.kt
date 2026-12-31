@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.stepwise.app.R
 import com.stepwise.app.design.Button
@@ -35,7 +38,10 @@ import kotlinx.datetime.LocalDate
 fun CreatePage(route: Route.Create) {
     val scene = scene
     var kind by rememberSaveable { mutableStateOf(route.kind) }
-    val head: @Composable () -> Unit = {
+    // "Начать заново" gives a new page.
+    var round by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val top: @Composable () -> Unit = {
         Head(scene.text(R.string.create), { scene.go.back() }, scene.text(R.string.back))
         Segments(listOf(R.string.new_deed, R.string.new_list, R.string.new_goal).map { scene.text(it) }, kind) {
             kind =
@@ -44,16 +50,39 @@ fun CreatePage(route: Route.Create) {
     }
     // What was written on one side of the switch waits there while the other side is looked at.
     val sides = rememberSaveableStateHolder()
-    sides.SaveableStateProvider(kind) {
+    sides.SaveableStateProvider("$kind|$round") {
+        val unfinished = remember { Unfinished(context, Unfinished.placeOf(route, kind)) }
+        val isBegun = rememberSaveable { unfinished.isHere }
+        val head: @Composable () -> Unit = {
+            top()
+            if (isBegun) {
+                BegunEarlier {
+                    unfinished.drop()
+                    round++
+                }
+            }
+        }
         if (kind == 1) {
-            NewListForm(head, route.goalId)
+            NewListForm(head, route.goalId, unfinished)
         } else if (kind == 2) {
-            NewGoalForm(head, route.area?.let(Area::valueOf)) { goal ->
+            NewGoalForm(head, route.area?.let(Area::valueOf), unfinished = unfinished) { goal ->
                 scene.go.back()
                 scene.go.to(Route.GoalPage(goal.id))
             }
         } else {
-            DraftPage(blank(scene, route), head, null, scene.text(R.string.add)) { draft ->
+            val clean = blank(scene, route)
+            val start =
+                unfinished.read(Draft.serializer())?.let { kept ->
+                    kept.copy(
+                        items = kept.items.map { it.asOf(scene.moment.today, scene.data, it.id == kept.rootId) },
+                    )
+                }
+            DraftPage(start ?: clean, head, null, scene.text(R.string.add), onChange = { draft ->
+                val written = draft.cleaned()
+                val isClean = written.items.map { it.copy(id = "") } == clean.items.map { it.copy(id = "") }
+                Keep(unfinished, Draft.serializer(), written.takeUnless { isClean })
+            }) { draft ->
+                unfinished.drop()
                 val position = scene.moment.editing.nextPosition(draft.root.parentId)
                 scene.actions.saveBranch(draft.put(draft.root.copy(position = position)).items, draft.removed)
                 scene.go.back()
@@ -143,6 +172,7 @@ private fun DraftPage(
     saveText: String,
     openRow: SettingKey? = null,
     openStep: String? = null,
+    onChange: @Composable (Draft) -> Unit = {},
     onSave: (Draft) -> Unit,
 ) {
     val scene = scene
@@ -157,6 +187,7 @@ private fun DraftPage(
             },
         )
     }
+    onChange(draft)
     // Coming back from a step finds the page where it was left, not at its beginning.
     val places = rememberSaveableStateHolder()
     // A goal created on the way is stored at once, because it can live without the deed.

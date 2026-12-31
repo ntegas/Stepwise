@@ -43,6 +43,9 @@ import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Tab
 import com.stepwise.app.ui.form.Draft
 import com.stepwise.app.ui.form.Gone
+import com.stepwise.app.ui.form.Keep
+import com.stepwise.app.ui.form.Unfinished
+import com.stepwise.app.ui.form.asOf
 import com.stepwise.app.ui.goals.NewGoalForm
 import com.stepwise.app.ui.parts.AddBar
 import com.stepwise.app.ui.parts.DeedRow
@@ -64,6 +67,7 @@ import com.stepwise.domain.model.ItemKind
 import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.ListShow
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 @Composable
 fun ListPage(route: Route.ItemList) {
@@ -339,19 +343,31 @@ fun PlainLines(items: List<Item>) {
     More(items.size - limit) { limit += PORTION }
 }
 
+/** A new list that was begun and not saved yet. */
+@Serializable
+private data class ListDraft(
+    val list: Item,
+    val lines: List<String> = emptyList(),
+)
+
 /** Creating a list: the name, all its lines at once and how it shows in Today. */
 @Composable
 fun NewListForm(
     head: @Composable () -> Unit,
     goalId: String?,
+    unfinished: Unfinished,
 ) {
     val scene = scene
-    val lines = rememberLines()
-    var name by rememberSaveable { mutableStateOf("") }
-    val id = rememberSaveable { newId() }
+    val kept = remember { unfinished.read(ListDraft.serializer()) }
+    val lines = rememberLines(kept?.lines.orEmpty())
+    var name by rememberSaveable { mutableStateOf(kept?.list?.title.orEmpty()) }
+    val id = rememberSaveable { kept?.list?.id ?: newId() }
+    val clean = Item(id, "", scene.moment.today, ItemKind.LIST, goalId = goalId)
     var settings by rememberSaveable(stateSaver = Draft.ITEM_SAVER) {
-        mutableStateOf(Item(id, "", scene.moment.today, ItemKind.LIST, goalId = goalId))
+        mutableStateOf(kept?.list?.asOf(scene.moment.today, scene.data, isRoot = true)?.copy(title = "") ?: clean)
     }
+    val written = ListDraft(settings.copy(title = name.trim()), lines.all)
+    Keep(unfinished, ListDraft.serializer(), written.takeUnless { it == ListDraft(clean) })
     var isGoal by rememberSaveable { mutableStateOf(false) }
     if (isGoal) {
         val close = { isGoal = false }
@@ -373,6 +389,7 @@ fun NewListForm(
                 ->
                 Item(newId(), title, scene.moment.today, parentId = id, position = at.toDouble())
             }
+        unfinished.drop()
         scene.actions.save(listOf(list) + inside)
         scene.go.back()
         scene.go.to(Route.ItemList(id))

@@ -38,4 +38,8 @@ Newest first. What was decided and checked, and why.
   goal without a count were folded away in its history, and a deed that marked itself showed its minutes twice. All are fixed.
   A timed deed with steps has no mark buttons after the timer is stopped, unlike the drawing: its steps decide.
 - The phone asks for the permission to notify once, when there is something to tell for the first time.
+- 2026-12-31, first run on the owner's phone (its language is Greek). Texts and dates come in one language now: the first language
+  of the phone the app knows, or English. The form of a deed keeps its place after a step is added.
+- The owner agreed: what was begun in "Создать" and left is kept and continued at the next ＋ (`Unfinished`). It is not a record,
+  so it is neither counted nor copied to a file. "Начать заново" was added, because otherwise it could only be erased by hand.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

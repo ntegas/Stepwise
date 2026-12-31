@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +34,8 @@ import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.form.DeleteButton
 import com.stepwise.app.ui.form.Gone
+import com.stepwise.app.ui.form.Keep
+import com.stepwise.app.ui.form.Unfinished
 import com.stepwise.app.ui.parts.Explained
 import com.stepwise.app.ui.parts.LinesEditor
 import com.stepwise.app.ui.parts.LinesState
@@ -56,6 +59,8 @@ data class GoalDraft(
     val goal: Goal,
     val start: Double? = null,
     val helpers: Set<String> = emptySet(),
+    /** The stages, only in what is kept unfinished. */
+    val lines: List<String> = emptyList(),
 ) {
     fun edit(change: Goal.() -> Goal) = copy(goal = goal.change())
 
@@ -91,15 +96,27 @@ fun NewGoalForm(
     area: Area? = null,
     note: String = "",
     button: Int = R.string.goal_create,
+    unfinished: Unfinished? = null,
     onSaved: (Goal) -> Unit,
 ) {
     val scene = scene
-    val lines = rememberLines()
+    val today = scene.moment.today
+    val kept = remember { unfinished?.read(GoalDraft.serializer()) }
+    val lines = rememberLines(kept?.lines.orEmpty())
     var draft by rememberSaveable(stateSaver = GoalDraft.SAVER) {
-        mutableStateOf(GoalDraft(Goal(newId(), "", scene.moment.today, area)))
+        mutableStateOf(
+            kept?.copy(
+                goal = kept.goal.copy(createdOn = today),
+                helpers = kept.helpers.filter { scene.data.items[it]?.isLive == true }.toSet(),
+            ) ?: GoalDraft(Goal(newId(), "", today, area)),
+        )
     }
+    val written = draft.copy(lines = lines.all)
+    val isClean = written == GoalDraft(Goal(draft.goal.id, "", draft.goal.createdOn, area))
+    Keep(unfinished, GoalDraft.serializer(), written.takeUnless { isClean })
     GoalForm(draft, lines, head, note, scene.text(button), { draft = it }, canLink = note.isEmpty()) {
         val done = draft.cleaned()
+        unfinished?.drop()
         scene.actions.saveGoal(done.goal, done.start, lines.all, done.helpers)
         onSaved(done.goal)
     }

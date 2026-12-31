@@ -92,7 +92,8 @@ class LinesState(
 }
 
 @Composable
-fun rememberLines(): LinesState = rememberSaveable(saver = LinesState.SAVER) { LinesState() }
+fun rememberLines(rows: List<String> = emptyList()): LinesState =
+    rememberSaveable(saver = LinesState.SAVER) { LinesState(rows) }
 
 private const val FIRST_SHOWN = 60
 

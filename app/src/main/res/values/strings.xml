@@ -202,6 +202,8 @@
     <string name="remind_at_value">at %1$s</string>
     <string name="note_hint">An explanation, an address, a link, what not to forget</string>
     <string name="steps">Steps</string>
+    <string name="begun_earlier">You started this earlier.</string>
+    <string name="begin_anew">Start over</string>
     <string name="add_step">Add a step</string>
     <string name="attach_list">Attach a list</string>
     <string name="attach_none">Do not attach</string>

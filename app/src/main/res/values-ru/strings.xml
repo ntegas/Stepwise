@@ -202,6 +202,8 @@
     <string name="remind_at_value">в %1$s</string>
     <string name="note_hint">Объяснение, адрес, ссылка, что не забыть</string>
     <string name="steps">Шаги</string>
+    <string name="begun_earlier">Вы начали это раньше.</string>
+    <string name="begin_anew">Начать заново</string>
     <string name="add_step">Добавить шаг</string>
     <string name="attach_list">Прикрепить готовый список</string>
     <string name="attach_none">Не прикреплять</string>
