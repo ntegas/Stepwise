@@ -57,6 +57,7 @@ import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.engine.TimeSpent
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Metric
+import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.TimeSource
 import com.stepwise.domain.model.TimerSpec
 import kotlinx.datetime.LocalDate
@@ -239,8 +240,8 @@ fun Extras(
     val canCount = item.timer == TimerSpec.Up || line.time != null || goal?.metric == Metric.TIME
     // A deed that has marked itself has its minutes on top already.
     val hasTime = canCount && !scene.data.hasMarkedItself(line, at)
-    // A note that is being cleared keeps its field until the page is left.
-    val hasNote = rememberSaveable(item.id) { item.note.isNotBlank() } || item.note.isNotBlank()
+    // An empty note has its row too, so it is plain where to write one. "Зал" is only a frame and has none.
+    val hasNote = item.schedule.repeat !is Repeat.Circle
     if (!hasTime && !hasNote) return
     var opened by rememberSaveable { mutableStateOf(if (isTime) "time" else "") }
     Card {
@@ -271,9 +272,10 @@ fun Extras(
                 scene.text(
                     R.string.row_note,
                 ),
-                shortNote(item.note),
+                shortNote(item.note).ifEmpty { scene.text(R.string.none) },
                 opened == "note",
                 first = !hasTime,
+                isSet = item.note.isNotBlank(),
                 onTap = {
                     opened = if (opened == "note") "" else "note"
                 },

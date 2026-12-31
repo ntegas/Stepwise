@@ -58,7 +58,7 @@ import com.stepwise.app.phone.Door
 import com.stepwise.app.refOf
 import com.stepwise.app.text.LineWords
 import com.stepwise.app.text.Words
-import com.stepwise.app.text.isShort
+import com.stepwise.app.text.folded
 import com.stepwise.domain.engine.Line
 import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.model.MarkState
@@ -152,7 +152,7 @@ private fun ScrollingRows(rows: List<WidgetRow>) =
     }
 
 @Composable
-internal fun AnyRow(row: WidgetRow) = if (row.isNote) NoteRow(row.line.item.note) else DeedRow(row)
+internal fun AnyRow(row: WidgetRow) = if (row.isNote) NoteRow(folded(row.line.item.note, row.isStep)) else DeedRow(row)
 
 /** More than three would leave no room for the deeds; the app shows all of them. */
 private const val MAX_RUNS = 3
@@ -347,8 +347,7 @@ private fun Name(row: WidgetRow) {
 /** A short note of a step is written under its name already; a longer one unfolds. */
 @Composable
 private fun NoteLink(row: WidgetRow) {
-    val note = row.line.item.note
-    if (note.isBlank() || (row.isStep && isShort(note))) return
+    if (folded(row.line.item.note, row.isStep).isEmpty()) return
     val label = widget.words.get(R.string.note_of, row.line.item.title)
     Label(
         widget.words.get(R.string.row_note),

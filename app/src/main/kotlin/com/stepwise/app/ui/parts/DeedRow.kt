@@ -59,7 +59,7 @@ import com.stepwise.app.design.choice
 import com.stepwise.app.design.colors
 import com.stepwise.app.design.tap
 import com.stepwise.app.text.Under
-import com.stepwise.app.text.isShort
+import com.stepwise.app.text.folded
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
 import com.stepwise.app.ui.clockOf
@@ -154,7 +154,8 @@ fun DeedRow(
     val isPlain = mode == RowMode.PLAIN
     val note = "note:${line.id}"
     val move = "move:${line.id}"
-    val hasNote = hasLongNote(line, isPart)
+    val noteText = folded(line.item.note, isPart)
+    val hasNote = noteText.isNotEmpty()
     val hasFold = line.steps.isNotEmpty() && !isPlain
     val hasPill = if (isPlain) given != null && line.item.timer != null && !line.isDone else hasNumber(scene, line)
     // On the right stand only the number or the timer and "⋮", which is always the last and always there.
@@ -185,7 +186,7 @@ fun DeedRow(
                 rows.menu(line.id)
             }
         }
-        Fold(rows.opened == note) { NoteUnder(line.item.note) }
+        Fold(rows.opened == note) { NoteUnder(noteText) }
         if (!isPart) CheerUnder(line)
         RowActions(line, at, rows, isLate, canMove = !isPart && !isPlain && !isLate)
         if (line.steps.isNotEmpty() && mode != RowMode.PLAIN) {
@@ -201,12 +202,6 @@ fun DeedRow(
         }
     }
 }
-
-/** A short note of a step is written under its name already. */
-private fun hasLongNote(
-    line: Line,
-    isPart: Boolean,
-): Boolean = line.item.note.isNotBlank() && !(isPart && isShort(line.item.note))
 
 @Composable
 fun RowBody(

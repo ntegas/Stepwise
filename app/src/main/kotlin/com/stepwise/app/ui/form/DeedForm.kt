@@ -59,15 +59,17 @@ private val DEED_ROWS =
         SettingKey.REMIND,
         SettingKey.NOTE,
     )
+
+/** The note goes first: at the end of the rows the owner did not find it. */
 private val STEP_ROWS =
-    listOf(SettingKey.REPEAT, SettingKey.TIME, SettingKey.TIMER, SettingKey.GOAL, SettingKey.REMIND, SettingKey.NOTE)
+    listOf(SettingKey.NOTE, SettingKey.REPEAT, SettingKey.TIME, SettingKey.TIMER, SettingKey.GOAL, SettingKey.REMIND)
 
 /** "Зал" is only a frame for its days: a timer, a note or a list belong to them. */
 private val CIRCLE_ROWS =
     listOf(SettingKey.WHEN, SettingKey.TIME, SettingKey.REPEAT, SettingKey.GOAL, SettingKey.AREA, SettingKey.REMIND)
 
 /** A day of a circle comes when its turn does, so it has no repeat, goal or time of its own. */
-private val CIRCLE_DAY_ROWS = listOf(SettingKey.TIME, SettingKey.REMIND, SettingKey.NOTE)
+private val CIRCLE_DAY_ROWS = listOf(SettingKey.NOTE, SettingKey.TIME, SettingKey.REMIND)
 
 /** One deed or one step of the draft with all its settings. */
 @Composable

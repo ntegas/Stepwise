@@ -56,4 +56,7 @@ Newest first. What was decided and checked, and why.
   agreed. This was chosen by Claude, not by the owner, and can be changed.
 - The training plan on the phone showed that one tap on a deed replaces the marks of all its steps with no way back. "Вернуть" is
   shown there now, as for a deleted deed; the owner agreed on 2026-12-31.
+- The owner did not find where to write a note for a step, not even in its form. Proposed on 2026-12-31: "Заметка" is always on
+  the page of a deed, stands first in the form of a step, and a short first line ("3×10") stays under the name while the rest
+  unfolds.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

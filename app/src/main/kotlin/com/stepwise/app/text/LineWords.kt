@@ -39,8 +39,24 @@ private val SHARES =
         100 to R.string.cheer_100,
     )
 
-/** "4 подхода" fits under the name of an exercise; a longer note opens with its own button. */
-fun isShort(note: String): Boolean = note.length <= SHORT && '\n' !in note
+/** "3×10": the first line of a step's note, when it is short enough to stand under the name. */
+private fun firstLine(note: String): String? =
+    note
+        .trim()
+        .lineSequence()
+        .first()
+        .trim()
+        .takeIf { it.isNotEmpty() && it.length <= SHORT }
+
+/** What of the note unfolds: all of it, or for a step what does not stand under the name. */
+fun folded(
+    note: String,
+    isStep: Boolean,
+): String {
+    val whole = note.trim()
+    val first = firstLine(whole).takeIf { isStep } ?: return whole
+    return whole.removePrefix(first).trim()
+}
 
 /** Puts the small print together the same way on a page, in the widget and in a notification. */
 class LineWords(
@@ -76,7 +92,7 @@ class LineWords(
                 line.owner?.takeIf { !isStep && it.isList }?.let { words.get(R.string.from_list, it.title) },
                 words.get(R.string.anytime).takeIf { line.kind == LineKind.SESSION },
             )
-        val note = line.item.note.takeIf { isStep && it.isNotBlank() && isShort(it) }
+        val note = firstLine(line.item.note).takeIf { isStep }
         return Under((parts + listOfNotNull(note)).joinToString(SEPARATOR), goalOf(line)?.title)
     }
 
