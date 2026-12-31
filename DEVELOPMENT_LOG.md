@@ -66,4 +66,6 @@ Newest first. What was decided and checked, and why.
 - The owner's four trainings had been put in as four deeds on weekdays; they need a circle, where moving one moves all that follow.
   The owner chose four in a row and then two days of rest, which the circle already does. A new start date or repeat forgets the days moved before and not marked yet; otherwise a moved day stayed at its old date.
   The start date stands on the page of the circle too.
+- "Ближайшие" of a circle fell apart with long names of days: the date and the name shared one line. The date stands above the name
+  now. `RoutineTest` makes a circle by hand, as a person does, on a narrow phone and with long names.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

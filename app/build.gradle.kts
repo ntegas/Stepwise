@@ -13,8 +13,8 @@ android {
         applicationId = "com.stepwise.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.2.10"
+        versionCode = 15
+        versionName = "2.2.11"
     }
 
     // dev works fully offline and installs next to the app from before the rewrite; staging and prod wait for the account stage.

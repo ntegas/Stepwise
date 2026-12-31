@@ -2,9 +2,7 @@ package com.stepwise.app.ui.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.stepwise.app.R
@@ -32,9 +29,9 @@ import com.stepwise.app.design.Segments
 import com.stepwise.app.design.SettingRow
 import com.stepwise.app.design.Toggle
 import com.stepwise.app.design.Txt
-import com.stepwise.app.design.W400
 import com.stepwise.app.design.W600
 import com.stepwise.app.design.colors
+import com.stepwise.app.design.tap
 import com.stepwise.app.ui.Page
 import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
@@ -178,31 +175,38 @@ private fun Coming(item: Item) {
         val first = if (ahead[today] == null) 1 else 0
         for (shift in first..COMING) {
             val day = today.plusDays(shift)
-            val names = ahead[day]?.joinToString(", ") { it.step.title }
             if (shift > first) Divider()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 4.dp),
-                Arrangement.spacedBy(12.dp),
-                Alignment.CenterVertically,
-            ) {
-                val color = if (names == null) colors.second else colors.ink
-                Txt(scene.words.shortDay(day, today), Modifier.weight(1f), color = color)
-                Txt(
-                    names ?: scene.text(R.string.rest),
-                    weight =
-                        if (names ==
-                            null
-                        ) {
-                            W400
-                        } else {
-                            W600
-                        },
-                    color = if (names == null) colors.second else colors.accent,
-                )
-            }
+            ComingDay(scene.words.shortDay(day, today), ahead[day].orEmpty())
         }
     }
     Note(scene.text(R.string.gym_shift), Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
+}
+
+/** The date stands above the name, so a long name has the whole width. A day of rest is one quiet line. */
+@Composable
+private fun ComingDay(
+    date: String,
+    trainings: List<CircleDay>,
+) {
+    val scene = scene
+    if (trainings.isEmpty()) {
+        val text = "$date · ${scene.text(R.string.rest)}"
+        return Txt(text, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), 15, color = colors.second)
+    }
+    Column {
+        trainings.forEach { training ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .tap { scene.go.to(Route.CircleDay(training.step.id)) }
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                Arrangement.spacedBy(2.dp),
+            ) {
+                Txt(date, size = 14, color = colors.second)
+                Txt(training.step.title, weight = W600, color = colors.accent)
+            }
+        }
+    }
 }
 
 /** "Грудь": its own list of exercises. */
