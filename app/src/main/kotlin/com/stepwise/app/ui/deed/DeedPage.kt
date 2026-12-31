@@ -286,7 +286,8 @@ private fun StepsToday(
 ) {
     val scene = scene
     if (line.steps.isEmpty()) return
-    Section(scene.text(R.string.steps_today)) {
+    val isToday = at.day == scene.moment.today
+    Section(scene.text(if (isToday) R.string.steps_today else R.string.steps)) {
         Txt(
             scene.text(R.string.of_count, line.stepsDone, line.steps.size),
             size = 15,
@@ -306,7 +307,7 @@ private fun StepsToday(
     val others = scene.data.children(line.item.id).filter { it.id !in shown }
     if (others.isNotEmpty()) {
         val words = FormWords(scene.words, scene.moment.today)
-        Section(scene.text(R.string.steps_other))
+        Section(scene.text(if (isToday) R.string.steps_other else R.string.steps_other_day))
         Card {
             others.forEachIndexed { index, step ->
                 if (index > 0) Divider()

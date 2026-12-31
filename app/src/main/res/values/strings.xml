@@ -246,6 +246,7 @@
     <string name="type_time_note">It is saved for today and added to the goal. Another day can be corrected in the history.</string>
     <string name="steps_today">Steps for today</string>
     <string name="steps_other">Not today</string>
+    <string name="steps_other_day">Not on this day</string>
     <string name="steps_rule">When you tick the last step, “%1$s” is done. Until then it is partly done.</string>
     <string name="mark_all">Mark everything</string>
     <string name="do_today">Do it today</string>

@@ -45,6 +45,7 @@ import com.stepwise.app.design.W600
 import com.stepwise.app.design.colors
 import com.stepwise.app.design.tap
 import com.stepwise.app.refOf
+import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.TimerRun
 import kotlinx.coroutines.delay
 import kotlin.time.Instant
@@ -149,17 +150,11 @@ private fun RunLine() {
     val now by scene.model.now.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.strip)) {
         ended?.let { end ->
-            val mark = scene.data.mark(end.run.itemId, end.run.key)
+            val mark = scene.data.mark(end.run.itemId, end.run.key)?.state
             RunRow(
                 end.name.let {
                     scene.text(
-                        if (mark ==
-                            null
-                        ) {
-                            R.string.timer_over
-                        } else {
-                            R.string.timer_ended
-                        },
+                        if (mark == MarkState.DONE) R.string.timer_ended else R.string.timer_over,
                         it,
                     )
                 },

@@ -246,6 +246,7 @@
     <string name="type_time_note">Запишется на сегодня и прибавится к цели. Другой день можно исправить в истории.</string>
     <string name="steps_today">Шаги на сегодня</string>
     <string name="steps_other">Не сегодня</string>
+    <string name="steps_other_day">Не в этот день</string>
     <string name="steps_rule">Когда отметите последний шаг, «%1$s» отметится целиком. Пока сделаны не все, оно сделано частично.</string>
     <string name="mark_all">Отметить всё</string>
     <string name="do_today">Сделать сегодня</string>
