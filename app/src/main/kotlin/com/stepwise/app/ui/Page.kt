@@ -137,6 +137,13 @@ private fun RunLine() {
             .filter { scene.data.items[it.itemId] != null }
             .sortedBy { it.past.firstOrNull()?.start ?: it.confirmedAt }
     val ended by scene.model.ended.collectAsStateWithLifecycle()
+    LaunchedEffect(ended) {
+        // It has sounded already; the strip must not stand over the page for good.
+        if (ended != null) {
+            delay(NOTICE_MS)
+            scene.model.dismissEnded()
+        }
+    }
     var isOpen by rememberSaveable { mutableStateOf(false) }
     if (runs.isEmpty() && ended == null) return
     val now by scene.model.now.collectAsStateWithLifecycle()

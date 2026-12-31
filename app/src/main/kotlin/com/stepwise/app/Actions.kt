@@ -2,6 +2,7 @@ package com.stepwise.app
 
 import com.stepwise.domain.Backup
 import com.stepwise.domain.engine.Line
+import com.stepwise.domain.engine.Marking
 import com.stepwise.domain.engine.Tick
 import com.stepwise.domain.model.Change
 import com.stepwise.domain.model.Goal
@@ -33,12 +34,31 @@ class Actions(
     /** A corrected mark can take its row off a past day, so the way back is offered right there. */
     private fun corrected(at: RowRef): Notice? = Notice(R.string.notice_mark, "").takeIf { at.day < model.today }
 
-    fun tap(at: RowRef) = on(at, cheer = true, corrected(at)) { root, line -> marking.tap(root, line, at.day) }
+    fun tap(at: RowRef) =
+        on(at, cheer = true, corrected(at)) { root, line ->
+            if (line in root.review) marking.tap(root, line, at.day) else mark(at, root, line, Marking.afterTap(line))
+        }
 
     fun set(
         at: RowRef,
         state: MarkState?,
-    ) = on(at, cheer = true, corrected(at)) { root, line -> marking.set(root, line, state, at.day) }
+    ) = on(at, cheer = true, corrected(at)) { root, line -> mark(at, root, line, state) }
+
+    /** What is marked done is over, so its timer is over too, and the time it has counted is kept. */
+    private fun Moment.mark(
+        at: RowRef,
+        root: Line,
+        line: Line,
+        state: MarkState?,
+    ): List<Change> {
+        val runs = if (state == MarkState.DONE) line.withSteps().mapNotNull { data.runs[it.id] } else emptyList()
+        if (runs.isEmpty()) return marking.set(root, line, state, at.day)
+        val closing = runs.flatMap { timers.finish(it, Tick.rootOf(data, it) ?: root, now) }
+        val after = Moment(data.apply(closing), now, zone)
+        val whole = after.root(at)
+        val same = whole?.find(at.lineId)
+        return if (same == null) closing else closing + after.marking.set(whole, same, state, at.day)
+    }
 
     fun forgot(at: RowRef) = on(at) { _, line -> marking.review(line, remembered = false) }
 

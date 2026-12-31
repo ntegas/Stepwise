@@ -143,6 +143,14 @@ class PhoneTest {
     }
 
     @Test
+    fun endOfATimerVibrates() {
+        begin()
+        val channels = context.getSystemService(NotificationManager::class.java).notificationChannels
+        assertTrue(channels.single { it.id == "end2" }.shouldVibrate())
+        assertTrue(channels.none { it.id == "end" })
+    }
+
+    @Test
     fun staysSilentWhenRemindersAreOff() {
         begin(boxing(), Settings(welcomed = true, remind = false))
         wakeAt(Sample.at(18, 30))

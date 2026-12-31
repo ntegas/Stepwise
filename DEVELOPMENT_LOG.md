@@ -48,4 +48,10 @@ Newest first. What was decided and checked, and why.
 - The owner found the rows untidy: "⋮" at different places or missing, and a sheet icon nobody explained. One rule for every row
   now: on the right only the number or the timer and "⋮", always the last; steps, "Заметка" and "Перенести" (of a late deed) are
   written in words under the name and unfold there. The sheet icon is gone from the rows and the widget.
+- More from the phone: the strip of an ended timer goes away by itself; marking a deed done ends its timer, a paused one too, and
+  keeps the time it counted; statistics tell seconds while there is less than a minute; the end of a timer vibrates (a new
+  channel `end2`, because a channel cannot be changed); what unfolds at the edge of the screen comes into view.
+- `TrainingTest` lives six weeks of a training plan day by day, because the owner asked to use their plan as a test of the logic.
+  Open question to the owner: a timer "на сторону" leaves its step partly done, and by the agreed order of taps the next tap
+  clears the mark, so finishing the step takes two taps.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

@@ -30,13 +30,16 @@ class StatsWords(
         }
     }
 
+    /** Seconds are told only while there is less than a minute. */
+    private fun whole(seconds: Long): Long = if (seconds < MINUTE) seconds else seconds / MINUTE * MINUTE
+
     fun fact(stats: Stats): String {
         val more = stats.done - stats.before
         val grown = more > 0 && stats.before > 0
         return when {
             stats.period == Period.YEAR -> year(stats)
             stats.period == Period.MONTH && grown -> words.get(R.string.stats_more_month, more)
-            stats.seconds > 0 -> words.get(R.string.stats_time, words.duration(stats.seconds / MINUTE * MINUTE))
+            stats.seconds > 0 -> words.get(R.string.stats_time, words.duration(whole(stats.seconds)))
             grown -> words.get(R.string.stats_more_week, more)
             else -> ""
         }

@@ -35,9 +35,14 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val REMIND = "remind"
-private const val END = "end"
+private const val END = "end2"
+
+/** A channel cannot be changed once it is made: this one had no vibration. */
+private const val OLD_END = "end"
 private const val QUIET = "quiet"
 private const val ID = 1
+private const val BUZZ = 400L
+private const val PAUSE = 200L
 private const val MINUTE = 60.0
 private const val HOUR = 60
 
@@ -54,6 +59,9 @@ class Notifier(
         val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
         val end = NotificationChannel(END, words.get(R.string.channel_end), NotificationManager.IMPORTANCE_HIGH)
         end.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), sound)
+        end.enableVibration(true)
+        end.vibrationPattern = longArrayOf(0, BUZZ, PAUSE, BUZZ, PAUSE, BUZZ)
+        manager.deleteNotificationChannel(OLD_END)
         val high = NotificationManager.IMPORTANCE_HIGH
         val low = NotificationManager.IMPORTANCE_LOW
         manager.createNotificationChannels(

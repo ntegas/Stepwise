@@ -28,13 +28,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.stepwise.domain.model.MarkState
+import kotlinx.coroutines.delay
 
 private const val FOLD_MS = 220
 
@@ -308,6 +314,23 @@ fun Bar(
     }
 }
 
+/** What unfolds at the edge of the screen comes into view; what was open from the start stays where it is. */
+@Composable
+fun Modifier.unfoldsInSight(open: Boolean): Modifier {
+    val here = remember { BringIntoViewRequester() }
+    var before by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        if (open && !before) {
+            delay(FOLD_MS + FRAME_MS)
+            here.bringIntoView()
+        }
+        before = open
+    }
+    return bringIntoViewRequester(here)
+}
+
+private const val FRAME_MS = 40L
+
 /** Everything that opens, opens in its place. */
 @Composable
 fun Fold(
@@ -536,7 +559,7 @@ fun SettingRow(
     isSet: Boolean = true,
     onTap: () -> Unit,
     panel: @Composable () -> Unit,
-) = Column {
+) = Column(Modifier.unfoldsInSight(open)) {
     if (!first) Divider()
     Row(
         Modifier

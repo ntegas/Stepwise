@@ -531,8 +531,16 @@ private fun RowActions(
         }
     // The calendar button of a late deed opens the calendar alone.
     Fold(rows.opened == menu || (rows.opened == move && !isLate)) {
+        val here = remember { BringIntoViewRequester() }
+        LaunchedEffect(Unit) {
+            delay(UNFOLDED_MS)
+            here.bringIntoView()
+        }
         Column(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(here)
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             Arrangement.spacedBy(8.dp),
         ) {
             // Four words do not fit side by side.
