@@ -12,7 +12,7 @@ Updated with every stage. "Checked" says how.
 | 6. Settings, archive, search, first start, data copy, dark theme, notifications, widget | Written; screens and the widget compared the same way; tests pass; reviewed for security, misuse and a person's way |
 | 7. Account | Put off by the owner on 2026-12-31 until the app is tried on a phone; needs a server and an independent security review |
 
-Checked on the owner's phone (2.2.1, 2026-12-31): deeds, steps, lists, goals, search, calendar, timers, reminders. Not checked
-there yet: the widget, saving a copy, everything newer than 2.2.1. Pictures for the comparison come from `ScreensTest`,
+Checked on the owner's phone (up to 2.2.9, 2026-12-31): deeds, steps, lists, goals, search, calendar, timers, reminders,
+notification buttons, saving a copy. Not checked there: the widget and rotation. Pictures for the comparison come from `ScreensTest`,
 `ListScreensTest`, `GoalScreensTest`, `GoalFormTest`, `HistoryScreensTest`,
 `SettingsScreensTest`, `RareScreensTest` and `WidgetTest` (`app/build/screens`).
