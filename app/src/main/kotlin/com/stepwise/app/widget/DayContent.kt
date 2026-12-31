@@ -113,7 +113,14 @@ private class WidgetScene(
         val soon = plan.soon.takeIf { isToday }.orEmpty()
         val roots = (plan.counted + soon).let { all -> if (isSmall) all.sortedBy { it.isDone } else all }
         val rows = roots.flatMap { rowsOf(it, it) }
-        return rows.mapIndexed { at, row -> row.copy(isFirst = at == 0, isLast = at == rows.lastIndex) }
+        return rows.mapIndexed { at, row ->
+            row.copy(
+                isFirst = at == 0,
+                isLast = at == rows.lastIndex,
+                isReached =
+                    at > 0 && rows[at - 1].line.isDone,
+            )
+        }
     }
 
     private fun rowsOf(
@@ -149,6 +156,8 @@ internal data class WidgetRow(
     val isNote: Boolean = false,
     val isFirst: Boolean = false,
     val isLast: Boolean = false,
+    /** The row above is done, so the line has come down to this one. */
+    val isReached: Boolean = false,
 ) {
     val isStep: Boolean get() = root.id != line.id
     val noteId: String get() = "note:${line.id}"
@@ -424,10 +433,31 @@ private fun DeedRow(row: WidgetRow) {
 @Composable
 private fun Rail(row: WidgetRow) {
     val none = ColorProvider(Color.Transparent)
-    val shown = if (row.line.isDone) widget.color { accent } else widget.color { line }
+    val done = widget.color { accent }
+    val left = widget.color { line }
     Column(GlanceModifier.width(RAIL).fillMaxHeight()) {
-        Spacer(GlanceModifier.width(RAIL).defaultWeight().background(if (row.isFirst) none else shown))
-        Spacer(GlanceModifier.width(RAIL).defaultWeight().background(if (row.isLast) none else shown))
+        Spacer(
+            GlanceModifier.width(RAIL).defaultWeight().background(
+                if (row.isFirst) {
+                    none
+                } else if (row.isReached) {
+                    done
+                } else {
+                    left
+                },
+            ),
+        )
+        Spacer(
+            GlanceModifier.width(RAIL).defaultWeight().background(
+                if (row.isLast) {
+                    none
+                } else if (row.line.isDone) {
+                    done
+                } else {
+                    left
+                },
+            ),
+        )
     }
 }
 
@@ -467,6 +497,7 @@ private fun Name(
         size = if (row.isStep) 16 else 17,
         weight = if (row.isStep || line.isDone) FontWeight.Normal else FontWeight.Bold,
         color = if (line.isDone) scene.color { second } else scene.color { ink },
+        maxLines = MAX_NAME_LINES,
     )
     val under =
         if (row.isStep) scene.lineWords.under(line, isStep = true, isStill = true) else scene.brief(line, isOpen)
@@ -615,4 +646,5 @@ private fun NoteRow(row: WidgetRow) =
         }
     }
 
+private const val MAX_NAME_LINES = 3
 private const val MAX_NOTE_LINES = 12

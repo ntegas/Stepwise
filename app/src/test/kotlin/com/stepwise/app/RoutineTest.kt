@@ -1,9 +1,11 @@
 package com.stepwise.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import com.stepwise.app.ui.Route
 import com.stepwise.domain.model.Repeat
 import org.junit.Assert.assertEquals
@@ -74,5 +76,44 @@ class RoutineTest : Screens() {
         press("Готово")
         shoot("Routine5")
         screen.onNodeWithText("Тяга").assertIsDisplayed()
+    }
+
+    /** The owner renamed days of a circle whose first day was done. */
+    @Test
+    fun marksOutliveRenaming() {
+        val model = open(Route.Create(), emptyList())
+        type("Название", "Зал")
+        step(chest)
+        step(back)
+        press("Повтор")
+        press("По кругу")
+        screen.onNodeWithText("Добавить").performClick()
+        press("Списки")
+        press("Зал")
+        press(chest)
+        press("Добавить упражнение")
+        type("Название", "Жим")
+        press("Готово")
+        press("Сегодня")
+        screen.onNodeWithContentDescription("$chest: не сделано").performClick()
+        screen.waitUntil(3000) {
+            model.data.value!!
+                .marks
+                .isNotEmpty()
+        }
+        val before = model.data.value!!.marks
+        listOf(chest to "Грудь", back to "Спина").forEach { (old, new) ->
+            press("Списки")
+            press("Зал")
+            tapIcon("Изменить")
+            press(old)
+            screen.onNodeWithContentDescription("Название").performTextReplacement(new)
+            press("Готово")
+            press("Сохранить")
+        }
+        press("Сегодня")
+        screen.waitForIdle()
+        screen.onNodeWithContentDescription("Грудь: сделано").assertExists()
+        assertEquals(before, model.data.value!!.marks)
     }
 }
