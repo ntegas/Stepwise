@@ -30,6 +30,8 @@ data class Line(
     val planned: LocalDate? = null,
     /** The planned time was made longer or shorter this once. */
     val end: LocalTime? = null,
+    /** See [Mark.byTimer]. */
+    val byTimer: Boolean = false,
 ) {
     val id: String get() = Mark.idOf(item.id, key)
     val isDone: Boolean get() = state == MarkState.DONE
@@ -379,6 +381,7 @@ class Planner(
             owner = data.parent(item)?.takeIf { it.isList },
             planned = planned,
             end = data.move(item.id, key)?.end,
+            byTimer = data.mark(item.id, key)?.byTimer == true,
         )
     }
 
@@ -496,7 +499,7 @@ class Planner(
     ): Line {
         val steps = data.children(item.id).map { plainLine(it, key) }
         val state = if (steps.isEmpty()) stateOf(item, key) else sumOf(steps, item, key)
-        return Line(item, key, LineKind.DEED, state, steps)
+        return Line(item, key, LineKind.DEED, state, steps, byTimer = data.mark(item.id, key)?.byTimer == true)
     }
 
     private fun listOfLines(

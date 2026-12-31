@@ -30,6 +30,8 @@ data class Mark(
     val learnedOn: LocalDate? = null,
     val review: Review? = null,
     val reviewedOn: LocalDate? = null,
+    /** Partly done because a timer ended, not because the person said so: the next tap means "done". */
+    val byTimer: Boolean = false,
 ) : Record {
     override val id: String get() = idOf(itemId, key)
 

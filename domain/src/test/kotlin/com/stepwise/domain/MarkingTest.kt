@@ -163,6 +163,17 @@ class MarkingTest {
     }
 
     @Test
+    fun `after a timer that does not mark one tap means done and later taps go round as always`() {
+        w.deed("Растяжка", daily) { copy(timer = TimerSpec.Down(40, markAtEnd = false)) }
+        w.start("Растяжка", at = w.at(19))
+        w.tick(w.at(19, 1))
+        assertEquals(MarkState.PARTIAL, w.state("Растяжка"))
+        val seen = List(4) { w.tap("Растяжка").let { w.state("Растяжка") } }
+        assertEquals(listOf(MarkState.DONE, MarkState.PARTIAL, null, MarkState.DONE), seen)
+        assertEquals(40, seconds("Растяжка"))
+    }
+
+    @Test
     fun `typed time replaces measured time`() {
         w.deed("Бокс", daily) { copy(timer = TimerSpec.Up) }
         w.finish(w.start("Бокс", at = w.at(19)), w.at(20))

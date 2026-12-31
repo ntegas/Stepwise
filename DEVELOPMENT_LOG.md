@@ -52,6 +52,6 @@ Newest first. What was decided and checked, and why.
   keeps the time it counted; statistics tell seconds while there is less than a minute; the end of a timer vibrates (a new
   channel `end2`, because a channel cannot be changed); what unfolds at the edge of the screen comes into view.
 - `TrainingTest` lives six weeks of a training plan day by day, because the owner asked to use their plan as a test of the logic.
-  Open question to the owner: a timer "на сторону" leaves its step partly done, and by the agreed order of taps the next tap
-  clears the mark, so finishing the step takes two taps.
+- A timer that does not mark leaves its deed partly done; one tap after it means "done" (`Mark.byTimer`), later taps go round as
+  agreed. This was chosen by Claude, not by the owner, and can be changed.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

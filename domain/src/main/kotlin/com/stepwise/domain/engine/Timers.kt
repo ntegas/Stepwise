@@ -1,6 +1,7 @@
 package com.stepwise.domain.engine
 
 import com.stepwise.domain.model.Change
+import com.stepwise.domain.model.Mark
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Stretch
 import com.stepwise.domain.model.TimeEntry
@@ -100,16 +101,20 @@ class Timers(
     ): List<Change> =
         when {
             line.isDone -> emptyList()
-            line.steps.isEmpty() ->
-                marking.set(
-                    root,
-                    line,
-                    MarkState.DONE.takeIf { run.markAtEnd } ?: line.state ?: MarkState.PARTIAL,
-                    run.day,
-                )
+            line.steps.isEmpty() && run.markAtEnd -> marking.set(root, line, MarkState.DONE, run.day)
+            line.steps.isEmpty() && line.state == null ->
+                marking.set(root, line, MarkState.PARTIAL, run.day).map { byTimer(it, line.id) }
             line.state == null -> marking.begin(root, line, run.day)
             else -> emptyList()
         }
+
+    private fun byTimer(
+        change: Change,
+        id: String,
+    ): Change {
+        val mark = (change as? Change.Put)?.record as? Mark
+        return if (mark?.id == id) put(mark.copy(byTimer = true)) else change
+    }
 
     private fun stretches(
         run: TimerRun,

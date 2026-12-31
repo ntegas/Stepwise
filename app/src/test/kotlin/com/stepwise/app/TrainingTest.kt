@@ -144,11 +144,8 @@ class TrainingTest {
         assertEquals(MarkState.PARTIAL, training().steps[13].state)
         run(bySide)
         assertEquals(MarkState.PARTIAL, training().steps[13].state)
-        // The circle goes on from "partly" as everywhere: first back to nothing, then done, and the time stays.
-        repeat(2) {
-            model.actions.tap(ref(training(), training().steps[13]))
-            settle()
-        }
+        model.actions.tap(ref(training(), training().steps[13]))
+        settle()
         assertEquals(MarkState.DONE, training().steps[13].state)
         assertEquals(120L, TimeSpent(data).ofLine(training()))
         assertEquals(120L, Stats(data, model.today, Period.WEEK).seconds)

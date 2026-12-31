@@ -309,6 +309,7 @@ class Marking(
         /** What one tap on the circle leads to, on a page and in the widget alike. */
         fun afterTap(line: Line): MarkState? =
             when {
+                line.steps.isEmpty() && line.byTimer && !line.isDone -> MarkState.DONE
                 line.steps.isEmpty() -> nextState(line.state)
                 line.isDone -> null
                 else -> MarkState.DONE
