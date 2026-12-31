@@ -55,5 +55,5 @@ Newest first. What was decided and checked, and why.
 - A timer that does not mark leaves its deed partly done; one tap after it means "done" (`Mark.byTimer`), later taps go round as
   agreed. This was chosen by Claude, not by the owner, and can be changed.
 - The training plan on the phone showed that one tap on a deed replaces the marks of all its steps with no way back. "Вернуть" is
-  shown there now, as for a deleted deed; proposed to the owner on 2026-12-31, revert it if the owner says no.
+  shown there now, as for a deleted deed; the owner agreed on 2026-12-31.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.
