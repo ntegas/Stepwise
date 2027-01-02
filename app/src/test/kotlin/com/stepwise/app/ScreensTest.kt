@@ -22,8 +22,9 @@ class ScreensTest : Screens() {
     @Test
     fun runningTimers() {
         val model = open()
-        tapIcon("Запустить таймер: Бокс")
+        // The lower one first: the strip of a running timer comes up from below and would take the tap.
         tapIcon("Запустить таймер: Планка")
+        tapIcon("Запустить таймер: Бокс")
         screen.waitUntil {
             model.data.value
                 ?.runs
