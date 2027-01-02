@@ -33,7 +33,7 @@ class ScreensTest : Screens() {
         now += kotlin.time.Duration.parse("26s")
         runBlocking { model.beat() }
         shoot("TodayTimer")
-        tap("Бокс 0:26 · Планка 0:14")
+        tap("Планка 0:14 · Бокс 0:26")
         shoot("RunOpen")
     }
 
