@@ -193,12 +193,49 @@ class PlannerTest {
     }
 
     @Test
-    fun `the past shows only what was done`() {
+    fun `the past shows what was done and what was not`() {
         w.deed("Бокс", daily)
         w.deed("Цветы", daily)
         w.tap("Бокс")
         w.today = day(12, 31)
-        assertEquals(listOf("Бокс"), w.titles(day(12, 30)))
+        val past = w.planner.plan(day(12, 30)).lines
+        assertEquals(mapOf("Бокс" to MarkState.DONE, "Цветы" to null), past.associate { it.item.title to it.state })
+        assertEquals(emptyList(), w.titles(day(12, 29)))
+    }
+
+    @Test
+    fun `a new repeat and a pause do not change the days behind`() {
+        val deed = w.deed("Цветы", daily)
+        w.today = day(1, 1, 2027)
+        val later = deed.copy(schedule = deed.schedule.copy(repeat = Repeat.EveryDays(7), date = w.today))
+        w.apply(w.editing.save(listOf(later), emptySet()))
+        assertEquals(listOf("Цветы"), w.titles(day(12, 31)))
+        w.today = day(1, 2, 2027)
+        w.apply(w.editing.pause(w.data.items.getValue(deed.id), true))
+        assertEquals(listOf("Цветы"), w.titles(day(1, 1, 2027)))
+        w.today = day(1, 15, 2027)
+        w.apply(w.editing.pause(w.data.items.getValue(deed.id), false))
+        assertEquals(listOf("Цветы"), w.titles())
+        assertEquals(emptyList(), w.titles(day(1, 8, 2027)))
+        assertEquals(listOf("Цветы"), w.titles(day(12, 31)))
+    }
+
+    @Test
+    fun `a missed deed moved by the person leaves its day`() {
+        w.deed("Цветы", Schedule(w.today, repeat = Repeat.EveryDays(7)))
+        w.today = day(12, 31)
+        w.apply(
+            w.editing.move(
+                w.planner
+                    .plan(day(12, 30))
+                    .lines
+                    .single(),
+                day(1, 1, 2027),
+            ),
+        )
+        assertEquals(listOf(0, 1), listOf(day(12, 30), day(1, 1, 2027)).map { w.titles(it).size })
+        w.today = day(1, 2, 2027)
+        assertEquals(listOf("Цветы"), w.titles(day(1, 1, 2027)))
     }
 
     @Test

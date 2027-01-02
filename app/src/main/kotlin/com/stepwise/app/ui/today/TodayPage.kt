@@ -64,24 +64,20 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
-/** Today, and the coming days one after another: with the arrows or with a swipe. */
+/** Today, and the days before and after it one by one: with the arrows or with a swipe. */
 @Composable
 fun TodayPage() {
     val scene = scene
     val go = scene.go
     val today = scene.moment.today
-    // A day that has come, or gone, is today again.
-    val day = go.shownDay?.let(LocalDate::parse)?.takeIf { it > today } ?: today
+    val day = go.dayShown(today)
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val step = { shift: Int ->
-        val next = day.plusDays(shift)
-        if (next >= today) {
-            go.shownDay = next.toString().takeIf { next > today }
-            scope.launch { scroll.scrollTo(0) }
-        }
+    val step: (Int) -> Unit = { shift ->
+        go.turnTo(day.plusDays(shift), today)
+        scope.launch { scroll.scrollTo(0) }
     }
-    BackHandler(day > today) { go.shownDay = null }
+    BackHandler(day != today) { go.turnTo(today, today) }
     DisposableEffect(day) {
         go.createDay = day.toString().takeIf { day > today }
         onDispose { go.createDay = null }
@@ -96,7 +92,7 @@ fun TodayPage() {
         Page(scroll) {
             DayHead(day, step)
             AnimatedContent(day, transitionSpec = { slide(targetState > initialState) }, label = "day") { shown ->
-                Column(Modifier.fillMaxWidth()) { DayBody(shown, rows) }
+                Column(Modifier.fillMaxWidth()) { if (shown < today) PastBody(shown) else DayBody(shown, rows) }
             }
         }
     }
@@ -150,6 +146,25 @@ private fun DayBody(
     plan.lines.filter { it.review.isNotEmpty() }.forEach { Reviews(it, plan) }
 }
 
+/** What was done on a day behind and what was not. Both can still be marked, and the rest can be moved. */
+@Composable
+private fun PastBody(day: LocalDate) {
+    val scene = scene
+    val rows = rememberRows(isFolded = true)
+    val plan = remember(scene, day) { scene.moment.planner.plan(day) }
+    if (plan.lines.isEmpty()) return DayFree(day)
+    Progress(plan)
+    val (open, held) = plan.lines.partition { it.state == null }
+    if (held.isNotEmpty()) {
+        Section(scene.text(R.string.goal_done))
+        Rows(held, plan, rows)
+    }
+    if (open.isNotEmpty()) {
+        Section(scene.text(R.string.today_overdue))
+        Rows(open, plan, rows, isLate = true)
+    }
+}
+
 @Composable
 private fun NothingToday() {
     val scene = scene
@@ -172,7 +187,7 @@ private fun DayHead(
         IconButton(Icon.Search, scene.text(R.string.search)) { scene.go.to(Route.Search) }
         IconButton(Icon.Gear, scene.text(R.string.settings)) { scene.go.to(Route.Settings) }
     }
-    Stepper(date, R.string.prev_day, R.string.next_day, hasPrevious = day > scene.moment.today, onStep = onStep)
+    Stepper(date, R.string.prev_day, R.string.next_day, onStep = onStep)
 }
 
 @Composable

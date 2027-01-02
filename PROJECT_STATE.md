@@ -13,6 +13,6 @@ Updated with every stage. "Checked" says how.
 | 7. Account | Put off by the owner on 2026-12-31 until the app is tried on a phone; needs a server and an independent security review |
 
 Checked on the owner's phone (up to 2.2.9, 2026-12-31): deeds, steps, lists, goals, search, calendar, timers, reminders,
-notification buttons, saving a copy. 2.2.12: turning the days, "Ближайшие", the widget at one height. Not checked there: other heights of the widget and rotation. Pictures for the comparison come from `ScreensTest`,
+notification buttons, saving a copy. 2.2.13 (past days, the circle by dates, new statistics) was not looked at on the phone yet. 2.2.12: turning the days, "Ближайшие", the widget at one height. Not checked there: other heights of the widget and rotation. Pictures for the comparison come from `ScreensTest`,
 `ListScreensTest`, `GoalScreensTest`, `GoalFormTest`, `HistoryScreensTest`,
 `SettingsScreensTest`, `RareScreensTest` and `WidgetTest` (`app/build/screens`).

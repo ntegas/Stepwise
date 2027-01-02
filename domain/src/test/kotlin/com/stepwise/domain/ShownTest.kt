@@ -52,7 +52,7 @@ class ShownTest {
     }
 
     @Test
-    fun `an unanswered repeating deed leaves no trace in the past`() {
+    fun `days before a deed was written down are not missed`() {
         world.deed("Зарядка", Schedule(world.today.plusDays(-5), repeat = Repeat.EveryDays(1)))
         assertEquals(emptyList<String>(), world.titles(world.today.plusDays(-1)))
     }

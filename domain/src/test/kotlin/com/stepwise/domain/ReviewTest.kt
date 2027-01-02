@@ -196,7 +196,7 @@ class ReviewTest {
         listOf("A", "B").forEach { world.deed(it, parent = gym) }
         world.apply(world.editing.extend(world.row("A"), today, LocalTime(11, 0)))
         world.today = today.plusDays(1)
-        assertEquals(listOf("A"), Circle(world.data, gym, today).on(today).map { it.step.title })
+        assertEquals(listOf("B"), Circle(world.data, gym, today).on(today).map { it.step.title })
     }
 
     @Test

@@ -26,17 +26,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.stepwise.app.R
 import com.stepwise.app.design.Bar
-import com.stepwise.app.design.BarOf
 import com.stepwise.app.design.Button
 import com.stepwise.app.design.Card
-import com.stepwise.app.design.CardBars
-import com.stepwise.app.design.DayDots
 import com.stepwise.app.design.Divider
 import com.stepwise.app.design.Empty
 import com.stepwise.app.design.Head
-import com.stepwise.app.design.Hero
 import com.stepwise.app.design.Icon
-import com.stepwise.app.design.Legend
 import com.stepwise.app.design.Note
 import com.stepwise.app.design.Section
 import com.stepwise.app.design.Segments
@@ -52,17 +47,13 @@ import com.stepwise.app.ui.Route
 import com.stepwise.app.ui.Scene
 import com.stepwise.app.ui.Tab
 import com.stepwise.app.ui.lists.More
-import com.stepwise.app.ui.past.wayWords
 import com.stepwise.app.ui.scene
 import com.stepwise.domain.engine.Period
 import com.stepwise.domain.engine.Proud
 import com.stepwise.domain.engine.Stats
-import com.stepwise.domain.engine.daysFrom
-import com.stepwise.domain.engine.weekStart
 import com.stepwise.domain.model.Area
-import kotlinx.datetime.DayOfWeek
 
-private val Scene.statsWords: StatsWords get() = StatsWords(words, wayWords, moment.today)
+private val Scene.statsWords: StatsWords get() = StatsWords(words, moment.today)
 
 private const val ROWS = 6
 
@@ -81,51 +72,15 @@ fun StatsPage() {
             return@Page
         }
         Segments(scene.words.array(R.array.periods).toList(), at, Modifier.padding(bottom = 14.dp)) { at = it }
-        val words = scene.statsWords
-        Hero(scene.words.count(R.plurals.deeds, stats.done), words.sub(stats), words.fact(stats)) {
-            if (stats.period == Period.YEAR) Year(stats)
-        }
+        Days(stats)
+        DeedsByArea(stats)
         ProudRows(stats)
         Balance(stats)
-        Deeds(stats)
         Time(stats)
         Goals(stats)
-        Lists(stats)
         Note(scene.text(R.string.stats_note), Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
     }
 }
-
-private const val MANY = 3
-private const val BEFORE = -1
-
-/** A square for each day since the first one; the brighter ones had many deeds. */
-@Composable
-private fun Year(stats: Stats) {
-    val scene = scene
-    val since = stats.since ?: return
-    val from = maxOf(since, stats.from)
-    val start = from.weekStart(DayOfWeek.MONDAY)
-    val levels =
-        daysFrom(start, scene.moment.today)
-            .map { day ->
-                val count = stats.days[day] ?: 0
-                if (day < from) {
-                    BEFORE
-                } else if (count == 0) {
-                    0
-                } else if (count < MANY) {
-                    1
-                } else {
-                    2
-                }
-            }.toList()
-    val label = scene.words.count(R.plurals.stats_days, stats.days.size)
-    // A picture of a few weeks would be a row of huge squares.
-    if (levels.size > SHORT) DayDots(levels, label)
-    Txt(label, Modifier.padding(top = 8.dp), 14, color = colors.heroSecond)
-}
-
-private const val SHORT = 100
 
 @Composable
 private fun ProudRows(stats: Stats) {
@@ -231,26 +186,6 @@ private fun AreaCount(
     }
 }
 
-@Composable
-private fun Deeds(stats: Stats) {
-    val scene = scene
-    val bars =
-        stats.bars.map { bar ->
-            val name = scene.statsWords.bar(bar, stats.period)
-            val spoken = scene.text(R.string.chart_partly, name, bar.done, bar.partial)
-            BarOf(name, "${bar.done + bar.partial}", bar.done.toDouble(), bar.partial.toDouble(), spoken)
-        }
-    if (bars.none { it.value + it.light > 0 }) return
-    Section(scene.text(R.string.stats_deeds))
-    Card(padding = PaddingValues(14.dp)) {
-        Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(18.dp)) {
-            Legend(scene.text(R.string.goal_done), stats.done.toString())
-            Legend(scene.text(R.string.stats_partly), stats.partial.toString(), isLight = true)
-        }
-        CardBars(bars)
-    }
-}
-
 /** A name with its number, and a bar or a note under them; it leads to the whole history. */
 @Composable
 private fun StatRow(
@@ -321,21 +256,6 @@ private fun Goals(stats: Stats) {
                     scene.words.gain(goal.measure, added)
                 }
             StatRow(goal.title, value, at == 0) { scene.go.to(Route.GoalPage(goal.id)) }
-        }
-    }
-}
-
-@Composable
-private fun Lists(stats: Stats) {
-    val scene = scene
-    if (stats.lists.isEmpty()) return
-    Section(scene.text(R.string.tab_lists))
-    Card {
-        stats.lists.forEachIndexed { at, (item, done, partial) ->
-            val note = if (partial > 0) scene.text(R.string.goal_partly_more, partial) else ""
-            StatRow(item.title, scene.words.count(R.plurals.sessions_done, done), at == 0, note = note) {
-                scene.go.history(item)
-            }
         }
     }
 }

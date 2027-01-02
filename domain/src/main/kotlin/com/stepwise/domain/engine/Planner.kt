@@ -69,6 +69,7 @@ class Planner(
     val today: LocalDate,
 ) {
     private val queue = Queue(today)
+    private val missed = Missed(data)
 
     fun plan(day: LocalDate): DayPlan {
         if (day < today) return DayPlan(day, emptyList(), order(day, past(day)), emptyList())
@@ -79,7 +80,7 @@ class Planner(
                 .mapNotNull { listLine(it, day) }
         val shown = lists.flatMap { list -> list.steps.map { it.item.id } }.toSet()
         val lines = deeds.filter { it.item.id !in shown } + lists + sessions(day)
-        val (late, rest) = lines.partition { day == today && isOverdue(it) }
+        val (late, rest) = lines.partition { day == today && it.isOverdue(today) }
         val (soon, now) = rest.partition { isSoon(it, day) }
         return DayPlan(day, late.sortedBy { it.planned }, order(day, now), soon.sortedBy { it.planned })
     }
@@ -547,31 +548,56 @@ class Planner(
                         mark.key
                 }
             }
-        val (ofLists, own) = marked.partition { (item, _) -> shownList(item) != null }
-        val lists = ofLists.mapNotNull { (item, _) -> shownList(item) }.distinctBy { it.id }.map { pastList(it, day) }
-        val waiting =
-            roots()
-                .filter {
-                    it.schedule.repeat == null &&
-                        shownList(it) == null &&
-                        onceDay(it) == day &&
-                        data.mark(it.id, Keys.ONCE) == null
-                }.map { deedLine(it, Keys.ONCE, day, day) }
+        val (ofLists, own) = marked.partition { (item, _) -> data.shownList(item) != null }
+        val (ofListsMissed, ownMissed) = missed(day).partition { data.shownList(it.item) != null }
+        val lists =
+            (ofLists.map { it.first } + ofListsMissed.map { it.item })
+                .mapNotNull(data::shownList)
+                .distinctBy { it.id }
+                .map { list -> pastList(list, day, ofListsMissed.filter { it.item.parentId == list.id }) }
         return (
             own.map { (item, key) ->
                 line(item, key, day).copy(planned = day)
-            } + lists + waiting
+            } + lists + ownMissed
         ).distinctBy { it.id }
     }
 
-    /** The list that stands on a day as one row with its lines inside. */
-    private fun shownList(item: Item): Item? =
-        data.parent(item)?.takeIf { it.isList && (it.show is ListShow.Parts || it.show == ListShow.All) }
+    /** What stood on a past day and got no answer: it stays there until the person marks or moves it. */
+    private fun missed(day: LocalDate): List<Line> =
+        data.items.values
+            .filter { item ->
+                !item.isList &&
+                    (data.parent(item)?.isList ?: (item.parentId == null)) &&
+                    missed.couldCome(item, day)
+            }.flatMap { item -> missedOf(item, day) }
+            .map { it.copy(planned = day) }
+
+    private fun missedOf(
+        item: Item,
+        day: LocalDate,
+    ): List<Line> {
+        val then = item.scheduleOn(day)?.let { item.copy(schedule = it) } ?: return emptyList()
+        val repeat = then.schedule.repeat
+        val isNew = item.createdOn > day
+        return when {
+            repeat is Repeat.Circle && !isNew -> missed.ofCircle(then, today)[day].orEmpty().map { circleLine(it, day) }
+            repeat is Repeat.Circle -> emptyList()
+            // A list shown a few lines a day keeps no record of which lines they were.
+            repeat != null && !isNew && data.shownList(item)?.show !is ListShow.Parts ->
+                missed.keys(then, day).map { deedLine(item, it, day, day) }
+            repeat != null || data.mark(item.id, Keys.ONCE) != null || data.shownList(item) != null -> emptyList()
+            isDriven(item) && !isNew ->
+                if (data.mark(item.id, Keys.day(day)) == null) drivenLine(item, Keys.day(day), day) else emptyList()
+            onceDay(item) == day -> listOf(deedLine(item, Keys.ONCE, day, day))
+            else -> emptyList()
+        }
+    }
 
     /** What was done of a list on a past day, as one row. */
     private fun pastList(
         list: Item,
         day: LocalDate,
+        missed: List<Line> = missed(day).filter { it.item.parentId == list.id },
     ): Line {
         val lines =
             data
@@ -579,16 +605,11 @@ class Planner(
                 .mapNotNull { mark -> data.items[mark.itemId]?.takeIf { it.parentId == list.id }?.let { it to mark } }
                 .sortedBy { (item, _) -> item.position }
                 .map { (item, mark) -> Line(item, mark.key, LineKind.DEED, mark.state, owner = list) }
-        return listOfLines(list, lines).copy(key = Keys.day(day), planned = day)
+        val all = (lines + missed.map { it.copy(owner = list) }).distinctBy { it.id }
+        return listOfLines(list, all).copy(key = Keys.day(day), planned = day)
     }
 
     // Order
-
-    private fun isOverdue(line: Line): Boolean {
-        val planned = line.planned ?: return false
-        val oneOff = line.key == Keys.ONCE || line.item.schedule.due != null
-        return line.kind == LineKind.DEED && oneOff && planned < today && !line.isDone
-    }
 
     private fun isSoon(
         line: Line,
@@ -616,4 +637,10 @@ class Planner(
     private companion object {
         const val MONTH = 31
     }
+}
+
+private fun Line.isOverdue(today: LocalDate): Boolean {
+    val day = planned ?: return false
+    val oneOff = key == Keys.ONCE || item.schedule.due != null
+    return kind == LineKind.DEED && oneOff && day < today && !isDone
 }

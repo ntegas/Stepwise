@@ -1,5 +1,6 @@
 package com.stepwise.app
 
+import androidx.compose.ui.test.onAllNodesWithText
 import com.stepwise.app.ui.Route
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Schedule
@@ -42,6 +43,6 @@ class EndedTest : Screens() {
     @Test
     fun statisticsTellSeconds() {
         runIt(Route.Statistics)
-        await("40 сек ушло на то, что вы сами выбрали.")
+        screen.waitUntil(1000) { screen.onAllNodesWithText("40 сек").fetchSemanticsNodes().isNotEmpty() }
     }
 }

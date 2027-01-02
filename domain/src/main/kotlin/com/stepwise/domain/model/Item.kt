@@ -44,10 +44,23 @@ data class Item(
     val archivedOn: LocalDate? = null,
     /** A deleted item with history stays as a tombstone, so past progress never shrinks. */
     val deletedOn: LocalDate? = null,
+    /** Repeats it had before, the oldest first: a past day is shown by the plan of that day. */
+    val earlier: List<Plan> = emptyList(),
 ) : Record {
     val isList: Boolean get() = kind == ItemKind.LIST
+
+    /** When the item was to come on [day]; null while it was put away. */
+    fun scheduleOn(day: LocalDate): Schedule? = (earlier.firstOrNull { day < it.until } ?: return schedule).schedule
+
     val isLive: Boolean get() = deletedOn == null && archivedOn == null
 }
+
+/** A plan that held before the day [until]; without a [schedule] the item was paused or archived. */
+@Serializable
+data class Plan(
+    val until: LocalDate,
+    val schedule: Schedule? = null,
+)
 
 @Serializable
 data class Schedule(

@@ -111,6 +111,7 @@ class Words(
         when (today.daysUntil(day)) {
             0 -> capital(get(R.string.today)) to dayAndDate(day, today)
             1 -> capital(get(R.string.tomorrow)) to dayAndDate(day, today)
+            -1 -> capital(get(R.string.yesterday)) to dayAndDate(day, today)
             else -> capital(weekday(day.dayOfWeek)) to date(day, today)
         }
 

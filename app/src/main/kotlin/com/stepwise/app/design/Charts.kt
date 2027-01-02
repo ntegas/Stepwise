@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -20,10 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -150,46 +146,6 @@ fun Legend(
     )
     Txt(name, size = 15, color = colors.second)
     Txt(value, size = 15, weight = W600)
-}
-
-private const val WEEK = 7
-private const val YEAR_GAP = 0.18f
-
-/**
- * Every day with something done is a filled square; empty days are not pointed out.
- * [levels]: 0 none, 1 some, 2 many.
- */
-@Composable
-fun DayDots(
-    levels: List<Int>,
-    label: String,
-) {
-    val none = colors.heroEmpty
-    val some = colors.heroSome
-    val many = colors.heroLight
-    val weeks = (levels.size + WEEK - 1) / WEEK
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(weeks / WEEK.toFloat())
-            .clearAndSetSemantics { contentDescription = label },
-    ) {
-        val step = size.width / weeks
-        val side = step * (1 - YEAR_GAP)
-        levels.forEachIndexed { at, level ->
-            if (level < 0) return@forEachIndexed
-            val color =
-                if (level == 0) {
-                    none
-                } else if (level == 1) {
-                    some
-                } else {
-                    many
-                }
-            val corner = Offset(at / WEEK * step, at % WEEK * step)
-            drawRoundRect(color, corner, Size(side, side), CornerRadius(side / 4))
-        }
-    }
 }
 
 private const val FULL = 360f

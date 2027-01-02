@@ -6,7 +6,7 @@ import com.stepwise.domain.model.Until
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
-/** Repeats tied to the calendar. The circle depends on what was done, so it lives in [Circle]. */
+/** Repeats tied to the calendar. The circle has an order of its own, so it lives in [Circle]. */
 object Recurrence {
     private const val HORIZON_DAYS = 366 * 5
 

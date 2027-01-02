@@ -74,4 +74,10 @@ Newest first. What was decided and checked, and why.
   the main page. Chosen by Claude: the first deed with something left inside stands open; in the lowest widget what is not done stands
   first; a turned widget shows today again on the next day; coming days cannot be marked in the widget; past days stay in the calendar.
 - Each row of the widget is drawn alone in `WidgetTest`, measured as a list of the home screen measures it.
+- 2027-01-02: the owner wants past days on the main page, what was not done in the history, statistics that say what a deed belongs to
+  and what happened on each day (source `past-days.html`, kept with the project files). The rule "history never shows what was missed" is
+  gone. They decide themselves whether a missed training moves: the circle goes by dates now and no longer waits for the undone one. A
+  training done on another day than planned still sets the circle going from there. Chosen by Claude: what was not done before a deed was
+  written down, while it was paused or in the archive does not count as missed; what is left today counts only tomorrow; lists shown in
+  parts keep no record of lines not done. Statistics count the rows of a day, so a list shown whole is one deed.
 - The history of the old log and its CI incidents is there too. Lessons that still matter are in `ANTI_ERROR_STANDARD.md`.

@@ -77,7 +77,8 @@ class LineWords(
         hasSteps: Boolean = true,
     ): Under {
         val planned = line.planned
-        val isLate = !isStep && planned != null && planned < today && !line.isDone && line.kind == LineKind.DEED
+        val isLate =
+            !isStep && planned != null && planned < minOf(day, today) && !line.isDone && line.kind == LineKind.DEED
         if (isLate) return Under(lateness(line.item, planned), isWarning = true)
         val parts =
             listOfNotNull(
@@ -103,7 +104,7 @@ class LineWords(
         day: LocalDate,
         isOpen: Boolean,
     ): Under {
-        line.planned?.takeIf { it < today && !line.isDone && line.kind == LineKind.DEED }?.let {
+        line.planned?.takeIf { it < minOf(day, today) && !line.isDone && line.kind == LineKind.DEED }?.let {
             return Under(lateness(line.item, it), isWarning = true)
         }
         val inside =

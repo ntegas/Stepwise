@@ -1,11 +1,13 @@
 package com.stepwise.domain
 
+import com.stepwise.domain.engine.plusDays
 import com.stepwise.domain.model.Goal
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.MarkState
 import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.Schedule
+import com.stepwise.domain.model.Until
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -42,13 +44,94 @@ class CircleTest {
     }
 
     @Test
-    fun `a missed day moves the whole circle by one day`() {
+    fun `a missed day stays where it was and the circle goes on`() {
         w.today = day(12, 31)
-        assertEquals(listOf("Спина", "Грудь", "Ноги", "Плечи", "-", "-", "Спина"), ahead(7))
-        w.tap("Спина")
-        assertEquals(listOf("Спина", "Грудь"), ahead(2))
+        assertEquals(listOf("Грудь", "Ноги", "Плечи", "-", "-", "Спина"), ahead(6))
+        assertEquals(listOf("Спина"), w.titles(day(12, 30)))
         w.today = day(1, 2, 2027)
-        assertEquals(listOf("Грудь", "Ноги"), ahead(2))
+        assertEquals(listOf("Плечи", "-"), ahead(2))
+        assertEquals(listOf("Грудь", "Ноги"), listOf(day(12, 31), day(1, 1, 2027)).flatMap(w::titles))
+    }
+
+    @Test
+    fun `a missed day moved by the person takes the circle along`() {
+        w.today = day(1, 1, 2027)
+        val missed =
+            w.planner
+                .plan(day(12, 30))
+                .lines
+                .single()
+        w.apply(w.editing.move(missed, w.today, shift = true))
+        assertEquals(listOf("Спина", "Грудь", "Ноги", "Плечи", "-", "-", "Спина"), ahead(7))
+        assertEquals(emptyList<String>(), listOf(day(12, 30), day(12, 31)).flatMap(w::titles))
+    }
+
+    @Test
+    fun `a missed day moved alone stands beside the planned one`() {
+        w.today = day(12, 31)
+        w.apply(
+            w.editing.move(
+                w.planner
+                    .plan(day(12, 30))
+                    .lines
+                    .single(),
+                w.today,
+            ),
+        )
+        assertEquals(setOf("Спина", "Грудь"), w.titles().toSet())
+        assertEquals("Ноги", w.titles(day(1, 1, 2027)).single())
+    }
+
+    @Test
+    fun `a day marked late stays on its own day`() {
+        w.today = day(1, 1, 2027)
+        val missed =
+            w.planner
+                .plan(day(12, 31))
+                .lines
+                .single()
+        w.apply(w.marking.tap(missed, missed, day(12, 31)))
+        assertEquals(
+            MarkState.DONE,
+            w.planner
+                .plan(day(12, 31))
+                .lines
+                .single()
+                .state,
+        )
+        assertEquals(listOf("Ноги", "Плечи"), ahead(2))
+    }
+
+    @Test
+    fun `a later training can be moved to today`() {
+        val next =
+            w.planner
+                .plan(day(12, 31))
+                .lines
+                .single()
+        w.apply(w.editing.move(next, w.today))
+        assertEquals(setOf("Спина", "Грудь"), w.titles().toSet())
+        assertEquals(emptyList<String>(), w.titles(day(12, 31)))
+        assertEquals("Ноги", w.titles(day(1, 1, 2027)).single())
+    }
+
+    @Test
+    fun `a circle of one day can be moved back with all that follow`() {
+        val run = w.deed("Бег", Schedule(date = day(12, 31), repeat = Repeat.Circle(restDays = 0)))
+        val next =
+            w.planner
+                .plan(day(12, 31))
+                .lines
+                .first { it.item.id == run.id }
+        w.apply(w.editing.move(next, w.today, shift = true))
+        assertEquals(listOf(true, false, true), (0..2).map { "Бег" in w.titles(w.today.plusDays(it)) })
+    }
+
+    @Test
+    fun `missed days do not use up the number of times`() {
+        w.apply(w.editing.save(listOf(gym.copy(schedule = gym.schedule.copy(until = Until.Times(2)))), emptySet()))
+        w.today = day(12, 31)
+        assertEquals(listOf("Грудь", "Ноги", "-"), ahead(3))
     }
 
     @Test
@@ -103,10 +186,9 @@ class CircleTest {
         w.today = day(12, 31)
         w.tap("Грудь")
         w.today = day(1, 3, 2027)
-        assertEquals(setOf("Спина", "Ноги"), w.titles().toSet())
+        assertEquals(listOf("Спина"), w.titles())
         w.tap("Спина")
-        w.today = day(1, 4, 2027)
-        assertEquals("Ноги", w.titles().first())
+        assertEquals(listOf("Спина", "-", "Спина"), ahead(3))
     }
 
     @Test

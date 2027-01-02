@@ -328,7 +328,7 @@
     <string name="gym_next">Ближайшие</string>
     <string name="add_day">Добавить день</string>
     <string name="rest">отдых</string>
-    <string name="gym_shift">Если тренировка не сделана, она переходит на завтра, и весь круг сдвигается на день.</string>
+    <string name="gym_shift">Несделанная тренировка остаётся в своём дне. Перенести её можете только вы: одну или вместе со всеми следующими.</string>
     <string name="gym_coming">%1$s: «%2$s».</string>
     <string name="and_more">%1$s и ещё %2$d</string>
     <string name="circle_steps_note">Каждый шаг станет отдельным днём, у него свой список внутри.</string>
@@ -479,15 +479,14 @@
     <string name="goal_amount_in">Сколько, %1$s</string>
     <string name="goal_had_in">Уже есть, %1$s</string>
     <string name="goal_deadline_row">Срок</string>
-    <string name="stats_done_week">вы сделали за 7 дней</string>
-    <string name="stats_done_month">вы сделали за 30 дней</string>
-    <string name="stats_done_year">вы сделали за год</string>
-    <string name="stats_done_since">вы сделали с %1$s</string>
-    <string name="stats_time">%1$s ушло на то, что вы сами выбрали.</string>
-    <string name="stats_more_week">На %1$d больше, чем за 7 дней до этого.</string>
-    <string name="stats_more_month">На %1$d больше, чем за 30 дней до этого.</string>
-    <string name="stats_year_times">%1$s %2$s больше, чем %3$s: %4$d против %5$d.</string>
-    <string name="stats_year_more">%1$s на %2$d больше, чем %3$s.</string>
+    <string name="stats_of">Сделано %1$d из %2$d</string>
+    <string name="stats_day">%1$s: сделано %2$d из %3$d</string>
+    <string name="stats_darker">Чем темнее день, тем больше сделано. Нажмите на день, чтобы открыть его.</string>
+    <string name="stats_what">Что вы делали</string>
+    <string name="stats_goal">Цель: %1$s</string>
+    <string name="stats_list">Список</string>
+    <string name="stats_pick_area">Выбрать сферу</string>
+    <string name="stats_cells">Полный квадрат: сделано. Половина: частично. Пустой: не сделано. Серый: сегодня ещё впереди. Чёрточка: в этот день дела не было.</string>
     <string name="proud_title">Чем можно гордиться</string>
     <string name="reached_on">%1$s</string>
     <string name="reached_last">Последняя %1$s</string>
@@ -504,7 +503,6 @@
     <string name="balance_most">Больше всего: %1$s.</string>
     <string name="balance_least">Меньше всего: %1$s.</string>
     <string name="balance_empty">Пока пусто: %1$s. Начать можно с одного дела.</string>
-    <string name="stats_deeds">Дела</string>
     <string name="stats_partly">Частично</string>
     <string name="stats_time_title">Время</string>
     <string name="stats_note">Нажмите на строку, чтобы увидеть подробную историю.</string>
@@ -752,12 +750,6 @@
         <item quantity="many">%1$d целей</item>
         <item quantity="other">%1$d цели</item>
     </plurals>
-    <plurals name="stats_days">
-        <item quantity="one">%1$d день, в который вы что-то сделали</item>
-        <item quantity="few">%1$d дня, в которые вы что-то сделали</item>
-        <item quantity="many">%1$d дней, в которые вы что-то сделали</item>
-        <item quantity="other">%1$d дня, в которые вы что-то сделали</item>
-    </plurals>
     <plurals name="goals_reached">
         <item quantity="one">%1$d цель достигнута</item>
         <item quantity="few">%1$d цели достигнуты</item>
@@ -910,7 +902,7 @@
     <string-array name="info_repeat">
         <item>«По кругу» нужен делу, у которого шаги идут по очереди: день за днём, потом отдых. Дни недели не важны.</item>
         <item>Спина, Грудь, Ноги, Плечи>потом 2 дня отдыха</item>
-        <item>Если день пропущен, круг сдвигается, и ничего не выпадает.</item>
+        <item>Если день пропущен, он остаётся несделанным. «Перенести» сдвигает его, а если нужно, и весь круг.</item>
         <item>Остальные повторы идут по своим дням и не сдвигаются.</item>
         <item>Отметка закрывает дело только на этот день. В следующий раз оно придёт снова.</item>
     </string-array>
@@ -959,34 +951,6 @@
         <item>7 дней</item>
         <item>30 дней</item>
         <item>Год</item>
-    </string-array>
-    <string-array name="month_since">
-        <item>января</item>
-        <item>февраля</item>
-        <item>марта</item>
-        <item>апреля</item>
-        <item>мая</item>
-        <item>июня</item>
-        <item>июля</item>
-        <item>августа</item>
-        <item>сентября</item>
-        <item>октября</item>
-        <item>ноября</item>
-        <item>декабря</item>
-    </string-array>
-    <string-array name="month_in">
-        <item>в январе</item>
-        <item>в феврале</item>
-        <item>в марте</item>
-        <item>в апреле</item>
-        <item>в мае</item>
-        <item>в июне</item>
-        <item>в июле</item>
-        <item>в августе</item>
-        <item>в сентябре</item>
-        <item>в октябре</item>
-        <item>в ноябре</item>
-        <item>в декабре</item>
     </string-array>
     <string-array name="set_show_values">
         <item>сразу</item>

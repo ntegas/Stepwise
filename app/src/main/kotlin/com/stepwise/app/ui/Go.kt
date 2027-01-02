@@ -12,6 +12,7 @@ import com.stepwise.app.phone.Door
 import com.stepwise.domain.model.Data
 import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Repeat
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 /** Pages of the app. A route holds only ids: the page reads everything else from the data. */
@@ -187,6 +188,30 @@ class Go(
 
     /** The coming day that is open on the main page; null is today. */
     var shownDay by mutableStateOf<String?>(null)
+        private set
+
+    private var shownOn = ""
+
+    /** The day that is open; the next morning it is today again. */
+    fun dayShown(today: LocalDate): LocalDate =
+        shownDay?.takeIf { shownOn == today.toString() }?.let(LocalDate::parse) ?: today
+
+    fun turnTo(
+        day: LocalDate,
+        today: LocalDate,
+    ) {
+        shownOn = today.toString()
+        shownDay = day.toString().takeIf { day != today }
+    }
+
+    /** The page of a day, from anywhere in the app. */
+    fun day(
+        day: LocalDate,
+        today: LocalDate,
+    ) {
+        tab(Tab.TODAY)
+        turnTo(day, today)
+    }
 
     /** The row of Today whose calendar has to open, asked for by a notification. */
     var moving by mutableStateOf<String?>(null)

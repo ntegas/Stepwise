@@ -13,16 +13,28 @@ import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.Repeat
 import com.stepwise.domain.model.TimeEntry
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.daysUntil
 
 enum class Period { WEEK, MONTH, YEAR }
 
-/** Deeds done and partly done between two days. */
+/**
+ * Deeds of the days from [from] to [to]. [total] holds also what was planned and not done; what is still ahead
+ * today is not in it.
+ */
 data class Bar(
     val from: LocalDate,
     val to: LocalDate,
     val done: Int,
     val partial: Int,
+    val total: Int,
+)
+
+/** One deed, circle or list on every day it stood on; null is "not done", and for today "still ahead". */
+data class DeedDays(
+    val item: Item,
+    val area: Area?,
+    val days: Map<LocalDate, MarkState?>,
+    val done: Int,
+    val total: Int,
 )
 
 /** Something to be proud of. A subject is a goal or a deed, and the words depend only on its measure. */
@@ -90,33 +102,57 @@ class Stats(
     private operator fun LocalDate.invoke(): Boolean = this in from..today
 
     private val units: List<Mark> = data.marks.values.filter { it.unit && it.day() }
-    val done: Int = units.count { it.state == MarkState.DONE }
-    val partial: Int = units.size - done
 
     /** The first day anything was done at all; null while there is nothing to show. */
     val since: LocalDate? = data.marks.values.minOfOrNull { it.day }
 
-    /** How many deeds were done in the same number of days before. */
-    val before: Int =
-        from.plusDays(-(from.daysUntil(today) + 1)).let { start ->
-            data.marks.values.count { it.unit && it.state == MarkState.DONE && it.day >= start && it.day < from }
+    /** The same rows that the page of a day shows. */
+    private val rows: List<Pair<LocalDate, Line>> =
+        Planner(data, today).let { planner ->
+            daysFrom(maxOf(from, since ?: today), today).toList().flatMap { day ->
+                val plan = planner.plan(day)
+                // A deed that is late is already counted on its own day.
+                (plan.overdue.filter { it.state != null } + plan.lines).map { day to it }
+            }
         }
 
+    /** Today is not over, so what is not done yet is not missed. */
+    private val counted = rows.filter { (day, line) -> day < today || line.state != null }
+    val done: Int = counted.count { it.second.isDone }
+    val partial: Int = counted.count { it.second.state == MarkState.PARTIAL }
+    val total: Int = counted.size
+
+    /** Every day, or every month of the year. */
     val bars: List<Bar> =
         starts().zipWithNext { start, next ->
-            val inside = units.filter { it.day >= start && it.day < next }
-            val isDone = inside.count { it.state == MarkState.DONE }
-            Bar(start, next.plusDays(-1), isDone, inside.size - isDone)
+            val inside = counted.filter { it.first >= start && it.first < next }.map { it.second }
+            val isDone = inside.count { it.isDone }
+            Bar(start, next.plusDays(-1), isDone, inside.count { it.state == MarkState.PARTIAL }, inside.size)
         }
 
-    /** How many deeds were done on each day that had any. */
-    val days: Map<LocalDate, Int> = units.filter { it.state == MarkState.DONE }.groupingBy { it.day }.eachCount()
+    /** What was done and how often, the most frequent first. */
+    val deeds: List<DeedDays> =
+        rows
+            .groupBy { ownerOf(it.second).id }
+            .map { (_, list) ->
+                val item = ownerOf(list.first().second)
+                val answered = list.filter { (day, line) -> day < today || line.state != null }
+                val days = list.groupBy({ it.first }, { it.second.state }).mapValues { (_, states) -> worst(states) }
+                DeedDays(item, areaOf(item, null), days, answered.count { it.second.isDone }, answered.size)
+            }.filter { it.total > 0 }
+            .sortedByDescending { it.total }
 
     val byArea: Map<Area, Int>
     val withoutArea: Int
 
     init {
-        val areas = units.filter { it.state == MarkState.DONE }.map(::areaOf)
+        val areas =
+            counted.map { it.second }.filter { it.isDone }.map {
+                areaOf(
+                    it.item,
+                    data.mark(it.item.id, it.key),
+                )
+            }
         byArea = Area.entries.associateWith { area -> areas.count { it == area } }
         withoutArea = areas.count { it == null }
     }
@@ -145,16 +181,6 @@ class Stats(
             .map { (_, all) -> all to all.gains.filter { it.day() && !it.isStart }.sumOf { it.value } }
             .filter { it.second != 0.0 }
 
-    /** Trainings and lists "whenever I want": how many times they were done in full and in part. */
-    val lists: List<Triple<Item, Int, Int>> =
-        data.items.values
-            .filter { it.deletedOn == null && isCounted(it) }
-            .map { item ->
-                val marks = Past(data, item).marks.filter { it.day() }
-                Triple(item, marks.count { it.state == MarkState.DONE }, marks.count { it.state != MarkState.DONE })
-            }.filter { it.second + it.third > 0 }
-            .sortedByDescending { it.second + it.third }
-
     val proud: List<Proud> = proudOf()
 
     private fun isCounted(item: Item): Boolean =
@@ -164,17 +190,33 @@ class Stats(
     private fun starts(): List<LocalDate> =
         when (period) {
             Period.WEEK -> List(DAYS_IN_WEEK + 1) { from.plusDays(it) }
-            Period.MONTH -> List(WEEKS) { from.plusDays(it * DAYS_IN_WEEK) } + today.plusDays(1)
+            Period.MONTH -> List(DAYS_IN_MONTH + 1) { from.plusDays(it) }
             Period.YEAR -> List(MONTHS + 1) { from.plusMonths(it) }
         }
 
     /** The sphere of the goal the deed helped, then its own, then the one of what holds it. */
-    private fun areaOf(mark: Mark): Area? {
-        val item = data.items[mark.itemId]
-        val chain = listOfNotNull(item) + item?.let { data.ancestors(it).toList() }.orEmpty()
-        return mark.goalId?.let(data.goals::get)?.area
-            ?: chain.firstNotNullOfOrNull { (it.goalId?.let(data.goals::get)?.area) ?: it.area }
+    private fun areaOf(
+        item: Item,
+        mark: Mark?,
+    ): Area? =
+        mark?.goalId?.let(data.goals::get)?.area
+            ?: (sequenceOf(item) + data.ancestors(item)).firstNotNullOfOrNull {
+                (it.goalId?.let(data.goals::get)?.area) ?: it.area
+            }
+
+    /** All days of a circle are one row, and so are the lines of a list that come once. */
+    private fun ownerOf(line: Line): Item {
+        val owner = data.parent(line.item)
+        val isPart = line.kind == LineKind.CIRCLE_DAY || (owner?.isList == true && line.item.schedule.repeat == null)
+        return owner.takeIf { isPart } ?: line.item
     }
+
+    private fun worst(states: List<MarkState?>): MarkState? =
+        when {
+            states.any { it == null } -> null
+            states.all { it == MarkState.DONE } -> MarkState.DONE
+            else -> MarkState.PARTIAL
+        }
 
     /** The row the person knows: "Зал" for its day "Грудь", the deed for its step. */
     private fun ownerOf(entry: TimeEntry): Item? {
@@ -186,7 +228,7 @@ class Stats(
 
     private fun proudOf(): List<Proud> {
         val reached = goalWays.mapNotNull { it.second.reachedOn }.filter { it() }
-        val about = goalWays.flatMap { (goal, way) -> ofGoal(goal, way) } + deeds().flatMap(::ofItem)
+        val about = goalWays.flatMap { (goal, way) -> ofGoal(goal, way) } + repeated().flatMap(::ofItem)
         val isMonth = period == Period.MONTH
         val ranked =
             about.sortedBy {
@@ -221,7 +263,7 @@ class Stats(
     }
 
     /** What comes again and again and was done in this period. */
-    private fun deeds(): List<Item> =
+    private fun repeated(): List<Item> =
         units
             .map { it.itemId }
             .distinct()
@@ -246,7 +288,6 @@ class Stats(
 
     private companion object {
         const val DAYS_IN_MONTH = 30
-        const val WEEKS = 4
         const val MONTHS = 12
         const val PROUD = 3
         const val LAST = 3

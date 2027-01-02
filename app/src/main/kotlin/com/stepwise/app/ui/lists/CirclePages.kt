@@ -86,7 +86,6 @@ private fun CircleHead(item: Item) {
                 scene.go.back()
                 scene.go.to(Route.Circle(copy.first().id))
             }
-            val today = scene.moment.today
             Toggle(
                 scene.text(R.string.pause_repeat),
                 item.pausedOn != null,
@@ -94,7 +93,7 @@ private fun CircleHead(item: Item) {
                 line = true,
                 side = 14.dp,
             ) { on ->
-                scene.actions.change(item.id) { copy(pausedOn = today.takeIf { on }) }
+                scene.actions.pause(item.id, on)
             }
             LinkRow(
                 Icon.Box,

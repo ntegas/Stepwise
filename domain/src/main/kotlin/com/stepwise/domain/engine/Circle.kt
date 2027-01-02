@@ -18,9 +18,9 @@ data class CircleDay(
 )
 
 /**
- * "Спина, Грудь, Ноги, Плечи, then two days of rest". Where the circle stands is read from the marks:
- * the last trained day decides what comes next, so a missed day moves everything by one day and nothing
- * drops out. A partly done training counts as held.
+ * "Спина, Грудь, Ноги, Плечи, then two days of rest", day after day from the start. A training that was not done
+ * stays on its own day and the next one comes as planned; only the person moves it, alone or with all that follow.
+ * A training done on another day than planned sets the circle going from there.
  */
 class Circle(
     private val data: Data,
@@ -29,101 +29,143 @@ class Circle(
 ) {
     private val rest = (item.schedule.repeat as? Repeat.Circle)?.restDays ?: 0
     private val steps: List<Item> = data.children(item.id).filter { it.pausedOn == null }.ifEmpty { listOf(item) }
-    private val pending: List<Pair<Item, Move>> =
+    private val held: List<Held> =
         steps
-            .flatMap { step -> data.movesOf(step.id).map { step to it } }
-            // A longer training keeps its day, so it is not a moved one.
-            .filter { (step, move) -> (move.shift || move.toDay != keyDate(move)) && !isHeld(step, move) }
+            .flatMapIndexed { index, step ->
+                data.marksOf(step.id).mapNotNull { mark -> Keys.dateOf(mark.key)?.let { Held(index, it, mark) } }
+            }.sortedBy { it.date }
 
-    /** Trainings planned for today and later, in order. Days already behind are in the history. */
-    fun ahead(until: LocalDate): List<CircleDay> {
-        val passed = lastPassed()
-        val left = timesLeft()
-        val stray = pending.filter { (_, move) -> !move.shift && passed != null && keyDate(move) <= passed.day }
-        val result = stray.map { (step, move) -> CircleDay(step, move.key, shown(move)) }.toMutableList()
-        walk(passed, until, stray.map { it.second }.toSet()).take(left).forEach(result::add)
-        return result.filter { it.day <= until }.sortedBy { it.day }
-    }
+    private val heldOn: Map<LocalDate, List<Held>> = held.groupBy { it.date }
+
+    /** Days that were moved, not only made longer, and not answered yet, by step. */
+    private val moved: Map<String, List<Move>> =
+        steps.associate { step ->
+            step.id to data.movesOf(step.id).filter { it.toDay != keyDate(it) && data.mark(step.id, it.key) == null }
+        }
+
+    private data class Held(
+        val index: Int,
+        val date: LocalDate,
+        val mark: Mark,
+    )
+
+    /** [base] is the day from which the circle goes on; [isOpen] is false for what has its answer. */
+    private data class Place(
+        val at: CircleDay,
+        val base: LocalDate,
+        val isOpen: Boolean,
+    )
+
+    /** Trainings still to do today and later, in order. */
+    fun ahead(until: LocalDate): List<CircleDay> =
+        open(until).filter { it.day in today..until }.sortedBy { it.day }.toList()
 
     fun on(day: LocalDate): List<CircleDay> = ahead(day).filter { it.day == day }
 
+    /** What stood on past days and was neither done nor moved away. */
+    val missed: Map<LocalDate, List<CircleDay>> by lazy {
+        open(today.plusDays(-1))
+            .filter { it.day < today && data.mark(it.step.id, it.key) == null }
+            .groupBy { it.day }
+    }
+
     fun next(): CircleDay? = ahead(today.plusDays(LOOK_AHEAD)).firstOrNull()
 
-    private data class Passed(
-        val index: Int,
-        val day: LocalDate,
-    )
+    private fun open(until: LocalDate): Sequence<CircleDay> {
+        // A later training may have been moved to an earlier day.
+        val last = moved.values.flatten().maxOfOrNull(::keyDate) ?: until
+        return walk(maxOf(until, last)).filter { it.isOpen }.map { it.at }
+    }
 
-    private fun walk(
-        passed: Passed?,
-        until: LocalDate,
-        used: Set<Move>,
-    ): Sequence<CircleDay> =
+    private fun walk(until: LocalDate): Sequence<Place> =
         sequence {
-            val spent = used.toMutableSet()
-            var index = passed?.let { (it.index + 1) % steps.size } ?: 0
-            // A start put later than the last training holds the circle until then.
-            val start = Recurrence.startOf(item)
-            var day = maxOf(passed?.let { dayAfter(it) } ?: start, start, today)
-            while (day <= until && isAllowed(day)) {
-                val step = steps[index]
-                val move = pending.firstOrNull { (at, it) -> at.id == step.id && it !in spent }?.second
-                val place = move?.let(::shown) ?: day
-                yield(CircleDay(step, move?.key ?: Keys.day(day), place))
-                move?.let(spent::add)
-                day =
-                    when {
-                        move == null -> dayAfter(Passed(index, day))
-                        move.shift -> dayAfter(Passed(index, place))
-                        // Its place in the circle is already behind or is today; the others do not wait for it.
-                        else -> maxOf(day, dayAfter(Passed(index, minOf(day, keyDate(move)))))
-                    }
-                index = (index + 1) % steps.size
+            val spent = mutableSetOf<String>()
+            var from = Recurrence.startOf(item)
+            var (index, day) = begin(from)
+            var left = (item.schedule.until as? Until.Times)?.count ?: Int.MAX_VALUE
+            while (left > 0) {
+                val known = heldIn(from, day, index, spent)
+                index = known?.index ?: index
+                day = known?.date ?: day
+                if (day > until || !isAllowed(day)) break
+                val place = placeOf(index, day, spent)
+                if (place != null) {
+                    yield(place)
+                    spent += Mark.idOf(place.at.step.id, place.at.key)
+                    // What was missed does not use up one of "24 раза".
+                    if (!place.isOpen || place.at.day >= today) left--
+                    from = place.base.plusDays(1)
+                    day = dayAfter(index, place.base)
+                    index = next(index)
+                } else {
+                    day = day.plusDays(1)
+                }
             }
         }
 
-    private fun dayAfter(passed: Passed): LocalDate =
-        passed.day.plusDays(if (passed.index == steps.lastIndex) 1 + rest else 1)
+    /** A start put later than the last training holds the circle until then. */
+    private fun begin(start: LocalDate): Pair<Int, LocalDate> {
+        val before = held.lastOrNull { it.date < start } ?: return 0 to start
+        return next(before.index) to maxOf(start, dayAfter(before.index, before.date))
+    }
 
-    /** The latest training that was held. Its own date counts, unless the rest of the circle was shifted. */
-    private fun lastPassed(): Passed? =
-        steps
-            .flatMapIndexed { index, step -> data.marksOf(step.id).mapNotNull { passedOf(index, it) } }
-            .maxWithOrNull(compareBy({ it.day }, { it.index }))
-
-    private fun passedOf(
+    /** The first training held since [from]; on one day the one that was planned for it comes first. */
+    private fun heldIn(
+        from: LocalDate,
+        day: LocalDate,
         index: Int,
+        spent: Set<String>,
+    ): Held? {
+        val near =
+            daysFrom(from, day).firstNotNullOfOrNull { at ->
+                heldOn[at]?.filter { it.mark.id !in spent }?.ifEmpty { null }
+            } ?: return null
+        return near.firstOrNull { it.index == index } ?: near.first()
+    }
+
+    /** Null when this step already stands for this very day: it was moved from here a moment ago. */
+    private fun placeOf(
+        index: Int,
+        day: LocalDate,
+        spent: Set<String>,
+    ): Place? {
+        val step = steps[index]
+        val own = Mark.idOf(step.id, Keys.day(day))
+        // The circle may have been shifted since the day was moved, then the move has the key of an earlier day.
+        val late = moved[step.id].orEmpty().filter { Mark.idOf(step.id, it.key) !in spent && keyDate(it) < day }
+        val move = data.moves[own].takeIf { own !in spent } ?: late.minByOrNull(::keyDate)
+        if (move == null && own in spent) return null
+        val key = move?.key ?: Keys.day(day)
+        val mark = data.mark(step.id, key)
+        val isOpen = mark == null || move != null && waits(mark, move)
+        val base =
+            when {
+                move == null || !move.shift -> day
+                isOpen -> move.toDay
+                else -> maxOf(checkNotNull(mark).day, keyDate(move))
+            }
+        // A longer training keeps its day, so it is not a moved one.
+        val isMoved = move != null && move.toDay != keyDate(move)
+        return Place(CircleDay(step, key, if (isMoved) move.toDay else day), base, isOpen)
+    }
+
+    /** Begun on its own day, and the rest of it was moved. */
+    private fun waits(
         mark: Mark,
-    ): Passed? {
-        val date = Keys.dateOf(mark.key) ?: return null
-        val move = data.move(mark.itemId, mark.key)
-        return when {
-            move == null || !move.shift -> Passed(index, date)
-            isHeld(steps[index], move) -> Passed(index, maxOf(mark.day, date))
-            else -> null
-        }
-    }
-
-    /** A moved training is over when it is done, or when it was at least begun on its new day. */
-    private fun isHeld(
-        step: Item,
         move: Move,
-    ): Boolean {
-        val mark = data.mark(step.id, move.key) ?: return false
-        return mark.state == MarkState.DONE || (mark.day >= move.toDay && mark.day < today)
-    }
+    ): Boolean = mark.state == MarkState.PARTIAL && mark.day < move.toDay && move.toDay != keyDate(move)
 
-    private fun shown(move: Move): LocalDate = maxOf(move.toDay, today)
+    private fun next(index: Int): Int = (index + 1) % steps.size
+
+    private fun dayAfter(
+        index: Int,
+        day: LocalDate,
+    ): LocalDate = day.plusDays(if (index == steps.lastIndex) 1 + rest else 1)
 
     private fun keyDate(move: Move): LocalDate = Keys.dateOf(move.key) ?: move.toDay
 
     private fun isAllowed(day: LocalDate): Boolean =
         (item.schedule.until as? Until.Date)?.let { day <= it.last } ?: true
-
-    private fun timesLeft(): Int {
-        val times = item.schedule.until as? Until.Times ?: return Int.MAX_VALUE
-        return (times.count - steps.sumOf { data.marksOf(it.id).size }).coerceAtLeast(0)
-    }
 
     private companion object {
         const val LOOK_AHEAD = 60

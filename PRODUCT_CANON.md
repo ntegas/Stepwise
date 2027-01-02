@@ -19,8 +19,9 @@ differ, the owner's document wins and this file is corrected.
 - A step and a line of a list are deeds with the same settings. A deed with steps and a list work alike. At most three
   levels: deed, day, exercise.
 - The last done step marks the whole; some steps done means partly done; a tap on the whole marks every step.
-- Repeat "in a circle": the steps are days that take turns, then rest. An undone training moves to tomorrow and shifts the
-  circle. A partly done one counts as held. Moving can take the following days along or not.
+- Repeat "in a circle": the steps are days that take turns, then rest. An undone training stays on its
+  day and the next one comes as planned; only the person moves it, alone or with all that follow. The app never asks.
+- A past day shows both what was done and what was not, in plain colors; both can still be marked, the rest can be moved.
 - A list shows in Today: never (default), whole, in parts (so many lines a day; done lines leave, undone ones return, a
   skipped day does not pile up; a done line may come back once to be remembered), or "whenever I want" (started by a button,
   clean marks every time, each session kept in history).

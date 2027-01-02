@@ -328,7 +328,7 @@
     <string name="gym_next">Coming up</string>
     <string name="add_day">Add a day</string>
     <string name="rest">rest</string>
-    <string name="gym_shift">If a training is not done, it moves to tomorrow and the whole circle shifts by a day.</string>
+    <string name="gym_shift">A training that is not done stays on its day. Only you can move it: alone or with all the following ones.</string>
     <string name="gym_coming">%1$s: “%2$s”.</string>
     <string name="and_more">%1$s and %2$d more</string>
     <string name="circle_steps_note">Every step becomes a separate day with its own list inside.</string>
@@ -479,15 +479,14 @@
     <string name="goal_amount_in">How much, %1$s</string>
     <string name="goal_had_in">Already, %1$s</string>
     <string name="goal_deadline_row">Deadline</string>
-    <string name="stats_done_week">done in 7 days</string>
-    <string name="stats_done_month">done in 30 days</string>
-    <string name="stats_done_year">done in a year</string>
-    <string name="stats_done_since">done since %1$s</string>
-    <string name="stats_time">%1$s went to what you chose yourself.</string>
-    <string name="stats_more_week">%1$d more than in the 7 days before.</string>
-    <string name="stats_more_month">%1$d more than in the 30 days before.</string>
-    <string name="stats_year_times">%1$s: %2$s more than %3$s: %4$d against %5$d.</string>
-    <string name="stats_year_more">%1$s: %2$d more than %3$s.</string>
+    <string name="stats_of">%1$d of %2$d done</string>
+    <string name="stats_day">%1$s: %2$d of %3$d done</string>
+    <string name="stats_darker">The darker a day, the more was done. Tap a day to open it.</string>
+    <string name="stats_what">What you did</string>
+    <string name="stats_goal">Goal: %1$s</string>
+    <string name="stats_list">List</string>
+    <string name="stats_pick_area">Choose an area</string>
+    <string name="stats_cells">Full square: done. Half: partly done. Empty: not done. Grey: today is not over yet. Dash: nothing planned that day.</string>
     <string name="proud_title">Something to be proud of</string>
     <string name="reached_on">%1$s</string>
     <string name="reached_last">The last one on %1$s</string>
@@ -504,7 +503,6 @@
     <string name="balance_most">Most: %1$s.</string>
     <string name="balance_least">Least: %1$s.</string>
     <string name="balance_empty">Empty so far: %1$s. You can start with one task.</string>
-    <string name="stats_deeds">Tasks</string>
     <string name="stats_partly">Partly</string>
     <string name="stats_time_title">Time</string>
     <string name="stats_note">Tap a row to see its history.</string>
@@ -706,10 +704,6 @@
         <item quantity="one">%1$d goal</item>
         <item quantity="other">%1$d goals</item>
     </plurals>
-    <plurals name="stats_days">
-        <item quantity="one">%1$d day with something done</item>
-        <item quantity="other">%1$d days with something done</item>
-    </plurals>
     <plurals name="goals_reached">
         <item quantity="one">%1$d goal reached</item>
         <item quantity="other">%1$d goals reached</item>
@@ -854,7 +848,7 @@
     <string-array name="info_repeat">
         <item>“In a circle” is for a task whose steps take turns: day after day, then rest. Weekdays do not matter.</item>
         <item>Back, Chest, Legs, Shoulders>then 2 days of rest</item>
-        <item>If a day is missed, the circle shifts and nothing is lost.</item>
+        <item>A missed day stays undone. “Move” shifts it and, if you want, the whole circle.</item>
         <item>Other repeats keep to their days and do not shift.</item>
         <item>A mark closes the task only for that day. Next time it comes again.</item>
     </string-array>
@@ -903,34 +897,6 @@
         <item>7 days</item>
         <item>30 days</item>
         <item>Year</item>
-    </string-array>
-    <string-array name="month_since">
-        <item>January</item>
-        <item>February</item>
-        <item>March</item>
-        <item>April</item>
-        <item>May</item>
-        <item>June</item>
-        <item>July</item>
-        <item>August</item>
-        <item>September</item>
-        <item>October</item>
-        <item>November</item>
-        <item>December</item>
-    </string-array>
-    <string-array name="month_in">
-        <item>in January</item>
-        <item>in February</item>
-        <item>in March</item>
-        <item>in April</item>
-        <item>in May</item>
-        <item>in June</item>
-        <item>in July</item>
-        <item>in August</item>
-        <item>in September</item>
-        <item>in October</item>
-        <item>in November</item>
-        <item>in December</item>
     </string-array>
     <string-array name="set_show_values">
         <item>right away</item>

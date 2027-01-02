@@ -148,7 +148,7 @@ private fun DeedHead(item: Item) {
                     line = true,
                     side = 14.dp,
                 ) { on ->
-                    scene.actions.change(item.id) { copy(pausedOn = today.takeIf { on }) }
+                    scene.actions.pause(item.id, on)
                 }
             }
             if (item.archivedOn == null) {

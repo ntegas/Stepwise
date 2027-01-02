@@ -9,6 +9,7 @@ import com.stepwise.domain.model.Item
 import com.stepwise.domain.model.Keys
 import com.stepwise.domain.model.Metric
 import com.stepwise.domain.model.Move
+import com.stepwise.domain.model.Plan
 import com.stepwise.domain.model.Session
 import com.stepwise.domain.model.drop
 import com.stepwise.domain.model.put
@@ -77,7 +78,7 @@ class Editing(
         removed: Set<String>,
     ): List<Change> {
         val gone = removed.mapNotNull(data.items::get).flatMap { delete(it) }
-        val changed = items.filter { data.items[it.id] != it }
+        val changed = items.filter { data.items[it.id] != it }.map(::withPlan)
         val redated =
             changed.filter { item ->
                 val old = data.items[item.id]?.schedule
@@ -85,6 +86,34 @@ class Editing(
             }
         val replanned = changed.filter { isReplanned(it) }.flatMap(::forgetPlaces)
         return gone + changed.map(::put) + redated.flatMap(::forgetMove) + replanned
+    }
+
+    /** The days behind keep the plan they had, so a new repeat does not change what was missed. */
+    private fun withPlan(item: Item): Item {
+        val old = data.items[item.id] ?: return item
+        val isSame =
+            old.schedule.copy(time = item.schedule.time, remind = item.schedule.remind, showBefore = null) ==
+                item.schedule.copy(showBefore = null)
+        val isNew = old.createdOn >= today || old.earlier.lastOrNull()?.until == today
+        if (isSame || isNew || old.schedule.repeat == null) return item.copy(earlier = old.earlier)
+        return item.copy(earlier = (old.earlier + Plan(today, old.schedule)).takeLast(MAX_PLANS))
+    }
+
+    fun pause(
+        item: Item,
+        isOn: Boolean,
+    ): List<Change> =
+        listOf(put(if (isOn) item.copy(pausedOn = today) else back(item, item.pausedOn).copy(pausedOn = null)))
+
+    /** While it was put away since [since] nothing was missed. */
+    private fun back(
+        item: Item,
+        since: LocalDate?,
+    ): Item {
+        if (since == null || since >= today || item.schedule.repeat == null) return item
+        val before = item.earlier.filter { it.until <= since }
+        val then = Plan(since, item.scheduleOn(since.plusDays(-1)))
+        return item.copy(earlier = (before + then + Plan(today)).distinctBy { it.until }.takeLast(MAX_PLANS))
     }
 
     private fun isReplanned(item: Item): Boolean {
@@ -142,7 +171,7 @@ class Editing(
     /** What holds the item comes back with it, otherwise it would stay out of sight. */
     fun restore(item: Item): List<Change> =
         (listOf(item) + data.ancestors(item).filter { it.archivedOn != null && it.deletedOn == null })
-            .map { put(it.copy(archivedOn = null)) }
+            .map { put(back(it, it.archivedOn).copy(archivedOn = null)) }
 
     /** A copy with everything inside and no history. */
     fun copy(
@@ -159,6 +188,7 @@ class Editing(
                 position = if (isTop) nextPosition(old.parentId) else old.position,
                 createdOn = today,
                 archivedOn = null,
+                earlier = emptyList(),
             )
         }
     }
@@ -307,6 +337,7 @@ class Editing(
 
     companion object {
         private const val MAX_TITLE = 1000
+        private const val MAX_PLANS = 50
         private val COUNTED = setOf(Metric.TIME, Metric.TIMES, Metric.AMOUNT, Metric.MONEY)
         private val BULLET = Regex("""^\s*(?:(?:[-–—•*·]+(?=\s)|\d{1,4}[.)](?=\s)|\[[ xXхХ]?]|[☐☑✓✔])\s*)+(?=\S)""")
 

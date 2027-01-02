@@ -75,7 +75,8 @@ internal object Sound {
             areDays(item.createdOn, item.pausedOn, item.archivedOn, item.deletedOn) &&
             isNumber(item.position) &&
             isNumber(item.goalAmount) &&
-            isSchedule(item.schedule) &&
+            (listOf(item.schedule) + item.earlier.mapNotNull { it.schedule }).all(::isSchedule) &&
+            item.earlier.all { it.until in DAYS } &&
             isShow(item.show) &&
             (item.timer as? TimerSpec.Down)?.let { it.seconds in 1..MAX_SECONDS } != false
 

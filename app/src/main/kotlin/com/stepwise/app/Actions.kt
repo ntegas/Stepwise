@@ -180,6 +180,11 @@ class Actions(
         edit: Item.() -> Item,
     ) = model.act { listOfNotNull(data.items[id]?.edit()?.let(::put)) }
 
+    fun pause(
+        id: String,
+        isOn: Boolean,
+    ) = model.act { data.items[id]?.let { editing.pause(it, isOn) }.orEmpty() }
+
     fun delete(
         item: Item,
         keepLines: Boolean = false,

@@ -25,6 +25,8 @@ Stored: only what the person said or what a clock measured. Computed every time,
 statistics, what is due, overdue, the position of a circle. One exception: the mark of a deed with steps is written together
 with the marks of its steps, so that history does not change when steps are edited later.
 
+`Item.earlier` keeps the repeats an item had before and the time it was put away, so a past day is shown by the plan of that day.
+
 ## Changing the model
 
 - A new field needs a default value; old rows are read with it.

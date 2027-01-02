@@ -48,7 +48,8 @@ class StatsTest {
         done(deed, 2, MarkState.PARTIAL)
         val stats = stats()
         assertEquals(3 to 1, stats.done to stats.partial)
-        assertEquals(2, stats.before)
+        // The deed was written down today, so the other days are not missed.
+        assertEquals(4, stats.total)
         assertEquals(listOf(1, 0, 0, 0, 0, 1, 1), stats.bars.map { it.done })
         assertEquals(world.today, stats.bars.last().to)
     }
@@ -62,6 +63,31 @@ class StatsTest {
             assertEquals(stats.done, stats.bars.sumOf { it.done }, period.name)
         }
         assertEquals(listOf(7, 30, 40), Period.entries.map { stats(it).done })
+    }
+
+    @Test
+    fun `missed days count, what is ahead today does not`() {
+        val deed = world.deed("Урок", daily) { copy(createdOn = world.today.plusDays(-60)) }
+        world.deed("Страховка", Schedule(world.today.plusDays(-1)))
+        listOf(1, 2, 10).forEach { done(deed, it) }
+        val stats = stats()
+        assertEquals(2 to 7, stats.done to stats.total)
+        assertEquals(listOf(1, 1, 1, 1, 1, 2, 0), stats.bars.map { it.total })
+        val row = stats.deeds.first()
+        assertEquals("Урок" to 7, row.item.title to row.days.size)
+        assertEquals(2 to 6, row.done to row.total)
+        assertEquals(10, stats(Period.MONTH).deeds.first().total)
+    }
+
+    @Test
+    fun `days of a circle are one row`() {
+        val gym = world.deed("Зал", Schedule(world.today, repeat = Repeat.Circle(0)))
+        listOf("А", "Б").forEach { world.deed(it, parent = gym) }
+        world.tap("А")
+        world.today = world.today.plusDays(2)
+        world.tap("А")
+        val row = stats().deeds.single()
+        assertEquals(Triple("Зал", 2, 3), Triple(row.item.title, row.done, row.total))
     }
 
     @Test
